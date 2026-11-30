@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Create — Make Music in the DAW · Rare Candy Reserve">
 <meta name="twitter:description" content="Create in the browser — learn music production in the mini DAW, make digital audio, and save your projects as .rcr files to load on your PC or phone. Free on Rare Candy Reserve.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor4">
+<link rel="stylesheet" href="assets/css/style.css?v=editor6">
 <style>
 .daw-slot{border-radius:18px;padding:4px;background:linear-gradient(90deg,#ff004c,#ff8a00,#ffee00,#00e676,#00e5ff,#7c4dff,#ff00e5);box-shadow:0 0 24px rgba(0,229,255,.35)}
 .daw-slot-inner{border-radius:14px;padding:48px 24px;text-align:center;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -169,6 +169,14 @@
         <div class="learn-tile"><div class="t-ico">💻</div><div class="t-name">Code development</div></div>
         <p style="color:var(--muted)">Learn coding languages by doing — HTML, CSS, and JavaScript, right here. Type code on the left, hit Run, and watch it come alive on the right. Start with the basics and work up to building your own pages, tools, and games. Coders work from home more than almost any other job — freelance work, remote teams, or your own products.</p>
         <div class="learn-block">
+          <h3>Never coded before? Start with Scratch 🧡</h3>
+          <p style="color:var(--muted)">Scratch is free from MIT, and it's the friendliest way to start coding — for kids AND adults. You snap code blocks together like LEGO instead of typing, and you make real games and animations. No experience needed, nothing to install. Try the game below — it was made entirely in Scratch. Click the green flag to play it.</p>
+          <p style="text-align:center;margin-top:14px"><b>Play: Poppo The Bird</b> — a little game made in Scratch. Use the arrow keys and space-bar to jump, eat worms, and dodge the hawks.</p>
+          <div style="max-width:485px;margin:8px auto 0;position:relative;padding-bottom:82.9%;height:0;overflow:hidden">
+            <iframe src="https://scratch.mit.edu/projects/276955447/embed" title="Poppo The Bird — a game made in Scratch" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allowtransparency="true" allowfullscreen></iframe>
+          </div>
+          <p style="text-align:center;margin-top:12px"><a class="btn small" href="https://scratch.mit.edu/create" target="_blank" rel="noopener">Make your own game in Scratch — free ↗</a></p>
+          <p class="learn-note">Scratch is how a lot of people — kids and grown-ups — take their first step into coding. If you can snap the blocks together to make a game here, you can learn HTML, Python, and everything else on this page. It all starts the same way: try something small, see it work, and build from there.</p>
           <h3>Watch + learn</h3>
           <p style="text-align:center;margin-top:14px"><b>Watch: HTML Tutorial for Beginners: HTML Crash Course</b> — HTML from zero — tags, structure, links, images and forms, building a real page as you go. (Programming with Mosh)</p>
           <div style="max-width:560px;margin:8px auto 0;position:relative;padding-bottom:56.25%;height:0;overflow:hidden">
@@ -1101,7 +1109,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=pings1"></script>
+<script src="assets/js/site.js?v=pings3"></script>
 <script>
 function showLearnTab(id, btn){
   document.querySelectorAll('.learn-panel').forEach(function(p){p.classList.remove('active')});
@@ -1175,7 +1183,7 @@ function createShareSkill(sel){
 function createShareLoadCommunity(cb){
   if(window.DWC && DWC.submitPost){ cb(); return; }
   var s = document.createElement("script");
-  s.src = "assets/js/community.js?v=editor3";
+  s.src = "assets/js/community.js?v=editor9";
   s.onload = function(){ cb(); };
   s.onerror = function(){ cb(new Error("community failed to load")); };
   document.head.appendChild(s);

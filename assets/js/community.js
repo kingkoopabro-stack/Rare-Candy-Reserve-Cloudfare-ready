@@ -2859,7 +2859,7 @@ function taffyReply(raw) {
     return { text: taffyPick(["Selling here is simple: your page is free, you list what you make or collect, and buyers find you. The Community takes just 6% once — and only once — when the sale completes and you're paid. Need a price? Tell me the item and I'll help you think it through.", "List it, sell it, get paid — that's the whole deal. Your page is free, the Community takes 6% once when the sale completes. If you're stuck on a price, tell me the item and we'll figure it out."]), emoji: taffyPickEmoji(["💰", "🍬"]), working: false };
   // Music / radio / songs
   if (has(/\bmusic|radio|song|track|playlist|listen|play.*music|steady wave|vita nova\b/))
-    return { text: taffyPick(["Turn it up! The radio app on the phone plays Steady Wave live, and on your profile you can pick up to 5 A Steady Heart tracks to show off. More licensed songs and public-domain pieces like Canon in D are coming too.", "Steady Wave is live on the radio app — 24/7. And your profile can show off up to 5 A Steady Heart tracks. More songs are coming, licensed and public domain."]), emoji: taffyPickEmoji(["🎵", "🎶"]), working: false };
+    return { text: taffyPick(["Turn it up! Steady Wave is the station on the radio app — it's on a break right now, so the stream is off air. On your profile you can pick up to 5 A Steady Heart tracks to show off. More licensed songs and public-domain pieces like Canon in D are coming too.", "Steady Wave is on a break right now — the station is off air. Your profile can still show off up to 5 A Steady Heart tracks. More songs are coming, licensed and public domain."]), emoji: taffyPickEmoji(["🎵", "🎶"]), working: false };
   // Help (narrowed — specific "how to" questions hit their own intent above)
   if (has(/\bhelp|what can you do|commands|what do you do\b/))
     return { text: taffyPick(["Here's what I'm good at: building you a whole profile from one message — try \u201cmake me a profile with rgb colors and flickering neon buttons\u201d and I'll write the HTML out for you to copy — plus helping with code, showing you how to sell and get paid, filing reports, and playing the radio.", "I can build you a whole profile, help with code, explain selling and payouts, point you to reports, or play the radio. Just ask — \u201cmake me a profile with rgb colors and flickering neon buttons\u201d works too."]), emoji: taffyPickEmoji(["💡", "✨"]), working: false };
@@ -3068,7 +3068,7 @@ function phoneRadioHTML() {
   return phoneTopbarHTML("radio") + '<div class="tp-appview">' +
     '<div class="tp-radio-logo">♪</div>' +
     '<p class="tp-radio-name">Steady Wave</p>' +
-    '<p class="tp-note" style="text-align:center">Chris’s station — live, 24/7.</p>' +
+    '<p class="tp-note" style="text-align:center">Chris’s station — currently off air, on a break.</p>' +
     '<audio controls preload="none" onplay="DWC.phoneRadioFirst()" src="' + VNR_STREAM_URL + '"></audio>' +
     '<p class="tp-note"><a href="' + VNR_STREAM_URL + '" target="_blank" rel="noopener">Open the stream in a new tab ↗</a></p>' +
     '</div>';
@@ -3751,7 +3751,7 @@ function profileFormHTML(p) {
     // arrives from Step 3's "Make it yours later". Shown once;
     // renderAccount clears the flag right after this render.
     (state.signupFirstEditor ? '<p class="note" id="dwc-editor-first-run" style="margin:0 0 12px">👋 This is the full editor — everything is optional, and nothing saves until you hit Save profile. Use “Find a setting…” to jump to anything. <button type="button" class="dwc-linklike" onclick="DWC.dismissEditorBanner()">Got it ✕</button></p>' : "") +
-    '<div class="dwc-sticky-save" id="dwc-sticky-save"><span id="dwc-sticky-dirty" style="visibility:hidden">✏️ Unsaved changes</span><button type="submit" class="btn small dwc-sticky-save-btn">Save profile</button> <button type="button" class="btn ghost small" onclick="DWC.previewProfile()">👀 Preview</button></div>' +
+    '<div class="dwc-sticky-save" id="dwc-sticky-save"><span id="dwc-sticky-dirty" style="visibility:hidden">✏️ Unsaved changes</span><span id="dwc-sticky-err" hidden style="color:#ff5d73;font-weight:700;font-size:13px"></span><button type="submit" class="btn small dwc-sticky-save-btn">Save profile</button> <button type="button" class="btn ghost small" onclick="DWC.previewProfile()">👀 Preview</button></div>' +
     '<p class="dwc-editnav" style="margin:0 0 12px;color:var(--muted);font-size:13px">Jump to: <a href="#dwc-sec-about" onclick="DWC.editorJump(\'dwc-sec-about\');return false;">About Me</a> · <a href="#dwc-sec-name" onclick="DWC.editorJump(\'dwc-sec-name\');return false;">Name &amp; display</a> · <a href="#dwc-sec-picture-h" onclick="DWC.editorJump(\'dwc-sec-picture-h\');return false;">Picture &amp; banner</a> · <a href="#dwc-sec-buttons" onclick="DWC.editorJump(\'dwc-sec-buttons\');return false;">Buttons</a> · <a href="#dwc-sec-links" onclick="DWC.editorJump(\'dwc-sec-links\');return false;">My links</a> · <a href="#dwc-sec-top8" onclick="DWC.editorJump(\'dwc-sec-top8\');return false;">Top Friends</a> · <a href="#dwc-sec-video" onclick="DWC.editorJump(\'dwc-sec-video\');return false;">Video</a> · <a href="#dwc-sec-gifblock" onclick="DWC.editorJump(\'dwc-sec-gifblock\');return false;">GIF block</a> · <a href="#dwc-sec-bg" onclick="DWC.editorJump(\'dwc-sec-bg\');return false;">Page background</a> · <a href="#dwc-sec-taffy" onclick="DWC.editorJump(\'dwc-sec-taffy\');return false;">Layouts</a> · <a href="#dwc-sec-radio" onclick="DWC.editorJump(\'dwc-sec-radio\');return false;">Music</a> · <a href="#dwc-sec-style" onclick="DWC.editorJump(\'dwc-sec-style\');return false;">Page style</a> · <a href="#dwc-sec-badges" onclick="DWC.editorJump(\'dwc-sec-badges\');return false;">Badges</a> · <a href="#dwc-sec-ticker" onclick="DWC.editorJump(\'dwc-sec-ticker\');return false;">Ticker</a> · <a href="#dwc-sec-show" onclick="DWC.editorJump(\'dwc-sec-show\');return false;">What shows</a> · <a href="#dwc-sec-selling" onclick="DWC.editorJump(\'dwc-sec-selling\');return false;">Selling</a> · <a href="#dwc-sec-account" onclick="DWC.editorJump(\'dwc-sec-account\');return false;">Account &amp; payouts</a> · <a href="#dwc-sec-pageurl" onclick="DWC.editorJump(\'dwc-sec-pageurl\');return false;">Page URL</a> · <a href="#dwc-sec-overlay" onclick="DWC.editorJump(\'dwc-sec-overlay\');return false;">Overlays</a></p>' +
     '<p id="dwc-unsaved-note" class="dwc-unsaved" hidden>✏️ You have unsaved changes — hit <strong>Save profile</strong> (top right, always visible) to keep them. Nothing saves until you do.</p>' +
     // Build 5 — operator editing a member's page: say so plainly, and
@@ -7416,21 +7416,26 @@ async function viewStreet(el) {
   renderComposer("street");
   loadHeadlinesStrip();
   var savesP = loadSavedServer();
+  var unified = state.sort === "new" && !state.category && !state.friendsOnly && !state.savedOnly;
+  // (2026-11-30, issue #8) the listings/squads fetches used to start
+  // only AFTER /api/posts returned, so the feed paid both waits in
+  // series. Start them now, in parallel with the posts fetch, and
+  // await them below — the feed renders as soon as the slowest one
+  // lands, not the sum of both.
+  var extraP = unified ? Promise.all([
+    apiGet("/listings?kind=market&limit=20"),
+    apiGet("/listings?kind=trade&limit=20"),
+    apiGet("/listings?kind=flea&limit=20"),
+    apiGet("/squads?device_id=" + encodeURIComponent(deviceId())),
+  ].map(function (p) { return p.catch(function () { return null; }); })) : null;
   var data = await apiGet("/posts?device_id=" + encodeURIComponent(deviceId()) + "&sort=" + state.sort + "&limit=50" + (state.category ? "&category=" + encodeURIComponent(state.category) : "") + (state.friendsOnly ? "&friends=1" : ""));
   await savesP;
   var feed = $("dwc-feed");
   if (!feed) return;
   var posts = (data && data.posts) || [];
   if (state.savedOnly) posts = posts.filter(function (p) { return isSavedKey("post-" + p.id); });
-  var unified = state.sort === "new" && !state.category && !state.friendsOnly && !state.savedOnly;
   if (unified) {
-    var reqs = [
-      apiGet("/listings?kind=market&limit=20"),
-      apiGet("/listings?kind=trade&limit=20"),
-      apiGet("/listings?kind=flea&limit=20"),
-      apiGet("/squads?device_id=" + encodeURIComponent(deviceId())),
-    ];
-    var res = await Promise.all(reqs.map(function (p) { return p.catch(function () { return null; }); }));
+    var res = await extraP;
     var items = posts.map(function (p) { return { ts: p.created_at || 0, html: postCardHTML(p) }; });
     [["listings", 0], ["listings", 1], ["listings", 2]].forEach(function (spec) {
       var list = (res[spec[1]] && res[spec[1]].listings) || [];
@@ -8270,7 +8275,7 @@ async function viewPayouts(el) {
 // with it — that box already lives in Edit Profile > About Me
 // (Layout Converter), which is where members edit code.
 // =====================================================================
-var PUCK_EDITOR_VERSION = "v6"; // bump when assets/js/puck-editor.js is rebuilt
+var PUCK_EDITOR_VERSION = "v9"; // bump when assets/js/puck-editor.js is rebuilt
 function designOpenEditor() {
   location.hash = "#/design";
 }
@@ -8525,7 +8530,13 @@ async function viewDesignEditor(el) {
   })();
   var host = document.getElementById("dwc-puck-editor");
   try {
-    var top = el.getBoundingClientRect().top + window.scrollY - 120;
+    // (2026-11-30, issue #5) the old hardcoded -120px assumed one
+    // header height; the sticky header is actually 80px at 1920px
+    // wide, ~139px at 1366px, ~186px at 768px — so the editor top
+    // slid under it on most widths. Measure it at scroll time.
+    var _hdr = document.querySelector("header.site");
+    var _off = _hdr ? Math.ceil(_hdr.getBoundingClientRect().height) + 12 : 120;
+    var top = el.getBoundingClientRect().top + window.scrollY - _off;
     window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
   } catch (e) {}
   window.PuckEditor.mount(host, {
@@ -11035,7 +11046,7 @@ async function viewAdmin(el) {
     '<form onsubmit="DWC.saveRadioSettings(this); return false;">' +
     '<label style="display:block;margin-bottom:8px">Station tagline<input name="station_tagline" type="text" maxlength="500" placeholder="DJ Slabb · A Steady Heart · Vita Nova Records" style="width:100%;min-height:48px"></label>' +
     '<label style="display:block;margin-bottom:8px">DJ greeting<input name="dj_greeting" type="text" maxlength="500" placeholder="Slabb here — welcome to Steady Wave." style="width:100%;min-height:48px"></label>' +
-    '<label style="display:block;margin-bottom:8px">DJ message<input name="dj_message" type="text" maxlength="500" placeholder="Tune in — the station is live, 24/7." style="width:100%;min-height:48px"></label>' +
+    '<label style="display:block;margin-bottom:8px">DJ message<input name="dj_message" type="text" maxlength="500" placeholder="The station is on a break right now — check back for the next broadcast." style="width:100%;min-height:48px"></label>' +
     '<label style="display:block;margin-bottom:8px">On-air label<input name="onair_label" type="text" maxlength="500" placeholder="LIVE" style="width:100%;min-height:48px"></label>' +
     '<label style="display:block;margin-bottom:8px">Stream URL — the link the music page video box plays<input name="stream_url" type="text" maxlength="500" placeholder="https://www.youtube.com/watch?v=… or https://www.twitch.tv/…" style="width:100%;min-height:48px"></label>' +
     '<label style="display:block;margin-bottom:8px">Ticker<textarea name="ticker" rows="3" maxlength="500" placeholder="thank you for listening to Steady Wave! …" style="width:100%;min-height:90px"></textarea></label>' +
@@ -11580,6 +11591,23 @@ function renderModelMe() {
 }
 
 // ---------- actions (window.DWC) ----------
+// Save errors must be impossible to miss (2026-11-30, issue #1): the
+// inline [data-err] sits at the very bottom of a long form, so a member
+// clicking the sticky Save at the top never saw a server rejection —
+// the save just silently "did nothing". showSaveError puts the message
+// in three visible places: the sticky save bar (always on screen while
+// editing), the inline error, and the page notice at the top.
+function showSaveError(form, msg) {
+  formErr(form, msg);
+  var stickyErr = document.getElementById("dwc-sticky-err");
+  if (stickyErr) { stickyErr.hidden = !msg; stickyErr.textContent = msg || ""; }
+  if (msg) setNotice(msg);
+  return false;
+}
+function clearStickySaveErr() {
+  var stickyErr = document.getElementById("dwc-sticky-err");
+  if (stickyErr) { stickyErr.hidden = true; stickyErr.textContent = ""; }
+}
 function formErr(form, msg) {
   var e = form.querySelector("[data-err]");
   if (e) { e.hidden = !msg; e.textContent = msg || ""; }
@@ -11588,6 +11616,13 @@ function formErr(form, msg) {
 async function refreshProfile() {
   var data = await apiGet("/profile?device_id=" + encodeURIComponent(deviceId()));
   state.profile = (data && data.profile) || null;
+  // (2026-11-30, issue #6) remember the username for the site header:
+  // site.js applies it instantly on every page (no network wait), so
+  // the header never flashes "Make a profile!" for a signed-in member.
+  try {
+    if (state.profile && state.profile.username) localStorage.setItem("dwc-header-user", state.profile.username);
+    else localStorage.removeItem("dwc-header-user");
+  } catch (e) {}
 }
 async function refreshStats() {
   var data = await apiGet("/stats");
@@ -11917,6 +11952,7 @@ window.DWC = {
       var cur = localStorage.getItem(DEVICE_KEY);
       if (cur) localStorage.setItem(SAVED_DEVICE_KEY, cur); // stashed so Sign back in restores this account
       localStorage.removeItem(DEVICE_KEY);
+      localStorage.removeItem("dwc-header-user"); // (2026-11-30, issue #6) don't keep showing "Sign out" after signing out
     } catch (e) {}
     state.profile = null;
     DWC.closePicViewer(); // members-only pictures: never leave the viewer open for a guest
@@ -12478,7 +12514,28 @@ window.DWC = {
     if (ev) ev.hidden = kind !== "event";
   },
 
-  saveProfile: async function (form) {
+  // Wrapper (2026-11-30, issue #1): the inner save does a lot of awaits
+  // (image shrinking, video probing, the POST). Any throw inside it used
+  // to be an unhandled rejection — the save silently "did nothing": no
+  // toast, no error, "Unsaved changes" stuck on. The wrapper catches
+  // everything and shows it where the member can see it.
+  saveProfile: function (form) {
+    var self = this;
+    return self.saveProfileInner(form).catch(function (err) {
+      if (window.RCRloader) window.RCRloader.hide();
+      var msg = "Couldn't save that profile — " + ((err && err.message) || "something went wrong on this page. Try again, or reload and retry.");
+      return showSaveError(form, msg);
+    });
+  },
+  saveProfileInner: async function (form) {
+    // Username pre-check (2026-11-30, issue #1): same rule as the
+    // server (2–24 chars, letters/numbers/_ . -). A bad name used to
+    // round-trip to the server and fail with an error buried at the
+    // bottom of the form; now it fails fast, visibly, before any work.
+    var _u = String((new FormData(form)).get("username") || "").trim();
+    if (_u && !/^[A-Za-z0-9_.-]{2,24}$/.test(_u)) {
+      return showSaveError(form, "That shop name won't save — usernames are 2–24 letters, numbers, _ . - (no spaces or other symbols).");
+    }
     // The merged About Me box splits into bio + layout_css on save —
     // sync the mirrors first so the gather below can never read stale.
     aboutMeSync(document.querySelector('textarea[name="about_me"]'));
@@ -12922,7 +12979,7 @@ window.DWC = {
     }
     if (isNew && body.password !== body.password_confirm) {
       if (window.RCRloader) window.RCRloader.hide();
-      return formErr(form, "Those two passwords don't match — type the same one twice.");
+      return showSaveError(form, "Those two passwords don't match — type the same one twice.");
     }
     // §23.2: a tried layout saves through purchase first — priced +
     // unowned means buy, then save; a failed purchase never saves.
@@ -12930,7 +12987,7 @@ window.DWC = {
       var _buy = await apiPost("/lucre", { device_id: deviceId(), action: "purchase", item_id: state._tryStaged.id });
       if (!_buy || !_buy.ok) {
         if (window.RCRloader) window.RCRloader.hide();
-        return formErr(form, (_buy && _buy.error) || "That purchase didn't go through — your try is still staged, nothing saved.");
+        return showSaveError(form, (_buy && _buy.error) || "That purchase didn't go through — your try is still staged, nothing saved.");
       }
       state.lucre = state.lucre || { balance: 0, ledger: [], checkin: null, owned: [] };
       state.lucre.balance = _buy.balance;
@@ -12949,12 +13006,15 @@ window.DWC = {
       // one with no explanation.
       if (isNew && (data && data.error || "").indexOf("human-check") >= 0) { state.challenge = null; loadChallenge(); }
       if (window.RCRloader) window.RCRloader.hide();
-      return formErr(form, (data && data.error) || "Couldn't save that profile.");
+      return showSaveError(form, (data && data.error) || "Couldn't save that profile.");
     }
     // The save response may not carry badges / seller flags (the GET
     // does); never let a save wipe what we already know.
     var prevProfile = state.profile;
     state.profile = data.profile;
+    // (2026-11-30, issue #6) keep the header's cached username in step
+    // after a rename, so every page shows the new name at once.
+    try { if (data.profile && data.profile.username) localStorage.setItem("dwc-header-user", data.profile.username); } catch (e) {}
     // §23.2: the try is now saved — clear the staged state + banner.
     state._tryStaged = null;
     state._trySaved = null;
@@ -13053,6 +13113,15 @@ window.DWC = {
       // dirty while it initialises (preview, pickers) would leave the
       // label up after a good save — clear it again, last.
       DWC.profileFormClean();
+      // (2026-11-30, issue #7) the member page card below the editor
+      // still shows the pre-save tagline/name until reload — refresh
+      // the view when we're on our own member page. Other routes
+      // (feed, design) are left alone: re-rendering the feed here
+      // would re-fetch posts for no reason.
+      if (state.route && state.route.name === "member" && state.profile) {
+        var _meId = state.route.memberId === "me" ? state.profile.id : Number(state.route.memberId);
+        if (_meId && _meId === state.profile.id) renderView();
+      }
     }
     await refreshStats();
     if (window.RCRloader) window.RCRloader.hide();
@@ -16101,6 +16170,8 @@ window.DWC = {
     // Visibility, not hidden: the span keeps its space in the row, so the
     // Save button never jumps left when "Unsaved changes" appears.
     if (sticky) sticky.style.visibility = "visible";
+    // Typing again clears a stale save error — the member is fixing it.
+    clearStickySaveErr();
   },
   // Inverse of profileFormDirty: a successful save clears the
   // unsaved-changes state (label + warning) so the page reads as saved.
@@ -16113,6 +16184,7 @@ window.DWC = {
     if (note) note.hidden = true;
     var sticky = $("dwc-sticky-dirty");
     if (sticky) sticky.style.visibility = "hidden";
+    clearStickySaveErr();
   },
   // ---------- v3.10 Taffy profile builder ----------
   // Plain-words profile setup: keyword/phrase matching over the known

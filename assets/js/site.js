@@ -418,7 +418,10 @@ function optGroupsHTML(item){
     const opts = g.options.map((o, oi) => {
       const d = Number(o.price_delta) || 0;
       const suffix = d > 0 ? " (+$" + d.toFixed(2) + ")" : d < 0 ? " (−$" + Math.abs(d).toFixed(2) + ")" : "";
-      return `<option value="${oi}">${o.label}${suffix}</option>`;
+      // title = full label on hover: the select is only as wide as its
+      // card/column, so long option text truncates mid-word in the
+      // closed select — the title shows the whole option.
+      return `<option value="${oi}" title="${o.label}${suffix}">${o.label}${suffix}</option>`;
     }).join("");
     return `<label style="margin-top:2px">${g.label}:</label><select id="opt-${item.id}-${gi}" onchange="updateOptPrice('${item.id}')">${opts}</select>`;
   }).join("");
@@ -760,7 +763,7 @@ function productCard(p){
     priceLine = `<p><span class="price" data-opt-price="${p.id}">${money(initTotal)}</span> <span class="ship">${p.ship}</span></p>` + optGroupsHTML(p);
     buyBtn = `<button class="btn" onclick="addProductVarToCart('${p.id}')">Add to cart</button>`;
   } else if(p.variations){
-    const opts = p.variations.map((v,i)=>`<option value="${i}">${v.label} — ${money(v.price)}</option>`).join("");
+    const opts = p.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...p.variations.map(v=>v.price)), hi = Math.max(...p.variations.map(v=>v.price));
     priceLine = `<p><span class="price">${lo===hi ? money(lo) : money(lo)+" – "+money(hi)}</span> <span class="ship">${p.ship}</span></p>
       <label style="margin-top:2px">Choose:</label><select id="var-${p.id}">${opts}</select>`;
@@ -810,7 +813,7 @@ function catalogCard(c){
     priceLine = `<p><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>` + optGroupsHTML(c);
     buyBtn = `<button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button>`;
   } else if(c.variations){
-    const opts = c.variations.map((v,i)=>`<option value="${i}">${v.label} — ${money(v.price)}</option>`).join("");
+    const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
     priceLine = `<p><span class="price">${lo===hi ? money(lo) : money(lo)+" – "+money(hi)}</span></p>
       <label style="margin-top:2px">Choose:</label><select id="var-${c.id}">${opts}</select>`;
@@ -842,7 +845,13 @@ function renderPageSections(){
   set("soonGrid", SOON.map(s => `<div class="card"><div style="font-size:28px">${s.icon}</div>
     <div class="tag">${s.tag}</div><h3>${s.name}</h3>
     <p><b style="color:var(--ink)">${s.price}</b>${s.note ? " · "+s.note : ""}</p></div>`).join(""));
-  set("catalogGrid", CATALOG.map(catalogCard).join(""));
+  // Featured = PRODUCTS; the full catalog must not repeat them (2026-11-30).
+  // Five handhelds live in both arrays under different ids but identical
+  // names, so the shop page showed them twice. Dedupe by normalized name
+  // — findItem/?item= still resolves the catalog id, so the items stay
+  // buyable from their Featured card and from direct links.
+  const featuredNames = new Set(PRODUCTS.map(p => String(p.name || "").trim().toLowerCase()));
+  set("catalogGrid", CATALOG.filter(c => !featuredNames.has(String(c.name || "").trim().toLowerCase())).map(catalogCard).join(""));
   set("slabGrid", SLABS.map(s => `<div class="card"><div class="photo" style="cursor:default"><img src="${s[0]}" alt="${s[1]}"></div>
     <h3 style="margin-top:10px">${s[1]}</h3><p>${s[2]}<br>Individual market-based listing</p></div>`).join(""));
   set("vendorGrid", VENDOR.map(v => `<div class="card"><div style="font-size:28px">${v[0]}</div><h3>${v[1]}</h3><p>${v[2]}</p></div>`).join(""));
@@ -935,7 +944,7 @@ function showDetail(id){
       ${optGroupsHTML(c)}
       <p style="margin-top:12px"><button class="btn" onclick="${addFn}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button></p>`;
   } else if(c.variations){
-    const opts = c.variations.map((v,i)=>`<option value="${i}">${v.label} — ${money(v.price)}</option>`).join("");
+    const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
     buyHtml = `<p><span class="price">${lo===hi ? money(lo) : money(lo)+" – "+money(hi)}</span></p>
       <label>Choose:</label><select id="var-${c.id}">${opts}</select>
@@ -963,9 +972,11 @@ function showDetail(id){
         <div class="tag">${c.tag}</div>
         <h1 style="font-size:30px">${c.name}</h1>
         ${c.desc ? `<p style="color:var(--muted)">${c.desc}</p>${piracyNoteHTML(c)}` : ""}
-        ${buyHtml}
-        ${c.ebay ? `<p><a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener">View this item on eBay ↗</a></p>` : ""}
       </div>
+    </div>
+    <div class="dwc-detail-buy">
+      ${buyHtml}
+      ${c.ebay ? `<p><a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener">View this item on eBay ↗</a></p>` : ""}
     </div>`;
   det.style.display = "block";
   window.scrollTo(0,0);
@@ -1156,30 +1167,62 @@ document.addEventListener("DOMContentLoaded", boot);
 // it stays "Make a profile!". Signing out clears the Community device
 // id — the account itself is untouched, so signing back in on the
 // Community page restores it on that device.
+//
+// (2026-11-30, issue #6) the button used to start as "Make a profile!"
+// on every page and only flip to "Sign out" after the /api/profile
+// fetch came back — on a slow connection that took seconds, so /shop
+// and /radio looked signed-out while /music and /community (checked
+// later) looked signed-in. community.js now caches the last-known
+// username in localStorage ("dwc-header-user"); this applies it
+// synchronously at boot, then the fetch verifies/corrects it. If the
+// fetch says there's no profile after all, the cached name is cleared
+// and the button goes back to "Make a profile!".
+function headerSignOutHandler(ev) {
+  ev.preventDefault();
+  try { localStorage.removeItem("dwc-device-id"); localStorage.removeItem("dwc-header-user"); } catch (e) {}
+  location.reload();
+}
+function setHeaderSignedIn(btn, username) {
+  var logo = btn.querySelector(".aml-logo");
+  var sub = btn.querySelector(".aml-sub");
+  if (logo) logo.textContent = "👋 Sign out";
+  if (sub) sub.textContent = "@" + username;
+  if (btn.getAttribute("href") !== "#") btn.href = "#";
+  if (!btn.__dwcSignOut) { btn.__dwcSignOut = true; btn.addEventListener("click", headerSignOutHandler); }
+}
+function setHeaderSignedOut(btn) {
+  var logo = btn.querySelector(".aml-logo");
+  var sub = btn.querySelector(".aml-sub");
+  if (logo) logo.textContent = "🍬 Make a profile!";
+  if (sub) sub.textContent = "Join the Rise!";
+  btn.href = "community.html";
+  if (btn.__dwcSignOut) { btn.removeEventListener("click", headerSignOutHandler); btn.__dwcSignOut = false; }
+}
 function syncProfileButton() {
   var btn = document.querySelector('a.aml-btn[href="community.html"]');
   if (!btn) return;
   var deviceId = null;
   try { deviceId = localStorage.getItem("dwc-device-id"); } catch (e) {}
   if (!deviceId) return; // never signed in on this device — leave the button
+  var cached = null;
+  try { cached = localStorage.getItem("dwc-header-user"); } catch (e) {}
+  if (cached) setHeaderSignedIn(btn, cached);
   fetch("/api/profile?device_id=" + encodeURIComponent(deviceId))
     .then(function (r) { return r.json(); })
     .then(function (data) {
-      if (!data || !data.profile) return; // device id exists but no profile
+      if (!data || !data.profile) {
+        // Device id exists but no profile — stale cache; go back to
+        // the sign-up button instead of a wrong "Sign out".
+        try { localStorage.removeItem("dwc-header-user"); } catch (e) {}
+        setHeaderSignedOut(btn);
+        return;
+      }
       notifDeviceId = deviceId;
       initNotifBell();
-      var logo = btn.querySelector(".aml-logo");
-      var sub = btn.querySelector(".aml-sub");
-      if (logo) logo.textContent = "👋 Sign out";
-      if (sub) sub.textContent = "@" + data.profile.username;
-      btn.href = "#";
-      btn.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        try { localStorage.removeItem("dwc-device-id"); } catch (e) {}
-        location.reload();
-      });
+      try { localStorage.setItem("dwc-header-user", data.profile.username); } catch (e) {}
+      setHeaderSignedIn(btn, data.profile.username);
     })
-    .catch(function () { /* offline — leave the button as-is */ });
+    .catch(function () { /* offline — leave the button as-is (cached name already applied) */ });
 }
 
 /* ---------- notifications bell (v3.8) ----------

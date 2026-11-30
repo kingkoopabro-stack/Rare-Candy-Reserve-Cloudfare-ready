@@ -1387,18 +1387,115 @@ export async function togglePictureHeart(db, me, ownerId, subject) {
   }
 }
 
+// --- Batched post counts (2026-11-30, issue #8) --------------------------
+// The feed shaped each post with ~5 SEQUENTIAL D1 queries (reactions,
+// comment count, auth tally, edit count) — 50 posts = ~250 round-trips,
+// ~10s on live D1 (each query is a network hop there; local miniflare
+// hides it because it's in-process). These batch each count into ONE
+// grouped query per kind, so /api/posts costs ~6 queries total no matter
+// how many posts. Ids are chunked (20 per query) because the legacy
+// heart UNION binds the list twice and D1 caps bind parameters.
+// Every query is defensive (a missing table reads as all zeros), same
+// as the per-post helpers below — an un-run migration never crashes a
+// fetch.
+function emptyPostCounts() {
+  return { heart: 0, sad: 0, confused: 0, comment_count: 0, auth_real: 0, auth_fake: 0, auth_unsure: 0, edit_count: 0 };
+}
+function chunkIds(ids, size) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
+  return out;
+}
+export async function postCountsForPosts(db, postIds) {
+  const ids = [...new Set((postIds || []).map((x) => Number(x)).filter((x) => x > 0))];
+  const map = new Map(ids.map((id) => [id, emptyPostCounts()]));
+  if (!ids.length) return map;
+  const chunks = chunkIds(ids, 20);
+  const inList = (c) => c.map(() => "?").join(",");
+  // Reactions (GROUP BY kind, per post) — heart is overwritten by the
+  // legacy UNION count below, exactly like postReactionCounts does.
+  const reactionJobs = chunks.map(async (c) => {
+    try {
+      const { results } = await db.prepare(`SELECT post_id, kind, COUNT(*) AS n FROM post_reactions WHERE post_id IN (${inList(c)}) GROUP BY post_id, kind`).bind(...c).all();
+      for (const r of (results || [])) {
+        const m = map.get(Number(r.post_id));
+        if (m && (r.kind === "heart" || r.kind === "sad" || r.kind === "confused")) m[r.kind] = Number(r.n || 0);
+      }
+    } catch { /* reactions table not there yet — hearts fall back below */ }
+  });
+  // Legacy hearts (rows not yet copied by the migration) count too —
+  // UNION keeps a copied heart from counting twice.
+  const legacyJobs = chunks.map(async (c) => {
+    try {
+      const { results } = await db.prepare(
+        `SELECT post_id, COUNT(*) AS n FROM (SELECT post_id, profile_id FROM post_votes WHERE post_id IN (${inList(c)}) AND value = 1 UNION SELECT post_id, profile_id FROM post_reactions WHERE post_id IN (${inList(c)}) AND kind = 'heart') GROUP BY post_id`
+      ).bind(...c, ...c).all();
+      for (const r of (results || [])) {
+        const m = map.get(Number(r.post_id));
+        if (m) m.heart = Number(r.n || 0);
+      }
+    } catch { /* legacy table gone — the GROUP BY hearts above stand */ }
+  });
+  const commentJobs = chunks.map(async (c) => {
+    try {
+      const { results } = await db.prepare(`SELECT post_id, COUNT(*) AS n FROM comments WHERE post_id IN (${inList(c)}) GROUP BY post_id`).bind(...c).all();
+      for (const r of (results || [])) {
+        const m = map.get(Number(r.post_id));
+        if (m) m.comment_count = Number(r.n || 0);
+      }
+    } catch { /* no comments table — stays 0 */ }
+  });
+  const authJobs = chunks.map(async (c) => {
+    try {
+      const { results } = await db.prepare(`SELECT post_id, verdict, COUNT(*) AS n FROM auth_votes WHERE post_id IN (${inList(c)}) GROUP BY post_id, verdict`).bind(...c).all();
+      for (const r of (results || [])) {
+        const m = map.get(Number(r.post_id));
+        if (!m) continue;
+        if (r.verdict === "real") m.auth_real = Number(r.n || 0);
+        else if (r.verdict === "fake") m.auth_fake = Number(r.n || 0);
+        else m.auth_unsure = Number(r.n || 0);
+      }
+    } catch { /* no auth votes — stays 0 */ }
+  });
+  const editJobs = chunks.map(async (c) => {
+    try {
+      const { results } = await db.prepare(`SELECT post_id, COUNT(*) AS n FROM post_edits WHERE post_id IN (${inList(c)}) GROUP BY post_id`).bind(...c).all();
+      for (const r of (results || [])) {
+        const m = map.get(Number(r.post_id));
+        if (m) m.edit_count = Number(r.n || 0);
+      }
+    } catch { /* post_edits not there yet — stays 0 */ }
+  });
+  await Promise.all([...reactionJobs, ...legacyJobs, ...commentJobs, ...authJobs, ...editJobs]);
+  // No post_reactions table at all: the per-post helper fell back to
+  // post_votes for hearts. If every heart is still 0 and the votes
+  // table exists, count from it (same fallback, batched).
+  if ([...map.values()].every((m) => m.heart === 0)) {
+    try {
+      const voteJobs = chunks.map(async (c) => {
+        const { results } = await db.prepare(`SELECT post_id, COUNT(*) AS n FROM post_votes WHERE post_id IN (${inList(c)}) AND value = 1 GROUP BY post_id`).bind(...c).all();
+        for (const r of (results || [])) {
+          const m = map.get(Number(r.post_id));
+          if (m) m.heart = Number(r.n || 0);
+        }
+      });
+      await Promise.all(voteJobs);
+    } catch { /* nothing to count */ }
+  }
+  return map;
+}
+
 export async function shapePost(db, row, author) {
-  const rc = await postReactionCounts(db, row.id);
-  const hearts = { n: rc.heart };
-  const cc = await db.prepare("SELECT COUNT(*) AS n FROM comments WHERE post_id = ?").bind(row.id).first();
-  const t = await authTally(db, row.id);
-  // Feed redesign (v3.14) — edit count comes from the post_edits log
-  // (0 when the migration hasn't run yet — never a crash).
-  let editCount = 0;
-  try {
-    const ec = await db.prepare("SELECT COUNT(*) AS n FROM post_edits WHERE post_id = ?").bind(row.id).first();
-    editCount = Number(ec?.n || 0);
-  } catch { editCount = 0; }
+  // Single-post path (thread/headline views): fetch this post's counts
+  // through the same batch helper, then shape synchronously.
+  const counts = await postCountsForPosts(db, [row.id]);
+  return shapePostWithCounts(row, author, counts.get(Number(row.id)) || emptyPostCounts());
+}
+
+// Sync shaper — the feed calls this per row with counts fetched once
+// by postCountsForPosts, so shaping 50 posts costs no extra queries.
+export function shapePostWithCounts(row, author, c) {
+  const counts = c || emptyPostCounts();
   return {
     id: row.id, title: row.title, body: row.body, category: row.category,
     kind: row.kind ?? "forum", flair: row.flair ?? "", tags: parseTags(row.tags),
@@ -1406,17 +1503,17 @@ export async function shapePost(db, row, author) {
     image_url: imageUrl(row.image_blob_key), video_url: videoUrl(row.video_blob_key ?? null), gif_url: row.gif_url ?? null, gif_label: row.gif_label ?? "",
     verification_status: row.verification_status ?? "not_checked",
     verification_summary: row.verification_summary ?? "",
-    auth_real: t.real, auth_fake: t.fake, auth_unsure: t.unsure,
+    auth_real: counts.auth_real, auth_fake: counts.auth_fake, auth_unsure: counts.auth_unsure,
     author_id: author.id, author_username: author.username, author_occupation: author.occupation ?? "",
     author_avatar_url: imageUrl(author.avatar_blob_key),
     author_badges: author.badges || [],
-    score: hearts?.n ?? 0, comment_count: cc?.n ?? 0,
+    score: counts.heart, comment_count: counts.comment_count,
     // Reactions (v3.15) — heart + sad + confused on every post.
     // score stays the heart count (the "top" sort still ranks by it).
-    sad: rc.sad, confused: rc.confused,
+    sad: counts.sad, confused: counts.confused,
     // Feed redesign (v3.14) — visibility + edit count (3-edit limit).
     visibility: row.visibility ?? "public",
-    edit_count: editCount,
+    edit_count: counts.edit_count,
     // Creator/Seller area (v3) — only set on creator posts; plain posts
     // carry the defaults (is_creator 0, free, no genre, no file).
     is_creator: row.is_creator === 1,

@@ -8,7 +8,7 @@
 // file). They live in the adult forum feed and its tag pages, and only
 // age-verified members can create or see them.
 import {
-  json, noDb, getDb, readJson, profileByDevice, isOperator, shapePost,
+  json, noDb, getDb, readJson, profileByDevice, isOperator, shapePost, shapePostWithCounts, postCountsForPosts,
   CATEGORIES, ADULT_CATEGORIES, CREATOR_GENRES, normalizeTags, normalizeCreatorTags,
   parseTags, putImage, putVideo, putPrintFile, nowMs, notifyMentions,
   createNotification, badgesForProfiles, awardLucre, LUCRE_AWARDS, filterVisiblePosts, silenceCheck, bannedMemberCheck,
@@ -133,10 +133,14 @@ export async function onRequestGet({ env, request }) {
   // their friends, and the operator. Guests and strangers never see them
   // through any listing (tag pages and Card Check use this same list).
   rows = await filterVisiblePosts(db, caller, rows);
+  // (2026-11-30, issue #8) fetch every post's counts in ONE batch of
+  // grouped queries, then shape synchronously — the old loop awaited
+  // shapePost per post (~5 sequential D1 queries each, ~250 total).
   const shaped = [];
   const badgeMap = await badgesForProfiles(db, rows.map((r) => r.author_id));
+  const countsMap = await postCountsForPosts(db, rows.map((r) => r.id));
   for (const r of rows) {
-    shaped.push(await shapePost(db, r, { id: r.author_id, username: r.author_username, occupation: r.author_occupation, avatar_blob_key: r.author_avatar, badges: badgeMap.get(r.author_id) || [] }));
+    shaped.push(shapePostWithCounts(r, { id: r.author_id, username: r.author_username, occupation: r.author_occupation, avatar_blob_key: r.author_avatar, badges: badgeMap.get(r.author_id) || [] }, countsMap.get(Number(r.id))));
   }
   shaped.sort((a, b) => {
     if (sort === "top") return b.score - a.score || b.id - a.id;

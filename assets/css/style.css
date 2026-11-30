@@ -9,7 +9,16 @@
    position:sticky (site header) keeps working. */
 html,body{overflow-x:clip}
 figure{margin:0}
-html{scroll-behavior:smooth}
+/* (2026-11-30, issue #5) the sticky site header is 80–186px tall
+   depending on width, and every scrollIntoView({block:"start"}) used to
+   park the target flush at the viewport top — under the header — so the
+   Profile Editor logo, the "Profile info" section, and the Puck editor
+   top all slid under it. scroll-padding-top makes every programmatic
+   scroll stop below the header instead. 150px covers the header at
+   every desktop width (139px at 1366px); the two containers below get
+   the same margin as a belt-and-braces. */
+html{scroll-behavior:smooth;scroll-padding-top:150px}
+#dwc-account, #dwc-puck-editor{scroll-margin-top:150px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
 a{color:var(--cyan)}
 h1,h2,h3{line-height:1.2;margin:.4em 0}
@@ -184,6 +193,13 @@ section{margin-top:24px}
 .detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;align-items:start}
 .detail .photo{aspect-ratio:4/3}
 .detail .photo.tall{aspect-ratio:3/4}
+/* Detail-view buy box (2026-11-30) — full width below the photo/info
+   grid so variant/option selects get the whole content width: the
+   longest option label ("Modded — fully decked out (case + wrist wrap
+   + anti-shock case) — $385.00", ~530px) truncated mid-word in the old
+   narrow right column at ≤1024px and on phones. */
+.dwc-detail-buy{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.dwc-detail-buy select{width:100%}
 
 /* forms / tables */
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 4px}
@@ -668,7 +684,7 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .dwc-headline-line span{color:#ffb347;font-size:13px;white-space:nowrap}
 .dwc-headline{border:2px solid transparent;background:linear-gradient(#14142a,#14142a) padding-box,linear-gradient(135deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff) border-box;box-shadow:0 0 22px rgba(255,45,149,.3)}
 .dwc-headline-eng{font-weight:800;background:linear-gradient(90deg,#ff9a00,#ffe600);-webkit-background-clip:text;background-clip:text;color:transparent}
-.dwc-headline-title{font-size:19px;line-height:1.3}
+.dwc-headline-title{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
 .dwc-headline-title a{color:#fff;text-decoration:none}
 .dwc-headline-title a:hover{color:#00e5ff}
 .dwc-receipt{border-left:6px solid #00e5ff}
@@ -1640,7 +1656,7 @@ img { max-width: 100%; height: auto; }
 .dwc-weird-badge{font-size:12.5px;font-weight:800;color:#0b0b14;background:linear-gradient(90deg,#00e5ff,#39ff88);border-radius:999px;padding:2px 9px}
 .dwc-vis-badge{font-size:12.5px;font-weight:800;color:#ffd75e;border:1px solid #ffd75e;border-radius:999px;padding:1px 8px}
 .dwc-edited-badge{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
-.dwc-feed-title{margin:6px 0 4px;font-size:19px}
+.dwc-feed-title{margin:6px 0 4px;font-size:19px;overflow-wrap:anywhere}
 .dwc-feed-media{margin:8px 0}
 .dwc-feed-media .dwc-post-img{margin:0}
 .dwc-feed-body{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}

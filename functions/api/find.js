@@ -12,12 +12,21 @@
 import {
   json, noDb, getDb, readJson, profileByDevice, shapeMember,
   parsePrefs, cleanCreatorTypes, cleanPrefTags, matchScore, signalBonus, nowMs,
+  stripAdultFindValues,
 } from "./_lib.js";
 
 function publicFindCard(row, score, matchedTypes, matchedTags, extra) {
   const m = shapeMember(row);
+  // Adult values must not leak through the public card shape either
+  // (2026-12-01, QA sweep #8): scoring and matched_* arrays were
+  // already stripped, but shapeMember returns the raw seller/buyer
+  // types and tags — strip them here so the API JSON is clean too.
   return {
     ...m,
+    seller_types: stripAdultFindValues(m.seller_types || []),
+    seller_tags: stripAdultFindValues(m.seller_tags || []),
+    buyer_types: stripAdultFindValues(m.buyer_types || []),
+    buyer_tags: stripAdultFindValues(m.buyer_tags || []),
     match_score: score,
     matched_types: matchedTypes,
     matched_tags: matchedTags,
@@ -85,11 +94,13 @@ export async function onRequestGet({ env, request }) {
       if (r.age_verified !== 1) continue;
       if (role === "seller") {
         // I'm a buyer: match their "What I sell" against my wants.
-        const sellerTypes = parsePrefs(r.seller_types);
-        const sellerTags = parsePrefs(r.seller_tags);
+        // (2026-11-30, QA #8) Find is the general area — adult
+        // types/tags never score or surface here (After Dark only).
+        const sellerTypes = stripAdultFindValues(parsePrefs(r.seller_types));
+        const sellerTags = stripAdultFindValues(parsePrefs(r.seller_tags));
         if (!sellerTypes.length && !sellerTags.length) continue;
-        const myTypes = parsePrefs(me.buyer_types);
-        const myTags = parsePrefs(me.buyer_tags);
+        const myTypes = stripAdultFindValues(parsePrefs(me.buyer_types));
+        const myTags = stripAdultFindValues(parsePrefs(me.buyer_tags));
         const score = matchScore(
           sellerTypes, sellerTags, myTypes, myTags,
           r.seller_price_max_cents ?? 0, me.buyer_budget_max_cents ?? 0,
@@ -141,17 +152,19 @@ export async function onRequestGet({ env, request }) {
         const profileSig = signalBonus(sellerTypes, sellerTags, mySignals);
         const total = score + pkgBonus + profileSig.bonus;
         out.push(publicFindCard(r, total, matchedTypes, matchedTags, {
-          signalTypes: [...new Set([...profileSig.types, ...pkgSignalTypes])],
-          signalTags: [...new Set([...profileSig.tags, ...pkgSignalTags])],
+          signalTypes: stripAdultFindValues([...new Set([...profileSig.types, ...pkgSignalTypes])]),
+          signalTags: stripAdultFindValues([...new Set([...profileSig.tags, ...pkgSignalTags])]),
           packages: packageRows,
         }));
       } else {
         // I'm a seller: match their wants against my "What I sell".
-        const buyerTypes = parsePrefs(r.buyer_types);
-        const buyerTags = parsePrefs(r.buyer_tags);
+        // (2026-11-30, QA #8) Find is the general area — adult
+        // types/tags never score or surface here (After Dark only).
+        const buyerTypes = stripAdultFindValues(parsePrefs(r.buyer_types));
+        const buyerTags = stripAdultFindValues(parsePrefs(r.buyer_tags));
         if (!buyerTypes.length && !buyerTags.length) continue;
-        const myTypes = parsePrefs(me.seller_types);
-        const myTags = parsePrefs(me.seller_tags);
+        const myTypes = stripAdultFindValues(parsePrefs(me.seller_types));
+        const myTags = stripAdultFindValues(parsePrefs(me.seller_tags));
         // Price fit: their budget covers the lowest price I'd take.
         const score = matchScore(
           buyerTypes, buyerTags, myTypes, myTags,
@@ -165,7 +178,7 @@ export async function onRequestGet({ env, request }) {
         // on which types/tags (which this card already shows).
         const sig = signalBonus(buyerTypes, buyerTags, mySignals);
         out.push(publicFindCard(r, score + sig.bonus, matchedTypes, matchedTags, {
-          signalTypes: sig.types, signalTags: sig.tags, packages: [],
+          signalTypes: stripAdultFindValues(sig.types), signalTags: stripAdultFindValues(sig.tags), packages: [],
         }));
       }
     }

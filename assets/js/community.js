@@ -34,7 +34,7 @@ var SAVED_DEVICE_KEY = "dwc-device-id-saved"; // sign-out stash — one-tap sign
 var VOTES_KEY = "dwc-my-votes";
 var ADULT_KEY = "dwc-adult-welcomed";
 
-var CATEGORIES = ["General", "News", "Question", "Questions & Help", "Shop Talk", "Music", "Video", "Plants & Garden", "Tech & Builds", "Dank Meme", "Off Topic"];
+var CATEGORIES = ["General", "News", "Questions & Help", "Shop Talk", "Music", "Video", "Plants & Garden", "Tech & Builds", "Dank Meme", "Off Topic"];
 var FLAIRS = ["Question", "Card Check", "Show & Tell", "Price Check", "Help", "Discussion", "Hype", "Warning"];
 var LISTING_CATEGORIES = ["Pokemon Cards", "Sports Cards", "Other TCG", "Graded Slabs", "Sealed Product", "Figures & Toys", "Video Games", "Plants", "3D Prints & Custom", "Digital Content", "Other Collectibles"];
 var SALE_VENUES = ["eBay", "Mercari", "Facebook Marketplace", "This app", "In person", "Other"];
@@ -53,6 +53,24 @@ var ADULT_CATEGORIES = [
   "White", "Black", "Asian", "Native American", "Thai", "Latina",
 ];
 var MODEL_EYE_COLORS = ["Brown", "Blue", "Green", "Hazel", "Gray", "Other"];
+// Adult Find filter (2026-11-30, QA #8) — mirrors the server's
+// stripAdultFindValues in functions/api/_lib.js. Find is the general
+// matching area: explicitly adult tags/types never render on a Find
+// card. Plain descriptors that also match non-adult content (Cosplay,
+// Kawaii, Petite…) are left alone.
+var ADULT_FIND_TERMS = [
+  "Adult Content", "xxx", "adult", "nsfw", "nudes", "uncensored nudes",
+  "porn", "sex", "explicit", "erotica",
+  "Nudes Female", "Nudes Guys", "Solo Content", "Hardcore", "Anal",
+  "Gangbang", "Oral", "Upskirt", "Stripping", "Teasing", "DP", "Trio",
+  "Hung", "Big Tits", "Small Tits", "Female Ass", "Male Ass",
+  "Sub", "Dom", "Corrupted", "Personal Requests",
+];
+function isAdultFindTag(v) {
+  var n = String(v || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "");
+  return !!n && ADULT_FIND_TERMS.some(function (t) { return String(t).toLowerCase().trim().replace(/[^a-z0-9]+/g, "") === n; });
+}
+function stripAdultFindTags(list) { return (list || []).filter(function (v) { return !isAdultFindTag(v); }); }
 var MODEL_STYLES = ["Girly", "Tomboy", "Goth", "Hipster", "Kawaii", "Nerdy", "Sporty", "Alt", "Classic", "Baddie"];
 var MODEL_INK_OPTIONS = ["None", "Tattoos", "Piercings", "Tattoos & piercings"];
 
@@ -412,15 +430,19 @@ function profileGifGalleryHTML(current) {
   return out;
 }
 
-// Chris's approved Age Verification Notice — VERBATIM. Shown wherever the
-// ID upload appears and in the rules. Do not edit the wording.
+// Age Verification Notice — wording rewritten 2026-11-30 (QA #11):
+// the old bullet said the ID is "never stored… anywhere" while the
+// review note (correctly) says it is held in a vault until Chris
+// reviews it. The new wording is honest about the hold-then-delete
+// flow. Chris should re-approve this wording before it goes live.
+// Shown wherever the ID upload appears and in the rules.
 var AGE_NOTICE_HTML =
   '<div class="dwc-age-notice" role="note" aria-label="Age Verification Notice">' +
   '<p class="dwc-age-title">Age Verification Notice —</p>' +
   '<p>You must be 18 years or older to sell adult content or enter the 18+ area. To confirm your age, upload a clear photo of your government-issued photo ID (driver’s license, state ID, or passport).</p>' +
   '<p><strong>How your information is handled:</strong></p>' +
   '<ul><li>Your ID is used for one purpose only — to verify that you are 18 or older.</li>' +
-  '<li>It is never stored, shared, sold, or kept anywhere, by us or by anyone else. Once your age is confirmed, the copy is permanently deleted.</li>' +
+  '<li>Your photo is <strong>held privately, only until Chris (the operator) reviews it</strong> — it is never shared with anyone, sold, or written to the database. The moment he approves or rejects your verification, the photo is <strong>permanently deleted</strong>.</li>' +
   '<li>The only record we keep is a simple \'age verified\' mark on your account. We do not keep your name, birthdate, ID number, or photo from the ID.</li></ul>' +
   '<p>By submitting your ID, you confirm that you are at least 18 years old and that the ID is genuine and belongs to you. Submitting a fake ID or lying about your age will get your account permanently banned.</p>' +
   '<p><strong>Why we check:</strong> verifying age keeps this platform safe and legal. It is how we make sure no one under 18 can sell or access adult content here, and it protects the platform from liability for underage users.</p>' +
@@ -1231,7 +1253,7 @@ function renderAccount() {
         ? '<p style="margin:4px 0 0;color:var(--green)">✓ Payout ready — your bank is linked, you can list in the Flea Market and Auction House.</p>'
         : '<p style="margin:4px 0 0">Link your bank in the Payouts tab whenever you’re ready to sell — buying and posting never need it.</p>') +
       '<p style="margin:8px 0 0"><button type="button" class="btn ghost small" onclick="DWC.go(\'member/' + p.id + '\')">View my page →</button>' +
-      ((p.top_friend_ids && p.top_friend_ids.length) ? ' <span style="color:var(--muted);font-size:13px">🌟 Top Friends: ' + p.top_friend_ids.length + "/10 picked</span>" : "") +
+      ((p.top_friend_ids && p.top_friend_ids.length) ? ' <span style="color:var(--muted);font-size:13px">🌟 Top Friends: ' + p.top_friend_ids.length + "/10 picked" + (function () { var _tf = parseThemeClient(p.profile_theme).topfriends_count || 8; return (_tf !== p.top_friend_ids.length) ? " · showing Top " + _tf : ""; })() + "</span>" : "") +
       (p.layout_preset ? ' <span style="color:var(--muted);font-size:13px">· 🎨 layout: ' + esc(storeLayoutName(p.layout_preset)) + "</span>" : "") + "</p>" +
       "</div>" +
       '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
@@ -2115,7 +2137,13 @@ function storeItemById(id) {
   return found;
 }
 function storeLayoutName(id) {
-  var item = storeItemById(id);
+  // (2026-11-30, editor fixes #1) layoutScrollFindItem is the lookup
+  // that knows the "preset:xxx" quick looks — storeItemById only
+  // knows the store + user layouts, so a saved "preset:neon" used to
+  // fall through and render as the raw id (or the stale "custom"
+  // label stuck from before the preset ever applied).
+  var item = (typeof layoutScrollFindItem === "function") ? layoutScrollFindItem(id) : null;
+  if (!item) item = storeItemById(id);
   return item ? item.name : (id || "");
 }
 // The member's theme merged with a store preset's theme bits — the
@@ -4581,6 +4609,15 @@ var MEME_CODES = {
 };
 function memeBodyHTML(body) {
   var out = esc(body);
+  // (2026-11-30, QA #5) bare links in a post body (a news source URL
+  // pasted at the end, for example) were plain text — linkify them so
+  // the source is a working link. Runs on the escaped text, so only
+  // real http(s) URLs become links; trailing punctuation stays out.
+  out = out.replace(/https?:\/\/[^\s<>"')\]]+/g, function (u) {
+    var clean = u.replace(/[.,;:!?]+$/, "");
+    var tail = u.slice(clean.length);
+    return '<a href="' + clean + '" target="_blank" rel="noopener">' + clean + "</a>" + tail;
+  });
   return out.replace(/:([a-z0-9][a-z0-9-]*):/g, function (m, stem) {
     var it = MEME_CODES[stem];
     if (!it) return m;
@@ -5028,7 +5065,7 @@ function parseThemeClient(stored) {
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch (e) { return empty; }
   if (!obj || typeof obj !== "object") return empty;
   var hex = function (v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()) ? String(v).trim() : ""; };
-  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
+  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
   var img = String(obj.bg_image_url || "").trim().slice(0, 500);
   out.bg_image_url = /^https:\/\//i.test(img) ? img : "";
   var gif = String(obj.bg_gif_url || "").trim().slice(0, 500);
@@ -5300,25 +5337,34 @@ function parseThemeClient(stored) {
     // Mini players (2026-11-25).
     "MiniPlayerBar", "MiniPlayerCard", "MiniPlayerChip"];
   var puckOk = null;
-  if (obj.puck && typeof obj.puck === "object" && Array.isArray(obj.puck.content)) {
-    var pitems = obj.puck.content.slice(0, 40).map(function (it) {
+  // Puck data parser (2026-11-30, editor fixes #5) — shared by puck
+  // (live) and puck_draft (saved but not live): same shape, same
+  // validation, so a draft can never smuggle in a bad block.
+  var parsePuckData = function (v) {
+    if (!v || typeof v !== "object" || !Array.isArray(v.content)) return null;
+    var pitems = v.content.slice(0, 40).map(function (it) {
       if (!it || typeof it !== "object") return null;
       var ptype = String(it.type || "");
       if (PUCK_TYPES.indexOf(ptype) < 0) return null;
       var props = (it.props && typeof it.props === "object") ? it.props : {};
       var cleanProps = {};
       for (var k in props) {
-        var v = props[k];
-        if (typeof v === "string") cleanProps[k] = String(v).slice(0, 2000);
-        else if (typeof v === "number" && isFinite(v)) cleanProps[k] = v;
-        else if (typeof v === "boolean") cleanProps[k] = v;
+        var pv = props[k];
+        if (typeof pv === "string") cleanProps[k] = String(pv).slice(0, 2000);
+        else if (typeof pv === "number" && isFinite(pv)) cleanProps[k] = pv;
+        else if (typeof pv === "boolean") cleanProps[k] = pv;
       }
       var pid = String(it.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
       return { type: ptype, props: cleanProps, id: pid || undefined };
     }).filter(Boolean);
-    puckOk = { content: pitems, root: { props: {} } };
-  }
+    return { content: pitems, root: { props: {} } };
+  };
+  puckOk = parsePuckData(obj.puck);
   out.puck = puckOk;
+  // Saved draft (2026-11-30, editor fixes #5) — a Puck layout saved
+  // without going live. The live page never renders it; the editor
+  // opens it in preference to puck.
+  out.puck_draft = parsePuckData(obj.puck_draft);
   out.page_layout = (String(obj.page_layout || "") === "flow") ? "flow" : "";
   // §8.3: overlays supersede the standard button block unless the member
   // explicitly ticked "Show the buttons" (stored true, not the default).
@@ -7178,7 +7224,6 @@ function postCardHTML(p) {
     (isCreator && p.file_url && state.profile
       ? '<a class="btn ghost small" href="' + esc(fileDownloadUrl(p.file_url)) + '" download>⬇ ' + esc(p.file_name || "Download 3D file") + "</a>" : "") +
     '<span class="dwc-feed-more"><button type="button" class="dwc-linklike" onclick="DWC.report(\'post\', ' + p.id + ')">🚩 Report</button></span>' +
-    (canDeletePost ? '<span class="dwc-feed-more"><button type="button" class="dwc-linklike" onclick="DWC.deletePost(' + p.id + ')">🗑 ' + (isMine ? "Delete my post" : "Delete post") + '</button></span>' : "") +
     "</div>" +
     '<div class="dwc-edit-slot" id="dwc-edit-' + p.id + '" hidden></div>' +
     '<div class="dwc-edit-history" id="dwc-history-' + p.id + '" hidden></div>' +
@@ -7428,6 +7473,9 @@ async function viewStreet(el) {
     apiGet("/listings?kind=flea&limit=20"),
     apiGet("/squads?device_id=" + encodeURIComponent(deviceId())),
   ].map(function (p) { return p.catch(function () { return null; }); })) : null;
+  // (2026-11-30, QA #4) the tags fetch is independent of the posts —
+  // start it up front (with the posts) instead of after the feed.
+  var tagsP = apiGet("/tags?scope=general&device_id=" + encodeURIComponent(deviceId())).catch(function () { return null; });
   var data = await apiGet("/posts?device_id=" + encodeURIComponent(deviceId()) + "&sort=" + state.sort + "&limit=50" + (state.category ? "&category=" + encodeURIComponent(state.category) : "") + (state.friendsOnly ? "&friends=1" : ""));
   await savesP;
   var feed = $("dwc-feed");
@@ -7453,7 +7501,7 @@ async function viewStreet(el) {
       ? feedListHTML(posts.map(postCardHTML))
       : '<div class="note">' + (state.savedOnly ? "No saved posts yet — tap 🔖 on any post to save it here." : state.friendsOnly ? "No posts from your friends yet — add some friends and their posts will show up here." : "No posts yet — be the first to post on the street.") + "</div>";
   }
-  var tags = await apiGet("/tags?scope=general&device_id=" + encodeURIComponent(deviceId()));
+  var tags = await tagsP;
   var tagEl = $("dwc-tags");
   if (tagEl) {
     var list = (tags && tags.tags) || [];
@@ -7474,7 +7522,9 @@ function headlineCardHTML(h) {
     '<h3 class="dwc-headline-title" style="margin:8px 0 4px"><a href="#/post/' + h.id + '" class="dwc-titlelink">' + esc(h.title) + "</a></h3>" +
     eventLineHTML(h) +
     '<p style="margin:4px 0">by <a href="#/member/' + h.author_id + '" onclick="event.stopPropagation()"><strong>@' + esc(h.author_username) + "</strong></a>" + achBadgeIconsHTML(h.author_badges) + (h.kind === "adult" ? " · 18+" : h.kind === "event" ? " · 📅 Event" : h.kind === "announcement" ? " · 📢 Announcement" : "") + (h.is_creator ? " · 🎨 Creator" : "") + " · " + fmtDate(h.created_at) + "</p>" +
-    (h.body ? "<p>" + esc(h.body.length > 140 ? h.body.slice(0, 140) + "…" : h.body) + "</p>" : "") +
+    // (2026-11-30, QA #5) excerpt cut at a word boundary, not
+    // mid-word — a card excerpt that ends mid-sentence reads as a bug.
+    (h.body ? "<p>" + esc(h.body.length > 140 ? h.body.slice(0, 140).replace(/\s+\S*$/, "") + "…" : h.body) + "</p>" : "") +
     '<p style="margin:8px 0 0"><a href="#/post/' + h.id + '" class="dwc-titlelink">Open post →</a></p>' +
     "</article>";
 }
@@ -7755,14 +7805,18 @@ function renderListingForm(host, kind) {
 // ---------- Thread (single post) ----------
 async function viewThread(el, postId) {
   el.innerHTML = '<p style="color:var(--muted)">Loading post…</p>';
-  var data = await apiGet("/posts/" + postId + "?device_id=" + encodeURIComponent(deviceId()));
+  // (2026-11-30, QA #4) post + comments are independent — fetch them
+  // together instead of in series.
+  var postP = apiGet("/posts/" + postId + "?device_id=" + encodeURIComponent(deviceId()));
+  var commentsP = apiGet("/posts/" + postId + "/comments?device_id=" + encodeURIComponent(deviceId()));
+  var data = await postP;
   var p = data && data.post;
   if (!p) {
     el.innerHTML = '<div class="note">That post is gone, or it’s in the 18+ area and this account isn’t age-verified.</div><p><button type="button" class="btn ghost" onclick="DWC.go(\'street\')">← Back to Heart Rise</button></p>';
     return;
   }
   window.__dwcThreadKind = p.kind;
-  var comments = await apiGet("/posts/" + postId + "/comments?device_id=" + encodeURIComponent(deviceId()));
+  var comments = await commentsP;
   var list = (comments && comments.comments) || [];
   var isMine = state.profile && state.profile.id === p.author_id;
   var isOperator = state.profile && state.profile.is_operator;
@@ -7800,9 +7854,13 @@ async function viewThread(el, postId) {
     (p.is_creator && p.file_url && state.profile
       ? '<a class="btn ghost small" href="' + esc(fileDownloadUrl(p.file_url)) + '" download>⬇ ' + esc(p.file_name || "Download 3D file") + "</a>" : "") +
     '<button type="button" class="dwc-linklike" onclick="DWC.report(\'post\', ' + p.id + ')">🚩 Report</button>' +
-    (canDelete ? '<button type="button" class="dwc-linklike" onclick="DWC.deletePost(' + p.id + ')">🗑 ' + (isMine ? "Delete my post" : "Delete post") + "</button>" : "") +
     ((isMine || isOperator) ? '<button type="button" class="dwc-linklike" onclick="DWC.toggleComments(' + p.id + ", " + (!p.allow_comments) + ')">' + (p.allow_comments ? "🔇 Turn comments off" : "🔊 Turn comments on") + "</button>" : "") +
-    "</div></article>" +
+    "</div>" +
+    // (2026-11-30, QA #7) delete lives here now — a small muted link
+    // at the foot of the post, not a button in the action row next to
+    // Report. Same confirm guard (DWC.deletePost asks first).
+    (canDelete ? '<p style="margin:10px 0 0;text-align:right"><button type="button" class="dwc-linklike" style="color:var(--muted);font-size:12px" onclick="DWC.deletePost(' + p.id + ')">🗑 Delete this post</button></p>' : "") +
+    "</article>" +
     (p.kind === "card_auth"
       ? '<section class="card"><h3 style="margin-top:0">Is it real?</h3><p>Vote — Real, Looks Fake, or Not Sure. The votes stay on the post so the next person can learn from it.</p>' +
         '<div class="dwc-actions"><button type="button" class="btn ghost small" onclick="DWC.authVote(' + p.id + ", 'real')\">✓ Real (" + p.auth_real + ')</button>' +
@@ -7952,9 +8010,14 @@ async function viewOrders(el) {
     history.replaceState(null, "", location.pathname + location.hash.split("?")[0]);
   }
   el.innerHTML = '<section aria-label="My Orders"><h2 style="margin-top:0">📦 My Orders</h2><p style="color:var(--muted)">Loading…</p></section>';
-  var buying = await apiGet("/my-orders?device_id=" + encodeURIComponent(deviceId()));
-  var selling = await apiGet("/my-sales?device_id=" + encodeURIComponent(deviceId()));
-  var mine = await apiGet("/my-listings?device_id=" + encodeURIComponent(deviceId()));
+  // (2026-11-30, QA #4) three independent fetches — run them together
+  // instead of in series (this page used to take 15s+ on slow links).
+  var _ord = await Promise.all([
+    apiGet("/my-orders?device_id=" + encodeURIComponent(deviceId())),
+    apiGet("/my-sales?device_id=" + encodeURIComponent(deviceId())),
+    apiGet("/my-listings?device_id=" + encodeURIComponent(deviceId())),
+  ]);
+  var buying = _ord[0], selling = _ord[1], mine = _ord[2];
   var b = (buying && buying.orders) || [];
   var s = (selling && selling.orders) || [];
   var ml = (mine && mine.listings) || [];
@@ -8275,7 +8338,7 @@ async function viewPayouts(el) {
 // with it — that box already lives in Edit Profile > About Me
 // (Layout Converter), which is where members edit code.
 // =====================================================================
-var PUCK_EDITOR_VERSION = "v9"; // bump when assets/js/puck-editor.js is rebuilt
+var PUCK_EDITOR_VERSION = "v12"; // bump when assets/js/puck-editor.js is rebuilt
 function designOpenEditor() {
   location.hash = "#/design";
 }
@@ -8540,9 +8603,13 @@ async function viewDesignEditor(el) {
     window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
   } catch (e) {}
   window.PuckEditor.mount(host, {
-    puckData: isMigrated ? migratedData : ((t && t.puck) || null),
+    // (2026-11-30, editor fixes #5) a saved draft opens in preference
+    // to the live layout — the editor is where the draft lives until
+    // it is published or discarded. The live page never sees it.
+    puckData: isMigrated ? migratedData : ((t && t.puck_draft) || (t && t.puck) || null),
     pageBlocks: (t && t.page_blocks) || [],
     migrated: isMigrated,
+    hasDraft: !!(t && t.puck_draft && Array.isArray(t.puck_draft.content) && t.puck_draft.content.length > 0),
     resolveGifUrl: (typeof resolveGifUrl === "function") ? resolveGifUrl : null,
     gifLibrary: (typeof GIFS !== "undefined") ? GIFS : [],
     fontCSS: (typeof themeFontCSS === "function") ? themeFontCSS : null,
@@ -8558,18 +8625,57 @@ async function viewDesignEditor(el) {
       return miniPlayerAudioInfo(applied.theme, Object.assign({}, p, { is_mine: true }));
     },
     onExit: function () { try { window.PuckEditor.unmount(); } catch (e) {} go("member/" + p.id); },
+    // (2026-11-30, editor fixes #5) Save Draft: stores the layout as
+    // puck_draft ONLY — page_blocks and puck (the live page) are
+    // untouched, so saving a draft can never go live by accident.
+    onSaveDraft: async function (puckData, blocks, dropped) {
+      var current = parseThemeClient(state.profile.profile_theme || "");
+      var merged = Object.assign({}, current, { puck_draft: puckData });
+      var data = await apiPost("/profile", {
+        device_id: deviceId(),
+        username: state.profile.username,
+        profile_theme: JSON.stringify(merged),
+      });
+      if (data && data.ok) {
+        if (data.profile && data.profile.profile_theme) state.profile.profile_theme = JSON.stringify(data.profile.profile_theme);
+        else state.profile.profile_theme = JSON.stringify(merged);
+        return { ok: true };
+      }
+      return { ok: false, error: (data && data.error) || "Couldn't save the draft — check your connection. Your layout is still here." };
+    },
+    // Discard draft: clears puck_draft on the server and hands the
+    // live layout back so the editor can show it.
+    onDiscardDraft: async function () {
+      var current = parseThemeClient(state.profile.profile_theme || "");
+      var merged = Object.assign({}, current, { puck_draft: null });
+      var data = await apiPost("/profile", {
+        device_id: deviceId(),
+        username: state.profile.username,
+        profile_theme: JSON.stringify(merged),
+      });
+      if (data && data.ok) {
+        if (data.profile && data.profile.profile_theme) state.profile.profile_theme = JSON.stringify(data.profile.profile_theme);
+        else state.profile.profile_theme = JSON.stringify(merged);
+      }
+      var live = parseThemeClient(state.profile.profile_theme || "");
+      if (live.puck && Array.isArray(live.puck.content)) return live.puck;
+      if (live.page_blocks && live.page_blocks.length && window.PuckEditor && typeof window.PuckEditor.blocksToPuck === "function") {
+        try { return window.PuckEditor.blocksToPuck(live.page_blocks); } catch (e) {}
+      }
+      return null;
+    },
     onSave: async function (puckData, blocks, dropped) {
       // Merge into the FULL current theme — the server replaces the
       // whole profile_theme, so sending only the blocks would wipe
       // the member's background, colours, soundscape, and the rest.
       // A preset picked in this session merges on top (its look +
       // setup + layout_preset/layout_css); without one, the look is
-      // untouched.
+      // untouched. Publishing clears any saved draft (puck_draft).
       var current = parseThemeClient(state.profile.profile_theme || "");
-      var merged = Object.assign({}, current, { page_blocks: blocks, puck: puckData, page_layout: "flow" });
+      var merged = Object.assign({}, current, { page_blocks: blocks, puck: puckData, puck_draft: null, page_layout: "flow" });
       var presetPayload = {};
       if (pendingPuckPreset) {
-        merged = Object.assign({}, current, pendingPuckPreset.theme, { page_blocks: blocks, puck: puckData, page_layout: "flow" });
+        merged = Object.assign({}, current, pendingPuckPreset.theme, { page_blocks: blocks, puck: puckData, puck_draft: null, page_layout: "flow" });
         presetPayload = { layout_preset: pendingPuckPreset.layout_preset, layout_css: pendingPuckPreset.layout_css };
       }
       var data = await apiPost("/profile", Object.assign({
@@ -9577,7 +9683,14 @@ function pageBlocksHTML(blocks, m, mth) {
       if (b.underline) tstyle += "text-decoration:underline;";
       var al = (b.align === "center" || b.align === "right") ? b.align : "left";
       tstyle += "text-align:" + al + ";";
-      inner = '<div style="' + tstyle + '">' + esc(b.text) + "</div>";
+      var tInner = '<div style="' + tstyle + '">' + esc(b.text) + "</div>";
+      // (2026-11-30, editor fixes #9) flow mode mirrors the Puck Text
+      // render: the width % wraps the text, so the width field does
+      // what it says on the live page. Absolute mode keeps the old
+      // markup — the outer div already sizes it by w there.
+      inner = isFlow
+        ? '<div style="text-align:' + al + '"><span style="display:inline-block;width:' + clampNum(b.w, 100, 10, 100) + '%;max-width:100%;vertical-align:top">' + tInner + "</span></div>"
+        : tInner;
     } else if (type === "image") {
       if (!isHttps(b.src)) return;
       // Flow mode mirrors the Puck Image render: width % of the
@@ -9957,6 +10070,11 @@ async function viewMember(el, memberId, previewOp) {
   var sideColBlocks = (blocksHasChat && commentsSection) ? sideCol.replace(commentsSection, "") : sideCol;
   var colsHTML = hasBlocksCanvas
     ? '<div class="dwc-blocks-wrap">' + blocksCanvas +
+      // (2026-11-30, editor fixes #8) the Puck blocks used to blend
+      // straight into the legacy sections (Connect, Preview, Posts,
+      // Top Friends) with no visual break — a labelled divider marks
+      // where the blocks end and the rest of the page begins.
+      '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div>' +
       '<div class="dwc-blocks-below">' +
       '<div class="dwc-member-col dwc-member-col-main">' + mainColBlocks + "</div>" +
       '<div class="dwc-member-col dwc-member-col-side">' + sideColBlocks + "</div>" +
@@ -10692,21 +10810,30 @@ function renderIMLog(id) {
 // ---------- Find a Seller / Find a Buyer (v3) ----------
 function findResultCardHTML(m) {
   var isSeller = state.findRole === "seller";
+  // (2026-11-30, QA #8) Find is the general area — adult tags/types
+  // never render on a card here (the server strips them too; this is
+  // the second layer, for cards built from any cached shape).
+  var matchedTypes = stripAdultFindTags(m.matched_types || []);
+  var matchedTags = stripAdultFindTags(m.matched_tags || []);
+  var sellTypes = stripAdultFindTags(m.seller_types || []);
+  var sellTags = stripAdultFindTags(m.seller_tags || []);
+  var buyTypes = stripAdultFindTags(m.buyer_types || []);
+  var buyTags = stripAdultFindTags(m.buyer_tags || []);
   return '<article class="card dwc-findcard">' +
     (m.avatar_url ? '<a href="#/member/' + m.id + '"><img class="dwc-avatar" src="' + esc(m.avatar_url) + '" alt=""></a>' : '<a href="#/member/' + m.id + '">' + rcrAvatarHTML() + '</a>') +
     '<h3><a href="#/member/' + m.id + '">@' + esc(m.username) + "</a> " + presenceDot(m) + "</h3>" +
     '<p class="dwc-match">✨ Matched ' + m.match_score + " — " +
-    (m.matched_types.length ? esc(m.matched_types.join(", ")) : "") +
-    (m.matched_types.length && m.matched_tags.length ? " · " : "") +
-    (m.matched_tags.length ? m.matched_tags.map(function (t) { return "#" + esc(t); }).join(" ") : "") + "</p>" +
+    (matchedTypes.length ? esc(matchedTypes.join(", ")) : "") +
+    (matchedTypes.length && matchedTags.length ? " · " : "") +
+    (matchedTags.length ? matchedTags.map(function (t) { return "#" + esc(t); }).join(" ") : "") + "</p>" +
     (m.bio ? '<p class="dwc-bio-text">' + formatBioHTML(m.bio) + "</p>" : "") +
     (isSeller
-      ? ((m.seller_types && m.seller_types.length) ? "<p>Sells: <strong>" + esc(m.seller_types.join(", ")) + "</strong></p>" : "") +
-        ((m.seller_tags && m.seller_tags.length) ? '<p class="dwc-tags">' + m.seller_tags.map(function (t) { return "<span>#" + esc(t) + "</span>"; }).join(" ") + "</p>" : "") +
+      ? ((sellTypes.length) ? "<p>Sells: <strong>" + esc(sellTypes.join(", ")) + "</strong></p>" : "") +
+        ((sellTags.length) ? '<p class="dwc-tags">' + sellTags.map(function (t) { return "<span>#" + esc(t) + "</span>"; }).join(" ") + "</p>" : "") +
         (m.seller_open_to ? "<p>Open to: “" + esc(m.seller_open_to) + "”</p>" : "") +
         ((m.seller_price_min_cents || m.seller_price_max_cents) ? "<p>Price range: <strong>" + money(m.seller_price_min_cents) + " – " + money(m.seller_price_max_cents) + "</strong></p>" : "")
-      : ((m.buyer_types && m.buyer_types.length) ? "<p>After: <strong>" + esc(m.buyer_types.join(", ")) + "</strong></p>" : "") +
-        ((m.buyer_tags && m.buyer_tags.length) ? '<p class="dwc-tags">' + m.buyer_tags.map(function (t) { return "<span>#" + esc(t) + "</span>"; }).join(" ") + "</p>" : "") +
+      : ((buyTypes.length) ? "<p>After: <strong>" + esc(buyTypes.join(", ")) + "</strong></p>" : "") +
+        ((buyTags.length) ? '<p class="dwc-tags">' + buyTags.map(function (t) { return "<span>#" + esc(t) + "</span>"; }).join(" ") + "</p>" : "") +
         (m.buyer_budget_max_cents ? "<p>Budget: up to <strong>" + money(m.buyer_budget_max_cents) + "</strong></p>" : "")) +
     findPackageRowsHTML(m) +
     '<div class="dwc-actions">' +
@@ -10758,8 +10885,11 @@ async function viewFind(el) {
     '<label style="font-size:14px"><input type="checkbox" style="width:auto" onchange="DWC.setSignalsOptOut(!this.checked)"' + (state.signalsOptOut ? "" : " checked") + '> Match me from what I click (untick to use only what I typed)</label></p></section>' +
     '<div id="dwc-find-results"><p style="color:var(--muted)">Loading matches…</p></div>' +
     '<section class="card"><h3 style="margin-top:0">🔒 My private chats</h3><p style="color:var(--muted)">Private chats delete when closed — for both sides. Open one to pick up where you left off.</p><p><button type="button" class="btn ghost small" onclick="DWC.go(\'receipts\')">🧾 My receipts →</button></p><div id="dwc-eph-inbox"><p style="color:var(--muted)">Loading…</p></div></section>';
-  await loadFindResults();
-  await loadEphInbox();
+  // (2026-11-30, QA #8) each loader runs on its own: a failure in the
+  // matches fetch used to leave "My private chats" stuck on "Loading…"
+  // forever, because the inbox loader never ran.
+  try { await loadFindResults(); } catch (e) { var _fr = $("dwc-find-results"); if (_fr) _fr.innerHTML = '<div class="note">Couldn’t load matches — try again in a moment.</div>'; }
+  try { await loadEphInbox(); } catch (e) { var _ei = $("dwc-eph-inbox"); if (_ei) _ei.innerHTML = '<p style="color:var(--muted)">Couldn’t load private chats — try again in a moment.</p>'; }
 }
 async function loadFindResults() {
   var host = $("dwc-find-results");
@@ -10781,6 +10911,9 @@ async function loadEphInbox() {
   var host = $("dwc-eph-inbox");
   if (!host) return;
   var data = await apiGet("/ephemeral?device_id=" + encodeURIComponent(deviceId()) + "&inbox=1");
+  // (2026-11-30, QA #8) an API error used to leave the placeholder
+  // "Loading…" on screen with nothing to show for it.
+  if (data && data.error) { host.innerHTML = '<p style="color:var(--muted)">Couldn’t load private chats — ' + esc(data.error) + ".</p>"; return; }
   var inbox = (data && data.inbox) || [];
   state.ephInbox = inbox;
   if (!inbox.length) { host.innerHTML = '<p style="color:var(--muted)">No private chats open — start one from a creator post or a Find result.</p>'; return; }
@@ -11042,8 +11175,12 @@ async function viewAdmin(el) {
         '<section class="card"><h2 style="margin-top:0">🔎 Content sales — look up a CS#</h2><p style="color:var(--muted)">A leaked copy carries its sale number. Type it in to see who bought it — buyer, seller, what it was, what they paid, and the buyer IP (operator eyes only — never shared with members; you decide case by case whether their info goes to the person whose content was shared).</p>' +
         '<form onsubmit="DWC.lookupContentSale(this); return false;"><label>Sale number (CS#)</label><input name="cs" type="number" min="1" required placeholder="e.g. 1"><p class="dwc-form-err" data-err hidden></p><p style="margin-top:10px"><button class="btn small" type="submit">Look up CS# →</button></p></form><div id="dwc-cs-result"></div></section>'
       : "") +
-    '<section class="card"><h2 style="margin-top:0">📻 Radio player text</h2><p style="color:var(--muted)">Change the words on the live radio page — they update within 30 seconds. Leave a field blank to leave it as-is.</p>' +
+    '<section class="card"><h2 style="margin-top:0">📻 Radio live status &amp; player text</h2><p style="color:var(--muted)">Flip the station live or off air — it hides or shows the ad booking, tune-in links, and live players everywhere on the site. The sample player and the off-air wording stay visible either way. The text fields update the radio page within 30 seconds. Leave a text field blank to leave it as-is.</p>' +
     '<form onsubmit="DWC.saveRadioSettings(this); return false;">' +
+    '<div style="margin-bottom:12px"><b>Station status</b><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">' +
+    '<label style="display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line,#444);border-radius:999px;padding:8px 14px;cursor:pointer"><input type="radio" name="live_mode" value="live" checked style="width:auto"> 🔴 LIVE — broadcasting</label>' +
+    '<label style="display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line,#444);border-radius:999px;padding:8px 14px;cursor:pointer"><input type="radio" name="live_mode" value="offline" style="width:auto"> ⚫ OFF AIR — hide ads &amp; live bits</label>' +
+    '</div><p style="color:var(--muted);font-size:13px;margin:6px 0 0">OFF AIR hides the $2 ad booking on the radio page, the “Tune in” link on the home page, and the live player — until you flip it back. The LIVE / OFF AIR badge still shows the real stream state.</p></div>' +
     '<label style="display:block;margin-bottom:8px">Station tagline<input name="station_tagline" type="text" maxlength="500" placeholder="DJ Slabb · A Steady Heart · Vita Nova Records" style="width:100%;min-height:48px"></label>' +
     '<label style="display:block;margin-bottom:8px">DJ greeting<input name="dj_greeting" type="text" maxlength="500" placeholder="Slabb here — welcome to Steady Wave." style="width:100%;min-height:48px"></label>' +
     '<label style="display:block;margin-bottom:8px">DJ message<input name="dj_message" type="text" maxlength="500" placeholder="The station is on a break right now — check back for the next broadcast." style="width:100%;min-height:48px"></label>' +
@@ -11095,6 +11232,11 @@ async function loadRadioSettingsForm() {
     var input = document.querySelector('form [name="' + k + '"]');
     if (input && data.settings[k]) input.value = data.settings[k];
   });
+  /* Station status toggle — check the radio matching the stored mode
+     (a missing key means live, which is also the form's default). */
+  var mode = String((data.settings && data.settings.live_mode) || "live").toLowerCase() === "offline" ? "offline" : "live";
+  var radios = document.querySelectorAll('form [name="live_mode"]');
+  radios.forEach(function (r) { r.checked = (r.value === mode); });
 }
 
 // ---------- v3.18 Team moderation: silence durations ----------
@@ -11301,10 +11443,13 @@ var NUT_BANNER_HTML =
   '<div class="dwc-paypal-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div></div></div>';
 // Digital File Marketplace — Chris's words verbatim + featured examples
 // (the shop's own 3D prints, clearly labeled EXAMPLE — no fake members,
-// no fake sales).
+// no fake sales). EXCEPTION 2026-11-30 (QA #12): the opening sentence
+// was rewritten — the old one claimed screenshots get the viewer's IP
+// logged and location shared, which the site cannot do. The rest of
+// his copy is untouched.
 var DFM_HTML =
   '<section class="card dwc-dfm"><h3 class="dwc-neon-head" style="margin-top:0">Digital File Marketplace!</h3>' +
-  '<p>They try to download or take a pic/screenshot, IP logged, Perma ban, and their location is offered to you to press charges for IP infringement they sign up for upon the account creation screen, as we don\'t steal here. We help grow the hustle of every single hustler out there working hard but make it easier as we make nothing from these sales, we just keep them from giving your files away for free or copying them. And lets them know not to redistribute any IP from anyone or your account can be suspended indefinitely, it costs nothing to make an sellers/buyers account, but 100 free listings per month reset monthly, to 6% only taken ONCE AND ONLY ONCE the sale is complete and you\'ve gotten immediately required payment. We refuse to charge for any of our services as much as other big companies do, and don\'t need to, this place is to keep you, your files, your ideas, your communication, content, livelihood, knowledge, and information safe and ensures top measures taken to ensure this. If you need help reach out to an admin and get to building your space whether it need be a site you code for your business to start or model your photography to the world, RCR is the place to do it all!</p>' +
+  '<p>Anyone caught downloading, screenshotting, or redistributing content they did not pay for breaks the rules and can be suspended or permanently banned, with a report trail kept on the account. We don\'t steal here. We help grow the hustle of every single hustler out there working hard but make it easier as we make nothing from these sales, we just keep them from giving your files away for free or copying them. And lets them know not to redistribute any IP from anyone or your account can be suspended indefinitely, it costs nothing to make an sellers/buyers account, but 100 free listings per month reset monthly, to 6% only taken ONCE AND ONLY ONCE the sale is complete and you\'ve gotten immediately required payment. We refuse to charge for any of our services as much as other big companies do, and don\'t need to, this place is to keep you, your files, your ideas, your communication, content, livelihood, knowledge, and information safe and ensures top measures taken to ensure this. If you need help reach out to an admin and get to building your space whether it need be a site you code for your business to start or model your photography to the world, RCR is the place to do it all!</p>' +
   '<div class="dwc-examples">' +
   '<div class="dwc-example"><img src="images/octopus-holder.jpg" alt="3D printed octopus holder"><div class="dwc-example-body"><span class="dwc-example-badge">Example</span><h4>3D Printed Octopus Holder</h4><p>Screw / bolt mounted · $15.00</p><p>Example showcase — not a real member listing.</p></div></div>' +
   '<div class="dwc-example"><img src="images/death-whistle.jpg" alt="3D printed Aztec death whistle"><div class="dwc-example-body"><span class="dwc-example-badge">Example</span><h4>Aztec Death Whistle — Replica</h4><p>3D printed · $8.00</p><p>Example showcase — not a real member listing.</p></div></div>' +
@@ -11626,7 +11771,18 @@ async function refreshProfile() {
 }
 async function refreshStats() {
   var data = await apiGet("/stats");
-  if (data && !data.error) state.stats = data;
+  if (data && !data.error) {
+    // (2026-11-30, QA #3) the server counts only the Flea Market
+    // listings table, but the shop grid shows the static catalog too
+    // (featured PRODUCTS + deduped CATALOG) — add the live shop count
+    // so "listings" matches what a visitor actually sees for sale.
+    try {
+      if (typeof PRODUCTS !== "undefined" && typeof shopDedupedCatalog === "function") {
+        data.listings = (data.listings || 0) + PRODUCTS.length + shopDedupedCatalog().length;
+      }
+    } catch (e) {}
+    state.stats = data;
+  }
 }
 
 window.DWC = {
@@ -11759,6 +11915,9 @@ window.DWC = {
       }).join("") + "</ul>";
     }
     res.innerHTML = html || '<p class="dwc-search-hint">Nothing found for “' + esc(q) + '” — try a different word.</p>';
+    // (2026-11-30, QA #1) keep the query in the URL so a refresh or a
+    // shared link re-runs the same search (init() reads ?q= back).
+    try { history.replaceState(null, "", location.pathname + "?q=" + encodeURIComponent(q) + location.hash); } catch (e) {}
     return false;
   },
   // Feed redesign (v3.14) — the bubble on a comment is a Reply button:
@@ -14141,6 +14300,8 @@ window.DWC = {
   },
   // v3.9 radio player text — save the radio.html words + stream URL.
   // Blank fields are left as-is (only non-empty values are sent).
+  // The station status toggle always has a value, so flipping it alone
+  // still saves.
   saveRadioSettings: async function (form) {
     var msg = $("dwc-radio-settings-msg");
     var keys = ["station_tagline", "dj_greeting", "dj_message", "ticker", "onair_label", "stream_url"];
@@ -14150,6 +14311,11 @@ window.DWC = {
       var v = input ? String(input.value || "").trim() : "";
       if (v) settings[k] = v.slice(0, 500);
     });
+    /* Station status toggle — a radio pair, so read the CHECKED one:
+       querySelector by name alone returns the first radio, not the
+       one the admin picked. */
+    var picked = form.querySelector('[name="live_mode"]:checked');
+    if (picked) settings.live_mode = String(picked.value || "").trim().toLowerCase() === "offline" ? "offline" : "live";
     if (!Object.keys(settings).length) { if (msg) msg.textContent = "Nothing to save — fill in a field first."; return false; }
     if (msg) msg.textContent = "Saving…";
     var data = await apiPost("/radio-settings", { device_id: deviceId(), settings: settings });
@@ -19667,8 +19833,9 @@ async function init() {
   // Rare Candy loading bar — the boot (profile + stats + first render)
   // has no progress events, so the bar runs indeterminate.
   if (window.RCRloader) window.RCRloader.show();
-  await refreshProfile();
-  await refreshStats();
+  // (2026-11-30, QA #4) profile + stats are independent — fetch them
+  // together instead of in series, so the boot pays one round-trip.
+  await Promise.all([refreshProfile(), refreshStats()]);
   if (state.profile) {
     loadLucre(); // Lucre wallet (balance, check-in, owned) — loads in the background
     // AIM presence: start Online (or Away if that's how they left it) and
@@ -19688,6 +19855,19 @@ async function init() {
   // Landing fix, part 2: back to the top right after the first render,
   // before the async feed fills in below.
   window.scrollTo(0, 0);
+  // (2026-11-30, QA #1) a search URL (?q=…) — from a refresh, a shared
+  // link, or a submit that predates the fix — re-runs the search and
+  // restores the query in the box instead of landing on the feed.
+  try {
+    var _q = new URLSearchParams(location.search).get("q");
+    if (_q) {
+      var _in = $("dwc-search-input");
+      if (_in) _in.value = _q;
+      var _w = $("dwc-search-wrap");
+      if (_w) { _w.classList.add("open"); var _b = $("dwc-search-btn"); if (_b) _b.setAttribute("aria-expanded", "true"); }
+      DWC.runSearch();
+    }
+  } catch (e) {}
   // Taffy Phone — the green call/text button lives on the page (outside
   // #dwc-app) from the start, so it's always there to open the phone.
   ensurePhoneRoot();
@@ -19700,6 +19880,10 @@ async function init() {
   window.addEventListener("hashchange", function () {
     if (String(location.hash || "").indexOf("#dwc-") === 0) return;
     render();
+    // (2026-11-30, QA #2) a hash navigation rebuilds the page — without
+    // a scroll reset the old deep scroll position clamps to the bottom
+    // of the shorter new section. Land at the top of the section.
+    window.scrollTo(0, 0);
   });
   // Post photos enlarge on tap (the whole picture fits in the post now,
   // and a tap opens it full-screen). Locked/blurred previews are exempt —

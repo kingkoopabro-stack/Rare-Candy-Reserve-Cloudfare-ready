@@ -84,31 +84,39 @@ const PRODUCTS = [
    comingSoon entries are photographed but unpriced (no price, not buyable);
    draft entries are approved but not posted yet (price shown, not buyable). */
 const CATALOG = [
-  {id:"cat-gengar", slug:"gengar-cgc9", ebay:"168803766775", icon:"👻", tag:"Graded Card · CGC 9", name:"CGC 9 Gengar ex 047/071 Japanese Wild Force", price:20.00, img:null,
-   imgs:["images/gengar-ex-front.jpg","images/gengar-ex-display.jpg","images/gengar-ex-closeup.jpg"]},
+  {id:"cat-gengar", slug:"gengar-cgc9", ebay:"168803766775", icon:"👻", tag:"Graded Card · CGC 9", name:"CGC 9 Gengar ex 047/071 Japanese Wild Force", price:18.00, img:null,
+   imgs:["images/gengar-ex-front.jpg","images/gengar-ex-display.jpg","images/gengar-ex-closeup.jpg"],
+   desc:"Gengar ex, Japanese Wild Force 047/071, CGC 9 MINT. Graded and slabbed, in mint condition. Comes with a red PETG 3D printed slab holder for display and a purple PLA+ bumper to match the card. Free glow bracelet with this Pokémon card order."},
   {id:"cat-cyberjudge", slug:"cyber-judge-pack", ebay:"168803775765", icon:"🃏", tag:"Sealed Pack", name:"Pokemon Cyber Judge sv5M Japanese Booster Pack", price:5.99, stripe:"https://buy.stripe.com/3cIeVf1AK6IB9he7fk6sw07", ship:"+ $2.00 shipping", img:null,
-   imgs:["images/cyber-judge-pack-front.jpg"]},
-  {id:"cat-beholder", slug:"beholder-mini", ebay:"168803858135", icon:"👁", tag:"Tabletop Miniature", name:"3D Printed Beholder Tabletop Miniature", price:15.00, img:null,
+   imgs:["images/cyber-judge-pack-front.jpg"],
+   desc:"Pokémon Cyber Judge sv5M Japanese booster pack, still sealed in the plastic it came in. Brand new and in mint condition, just as it was the day it was received."},
+  {id:"cat-beholder", slug:"beholder-mini", ebay:"168803858135", icon:"👁", tag:"Tabletop Miniature", name:"3D Printed Beholder Tabletop Miniature", price:18.00, img:null,
    imgs:["images/mini-beholder-group.jpg"],
+   desc:"3D printed Beholder tabletop miniature, printed in-house at Rare Candy Reserve and ready for your game. Printed in PLA+ grey by default — the easiest to work with — with PETG available on request. Variations available in different sizes.",
    variations:[{label:"Variation 1", price:20.00},{label:"Variation 2", price:28.00},{label:"Variation 3", price:60.00}]},
   {id:"cat-pluspower", slug:"pluspower-psa9", ebay:"168804953637", icon:"⚡", tag:"Graded Card · PSA 9", name:"PSA 9 1998 Japanese PlusPower Gym Deck Trainer", price:42.00, stripe:"https://buy.stripe.com/00wdRb6V47MFfFCfLQ6sw08", img:null,
-   imgs:["images/pluspower-psa9-front.jpg"]},
+   imgs:["images/pluspower-psa9-front.jpg"],
+   desc:"1998 Japanese PlusPower Gym Deck Trainer, PSA 9 MINT. A vintage Gym-era trainer, graded and slabbed, in mint condition. Free glow bracelet with this Pokémon card order."},
   {id:"cat-turok", slug:"turok-lot", ebay:"168390092126", icon:"🦖", tag:"Comic Lot", name:"Turok Comic Lot Gold Foil #1 + Turok #1-3 Blood Hunt + N64 Pin", price:35.00, stripe:"https://buy.stripe.com/4gM9AV1AKaYR3WU9ns6sw09", img:null,
-   imgs:["images/turok-1.jpg"]},
+   imgs:["images/turok-1.jpg"],
+   desc:"Turok comic lot: Gold Foil #1 plus Turok #1–3 Blood Hunt, and an N64 pin. A solid lot for Turok fans and Valiant collectors."},
   {id:"cat-xmen", slug:"xmen-lot", ebay:"168390280510", icon:"❌", tag:"Comic Lot", name:"Marvel X-Men / Mutant 6-comic Starter Collection", price:38.00, stripe:"https://buy.stripe.com/aFa3cx6V46IBfFCbvA6sw0a", img:null,
-   imgs:["images/xmen-xforce-1.jpg"]},
+   imgs:["images/xmen-xforce-1.jpg"],
+   desc:"Marvel X-Men / Mutant 6-comic starter collection. Six issues to kick off your X-Men run — a great way to start the collection."},
   {id:"cat-sunflora", slug:"sunflora-cgc10", ebay:"168711754988", icon:"🌻", tag:"Graded Card · CGC Pristine 10", name:"2024 Sunflora AR 102/101 CGC Pristine 10", price:30.00, stripe:"https://buy.stripe.com/aFabJ3gvE3wp3WUarw6sw0h", img:"images/sunflora-cgc10-1.jpg",
-   imgs:["images/sunflora-cgc10-1.jpg","images/sunflora-cgc10-2.jpg","images/sunflora-cgc10-3.jpg"]},
+   imgs:["images/sunflora-cgc10-1.jpg","images/sunflora-cgc10-2.jpg","images/sunflora-cgc10-3.jpg"],
+   desc:"2024 Sunflora AR 102/101, CGC Pristine 10 — a perfect grade. The full-art Sunflora in as mint condition as it gets. Free glow bracelet with this Pokémon card order."},
   {id:"cat-glaceon", slug:"glaceon-vmax", ebay:"168818972853", icon:"❄️", tag:"Graded Card · CGC 8.5", name:"CGC 8.5 Glaceon VMAX 041/203 Evolving Skies", price:30.00, stripe:"https://buy.stripe.com/14A9AV6V4d6Z1OMbvA6sw0j", img:null,
    imgs:["images/glaceon-vmax-front.jpg","images/glaceon-vmax-display.jpg","images/glaceon-vmax-closeup.jpg","images/glaceon-vmax-back.jpg"],
    desc:"Glaceon VMAX, Evolving Skies 041/203 Holo, CGC 8.5 NM/MINT+. Comes with the white PETG slab bumper. Free glow bracelet with this Pokémon card order."},
   {id:"cat-rayquaza", slug:"rayquaza-v", ebay:"168818990115", icon:"🐉", tag:"Graded Card · CGC 9", name:"CGC 9 Rayquaza V 107/172 Japanese VSTAR Universe", price:18.00, img:null, outOfStock:true,
-   imgs:["images/rayquaza-v-front.jpg"]},
+   imgs:["images/rayquaza-v-front.jpg"],
+   desc:"Rayquaza V, Japanese VSTAR Universe 107/172, CGC 9 MINT. Graded and slabbed, in mint condition. Free glow bracelet with this Pokémon card order."},
   {id:"cat-vulpix", slug:"vulpix-v", ebay:"168819002299", icon:"🦊", tag:"Graded Card · CGC 8.5", name:"CGC 8.5 Alolan Vulpix V 033/195 Silver Tempest", price:20.00, stripe:"https://buy.stripe.com/aFa5kFa7g9UN0KI6bg6sw0k", img:null,
    imgs:["images/vulpix-v-front.jpg","images/vulpix-v-display.jpg","images/vulpix-v-back.jpg","images/vulpix-v-closeup.jpg"],
    desc:"Alolan Vulpix V, Silver Tempest 033/195 Holo, CGC 8.5 NM/MINT+. Comes with the dark slab bumper. Free glow bracelet with this Pokémon card order."},
-  /* Copperajah draft — approved $15.00 price, NOT posted to eBay yet. Do not make it buyable. */
-  {id:"cat-copperajah", slug:"copperajah-cgc10", ebay:null, icon:"🐘", tag:"Graded Card · CGC 10", name:"CGC 10 Copperajah ex 088/071 Japanese Snow Hazard", price:15.00, img:null, outOfStock:true,
+  /* Copperajah draft — approved $15.00 price, NOT posted to eBay yet. Do not make it buyable. (2026-11-30, QA #17) was outOfStock:true, which rendered "SOLD OUT" next to the draft text — draft:true renders "DRAFT — not posted yet" instead, and buying stays blocked. */
+  {id:"cat-copperajah", slug:"copperajah-cgc10", ebay:null, icon:"🐘", tag:"Graded Card · CGC 10", name:"CGC 10 Copperajah ex 088/071 Japanese Snow Hazard", price:15.00, img:null, draft:true,
    imgs:["images/copperajah-ex-front.jpg"],
    desc:"Draft listing — approved price $15.00, not posted to eBay yet. CGC GEM MINT 10, cert 6102490197, 300 HP, Snow Hazard 088/071 Super Rare Holo."},
   /* New slabs — photographed, not priced yet. comingSoon: show photo + assessment, no price, not buyable. */
@@ -151,7 +159,7 @@ const CATALOG = [
    desc:"Sealed Pokémon TCG Mega Evolution booster packs (10 additional game cards), English. At least 2 packs on hand."},
   {id:"cat-jp-pack", slug:"japanese-pack-pink", ebay:null, icon:"🃏", tag:"Sealed Pack", name:"Sealed Japanese Booster Pack — Pink/Red Art", price:5.00, img:null,
    imgs:["images/japanese-pack-pink.jpg"],
-   desc:"Sealed Japanese booster pack, pink/red art, barcode 4 521329 283982. Set name not readable from the photos."},
+   desc:"Sealed Japanese booster pack, pink/red art, barcode 4 521329 283982."},
   {id:"cat-babe-ruth", slug:"babe-ruth-tin", ebay:null, icon:"⚾", tag:"Sports Card", name:"Babe Ruth Metallic Impressions Collector Tin + 6-Card Set", price:18.00, img:null,
    imgs:["images/babe-ruth-tin.jpg"],
    desc:"Metallic Impressions “Special 6-Card Babe Ruth Edition” collector tin with the 6-card set — batting pose, “NEW YORK” jersey, pitching pose, and holding-bats designs, fronts and backs with bio/stats text."},
@@ -263,9 +271,9 @@ const CATALOG = [
    imgs:["images/coin-holders-wide.jpg","images/coin-charizard.jpg","images/coin-zekrom.jpg","images/coin-holders-bracelets.jpg"],
    desc:"Two Pokémon coins in 3D-printed slip holders — Charizard and Zekrom — so you can display your coins in card cases. One listing: both coins and both holders included. Buyer pays shipping."},
   {id:"cat-used-games", slug:"used-games", ebay:null, icon:"🎮", tag:"Video Games · Used", name:"Used Games — Loose", price:12.00, img:null,
-   imgs:["images/minecraft-ps3-case.jpg","images/minecraft-ps3-label.jpg","images/minecraft-ps3-back.jpg","images/pokemon-shield-cart-loose.jpg","images/minecraft-ps3-shield.jpg"],
-   variations:[{label:"Minecraft — PlayStation 3 Edition (loose disc)", price:12.00},{label:"Pokémon Shield — Nintendo Switch (loose cart)", price:29.99},{label:"Just Dance Wii combo", price:15.00}],
-   desc:"Used games, loose — priced for loose condition. Pick your game from the dropdown. Minecraft PS3 Edition is the loose disc in a clear case (front, label, and back shown). Pokémon Shield is the loose Switch cartridge — it is also listed on its own. Just Dance Wii combo: a real photo is coming — the last photo here is a placeholder (the dance booklet behind the Shield cart), message the shop for exactly what is in the combo. Looking for sealed games? Sealed packs are in the catalog too — look for the “Sealed Pack” tag. Buyer pays shipping."},
+   imgs:["images/minecraft-ps3-case.jpg","images/minecraft-ps3-label.jpg","images/minecraft-ps3-back.jpg"],
+   variations:[{label:"Minecraft — PlayStation 3 Edition (loose disc)", price:12.00},{label:"Just Dance Wii combo", price:15.00}],
+   desc:"Used games, loose — priced for loose condition. Pick your game from the dropdown. Minecraft PS3 Edition is the loose disc in a clear case (front, label, and back shown). Just Dance Wii combo: a real photo is coming — message the shop for exactly what is in the combo. Pokémon Shield is listed on its own — see the standalone Pokémon Shield listing. Looking for sealed games? Sealed packs are in the catalog too — look for the “Sealed Pack” tag. Buyer pays shipping."},
 ];
 const SOON = [
   {icon:"🃏", tag:"Graded Card", name:"PSA 9–10 slab, rotating stock", price:"Priced per card", note:"Listings loading soon"},
@@ -432,6 +440,17 @@ function updateOptPrice(id){
   document.querySelectorAll('[data-opt-price="' + id + '"]').forEach(el => { el.textContent = money(o.total); });
   const showStripe = !STRIPE_DOWN && !!item.stripe && o.total === item.price;
   document.querySelectorAll('[data-stripe-btn="' + id + '"]').forEach(el => { el.style.display = showStripe ? "" : "none"; });
+}
+// (2026-11-30, QA #16) variations used to show only a price RANGE and
+// the select had no onchange, so the shown price never followed the
+// pick (the cart already used the right price). The total now follows
+// the selection, labelled "Total:".
+function updateVarPrice(id){
+  const item = findItem(id); if(!item || !item.variations) return;
+  const sel = varSel(id);
+  const v = sel ? item.variations[parseInt(sel.value, 10)] : item.variations[0];
+  if(!v) return;
+  document.querySelectorAll('[data-var-price="' + id + '"]').forEach(el => { el.textContent = money(v.price); });
 }
 function refreshOptPrices(){
   const seen = {};
@@ -760,13 +779,13 @@ function productCard(p){
   let priceLine, buyBtn;
   if(p.options){
     const initTotal = optDefaultTotal(p);
-    priceLine = `<p><span class="price" data-opt-price="${p.id}">${money(initTotal)}</span> <span class="ship">${p.ship}</span></p>` + optGroupsHTML(p);
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${p.id}">${money(initTotal)}</span> <span class="ship">${p.ship}</span></p>` + optGroupsHTML(p);
     buyBtn = `<button class="btn" onclick="addProductVarToCart('${p.id}')">Add to cart</button>`;
   } else if(p.variations){
     const opts = p.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...p.variations.map(v=>v.price)), hi = Math.max(...p.variations.map(v=>v.price));
-    priceLine = `<p><span class="price">${lo===hi ? money(lo) : money(lo)+" – "+money(hi)}</span> <span class="ship">${p.ship}</span></p>
-      <label style="margin-top:2px">Choose:</label><select id="var-${p.id}">${opts}</select>`;
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${p.id}">${money(p.variations[0].price)}</span> <span class="ship">${p.ship}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+      <label style="margin-top:2px">Choose:</label><select id="var-${p.id}" onchange="updateVarPrice('${p.id}')">${opts}</select>`;
     buyBtn = `<button class="btn" onclick="addProductVarToCart('${p.id}')">Add to cart</button>`;
   } else {
     priceLine = `<p><span class="price">${money(p.price)}</span> <span class="ship">${p.ship}</span></p>`;
@@ -810,19 +829,19 @@ function catalogCard(c){
     buyBtn = `<button class="btn" disabled>Price coming soon</button>`;
   } else if(c.options){
     const initTotal = optDefaultTotal(c);
-    priceLine = `<p><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>` + optGroupsHTML(c);
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>` + optGroupsHTML(c);
     buyBtn = `<button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button>`;
   } else if(c.variations){
     const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
-    priceLine = `<p><span class="price">${lo===hi ? money(lo) : money(lo)+" – "+money(hi)}</span></p>
-      <label style="margin-top:2px">Choose:</label><select id="var-${c.id}">${opts}</select>`;
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+      <label style="margin-top:2px">Choose:</label><select id="var-${c.id}" onchange="updateVarPrice('${c.id}')">${opts}</select>`;
     buyBtn = `<button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button>`;
   } else {
     priceLine = `<p><span class="price">${money(c.price)}</span>${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>`;
     buyBtn = `<button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button>`;
   }
-  const ebayLink = c.ebay ? ` <a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener" style="font-size:13px">View on eBay ↗</a>` : "";
+  const ebayLink = (c.ebay && !c.outOfStock) ? ` <a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener" style="font-size:13px">View on eBay ↗</a>` : "";
   const videoHint = c.video
     ? `<p style="font-size:12px;color:var(--muted);margin:6px 0 0">🎬 Video — tap Read more to watch</p>`
     : "";
@@ -841,17 +860,13 @@ function renderPageSections(){
   set("servicesGrid", SERVICES.map(s => `<div class="card"><div style="font-size:28px">${s[0]}</div><h3>${s[1]}</h3><p>${s[2]}</p></div>`).join(""));
   set("pricingTableHome", PRICE_TABLE);
   set("pricingTableServices", PRICE_TABLE);
-  set("productGrid", PRODUCTS.map(productCard).join(""));
+  // Shop grids go through renderShopGrids() so the search / category /
+  // price filter can re-render them without touching the rest of the page.
+  renderShopGrids();
   set("soonGrid", SOON.map(s => `<div class="card"><div style="font-size:28px">${s.icon}</div>
     <div class="tag">${s.tag}</div><h3>${s.name}</h3>
     <p><b style="color:var(--ink)">${s.price}</b>${s.note ? " · "+s.note : ""}</p></div>`).join(""));
-  // Featured = PRODUCTS; the full catalog must not repeat them (2026-11-30).
-  // Five handhelds live in both arrays under different ids but identical
-  // names, so the shop page showed them twice. Dedupe by normalized name
-  // — findItem/?item= still resolves the catalog id, so the items stay
-  // buyable from their Featured card and from direct links.
-  const featuredNames = new Set(PRODUCTS.map(p => String(p.name || "").trim().toLowerCase()));
-  set("catalogGrid", CATALOG.filter(c => !featuredNames.has(String(c.name || "").trim().toLowerCase())).map(catalogCard).join(""));
+  // (Featured/catalog dedupe lives in shopDedupedCatalog(), used by renderShopGrids.)
   set("slabGrid", SLABS.map(s => `<div class="card"><div class="photo" style="cursor:default"><img src="${s[0]}" alt="${s[1]}"></div>
     <h3 style="margin-top:10px">${s[1]}</h3><p>${s[2]}<br>Individual market-based listing</p></div>`).join(""));
   set("vendorGrid", VENDOR.map(v => `<div class="card"><div style="font-size:28px">${v[0]}</div><h3>${v[1]}</h3><p>${v[2]}</p></div>`).join(""));
@@ -861,10 +876,96 @@ function renderPageSections(){
   // Verbatim line (2026-11-22) — sits right above the streaming links
   // in the footer (and the music page's copy of the row), so the line
   // and the links read as one unit.
-  const streamLine = "If you like his website listen to 'A Steady Heart' on all major streaming platforms!";
+  const streamLine = "If you like his website, listen to 'A Steady Heart' on all major streaming platforms!";
   ["followRow", "followRowMusic"].forEach(function (id) {
     const row = document.getElementById(id);
     if (row) row.insertAdjacentHTML("beforebegin", '<p class="stream-line">' + streamLine + "</p>");
+  });
+}
+
+/* ---------- shop search + filters (2026-11-30) ----------
+   The shop's new way of searching: a text box, category chips, and a
+   price filter, all re-rendering the Featured + catalog grids in place.
+   No backend or data change — PRODUCTS (8) + CATALOG (54) are already
+   in memory; the grids just get filtered before they are drawn.
+   Category is keyword matching, because no item has a category field —
+   `tag` is a display label, not a category. Chips match name + tag
+   only: descriptions mention things like a "3D printed slab bumper"
+   on a card, which would misfile cards under 3D Prints. The free-text
+   box matches name + tag + description. Price uses the listed base
+   price; items with no numeric price (sold-out, price coming soon)
+   only show under "Any price". */
+const SHOP_CATEGORIES = {
+  all: { label: "All", kws: null },
+  cards: { label: "Cards", kws: ["graded card", "raw card", "sports card", "tcg"] },
+  handhelds: { label: "Handhelds", kws: ["handheld", "amby", "tsp", "trimui", "nds"] },
+  comics: { label: "Comics", kws: ["comic"] },
+  sealed: { label: "Sealed", kws: ["sealed pack", "booster pack", "booster"] },
+  prints: { label: "3D Prints", kws: ["3d print", "miniature", "replica", "display stand"] },
+  games: { label: "Games & Tech", kws: ["video game", "raspberry pi", "n64", "loose cart"] },
+  collectibles: { label: "Collectibles", kws: ["enamel pin", "coin display", "vinyl", "alarm clock", "keychain"] },
+};
+const shopFilter = { q: "", cat: "all", price: "any" };
+// Featured = PRODUCTS; the full catalog must not repeat them (2026-11-30).
+// Five handhelds live in both arrays under different ids but identical
+// names, so the shop page showed them twice. Dedupe by normalized name
+// — findItem/?item= still resolves the catalog id, so the items stay
+// buyable from their Featured card and from direct links.
+function shopDedupedCatalog(){
+  const featuredNames = new Set(PRODUCTS.map(p => String(p.name || "").trim().toLowerCase()));
+  return CATALOG.filter(c => !featuredNames.has(String(c.name || "").trim().toLowerCase()));
+}
+function shopMatches(it){
+  if(shopFilter.q){
+    const hay = ((it.name || "") + " " + (it.tag || "") + " " + (it.desc || "")).toLowerCase();
+    if(!hay.includes(shopFilter.q)) return false;
+  }
+  if(shopFilter.cat !== "all"){
+    const cat = SHOP_CATEGORIES[shopFilter.cat];
+    const hay = ((it.name || "") + " " + (it.tag || "")).toLowerCase();
+    if(!cat || !cat.kws.some(k => hay.includes(k))) return false;
+  }
+  if(shopFilter.price !== "any"){
+    const p = (typeof it.price === "number") ? it.price : null;
+    if(p == null) return false;
+    if(shopFilter.price === "50plus"){ if(p < 50) return false; }
+    else if(p >= Number(shopFilter.price)) return false;
+  }
+  return true;
+}
+function renderShopGrids(){
+  const set = (id, html) => { const el = document.getElementById(id); if(el) el.innerHTML = html; };
+  const catVis = shopDedupedCatalog();
+  const total = PRODUCTS.length + catVis.length;
+  const feat = PRODUCTS.filter(shopMatches);
+  const cat = catVis.filter(shopMatches);
+  set("productGrid", feat.length ? feat.map(productCard).join("") : `<p style="color:var(--muted)">No featured items match your search.</p>`);
+  set("catalogGrid", cat.length ? cat.map(catalogCard).join("") : `<p style="color:var(--muted)">No items match your search. Try a different word, category, or price.</p>`);
+  const active = shopFilter.q || shopFilter.cat !== "all" || shopFilter.price !== "any";
+  const countEl = document.getElementById("shopSearchCount");
+  if(countEl) countEl.textContent = active ? ("Showing " + (feat.length + cat.length) + " of " + total + " items") : "";
+  const clearBtn = document.getElementById("shopSearchClear");
+  if(clearBtn) clearBtn.style.display = active ? "" : "none";
+  document.querySelectorAll("#shopSearchChips .dwc-shop-chip").forEach(b => b.classList.toggle("active", b.dataset.cat === shopFilter.cat));
+  // Re-rendering wipes option prices back to their defaults; refresh them.
+  if(typeof refreshOptPrices === "function") refreshOptPrices();
+}
+function initShopSearch(){
+  const input = document.getElementById("shopSearchInput");
+  if(input) input.addEventListener("input", () => { shopFilter.q = input.value.trim().toLowerCase(); renderShopGrids(); });
+  const price = document.getElementById("shopPriceFilter");
+  if(price) price.addEventListener("change", () => { shopFilter.price = price.value; renderShopGrids(); });
+  const chips = document.getElementById("shopSearchChips");
+  if(chips) chips.addEventListener("click", (e) => {
+    const b = e.target.closest(".dwc-shop-chip"); if(!b) return;
+    shopFilter.cat = b.dataset.cat; renderShopGrids();
+  });
+  const clear = document.getElementById("shopSearchClear");
+  if(clear) clear.addEventListener("click", () => {
+    shopFilter.q = ""; shopFilter.cat = "all"; shopFilter.price = "any";
+    if(input) input.value = "";
+    if(price) price.value = "any";
+    renderShopGrids();
   });
 }
 function followRowHTML(withExtra){
@@ -924,6 +1025,7 @@ function showDetail(id){
   const det = document.getElementById("detailView"); if(!det) return false;
   if(grid) grid.style.display = "none";
   if(feat) feat.style.display = "none";
+  const sch = document.getElementById("shopSearch"); if(sch) sch.style.display = "none";
   let buyHtml = "";
   if(c.outOfStock){
     buyHtml = `<p><span class="pill" style="border-color:var(--pink);color:var(--pink)">⛔ OUT OF STOCK — not for sale</span></p>
@@ -940,14 +1042,14 @@ function showDetail(id){
   } else if(c.options){
     const initTotal = optDefaultTotal(c);
     const addFn = CATALOG.includes(c) ? "addCatalogToCart" : "addToCart";
-    buyHtml = `<p><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>
+    buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>
       ${optGroupsHTML(c)}
       <p style="margin-top:12px"><button class="btn" onclick="${addFn}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button></p>`;
   } else if(c.variations){
     const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
-    buyHtml = `<p><span class="price">${lo===hi ? money(lo) : money(lo)+" – "+money(hi)}</span></p>
-      <label>Choose:</label><select id="var-${c.id}">${opts}</select>
+    buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+      <label>Choose:</label><select id="var-${c.id}" onchange="updateVarPrice('${c.id}')">${opts}</select>
       <p style="margin-top:12px"><button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button></p>`;
   } else if(c.price != null){
     buyHtml = `<p><span class="price">${money(c.price)}</span>${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>
@@ -976,7 +1078,7 @@ function showDetail(id){
     </div>
     <div class="dwc-detail-buy">
       ${buyHtml}
-      ${c.ebay ? `<p><a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener">View this item on eBay ↗</a></p>` : ""}
+      ${(c.ebay && !c.outOfStock) ? `<p><a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener">View this item on eBay ↗</a></p>` : ""}
     </div>`;
   det.style.display = "block";
   window.scrollTo(0,0);
@@ -989,6 +1091,7 @@ function hideDetail(e){
   if(det) det.style.display = "none";
   if(grid) grid.style.display = "";
   if(feat) feat.style.display = "";
+  const sch = document.getElementById("shopSearch"); if(sch) sch.style.display = "";
   history.replaceState(null, "", "shop.html");
 }
 
@@ -1145,6 +1248,7 @@ async function boot(){
   const page = document.body.dataset.page || "";
   document.querySelectorAll("#mainNav a").forEach(a => a.classList.toggle("active", a.dataset.page === page));
   renderPageSections();
+  initShopSearch();
   refreshOptPrices();
   updateCount();
   estimate();
@@ -1199,7 +1303,11 @@ function setHeaderSignedOut(btn) {
   if (btn.__dwcSignOut) { btn.removeEventListener("click", headerSignOutHandler); btn.__dwcSignOut = false; }
 }
 function syncProfileButton() {
-  var btn = document.querySelector('a.aml-btn[href="community.html"]');
+  // (2026-11-30, QA #13) the inline pre-paint script in each page
+  // marks the button data-dwc-header-btn and may already have flipped
+  // it to "Sign out" (href="#") — select by the marker, not by the
+  // href, or the fetch verification below would never find it.
+  var btn = document.querySelector("[data-dwc-header-btn]") || document.querySelector('a.aml-btn[href="community.html"]');
   if (!btn) return;
   var deviceId = null;
   try { deviceId = localStorage.getItem("dwc-device-id"); } catch (e) {}
@@ -1491,4 +1599,51 @@ window.RCRloader = (function () {
     if (el) el.classList.remove("on");
   }
   return { show: show, set: set, hide: hide };
+})();
+
+/* ---------- Radio live / off-air mode (2026-11-30) ----------
+   The admin flips the station LIVE or OFF AIR from the admin panel
+   (#/admin → "Radio live status & player text"), stored as live_mode
+   in /api/radio-settings (D1). When offline, anything marked
+   data-radio-live-only is hidden site-wide — the ad booking, tune-in
+   links, live players. The sample player and the off-air wording are
+   NOT marked, so they stay visible. A missing live_mode key means
+   "live" (current behaviour). radio.html calls applyRadioLiveMode()
+   from its own 30-second settings poll too, so the radio page updates
+   without a reload when the toggle flips.
+   (2026-11-30, QA #14) the last-known mode is cached in localStorage
+   ("dwc-radio-mode") and applied synchronously at boot, so a page
+   that was off air last visit doesn't flash the live links first;
+   index.html and nerd.html also apply the cached mode pre-paint from
+   a tiny inline script in <head>. The old Nerd Hub stream-URL probe
+   is gone — a hanging connection used to read as "live", which was
+   backwards; the badge now follows live_mode. */
+window.applyRadioLiveMode = function (mode) {
+  var off = String(mode || "live").toLowerCase() === "offline";
+  var root = document.documentElement;
+  if (root) {
+    root.classList.toggle("radio-offline", off);
+    root.classList.toggle("radio-live", !off);
+  }
+  try { localStorage.setItem("dwc-radio-mode", off ? "offline" : "live"); } catch (e) {}
+  return off;
+};
+(function fetchRadioLiveMode() {
+  // Cached mode first (no flash), then the live value every 60s.
+  try {
+    var cached = localStorage.getItem("dwc-radio-mode");
+    if (cached) window.applyRadioLiveMode(cached);
+  } catch (e) {}
+  function poll() {
+    try {
+      fetch("/api/radio-settings")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && d.settings) window.applyRadioLiveMode(d.settings.live_mode);
+        })
+        .catch(function () { /* keep the current mode */ });
+    } catch (e) { /* fetch unavailable — keep the current mode */ }
+  }
+  poll();
+  setInterval(poll, 60000);
 })();

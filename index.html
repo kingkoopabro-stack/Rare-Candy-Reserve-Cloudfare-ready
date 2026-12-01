@@ -18,10 +18,11 @@
 <meta name="twitter:title" content="Rare Candy Reserve — Level Up Your Collection">
 <meta name="twitter:description" content="Graded cards, mint comics, and one-of-one 3D prints — plus a forge for your next tabletop character.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor6">
+<link rel="stylesheet" href="assets/css/style.css?v=editor10">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"Rare Candy Reserve","url":"https://rarecandyreserve.org/","logo":"https://rarecandyreserve.org/images/steady-heart.svg","sameAs":["https://www.facebook.com/RareCandyReserve","https://allmylinks.com/ashmusic","https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB"]}
 </script>
+  <script>/* (2026-11-30, QA #14) pre-paint radio mode: apply the last-known live/off-air mode before the page paints, so the tune-in links never flash the wrong state. site.js re-checks /api/radio-settings at boot. */(function(){try{var m=localStorage.getItem("dwc-radio-mode");if(m==="offline"){document.documentElement.classList.add("radio-offline");}else if(m==="live"){document.documentElement.classList.add("radio-live");}}catch(e){}})();</script>
 </head>
 <body data-page="home">
 
@@ -42,7 +43,8 @@
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -74,7 +76,7 @@
     <p class="hero-cta" style="margin-top:20px">
       <a class="btn" href="shop.html">Browse the shop →</a>
       <a class="btn ghost" href="index.html#forge">Forge a character</a>
-      <a class="tunein-8bit" href="https://radio.rarecandyreserve.org/vitanova" target="_blank" rel="noopener">▶ Tune in — Steady Wave live</a>
+      <a class="tunein-8bit" data-radio-live-only href="https://radio.rarecandyreserve.org/vitanova" target="_blank" rel="noopener">▶ Tune in — Steady Wave live</a>
     </p>
     <p style="margin-top:18px">
       <span class="pill">♻ Eco-friendly PLA+ / PETG</span>
@@ -124,7 +126,7 @@
         <p class="v37-sub2">Heart Rise, the Flea Market, the Shop, Music, the Nerd Hub, Create, the rules, and the human help team — plus one very important lesson about burgers. 4:11, narrated by Slab.</p>
         <div class="v37-player" style="max-width:720px">
           <span class="v37-tag">🎬 Website Tour · 80s Training Video · 4:11</span>
-          <video controls preload="none" poster="images/website-tour-poster.jpg" src="videos/website-tour-80s-training.mp4" style="width:100%;border-radius:10px;margin-top:10px;background:#000"></video>
+          <video controls preload="metadata" poster="images/website-tour-poster.jpg" src="videos/website-tour-80s-training.mp4" style="width:100%;border-radius:10px;margin-top:10px;background:#000"></video>
           <p style="font-size:.82rem;color:#c9c2d6;margin:8px 0 0;text-align:center">The last part is the most important!<br>So remember kiddos, NOTHING MATTERS!</p>
           <p class="v37-next">This site walkthrough uses real screenshots so you can find everything. Suzy is a fictional trainee. Chris's burger line is his own words, verbatim.</p>
         </div>
@@ -137,7 +139,7 @@
         <p class="v37-sub2">New updates rolled out weekly via Slab's Podcast!</p>
         <div class="v37-player">
           <span class="v37-tag">🎧 Website Updates · Episode 1 · Nov 18, 2026 · 7:14</span>
-          <h3>Rarecandyreserve v3.7 updates hosted by Slab</h3>
+          <h3>Website updates hosted by Slab</h3>
           <audio controls preload="none" src="audio/website-updates-ep1.mp3"></audio>
           <p class="v37-next">New episodes land here every Monday at 4:20 PM ET. <a href="podcast.html">All episodes →</a></p>
         </div>
@@ -159,7 +161,7 @@
         <p>We run on donations for now, until we get enough traffic for it to pay for itself — and we aim to keep it ad-free for the most part, and transparent. We also offer tools to learn any subject you want to pick up, and even help with certification.</p>
         <p class="about-home-welcome">Welcome to your new home!
         </p>
-        <p class="about-home-tunein"><a href="radio.html">📻 Steady Wave · Currently off air →</a></p>
+        <p class="about-home-tunein"><a data-radio-live-only href="radio.html">📻 Steady Wave · Live now →</a><a data-radio-offline-only href="radio.html">📻 Steady Wave · Currently off air →</a></p>
       </div>
     </section>
   </div>
@@ -250,18 +252,6 @@
     <div id="pricingTableHome"></div>
     <p style="margin-top:14px"><a class="btn" href="shop.html">Price your print →</a></p>
   </section>
-
-  <section>
-    <div class="kicker">Mailing list</div>
-    <h2>Shop drops + community news, <span class="grad-text">in your inbox.</span></h2>
-    <p style="color:var(--muted)">New tees, restocks, community news, and the odd giveaway — no spam, no selling your address. Double opt-in: you confirm by email before you're on the list, and every mail has a one-click unsubscribe link.</p>
-    <form class="dwc-mail-form" data-source="homepage" onsubmit="return rcrSubscribe(event, this)">
-      <span class="dwc-mail-row"><input type="email" name="email" placeholder="you@example.com" required maxlength="200" autocomplete="email">
-      <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-      <button class="btn" type="submit">Join the list →</button></span>
-      <span class="dwc-mail-msg" role="status"></span>
-    </form>
-  </section>
 </main>
 
 <footer class="site">
@@ -282,6 +272,6 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish5"></script>
+<script src="assets/js/site.js?v=polish9"></script>
 </body>
 </html>

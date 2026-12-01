@@ -73,6 +73,28 @@ export const ADULT_CATEGORIES = [
   "White", "Black", "Asian", "Native American", "Thai", "Latina",
 ];
 
+// Adult Find filter (2026-11-30, QA #8): Find is the general matching
+// area — adult tags/types belong in After Dark, not here. Only the
+// explicitly sexual terms are filtered out; plain descriptors that also
+// match non-adult content (Cosplay, Kawaii, Petite, …) are left alone,
+// so a seller of cosplay prints still matches a buyer who wants them.
+const ADULT_FIND_TERMS = [
+  "Adult Content", "xxx", "adult", "nsfw", "nudes", "uncensored nudes",
+  "porn", "sex", "explicit", "erotica",
+  "Nudes Female", "Nudes Guys", "Solo Content", "Hardcore", "Anal",
+  "Gangbang", "Oral", "Upskirt", "Stripping", "Teasing", "DP", "Trio",
+  "Hung", "Big Tits", "Small Tits", "Female Ass", "Male Ass",
+  "Sub", "Dom", "Corrupted", "Personal Requests",
+];
+function normAdultTerm(v) { return String(v || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, ""); }
+export function isAdultFindValue(v) {
+  const n = normAdultTerm(v);
+  return !!n && ADULT_FIND_TERMS.some((t) => normAdultTerm(t) === n);
+}
+export function stripAdultFindValues(list) {
+  return (list || []).filter((v) => !isAdultFindValue(v));
+}
+
 export const FLAIRS = ["Question", "Card Check", "Show & Tell", "Price Check", "Help", "Discussion", "Hype", "Warning"];
 
 // Creator/Seller area (v3) — digital-content genres a seller picks when
@@ -2152,7 +2174,7 @@ export function parseSoundCloudUrl(str) {
   return "https://soundcloud.com/" + m[1] + "/" + m[3];
 }
 export function parseTheme(stored) {
-  const empty = { bg_color: "", bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", soundscape: "", player_skin: "", player_image_url: "", spotify_url: "", soundcloud_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", text_color: "", accent_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", gb_mode: "", gb_colors: [], display_badges: [], buttons_side: "", buttons_show: true, button_size: "", buttons_visible: null, pro_button_side: "", pro_button_color: "", video_url: "", video_file_url: "", video_size: "", video_align: "", cover_size: "", cover_name: "", ticker_source: "", hide_sections: [], topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "", page_opacity: "", page_format: "", header_border_width: "", header_radius: "", header_border_color: "", header_crop: "", hide_avatar: false, header_links_pos: "", links_side: "", links_stack: "", links_top: "", header_side: "", buttons_order: [], reveal_sections: [], page_blocks: [], puck: null, page_layout: "" };
+  const empty = { bg_color: "", bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", soundscape: "", player_skin: "", player_image_url: "", spotify_url: "", soundcloud_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", text_color: "", accent_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", gb_mode: "", gb_colors: [], display_badges: [], buttons_side: "", buttons_show: true, button_size: "", buttons_visible: null, pro_button_side: "", pro_button_color: "", video_url: "", video_file_url: "", video_size: "", video_align: "", cover_size: "", cover_name: "", ticker_source: "", hide_sections: [], topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "", page_opacity: "", page_format: "", header_border_width: "", header_radius: "", header_border_color: "", header_crop: "", hide_avatar: false, header_links_pos: "", links_side: "", links_stack: "", links_top: "", header_side: "", buttons_order: [], reveal_sections: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "" };
   if (!stored) return empty;
   let obj;
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch { return empty; }
@@ -2491,25 +2513,34 @@ export function parseTheme(stored) {
     // Mini players (2026-11-25).
     "MiniPlayerBar", "MiniPlayerCard", "MiniPlayerChip"];
   var puckOk = null;
-  if (obj.puck && typeof obj.puck === "object" && Array.isArray(obj.puck.content)) {
-    var pitems = obj.puck.content.slice(0, 40).map(function (it) {
+  // Puck data parser (2026-11-30, editor fixes #5) — shared by puck
+  // (live) and puck_draft (saved but not live): same shape, same
+  // validation, so a draft can never smuggle in a bad block.
+  var parsePuckData = function (v) {
+    if (!v || typeof v !== "object" || !Array.isArray(v.content)) return null;
+    var pitems = v.content.slice(0, 40).map(function (it) {
       if (!it || typeof it !== "object") return null;
       var ptype = String(it.type || "");
       if (PUCK_TYPES.indexOf(ptype) < 0) return null;
       var props = (it.props && typeof it.props === "object") ? it.props : {};
       var cleanProps = {};
       for (var k in props) {
-        var v = props[k];
-        if (typeof v === "string") cleanProps[k] = String(v).slice(0, 2000);
-        else if (typeof v === "number" && isFinite(v)) cleanProps[k] = v;
-        else if (typeof v === "boolean") cleanProps[k] = v;
+        var pv = props[k];
+        if (typeof pv === "string") cleanProps[k] = String(pv).slice(0, 2000);
+        else if (typeof pv === "number" && isFinite(pv)) cleanProps[k] = pv;
+        else if (typeof pv === "boolean") cleanProps[k] = pv;
       }
       var pid = String(it.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
       return { type: ptype, props: cleanProps, id: pid || undefined };
     }).filter(Boolean);
-    puckOk = { content: pitems, root: { props: {} } };
-  }
+    return { content: pitems, root: { props: {} } };
+  };
+  puckOk = parsePuckData(obj.puck);
   out.puck = puckOk;
+  // Saved draft (2026-11-30, editor fixes #5) — a Puck layout saved
+  // without going live. The live page never renders it; the editor
+  // opens it in preference to puck.
+  out.puck_draft = parsePuckData(obj.puck_draft);
   // Puck flow layout (2026-11-25) — "flow" renders page_blocks stacked
   // in document order (no absolute positioning, no overlap); anything
   // else is the legacy absolute canvas.
@@ -2535,7 +2566,7 @@ export function parseTheme(stored) {
 // to store ("" when nothing is set).
 export function cleanTheme(input) {
   const t = parseTheme(input);
-  if (!t.bg_color && !t.bg_image_url && !t.bg_gif_url && !t.gif_block_url && t.gif_block_position === "" && t.gif_block_size === "" && t.gif_block_align === "center" && !t.text_color && !t.accent_color && !t.font && !t.name_font && !t.glow && !t.glow_color && !t.outline_color && !t.vibe && !t.button_style && !t.button_css && !(t.effects && t.effects.length) && !t.bg_preset && !t.comment_border_color && !t.pic_size && !t.pic_position && !t.pic_frame && !t.blood_color && !t.gb_mode && !(t.gb_colors && t.gb_colors.length) && !(t.display_badges && t.display_badges.length) && t.buttons_side === "" && t.buttons_show !== false && t.button_size === "" && t.buttons_visible === null && t.pro_button_side === "" && !t.pro_button_color && !t.video_url && !t.video_file_url && t.video_size === "" && t.video_align === "" && t.cover_size === "" && t.cover_name === "" && t.ticker_source === "" && !(t.hide_sections && t.hide_sections.length) && !(t.section_order && t.section_order.join(",") !== SECTION_ORDER_IDS.join(",")) && t.topfriends_count === 8 && t.topfriends_side === "" && t.feed_privacy === "public" && !t.divider && !t.divider_color && !(t.divider_unlocks && t.divider_unlocks.length) && !t.website_buttons && !t.custom_page_html && !t.soundscape && !t.player_skin && !t.player_image_url && !t.spotify_url && !t.soundcloud_url && !t.music_file_url && !t.music_ip_rights && !t.music_file_approved && !(t.tour_dates && t.tour_dates.length) && !t.subscribe_fee && !t.subscribe_paypal_url && !t.subscribe_stripe_url && t.blue_pics_visibility === "" && !(t.font_fx && (t.font_fx.all.effect || t.font_fx.name.effect || t.font_fx.comments.effect || t.font_fx.bio.effect)) && !(t.overlay_items && t.overlay_items.length) && !(t.page_blocks && t.page_blocks.length) && !t.pad_page && !t.pad_cards && !t.pad_header && !t.bio_size && !t.bio_color && !t.bio_underline && t.header_fit === "cover" && t.header_ratio === "auto" && t.header_use_default !== false && !t.page_image_fit && !t.page_format && !t.header_border_width && !t.header_radius && !t.header_border_color && !t.header_crop && !t.hide_avatar && !t.header_links_pos && !t.links_side && !t.links_stack && !t.links_top && !t.header_side && !(t.buttons_order && t.buttons_order.length) && !(t.reveal_sections && t.reveal_sections.length) && !t.puck && t.page_layout === "") return "";
+  if (!t.bg_color && !t.bg_image_url && !t.bg_gif_url && !t.gif_block_url && t.gif_block_position === "" && t.gif_block_size === "" && t.gif_block_align === "center" && !t.text_color && !t.accent_color && !t.font && !t.name_font && !t.glow && !t.glow_color && !t.outline_color && !t.vibe && !t.button_style && !t.button_css && !(t.effects && t.effects.length) && !t.bg_preset && !t.comment_border_color && !t.pic_size && !t.pic_position && !t.pic_frame && !t.blood_color && !t.gb_mode && !(t.gb_colors && t.gb_colors.length) && !(t.display_badges && t.display_badges.length) && t.buttons_side === "" && t.buttons_show !== false && t.button_size === "" && t.buttons_visible === null && t.pro_button_side === "" && !t.pro_button_color && !t.video_url && !t.video_file_url && t.video_size === "" && t.video_align === "" && t.cover_size === "" && t.cover_name === "" && t.ticker_source === "" && !(t.hide_sections && t.hide_sections.length) && !(t.section_order && t.section_order.join(",") !== SECTION_ORDER_IDS.join(",")) && t.topfriends_count === 8 && t.topfriends_side === "" && t.feed_privacy === "public" && !t.divider && !t.divider_color && !(t.divider_unlocks && t.divider_unlocks.length) && !t.website_buttons && !t.custom_page_html && !t.soundscape && !t.player_skin && !t.player_image_url && !t.spotify_url && !t.soundcloud_url && !t.music_file_url && !t.music_ip_rights && !t.music_file_approved && !(t.tour_dates && t.tour_dates.length) && !t.subscribe_fee && !t.subscribe_paypal_url && !t.subscribe_stripe_url && t.blue_pics_visibility === "" && !(t.font_fx && (t.font_fx.all.effect || t.font_fx.name.effect || t.font_fx.comments.effect || t.font_fx.bio.effect)) && !(t.overlay_items && t.overlay_items.length) && !(t.page_blocks && t.page_blocks.length) && !t.pad_page && !t.pad_cards && !t.pad_header && !t.bio_size && !t.bio_color && !t.bio_underline && t.header_fit === "cover" && t.header_ratio === "auto" && t.header_use_default !== false && !t.page_image_fit && !t.page_format && !t.header_border_width && !t.header_radius && !t.header_border_color && !t.header_crop && !t.hide_avatar && !t.header_links_pos && !t.links_side && !t.links_stack && !t.links_top && !t.header_side && !(t.buttons_order && t.buttons_order.length) && !(t.reveal_sections && t.reveal_sections.length) && !t.puck && !t.puck_draft && t.page_layout === "") return "";
   return JSON.stringify(t);
 }
 // Profile action buttons (v3.6) — one JSON blob describing the button

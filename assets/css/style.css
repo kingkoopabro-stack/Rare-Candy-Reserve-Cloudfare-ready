@@ -200,6 +200,20 @@ section{margin-top:24px}
    narrow right column at ≤1024px and on phones. */
 .dwc-detail-buy{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .dwc-detail-buy select{width:100%}
+/* Shop search + filters (2026-11-30): text box, price select, category
+   chips. Sits above the Featured + catalog grids on shop.html and
+   filters both in place. */
+.dwc-shop-search{margin:18px 0 8px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dwc-shop-searchbar{display:flex;gap:10px;flex-wrap:wrap}
+.dwc-shop-searchbar input[type=search]{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0a0714;color:var(--ink);font-size:15px;box-sizing:border-box}
+.dwc-shop-searchbar input[type=search]:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.dwc-shop-searchbar select{padding:12px 10px;border-radius:10px;border:1px solid var(--line);background:#0a0714;color:var(--ink);font-size:15px}
+.dwc-shop-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dwc-shop-chip{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.dwc-shop-chip:hover{border-color:var(--cyan);color:var(--ink)}
+.dwc-shop-chip.active{background:var(--grad);border-color:transparent;color:#0b0b14}
+.dwc-shop-meta{margin:12px 0 0;color:var(--muted);font-size:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dwc-shop-meta:empty{display:none}
 
 /* forms / tables */
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 4px}
@@ -1582,13 +1596,17 @@ img { max-width: 100%; height: auto; }
 
 /* Header search — small control under the last "e" of "Reserve"
    (right edge of the logo). Idle: dimmer/subtle. Hover or tap reveals
-   the input; focused/typing: lights up, fully opaque, readable. */
+   the input; focused/typing: lights up, fully opaque, readable.
+   (2026-11-30, QA #9) the field used to be right:0 with a transparent
+   background — on desktop it spilled ~50px off the LEFT edge and the
+   page text showed through it. Now left-anchored, with an opaque panel
+   background/border/shadow, so it reads as one floating card. */
 .logo-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .dwc-search-wrap{position:relative}
 .dwc-search-btn{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;border-radius:8px;opacity:.75}
 .dwc-search-btn:hover,.dwc-search-wrap.open .dwc-search-btn{color:var(--ink);opacity:1}
 .dwc-search-btn .dwc-search-ico{font-size:14px;line-height:1}
-.dwc-search-field{display:none;position:absolute;top:calc(100% + 4px);right:0;width:280px;max-width:calc(100vw - 32px);z-index:60;opacity:.65;transition:opacity .18s ease}
+.dwc-search-field{display:none;position:absolute;top:calc(100% + 4px);left:0;width:280px;max-width:calc(100vw - 32px);z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.6);padding:8px;opacity:.65;transition:opacity .18s ease}
 .dwc-search-wrap:hover .dwc-search-field,.dwc-search-wrap.open .dwc-search-field{display:block}
 .dwc-search-wrap:hover .dwc-search-field,.dwc-search-wrap.open .dwc-search-field,.dwc-search-field:focus-within{opacity:1}
 .dwc-search-field form{display:flex;gap:6px;align-items:center}
@@ -1597,7 +1615,7 @@ img { max-width: 100%; height: auto; }
 .dwc-search-field input:focus{background:#12224d;border-color:#ff5cb0;box-shadow:0 0 0 1px var(--pink),0 0 18px rgba(255,45,149,.55)}
 .dwc-search-go{background:#0d1b3e;border:1px solid var(--pink);border-radius:10px;color:var(--ink);font-size:16px;padding:7px 10px;cursor:pointer}
 .dwc-search-go:hover{background:#12224d}
-.dwc-search-results{margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.6);max-height:60vh;overflow:auto;padding:6px 10px}
+.dwc-search-results{margin-top:6px;max-height:60vh;overflow:auto}
 .dwc-search-group{margin:8px 0 2px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
 .dwc-search-list{list-style:none;margin:0;padding:0}
 .dwc-search-list a{display:flex;flex-direction:column;gap:0;padding:7px 4px;text-decoration:none;color:var(--ink);border-radius:8px}
@@ -2051,6 +2069,11 @@ span.dwc-cassette-tape{cursor:default}
    .dwc-blocks-flow only — legacy absolute pages are untouched. */
 .dwc-blocks-flow.dwc-blocks-canvas{position:static;max-width:none;margin:0;min-height:0;overflow:visible;border:0;background:transparent}
 .dwc-blocks-flow .dwc-block{position:static;width:100%;cursor:default}
+/* (2026-11-30, editor fixes #8) the divider between the Puck blocks
+   and the legacy sections below them — a labelled rule so the blocks
+   never blend into Connect / Preview / Posts / Top Friends. */
+.dwc-blocks-sep{display:flex;align-items:center;gap:12px;margin:20px 0 4px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.dwc-blocks-sep::before,.dwc-blocks-sep::after{content:"";flex:1;height:1px;background:var(--line)}
 /* Flow video: capped at 960px and centered — the 16/9 box stays
    full-width up to the cap, so the video is never a small frame in a
    tall empty box and never stretched past its own size. */
@@ -2138,3 +2161,15 @@ span.dwc-cassette-tape{cursor:default}
 @media (pointer:coarse){
   .dwc-resize-handle{display:none !important}
 }
+
+/* Radio live / off-air mode (2026-11-30) — when the admin flips the
+   station OFF AIR, anything marked data-radio-live-only is hidden
+   site-wide (ad booking, tune-in links, live players). The class is
+   set on <html> by site.js from /api/radio-settings (live_mode), so
+   it applies on a fresh page load. The sample player and off-air
+   wording are NOT marked, so they stay visible.
+   (2026-11-30, QA #14) the inverse marker data-radio-offline-only
+   shows only while off air — so a page can offer a "Live now" link
+   and a "Currently off air" link and always show the true one. */
+.radio-offline [data-radio-live-only]{display:none !important}
+html:not(.radio-offline) [data-radio-offline-only]{display:none !important}

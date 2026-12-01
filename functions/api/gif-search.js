@@ -25,8 +25,19 @@ export async function onRequestGet({ env, request }) {
     const id = String((g && g.id) || "").trim();
     if (!/^[A-Za-z0-9]+$/.test(id)) return null;
     const imgs = (g && g.images) || {};
-    const small = imgs.fixed_width_small || imgs.fixed_width || {};
-    const preview = typeof small.url === "string" && /^https:\/\//i.test(small.url) ? small.url : "";
+    // Thumbnails must be STILLS, not animated GIFs (2026-12-01, GIF
+    // picker fix): the old code returned fixed_width_small — a
+    // 200px-wide ANIMATED gif, often hundreds of KB — so 12 tiles
+    // each pulled a full animation and sat blank/pending for ~30s.
+    // fixed_width_small_still is the same 200px frame as a static
+    // image (typically 10–30KB) and loads near-instantly. The full
+    // animated GIF stays in `url` — that is what gets inserted and
+    // played on the page; the still is only ever the thumbnail.
+    const still = imgs.fixed_width_small_still || imgs.downsized_still || {};
+    const anim = imgs.fixed_width_small || imgs.fixed_width || {};
+    const stillUrl = typeof still.url === "string" && /^https:\/\//i.test(still.url) ? still.url : "";
+    const animUrl = typeof anim.url === "string" && /^https:\/\//i.test(anim.url) ? anim.url : "";
+    const preview = stillUrl || animUrl;
     const page = typeof g.url === "string" && /^https:\/\/giphy\.com\//i.test(g.url) ? g.url : "";
     return { id: id, label: String((g && g.title) || "GIF").slice(0, 80) || "GIF", url: "https://media.giphy.com/media/" + id + "/giphy.gif", preview: preview || ("https://media.giphy.com/media/" + id + "/giphy.gif"), pageUrl: page };
   }).filter(Boolean).slice(0, limit);

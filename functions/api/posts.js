@@ -103,7 +103,10 @@ export async function onRequestGet({ env, request }) {
     if (kind) return k === kind;
     return true;
   });
-  if (category && !profileId) rows = rows.filter((r) => r.category === category);
+  // (2026-11-30, QA #6) "Question" was dropped from the category list
+  // (it duplicated "Questions & Help") — posts filed under it before
+  // the dedupe still show under "Questions & Help", they are not lost.
+  if (category) rows = rows.filter((r) => r.category === category || (category === "Questions & Help" && r.category === "Question"));
   if (tag) {
     const want = tag.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     rows = rows.filter((r) => parseTags(r.tags).includes(want));

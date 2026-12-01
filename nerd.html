@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Nerd Hub — Games, News &amp; Drops · Rare Candy Reserve">
 <meta name="twitter:description" content="The Nerd Hub — new games, releases, deals, open source projects, LARP events, and game reviews. First up: a Legend of Zelda review, and a look at Photosyn, the game being built here.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor6">
+<link rel="stylesheet" href="assets/css/style.css?v=editor10">
 <style>
 /* Nerd Hub — platform badges (brand colors, text badges) */
 .plat-row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
@@ -71,6 +71,7 @@
 .grp-voice-status{font-size:13px;font-weight:700;color:var(--muted)}
 .grp-note{color:var(--muted);font-size:14px}
 </style>
+  <script>/* (2026-11-30, QA #14) pre-paint radio mode: apply the last-known live/off-air mode before the page paints, so the tune-in links never flash the wrong state. site.js re-checks /api/radio-settings at boot. */(function(){try{var m=localStorage.getItem("dwc-radio-mode");if(m==="offline"){document.documentElement.classList.add("radio-offline");}else if(m==="live"){document.documentElement.classList.add("radio-live");}}catch(e){}})();</script>
 </head>
 <body data-page="nerd">
 
@@ -91,7 +92,8 @@
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -236,7 +238,7 @@
       <div class="tag">📻 Steady Wave — live status</div>
       <p style="margin-top:12px"><span class="live-badge" id="nerdLiveBadge"><span class="dot"></span><span id="nerdLiveBadgeText">CHECKING…</span></span></p>
       <div class="status-ticker"><span>thank you for listening to Steady Wave! 🎙️ STEADY WAVE — currently off air · 🍬 Rare Candy Reserve · 🎧 “What’s the Alternative?” — new episodes weekly ·</span></div>
-      <p style="margin-top:14px"><a class="btn ghost" href="radio.html">Listen live →</a></p>
+      <p style="margin-top:14px"><a class="btn ghost" data-radio-live-only href="radio.html">Listen live →</a><a class="btn ghost" data-radio-offline-only href="radio.html">Radio — currently off air →</a></p>
     </div>
   </section>
 
@@ -420,6 +422,7 @@
     <div class="kicker">💸 Deals</div>
     <h2>Deals worth <span class="grad-text">your money.</span></h2>
     <p style="color:var(--muted)">Real deals on games, cards, and gear — checked before they’re posted, with the actual price and where to get it. No fake “was $99” markups. Spot a deal? Send it in.</p>
+    <p style="color:var(--muted);font-size:14px;margin-top:14px">⏳ <b style="color:var(--ink)">Coming soon — no deals listed yet</b> — deals land here once they’ve been checked. Spot one? Send it in below.</p>
     <div class="card" style="max-width:640px">
       <div class="tag">Submit a deal</div>
       <h3 style="margin-top:10px">Found a deal?</h3>
@@ -441,6 +444,7 @@
     <div class="kicker">💻 Open source &amp; projects</div>
     <h2>A mini-GitHub <span class="grad-text">for cool projects.</span></h2>
     <p style="color:var(--muted)">Free downloads and software, and open source projects people can actually build on and collab on — right here on the website. Post a project, find collaborators, and build something together. Photosyn is the first one listed.</p>
+    <p style="color:var(--muted);font-size:14px;margin-top:14px">⏳ <b style="color:var(--ink)">More projects coming soon</b> — Photosyn is the first one listed; more land here as they come in.</p>
     <div class="grid">
       <div class="card">
         <div class="tag">Featured project</div>
@@ -473,6 +477,7 @@
     <div class="kicker">⚔️ LARP &amp; events</div>
     <h2>LARP, events, <span class="grad-text">and meetups.</span></h2>
     <p style="color:var(--muted)">LARP events, game nights, drops, and nerd meetups — the stuff worth showing up for. Got an event? Send it in with the date, the place, and what it costs (if anything), and it goes up here.</p>
+    <p style="color:var(--muted);font-size:14px;margin-top:14px">⏳ <b style="color:var(--ink)">Coming soon — no events listed yet</b> — events land here once they’re sent in. Got one? Send it in below.</p>
     <div class="card" style="max-width:640px">
       <div class="tag">Submit an event</div>
       <h3 style="margin-top:10px">List a LARP or nerd event</h3>
@@ -511,10 +516,14 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish5"></script>
+<script src="assets/js/site.js?v=polish9"></script>
 <script src="assets/js/groups.js?v=groups1"></script>
 <script>
-/* Nerd Hub — radio live status preview. Checks the stream URL; if it answers, the station is live. */
+/* Nerd Hub — radio live status. (2026-11-30, QA #14) Follows the
+   admin's live_mode in /api/radio-settings — the old stream-URL probe
+   read a hanging connection as "live", which was backwards. Default
+   OFF AIR until the settings answer (the station is off air by
+   default), and the cached mode from site.js applies first. */
 (function(){
   var badge = document.getElementById("nerdLiveBadge");
   var badgeText = document.getElementById("nerdLiveBadgeText");
@@ -523,27 +532,19 @@
     badge.classList.toggle("on", !!on);
     if(badgeText) badgeText.textContent = on ? "LIVE" : "OFF AIR";
   }
-  var done = false;
-  function finish(on){
-    if(done) return;
-    done = true;
-    setLive(on);
-  }
-  try{
-    var ctrl = new AbortController();
-    var timer = setTimeout(function(){
-      /* Still connected after 4s with no error = the stream is flowing = live. */
-      ctrl.abort();
-      finish(true);
-    }, 4000);
-    fetch("https://radio.rarecandyreserve.org/vitanova", {mode: "no-cors", signal: ctrl.signal})
-      .then(function(){ clearTimeout(timer); finish(true); })
-      .catch(function(){
-        if(!done){ clearTimeout(timer); finish(false); }
-      });
-  }catch(e){
-    finish(false);
-  }
+  try {
+    var cached = localStorage.getItem("dwc-radio-mode");
+    if (cached) setLive(cached === "live");
+  } catch (e) {}
+  try {
+    fetch("/api/radio-settings")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.settings) setLive(String(d.settings.live_mode || "live").toLowerCase() !== "offline");
+        else setLive(false);
+      })
+      .catch(function () { setLive(false); });
+  } catch (e) { setLive(false); }
 })();
 </script>
 </body>

@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Music — a steady heart · Rare Candy Reserve">
 <meta name="twitter:description" content="Check out my music — for those who never stop growing as people. A steady heart, from Rare Candy Reserve.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor6">
+<link rel="stylesheet" href="assets/css/style.css?v=editor10">
 <style>
 /* Live video — the stage for concerts, shows & interviews (music page) */
 .live-video-frame{max-width:860px;margin:0 auto;border-radius:20px;padding:4px;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff,#ff2d95);background-size:300% 100%;animation:liveVideoBorder 6s linear infinite;box-shadow:0 0 28px rgba(255,45,149,.55),0 0 48px rgba(0,229,255,.35)}
@@ -115,7 +115,8 @@
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -168,6 +169,40 @@
         <h4 class="lv-shows-subhead">Upcoming shows</h4>
         <script charset="utf-8" src="https://widgetv3.bandsintown.com/main.min.js"></script>
         <a class="bit-widget-initializer" data-artist-name="id_15675939" data-app-id="3502ee983435bfcb08e747d10b32808f"></a>
+        <script>
+        /* Bandsintown venue fix (2026-11-30, QA #20) — the widget renders
+           "Live Stream @ null" when a stream event has no venue. Scrub
+           the null venue to "· Online" once the widget renders. The
+           widget is external, so this can't be verified in the local
+           sandbox (no external network here); it runs after the
+           widget's own script and watches the aside for 30s. */
+        (function(){
+          var aside = document.querySelector(".live-video-schedule");
+          if(!aside) return;
+          function scrub(node){
+            if(!node) return;
+            var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+            var t;
+            while((t = walker.nextNode())){
+              if(t.nodeValue && /@\s*null/.test(t.nodeValue)){
+                t.nodeValue = t.nodeValue.replace(/@\s*null/g, "· Online");
+              }
+            }
+          }
+          scrub(aside);
+          if(window.MutationObserver){
+            var obs = new MutationObserver(function(muts){
+              muts.forEach(function(m){
+                Array.prototype.forEach.call(m.addedNodes, function(n){
+                  scrub(n.nodeType === 3 ? n.parentNode : n);
+                });
+              });
+            });
+            obs.observe(aside, {childList:true, subtree:true});
+            setTimeout(function(){ obs.disconnect(); }, 30000);
+          }
+        })();
+        </script>
       </aside>
       </div>
       <details class="live-video-preview">
@@ -205,7 +240,9 @@
     <div class="vnr-album-list">
       <div class="kicker">Full album — End of the year</div>
       <p style="color:var(--muted);font-size:14px">All 21 tracks. Tap a title to play it.</p>
-      <ol>
+      <audio id="albumPlayer" controls preload="none" style="width:100%;margin:8px 0"></audio>
+      <p id="albumNowPlaying" style="color:var(--muted);font-size:14px">Pick a track to play it here.</p>
+      <ol id="albumTrackList">
         <li><a href="audio/01%20-%20Break%20habits%2C%20not%20hearts.mp3">Break habits, not hearts</a></li>
         <li><a href="audio/02%20-%20Untold%20weapons.mp3">Untold weapons</a></li>
         <li><a href="audio/03%20-%20Voice%20inside%20my%20head%20original.mp3">Voice inside my head original</a></li>
@@ -228,6 +265,36 @@
         <li><a href="audio/20%20-%20Aiming%20to%20tease%20part%202.mp3">Aiming to tease part 2</a></li>
         <li><a href="audio/21%20-%20Give%20them%20the%20world.mp3">Give them the world</a></li>
       </ol>
+      <script>
+      /* Album player (2026-11-30, QA #21) — track links used to leave
+         the site for the browser's bare audio player. They now play
+         in-page, with a "Now playing" line and auto-advance to the
+         next track. The hrefs stay as the fallback (no-JS still works). */
+      (function(){
+        var list = document.getElementById("albumTrackList");
+        var player = document.getElementById("albumPlayer");
+        var now = document.getElementById("albumNowPlaying");
+        if(!list || !player) return;
+        var links = list.querySelectorAll("a");
+        links.forEach(function(a){
+          a.addEventListener("click", function(e){
+            e.preventDefault();
+            player.src = a.getAttribute("href");
+            player.play();
+            if(now) now.textContent = "Now playing: " + a.textContent;
+            links.forEach(function(x){ x.classList.remove("album-playing"); });
+            a.classList.add("album-playing");
+          });
+        });
+        player.addEventListener("ended", function(){
+          var cur = list.querySelector("a.album-playing");
+          if(!cur) return;
+          var li = cur.closest("li");
+          var next = li && li.nextElementSibling ? li.nextElementSibling.querySelector("a") : null;
+          if(next) next.click();
+        });
+      })();
+      </script>
     </div>
   </section>
 
@@ -256,7 +323,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish5"></script>
+<script src="assets/js/site.js?v=polish9"></script>
 <script>
 /* Live video — universal player (music page). Config lives in live-video.json,
    fetched on load and every 30s (same pattern as radio-now.txt).

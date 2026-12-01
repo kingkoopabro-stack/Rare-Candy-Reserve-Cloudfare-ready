@@ -1,1 +1,14 @@
-{"mode":"live","schedule":[{"date":"2026-12-18","end":"11:00 PM","start":"8:00 PM","title":"Celebratory launch show and stream + guest appearance!"}],"src":"https://www.youtube.com/watch?v=Q89Dzox4jAE","title":"Lofi Work Space — Deep Focus Study/Work Concentration (chill lo-fi hip hop beats)","type":"youtube"}
+{
+  "mode": "live",
+  "schedule": [
+    {
+      "date": "2026-12-18",
+      "end": "11:00 PM",
+      "start": "8:00 PM",
+      "title": "Celebratory launch show and stream + guest appearance!"
+    }
+  ],
+  "src": "https://www.youtube.com/watch?v=Q89Dzox4jAE",
+  "title": "Lofi Work Space \u2014 Deep Focus Study/Work Concentration (chill lo-fi hip hop beats)",
+  "type": "off"
+}

@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Shop — Rare Candy Reserve">
 <meta name="twitter:description" content="Cards, comics, collectibles and custom prints — the full Rare Candy Reserve catalog.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor6">
+<link rel="stylesheet" href="assets/css/style.css?v=editor10">
 </head>
 <body data-page="shop">
 
@@ -39,7 +39,8 @@
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -49,6 +50,30 @@
   <div class="kicker">The shop</div>
   <h1>Cards, comics, <span class="grad-text">collectibles &amp; more.</span></h1>
   <p style="color:var(--muted)">Cards, comics, and collectibles — professional stock only. Click any item for its own detail view.</p>
+
+  <div id="shopSearch" class="dwc-shop-search">
+    <div class="dwc-shop-searchbar">
+      <input id="shopSearchInput" type="search" placeholder="Search the shop — try “gengar”, “handheld”, “comic”… " aria-label="Search the shop">
+      <select id="shopPriceFilter" aria-label="Filter by price">
+        <option value="any">Any price</option>
+        <option value="10">Under $10</option>
+        <option value="25">Under $25</option>
+        <option value="50">Under $50</option>
+        <option value="50plus">$50 and up</option>
+      </select>
+    </div>
+    <div class="dwc-shop-chips" id="shopSearchChips" role="group" aria-label="Filter by category">
+      <button type="button" class="dwc-shop-chip active" data-cat="all">All</button>
+      <button type="button" class="dwc-shop-chip" data-cat="cards">Cards</button>
+      <button type="button" class="dwc-shop-chip" data-cat="handhelds">Handhelds</button>
+      <button type="button" class="dwc-shop-chip" data-cat="comics">Comics</button>
+      <button type="button" class="dwc-shop-chip" data-cat="sealed">Sealed</button>
+      <button type="button" class="dwc-shop-chip" data-cat="prints">3D Prints</button>
+      <button type="button" class="dwc-shop-chip" data-cat="games">Games &amp; Tech</button>
+      <button type="button" class="dwc-shop-chip" data-cat="collectibles">Collectibles</button>
+    </div>
+    <p class="dwc-shop-meta"><span id="shopSearchCount" aria-live="polite"></span> <button type="button" id="shopSearchClear" class="btn ghost small" style="display:none">Clear search</button></p>
+  </div>
 
   <div id="detailView" style="display:none"></div>
 
@@ -144,6 +169,6 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish5"></script>
+<script src="assets/js/site.js?v=polish9"></script>
 </body>
 </html>

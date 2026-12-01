@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Steady Wave · Rare Candy Reserve">
 <meta name="twitter:description" content="Steady Wave — the station from Vita Nova Records. A steady heart on rotation, podcasts to listen to and make, a chill area to submit music, and a place to host and be heard, learn and teach.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor6">
+<link rel="stylesheet" href="assets/css/style.css?v=editor10">
 <style>
 /* Live visualizer — listeners see visuals, not just a play bar */
 .live-viz{max-width:760px;margin:0 auto;border-radius:16px;padding:4px;background:var(--grad);box-shadow:0 0 24px rgba(255,45,149,.5),0 0 44px rgba(0,229,255,.3)}
@@ -56,7 +56,8 @@
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -86,8 +87,8 @@
         <div class="live-now">STEADY WAVE<small id="liveNowSub">DJ Slabb · A Steady Heart · Vita Nova Records</small></div>
         <div class="live-djmsg" id="liveDjMsg">The station is on a break right now — check back for the next broadcast. Requests are still open — send yours in.</div>
         <div class="live-ticker"><span>thank you for listening to Steady Wave! 🎙️ STEADY WAVE — currently off air · 🍬 Rare Candy Reserve · 🎧 “What’s the Alternative?” — new episodes weekly · 👕 ASH SUPPLY CO. — first drop coming · 💿 “End of the year” — 21 tracks · 📻 Requests open — send yours in ·</span></div>
-        <audio id="liveAudio" controls preload="none" src="https://radio.rarecandyreserve.org/vitanova" style="width:100%;margin-top:14px"></audio>
-        <p id="liveMsg" style="color:var(--muted);font-size:13px;text-align:center">Live stream: https://radio.rarecandyreserve.org/vitanova — the station is on a break right now, so the stream is off air. The sample player below still plays.</p>
+        <audio id="liveAudio" data-radio-live-only controls preload="none" src="https://radio.rarecandyreserve.org/vitanova" style="width:100%;margin-top:14px"></audio>
+        <p id="liveMsg" data-radio-live-only style="color:var(--muted);font-size:13px;text-align:center">Live stream: https://radio.rarecandyreserve.org/vitanova — the station is on a break right now, so the stream is off air. The sample player below still plays.</p>
       </div>
     </div>
   </section>
@@ -198,7 +199,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="radioAdSection" data-radio-live-only>
     <div class="kicker">📣 Ad space — $2.00 a spot</div>
     <h2>Put your voice <span class="grad-text">on the air.</span></h2>
     <p style="color:var(--muted)">A simple 30-second audio ad, played <b style="color:var(--ink)">5 times a week</b> for <b style="color:var(--ink)">$2.00</b>. You write the script, we voice it with a generated voice and your choice of jingle — and once it’s approved, it goes live on the station.</p>
@@ -255,7 +256,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish5"></script>
+<script src="assets/js/site.js?v=polish9"></script>
 <script src="assets/js/vnr-radio.js"></script>
 <script>
 /* Radio page — DJ greeting by local time + live stream hookup */
@@ -403,6 +404,11 @@
         radioSettings = d.settings;
         if(radioSettings.onair_label) onairLabel = radioSettings.onair_label;
         applyRadioSettings();
+        /* Live / off-air toggle (admin panel) — hides the ad booking,
+           the live player above, and every data-radio-live-only bit
+           site-wide. site.js polls the same endpoint, so this is the
+           radio page's live update without a reload. */
+        if(typeof window.applyRadioLiveMode === "function") window.applyRadioLiveMode(radioSettings.live_mode);
         /* Re-apply the badge label now that we know it (setLive already ran). */
         if(badge && badgeText && badge.classList.contains("on")) badgeText.textContent = onairLabel;
       })

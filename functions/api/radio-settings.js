@@ -2,14 +2,19 @@
 // settings rows) and POST /api/radio-settings (operator or admin only:
 // upsert key/value pairs).
 // Keys: station_tagline, dj_greeting, dj_message, ticker, onair_label,
-// stream_url (the live-video stream link the music page plays).
+// stream_url (the live-video stream link the music page plays),
+// live_mode ("live" | "offline" — the admin live/off-air toggle: when
+// "offline", the site hides the radio ad booking, tune-in links, and
+// live players site-wide; the sample player and off-air wording stay).
 // The table holds edits only: radio.html and music.html keep their
 // hardcoded / live-video.json values as the fallback, so an empty or
 // missing table changes nothing — GET answers { settings: {} } instead
-// of crashing when the migration hasn't run yet.
+// of crashing when the migration hasn't run yet. A missing live_mode
+// key means "live" (current behaviour) — nothing hides until the
+// operator flips the toggle to offline.
 import { json, noDb, getDb, readJson, profileByDevice, isOperator, roleOf, nowMs } from "./_lib.js";
 
-const ALLOWED_KEYS = ["station_tagline", "dj_greeting", "dj_message", "ticker", "onair_label", "stream_url"];
+const ALLOWED_KEYS = ["station_tagline", "dj_greeting", "dj_message", "ticker", "onair_label", "stream_url", "live_mode"];
 
 function isRadioAdmin(env, me) {
   if (!me) return false;
@@ -23,6 +28,15 @@ function cleanSettings(input) {
   for (const k of Object.keys(input)) {
     if (ALLOWED_KEYS.indexOf(k) === -1) continue;
     const v = String(input[k] == null ? "" : input[k]);
+    if (k === "live_mode") {
+      // Only the two toggle states are stored — anything else is dropped
+      // so a typo or forged value can never hide (or force-show) the
+      // radio-only sections.
+      const mode = v.trim().toLowerCase();
+      if (mode !== "live" && mode !== "offline") continue;
+      out[k] = mode;
+      continue;
+    }
     if (v.length > 500) continue;
     out[k] = v;
   }

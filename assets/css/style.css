@@ -58,7 +58,16 @@ nav.main a.active{background:var(--grad);color:#0b0b14}
 @media (max-width:640px){
   .dwc-nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:20px;cursor:pointer;flex:0 0 auto}
   header.site nav.main{display:none}
-  header.site.nav-open nav.main{display:flex;flex-basis:100%;order:5}
+  /* Mobile nav drawer (2026-12-02): when opened, the links stack as one
+     full-width row each with a comfortable tap target, instead of a
+     sprawling wrapped row of small pills. */
+  header.site.nav-open nav.main{display:flex;flex-direction:column;align-items:stretch;flex-basis:100%;order:5;gap:4px;padding:10px 0 6px}
+  header.site.nav-open nav.main a{display:block;width:100%;box-sizing:border-box;padding:12px 14px;font-size:16px;border-radius:10px}
+  /* Hero CTA (2026-12-02): stack the three buttons full-width on phones.
+     Side by side they only just fit, so "Forge a character" wrapped down
+     to the next row whenever the font rendered a hair wider. */
+  .hero-cta{flex-direction:column;align-items:stretch}
+  .hero-cta .btn,.hero-cta .tunein-8bit{width:100%;box-sizing:border-box;justify-content:center}
 }
 .cart-btn{border:2px solid var(--cyan);background:transparent;color:var(--cyan);font-weight:800;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
 .cart-btn:hover{background:var(--cyan);color:#0b0b14}

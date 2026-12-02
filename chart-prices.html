@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chart Prices — Rare Candy Reserve</title>
+<meta name="description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card. "
+<link rel="canonical" href="https://rarecandyreserve.org/chart-prices.html">
+<meta property="og:title" content="Chart Prices — Rare Candy Reserve">
+<meta property="og:description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rarecandyreserve.org/chart-prices.html">
+<meta property="og:image" content="https://rarecandyreserve.org/images/profile-preview.png">
+<meta property="og:site_name" content="Rare Candy Reserve">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chart Prices — Rare Candy Reserve">
+<meta name="twitter:description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card.">
+<meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
+<link rel="stylesheet" href="assets/css/style.css?v=editor15">
+</head>
+<body data-page="chart">
+
+<header class="site">
+  <div class="wrap navrow">
+    <a class="logo" href="index.html"><img class="logo-mark" src="images/steady-heart.svg" alt="">Rare Candy <b>Reserve</b></a>
+    <nav class="main" id="mainNav">
+      <a href="index.html" data-page="home">Home</a>
+      <a href="shop.html" data-page="shop">Shop</a>
+      <a href="merch.html" data-page="merch">Merch</a>
+      <a href="about.html" data-page="about">About</a>
+      <a href="music.html" data-page="music">Music</a>
+      <a href="create.html" data-page="create">Create</a>
+      <a href="podcast.html" data-page="podcast">Podcast</a>
+      <a href="radio.html" data-page="radio">VNR</a>
+      <a href="community.html" data-page="community">Heart Rise</a>
+      <a href="nerd.html" data-page="nerd">Nerd Hub</a>
+      <a href="chart-prices.html" data-page="chart">Chart Prices <span class="dwc-chart-dollar">$</span></a>
+      
+    </nav>
+    <div class="head-actions">
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
+      <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap dwc-chart-page">
+  <div class="kicker">Chart Prices</div>
+  <h1>Check what a card is <span class="grad-text">actually worth.</span></h1>
+  <p style="color:var(--muted)">Type the card name and number for a quick lookup. Add the grade and grader for a specific graded price — raw prices are always real market prices, and a graded price is only shown when real sold data comes back for it.</p>
+
+  <form id="chartPricesForm" onsubmit="return chartPricesSubmit(event)">
+    <div class="dwc-chart-grid">
+      <div><label for="cpName">Card name</label><input id="cpName" type="text" placeholder="Charizard" autocomplete="off"></div>
+      <div><label for="cpNumber">Card number</label><input id="cpNumber" type="text" placeholder="4" autocomplete="off"></div>
+      <div><label for="cpSet">Set (optional)</label><input id="cpSet" type="text" placeholder="Base Set" autocomplete="off"></div>
+      <div><label for="cpGame">Game</label><select id="cpGame">
+        <option value="pokemon">Pokémon</option>
+        <option value="pokemon-jp">Pokémon Japan</option>
+        <option value="mtg">Magic: The Gathering</option>
+        <option value="yugioh">Yu-Gi-Oh!</option>
+        <option value="onepiece">One Piece</option>
+        <option value="lorcana">Disney Lorcana</option>
+        <option value="swu">Star Wars: Unlimited</option>
+        <option value="fab">Flesh and Blood</option>
+      </select></div>
+      <div><label for="cpCondition">Loose or graded?</label><select id="cpCondition">
+        <option value="loose">Loose / raw</option>
+        <option value="graded">Graded</option>
+      </select></div>
+      <div id="cpGradeWrap" hidden><label for="cpGrade">Grade</label><select id="cpGrade">
+        <option value="10">10</option>
+        <option value="9.5">9.5</option>
+        <option value="9">9</option>
+        <option value="8.5">8.5</option>
+        <option value="8">8</option>
+        <option value="7">7</option>
+        <option value="6">6</option>
+        <option value="5">5</option>
+        <option value="4">4</option>
+        <option value="3">3</option>
+        <option value="2">2</option>
+        <option value="1">1</option>
+      </select></div>
+      <div id="cpGraderWrap" hidden><label for="cpGrader">Graded by</label><select id="cpGrader">
+        <option value="psa">PSA</option>
+        <option value="cgc">CGC</option>
+        <option value="bgs">BGS</option>
+        <option value="sgc">SGC</option>
+      </select></div>
+    </div>
+    <p style="margin-top:16px"><button class="btn" type="submit" id="cpSubmit">Chart Prices <span class="dwc-chart-dollar" aria-hidden="true">$</span></button></p>
+  </form>
+  <div id="cpResult" aria-live="polite"></div>
+  <p style="color:var(--muted);font-size:13px">Prices are a guide, not a promise — condition matters, and expensive cards are worth checking against recent sold listings. Graded prices come from real eBay sold averages; if none come back for a grade, the tool says so instead of guessing.</p>
+
+  <section id="chartTips">
+    <div class="kicker">Spot a fake</div>
+    <h2>Tips for telling a real card <span class="grad-text">from a fake.</span></h2>
+    <p style="color:var(--muted)">Quick checks anyone can do before buying. These are things to look for — not a guarantee. The only definitive authentication is a professional grading service (PSA, CGC, BGS, or SGC). When in doubt, ask the shop before you buy.</p>
+    <div class="steps">
+      <div class="step"><div class="n grad-text">1</div><h3>Look at the print.</h3><p>Real cards have crisp, sharp text and art. Fakes often look blurry or pixelated, with colors that are too bright or too dull.</p></div>
+      <div class="step"><div class="n grad-text">2</div><h3>Read the text.</h3><p>Fakes often have misspellings, the wrong font, or attack text that doesn't match the real card. Compare the wording against a card database.</p></div>
+      <div class="step"><div class="n grad-text">3</div><h3>Feel the card stock.</h3><p>Real cards feel firm and layered. Fakes often feel flimsy, waxy, or too glossy. A real Pokémon card has a thin dark layer inside the cardstock.</p></div>
+      <div class="step"><div class="n grad-text">4</div><h3>Do the light test.</h3><p>Hold the card up to a bright light. A real Pokémon card blocks most of it — that dark inner layer again. A fake often lets too much light through, or the back shows through.</p></div>
+      <div class="step"><div class="n grad-text">5</div><h3>Check the holo.</h3><p>Real holofoil has a crisp pattern that sits in the art window and shifts cleanly as you tilt it. Fakes often have foil across the whole card, a flat rainbow sheen, or a dull sticker look.</p></div>
+      <div class="step"><div class="n grad-text">6</div><h3>Check the borders and back.</h3><p>Real cards have even borders and a sharp, richly colored back. Fakes often have uneven or off-color borders, a faded back, or a Poké Ball logo in the wrong shade of blue.</p></div>
+      <div class="step"><div class="n grad-text">7</div><h3>Compare side by side.</h3><p>The fastest check: put the card next to one you know is real from the same era. Differences in color, thickness, and gloss jump out right away.</p></div>
+      <div class="step"><div class="n grad-text">8</div><h3>If the price is too good, it is.</h3><p>A card selling far below market for its grade is the biggest red flag of all. Check what the real card is worth above before you pay.</p></div>
+    </div>
+  </section>
+
+  <section id="chartRealVsFake">
+    <div class="kicker">Learn the difference</div>
+    <h2>Real vs fake, <span class="grad-text">side by side.</span></h2>
+    <p style="color:var(--muted)">What to look for, and what gives a fake away. Examples use Pokémon cards, since that's most of what the shop trades — the same ideas (print, stock, holo, borders) apply to other games too.</p>
+    <div class="dwc-chart-compare">
+      <table>
+        <thead><tr><th>What to look at</th><th>Real</th><th>Fake</th></tr></thead>
+        <tbody>
+          <tr><td><b>Holofoil</b></td><td>Pattern is crisp — stars or cosmos — inside the art window, shifting cleanly as you tilt the card.</td><td>Foil across the whole card, flat rainbow sheen, or a dull, sticker-like finish.</td></tr>
+          <tr><td><b>Card stock</b></td><td>Firm and layered, with a thin dark layer inside (Pokémon). Feels like a real playing card.</td><td>Flimsy or waxy, single-layer look, lets too much light through in the light test.</td></tr>
+          <tr><td><b>Text</b></td><td>Sharp black print, correct font, no typos, attack text matches the real card exactly.</td><td>Blurry or bold in the wrong places, wrong font, misspellings, or made-up attack text.</td></tr>
+          <tr><td><b>Colors</b></td><td>Rich and correct — the art looks like the art you know.</td><td>Washed out, or oversaturated in a way that looks printed, not drawn.</td></tr>
+          <tr><td><b>Borders</b></td><td>Even width all the way around, consistent yellow (Pokémon).</td><td>Uneven, too thick on one side, or the wrong shade of yellow.</td></tr>
+          <tr><td><b>Back of the card</b></td><td>Sharp Poké Ball logo, rich blue, colors clean and even.</td><td>Faded or off-center logo, wrong shade of blue, colors that bleed into each other.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note" style="margin-top:18px">♻ <b>Still not sure?</b> Bring the card to the shop or send clear front-and-back photos before you buy. A fake that fools one check rarely fools all of them — and if a deal looks too good to be true, it almost always is.</div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="follow-label">Listen &amp; follow — a steady heart</div>
+    <div class="follow-row" id="followRow"></div>
+    <div class="foot-bottom">
+      <div class="foot-links">
+        <a class="fb-like" href="https://www.facebook.com/RareCandyReserve" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg> Like us on Facebook</a>
+        <a href="businesses-we-support.html">🤝 Businesses we support</a>
+      </div>
+    <p><img class="logo-mark" src="images/steady-heart.svg" alt=""> <b>Rare Candy Reserve</b> — a Vita Nova Records property · <span class="grad-text">Level up your collection.</span></p>
+    <p>PayPal · Stripe (Card · Cash App Pay · Bank)</p>
+    <p style="font-size:12px">🌱 <a href="https://climate.stripe.com/w4kjw7" target="_blank" rel="noopener">Thank you for committing 0.5% of your revenue to carbon removal</a></p>
+    <p style="font-size:12px">© 2026 Rare Candy Reserve. All Rights Reserved.</p>
+    </div>
+  </div>
+    <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
+</footer>
+
+<script src="assets/js/site.js?v=polish10"></script>
+</body>
+</html>

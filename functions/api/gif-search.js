@@ -9,7 +9,7 @@ export async function onRequestGet({ env, request }) {
   const term = String(params.get("q") || "").trim().slice(0, 50);
   if (term.length < 2) return json({ ok: false, error: "Type at least 2 letters to search GIFs." });
   const limit = Math.min(Math.max(parseInt(params.get("limit") || "12", 10) || 12, 1), 12);
-  const url = GIPHY_SEARCH + "?api_key=" + encodeURIComponent(key) + "&q=" + encodeURIComponent(term) + "&limit=" + limit + "&rating=pg-13&lang=en&bundle=messaging_non_clips";
+  const url = GIPHY_SEARCH + "?api_key=" + encodeURIComponent(key) + "&q=" + encodeURIComponent(term) + "&limit=" + limit + "&rating=pg-13&lang=en";
   let res;
   try {
     res = await fetch(url, { headers: { "user-agent": "RareCandyReserve/1.0 (gif-search)" }, signal: AbortSignal.timeout(10000) });

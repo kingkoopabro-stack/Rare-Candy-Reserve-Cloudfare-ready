@@ -17,8 +17,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="About — Rare Candy Reserve">
 <meta name="twitter:description" content="What Rare Candy Reserve is: graded cards, mint comics, and one-of-one 3D prints from Starke, Florida.">
-<meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor10">
+<meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
+<link rel="stylesheet" href="assets/css/style.css?v=editor15">
 <style>
 .filament-photo{border-radius:18px;padding:4px;background:linear-gradient(90deg,#ff004c,#ff8a00,#ffee00,#00e676,#00e5ff,#7c4dff,#ff00e5);box-shadow:0 0 24px rgba(0,229,255,.35)}
 .filament-photo img{display:block;width:100%;border-radius:14px}
@@ -41,10 +41,12 @@
       <a href="radio.html" data-page="radio">VNR</a>
       <a href="community.html" data-page="community">Heart Rise</a>
       <a href="nerd.html" data-page="nerd">Nerd Hub</a>
+      <a href="chart-prices.html" data-page="chart">Chart Prices <span class="dwc-chart-dollar">$</span></a>
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -224,6 +226,6 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish9"></script>
+<script src="assets/js/site.js?v=polish10"></script>
 </body>
 </html>

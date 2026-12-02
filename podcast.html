@@ -17,12 +17,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Podcast — What's the alternative? · Rare Candy Reserve">
 <meta name="twitter:description" content="What's the alternative? — the podcast from a steady heart. Music, growing as a person, healing, collecting, and what AI should and should not be used for. New episodes land here first.">
-<meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">>
-<link rel="stylesheet" href="assets/css/style.css?v=editor10">
+<meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
+<link rel="stylesheet" href="assets/css/style.css?v=editor15">
 <style>
 .countdown-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .count-card{border-radius:18px;padding:4px;background:linear-gradient(90deg,#ff004c,#ff8a00,#ffee00,#00e676,#00e5ff,#7c4dff,#ff00e5);box-shadow:0 0 24px rgba(255,0,229,.35)}
 .count-timer{font-size:28px;font-weight:900;letter-spacing:1px;margin:10px 0 4px}
+/* (2026-12-02) past-videos easter egg: tiny candy in the footer opens the hidden video list. */
+.dwc-egg-link{opacity:.45;text-decoration:none;font-size:12px;margin-left:4px;vertical-align:middle}
+.dwc-egg-link:hover,.dwc-egg-link:focus-visible{opacity:1}
+.dwc-past-videos video{width:100%;border-radius:12px;background:#000;display:block}
 </style>
 </head>
 <body data-page="podcast">
@@ -41,10 +45,12 @@
       <a href="radio.html" data-page="radio">VNR</a>
       <a href="community.html" data-page="community">Heart Rise</a>
       <a href="nerd.html" data-page="nerd">Nerd Hub</a>
+      <a href="chart-prices.html" data-page="chart">Chart Prices <span class="dwc-chart-dollar">$</span></a>
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
   </div>
@@ -116,6 +122,16 @@
           </audio>
         </div>
       </div>
+      <div class="card ep-card">
+        <div class="tag">Episode 2 · Dec 1, 2026</div>
+        <h3 style="margin-top:10px">Episode 2: Christmas, the Sale, and What's Next</h3>
+        <p>Slab &amp; Jordan talk Christmas, the sale going live, what's new on the site, the video editing program Chris is building, and the week's news — the absurd and the good. Brought to you by Vita Nova Records. 🎧 17:21</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="audio/wta-ep2-christmas-sale.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep2-christmas-sale.mp3">download Episode 2 (MP3, 17:21)</a>.
+          </audio>
+        </div>
+      </div>
       <div class="card">
         <div class="tag">More coming</div>
         <h3 style="margin-top:10px">Future episodes</h3>
@@ -133,7 +149,50 @@
           </audio>
         </div>
       </div>
+      <div class="card ep-card">
+        <div class="tag">Website Updates · v4.1 · Dec 1, 2026</div>
+        <h3 style="margin-top:10px">Rarecandyreserve v4.1 updates hosted by Slab</h3>
+        <p>Slabb runs through the newest rollout: the big combined update went live, Create has a 3D tab and a clothing tab, and the merch shop has nine tees and a Baba Yaga sweatshirt. 🎧 6:09</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-79eb2bec-9238-4c8b-9949-c1ce2dc5c2ab.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-79eb2bec-9238-4c8b-9949-c1ce2dc5c2ab.mp3">download v4.1 (MP3, 6:09)</a>.
+          </audio>
+        </div>
+      </div>
     </div>
+  </section>
+
+  <section id="dwc-past-videos" class="dwc-past-videos" hidden>
+    <div class="kicker">Past videos</div>
+    <h2>Watch <span class="grad-text">the good and the bad</span> again.</h2>
+    <p style="color:var(--muted)">Every video from the segment, newest first. Found the hidden candy? Nice — this is what it unlocks.</p>
+    <div class="grid">
+      <div class="card ep-card">
+        <div class="tag">Video · Dec 1, 2026 · with Slab the fox</div>
+        <h3 style="margin-top:10px">The Good and the Bad — v3</h3>
+        <p>Slab the fox walks in, sits behind the news desk, grabs his papers, and hosts the news — the pictures change behind him while he talks. 🎬 2:48</p>
+        <video controls preload="metadata" src="videos/rcr-video-good-and-bad-v3.mp4">
+          Your browser doesn't support video — <a href="videos/rcr-video-good-and-bad-v3.mp4">download v3 (MP4, 2:48)</a>.
+        </video>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Video · Dec 1, 2026 · with Slab the fox</div>
+        <h3 style="margin-top:10px">The Good and the Bad — v2</h3>
+        <p>Slab the fox hosts the news: the fancy intro, the teetering scale, what's new on the site, the absurd, the good, and what to focus on. 🎬 2:48</p>
+        <video controls preload="metadata" src="videos/rcr-video-good-and-bad-v2.mp4">
+          Your browser doesn't support video — <a href="videos/rcr-video-good-and-bad-v2.mp4">download v2 (MP4, 2:48)</a>.
+        </video>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Video · Dec 1, 2026</div>
+        <h3 style="margin-top:10px">The Good and the Bad</h3>
+        <p>The first video news segment: what's new on the site, the absurd, the good, and the contrast in between. 🎬 1:59</p>
+        <video controls preload="metadata" src="videos/rcr-video-good-and-bad-v1.mp4">
+          Your browser doesn't support video — <a href="videos/rcr-video-good-and-bad-v1.mp4">download v1 (MP4, 1:59)</a>.
+        </video>
+      </div>
+    </div>
+    <p style="margin-top:16px"><button class="btn ghost" id="dwc-past-videos-close" type="button">Close past videos ↑</button></p>
   </section>
 
   <section>
@@ -172,13 +231,13 @@
     <p><img class="logo-mark" src="images/steady-heart.svg" alt=""> <b>Rare Candy Reserve</b> — a Vita Nova Records property · <span class="grad-text">Level up your collection.</span></p>
     <p>PayPal · Stripe (Card · Cash App Pay · Bank)</p>
     <p style="font-size:12px">🌱 <a href="https://climate.stripe.com/w4kjw7" target="_blank" rel="noopener">Thank you for committing 0.5% of your revenue to carbon removal</a></p>
-    <p style="font-size:12px">© 2026 Rare Candy Reserve. All Rights Reserved.</p>
+    <p style="font-size:12px">© 2026 Rare Candy Reserve. All Rights Reserved. <a href="#past-videos" id="dwc-past-videos-egg" class="dwc-egg-link" title="Psst — past videos">🍬</a></p>
     </div>
   </div>
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish9"></script>
+<script src="assets/js/site.js?v=polish10"></script>
 <script>
 (function(){
   function tzOffsetMinutes(date){
@@ -233,6 +292,26 @@
     tick('cd-wta', wta, 'Drops today — check the episodes below.');
   }
   all(); setInterval(all, 1000);
+})();
+</script>
+<script>
+(function(){
+  // (2026-12-02) past-videos easter egg: the little candy in the footer opens the hidden video list.
+  var egg = document.getElementById('dwc-past-videos-egg');
+  var sec = document.getElementById('dwc-past-videos');
+  var closeBtn = document.getElementById('dwc-past-videos-close');
+  if(!egg || !sec) return;
+  function openVideos(){
+    sec.hidden = false;
+    sec.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  function closeVideos(){
+    sec.querySelectorAll('video').forEach(function(v){ v.pause(); });
+    sec.hidden = true;
+  }
+  egg.addEventListener('click', function(e){ e.preventDefault(); openVideos(); });
+  if(closeBtn) closeBtn.addEventListener('click', closeVideos);
+  if(location.hash === '#past-videos') openVideos();
 })();
 </script>
 </body>

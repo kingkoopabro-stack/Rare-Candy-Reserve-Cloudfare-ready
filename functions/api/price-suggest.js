@@ -32,14 +32,21 @@ function pickPrice(card) {
   if (tp) {
     for (const finish of ["holofoil", "normal", "reverseHolofoil", "1stEdition", "unlimited"]) {
       const f = tp[finish];
-      if (f && typeof f.market === "number") {
-        return { cents: Math.round(f.market * 100), finish, updatedAt: tp.updatedAt || f.updatedAt || null };
+      // (2026-12-01, opt) TCGdex v2 names the field `marketPrice`,
+      // not `market` — the old read always missed, so every card
+      // came back "no live price" even when TCGdex had one.
+      const m = f && (typeof f.marketPrice === "number" ? f.marketPrice : f.market);
+      if (f && typeof m === "number") {
+        return { cents: Math.round(m * 100), finish, updatedAt: tp.updatedAt || f.updatedAt || null };
       }
     }
   }
   const cm = p.cardmarket || p.Cardmarket;
-  if (cm && typeof cm.averageSellPrice === "number") {
-    return { cents: Math.round(cm.averageSellPrice * 100), finish: "cardmarket-eur", updatedAt: cm.updatedAt || null, currency: "EUR" };
+  // (2026-12-01, opt) same story: the field is `avg`, not
+  // `averageSellPrice`.
+  const cmAvg = cm && (typeof cm.averageSellPrice === "number" ? cm.averageSellPrice : cm.avg);
+  if (cm && typeof cmAvg === "number") {
+    return { cents: Math.round(cmAvg * 100), finish: "cardmarket-eur", updatedAt: cm.updatedAt || null, currency: "EUR" };
   }
   return null;
 }
@@ -59,16 +66,43 @@ export async function onRequestGet({ env, request }) {
     return json({ ok: false, error: "No card by that name in the free price database — check the spelling, or set your own price." });
   }
   // Prefer an exact set + number match; otherwise the first name match.
+  // (2026-12-01, opt) the /cards?name= list carries no set name and
+  // no `number` — only `localId` — so the old set/number test could
+  // never match: "Charizard / Base Set / #4" fell through to the
+  // first Charizard in the list (an Arceus print with no price at
+  // all). Match on localId first, then fetch the short-list's
+  // details to compare real set names.
+  const cardNum = (c) => String((c && (c.number || c.localId)) || "");
+  const setNorm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/set$/, "");
   let match = list[0];
   if (setName || number) {
-    const exact = list.find((c) => {
-      const setOk = !setName || String((c.set && c.set.name) || "").toLowerCase().includes(setName.toLowerCase());
-      const numOk = !number || String(c.number || "").toLowerCase() === number.toLowerCase();
-      return setOk && numOk;
-    });
-    if (exact) match = exact;
+    let cands = list;
+    if (number) cands = list.filter((c) => cardNum(c).toLowerCase() === number.toLowerCase());
+    if (cands.length) {
+      if (setName) {
+        const q = setNorm(setName);
+        const checked = [];
+        for (const c of cands.slice(0, 8)) {
+          const d = await tcgdex("/cards/" + encodeURIComponent(c.id));
+          if (d) checked.push(d);
+        }
+        const withSet = checked.find((d) => setNorm(d.set && d.set.name) === q) ||
+          // (2026-12-01, opt) exact first: "Base Set" must beat
+          // "Base Set 2" — a plain includes() let the #4 from Base
+          // Set 2 win because "baseset2" contains "base".
+          checked.find((d) => {
+            const n = setNorm(d.set && d.set.name);
+            return n && (n.includes(q) || q.includes(n));
+          });
+        if (withSet) match = withSet;
+        else if (checked.length) match = checked[0];
+        else match = cands[0];
+      } else {
+        match = cands[0];
+      }
+    }
   }
-  const detail = await tcgdex("/cards/" + encodeURIComponent(match.id));
+  const detail = (match && match.pricing) ? match : await tcgdex("/cards/" + encodeURIComponent(match.id));
   const card = detail || match;
   const price = pickPrice(card);
   const ebayUrl = "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(name + (setName ? " " + setName : "") + (number ? " " + number : "") + (graded && grade ? " PSA " + grade : "")) + "&LH_Sold=1&LH_Complete=1";
@@ -76,7 +110,7 @@ export async function onRequestGet({ env, request }) {
     return json({
       ok: true, found: true, price_cents: null,
       card_name: card.name || match.name, set_name: (card.set && card.set.name) || (match.set && match.set.name) || "",
-      number: card.number || match.number || "",
+      number: card.number || card.localId || match.number || match.localId || "",
       source: "TCGdex (free, no key) — card found, but no market price in its response",
       note: "No live price for this one — set your own, or check real sold prices on eBay.",
       ebay_sold_url: ebayUrl,
@@ -86,7 +120,7 @@ export async function onRequestGet({ env, request }) {
     return json({
       ok: true, found: true, price_cents: price.cents,
       card_name: card.name || match.name, set_name: (card.set && card.set.name) || (match.set && match.set.name) || "",
-      number: card.number || match.number || "", grade: grade || "graded",
+      number: card.number || card.localId || match.number || match.localId || "", grade: grade || "graded",
       source: "TCGplayer market price (raw / near-mint) via TCGdex — free, no key. Updated " + (price.updatedAt ? new Date(price.updatedAt).toLocaleDateString() : "recently"),
       note: "That number is the RAW card's market price — no free source gives real graded (PSA/CGC) sold prices. A graded " + (grade || "") + " usually sells for more; check eBay sold listings for this exact grade before you price it, or list at the raw price and let offers come in.",
       graded_estimate: true,
@@ -96,7 +130,7 @@ export async function onRequestGet({ env, request }) {
   return json({
     ok: true, found: true, price_cents: price.cents,
     card_name: card.name || match.name, set_name: (card.set && card.set.name) || (match.set && match.set.name) || "",
-    number: card.number || match.number || "",
+    number: card.number || card.localId || match.number || match.localId || "",
     source: "TCGplayer market price (raw / near-mint" + (price.finish && price.finish !== "normal" ? ", " + price.finish : "") + ") via TCGdex — free, no key. Updated " + (price.updatedAt ? new Date(price.updatedAt).toLocaleDateString() : "recently"),
     note: "A guide, not a promise — check the card's condition against the price, and recent sold listings if it's an expensive one.",
     ebay_sold_url: ebayUrl,

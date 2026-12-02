@@ -401,3 +401,14 @@ CREATE INDEX IF NOT EXISTS idx_group_members_profile ON group_members (profile_i
 
 -- v3.6 — slugs are unique when set; empty slugs (never set one) may repeat.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_slug ON profiles(page_slug) WHERE page_slug != '';
+
+-- Chart Prices (2026-12-01) — cache for /api/chart-prices lookups so
+-- repeat lookups for the same card do not burn the TCG Price Lookup
+-- free quota (200/day). 6h TTL, enforced in the function; the table
+-- itself just holds the keyed payload. The function also creates it
+-- on first use, so the site works before this migration is run.
+CREATE TABLE IF NOT EXISTS chart_price_cache (
+  cache_key TEXT PRIMARY KEY,
+  payload_json TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL
+);

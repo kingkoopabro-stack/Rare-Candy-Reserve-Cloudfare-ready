@@ -2142,8 +2142,17 @@ function storeLayoutName(id) {
   // knows the store + user layouts, so a saved "preset:neon" used to
   // fall through and render as the raw id (or the stale "custom"
   // label stuck from before the preset ever applied).
+  // (2026-12-01, opt) Edit Profile's applyLayoutPreset writes the
+  // bare id ("neon") while the Puck path writes "preset:neon" — the
+  // bare form gets the same name lookup so the label never shows a
+  // raw id either way.
   var item = (typeof layoutScrollFindItem === "function") ? layoutScrollFindItem(id) : null;
   if (!item) item = storeItemById(id);
+  if (!item && id && typeof LAYOUT_PRESETS !== "undefined") {
+    for (var i = 0; i < LAYOUT_PRESETS.length; i++) {
+      if (LAYOUT_PRESETS[i].id === id) { item = { name: LAYOUT_PRESETS[i].name }; break; }
+    }
+  }
   return item ? item.name : (id || "");
 }
 // The member's theme merged with a store preset's theme bits — the
@@ -3788,9 +3797,8 @@ function profileFormHTML(p) {
     '<div class="dwc-setting-search" id="dwc-setting-search"><button type="button" class="dwc-setting-search-btn" onclick="DWC.editorSearchFocus()" aria-label="Search settings">🔍</button><input id="dwc-setting-search-input" type="search" placeholder="Find a setting… (e.g. name color, buttons, ticker)" aria-label="Search settings" oninput="DWC.editorSearch(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();DWC.editorSearchNext();}else if(event.key===\'Escape\'){DWC.editorSearchClear();}"><button type="button" class="btn ghost small" onclick="DWC.editorSearchNext()">Next ↓</button><span id="dwc-setting-search-count" style="color:var(--muted);font-size:12px"></span></div>') +
     '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page (drag &amp; drop)</button> <span style="color:var(--muted);font-size:13px">Move things around on a live preview of your page — no code needed.</span></p>' +
     '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my current page</button>' +
-    '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same order, same look. It slides in from the side; close it any time. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
+    '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same layout, same look, full screen. Scroll to look around; tap or click anything else to come back. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
     '<div id="dwc-try-banner" class="note" style="margin:0 0 12px" hidden><span id="dwc-try-banner-text"></span> <button type="button" class="btn ghost small" onclick="DWC.storeTryBack()">Back to my look</button></div>' +
-    '<div id="dwc-page-drawer" class="dwc-drawer" hidden><div class="dwc-drawer-backdrop" onclick="DWC.closePagePreview()"></div><div class="dwc-drawer-panel" role="dialog" aria-label="Your page preview"><div class="dwc-drawer-head"><img src="/images/heart-rise-official.webp" alt="" class="dwc-drawer-banner"><div class="dwc-drawer-title">Your page — live preview</div><button type="button" class="dwc-drawer-close" onclick="DWC.closePagePreview()" aria-label="Close preview">✕</button></div><div id="dwc-drawer-preview" class="dwc-drawer-body"></div><div class="dwc-drawer-foot"><button type="button" class="btn" onclick="DWC.closePagePreview()">Close preview</button></div></div></div>' +
     (isNew ? "" :
     '<div class="note" style="margin:0 0 12px"><strong>🔑 Password &amp; recovery</strong>' +
     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Your password is how you sign in anywhere — change it and verify your email in the “Account &amp; payouts” section further down this page. Your password is stored scrambled — nobody at the shop, not even Chris, can see it.</p></div>') +
@@ -4636,8 +4644,10 @@ function youtubeEmbedHTML(body) {
   var m = String(body).match(/(?:youtube\.com\/(?:watch\?[^#\s]*?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   if (!m) return "";
   var id = m[1];
-  return '<div class="dwc-ytview"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" loading="lazy" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>' +
-    '<p>Video via YouTube · <a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">Watch on YouTube ↗</a></p></div>';
+  return '<div class="dwc-ytview"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" loading="lazy" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
+    // (2026-12-01, opt) the caption sits BELOW the 16/9 box, not
+    // inside it — inside, it painted over the top of the video.
+    '<p style="font-size:11px;color:var(--muted);margin:4px 0">Video via YouTube · <a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">Watch on YouTube ↗</a></p>';
 }
 
 // ---------- Photo cropper + short video clips (v3.5) ----------
@@ -5778,7 +5788,11 @@ var BUTTON_STYLES = {
   rounded: { label: "Soft Pill", css: ".dwc-myprofile .btn,.dwc-myprofile .dwc-pill{border-radius:999px;padding:10px 22px;}" },
   retro: { label: "MySpace 2005", css: ".dwc-myprofile .btn,.dwc-myprofile .dwc-pill{background:#003399;color:#fff;border:2px solid #6699cc;border-radius:4px;box-shadow:none;font-family:Verdana,Tahoma,Arial,sans-serif;}" },
   gold: { label: "Gold Luxe", css: ".dwc-myprofile .btn,.dwc-myprofile .dwc-pill{background:linear-gradient(90deg,#d4af37,#ffec99,#d4af37);color:#1a1405;border:2px solid #d4af37;box-shadow:0 0 12px rgba(212,175,55,.55);border-radius:10px;}" },
-  ghost: { label: "Ghost", css: ".dwc-myprofile .btn,.dwc-myprofile .dwc-pill{background:transparent;border:2px solid currentColor;box-shadow:none;}" }
+  // (2026-12-01, preview fix) Ghost used to leave the .btn dark text
+  // (#0b0b14) on a transparent background — invisible on dark themes.
+  // Inherit the page text color so ghost buttons read on any theme;
+  // per-button inline colors (e.g. Follow me) still win.
+  ghost: { label: "Ghost", css: ".dwc-myprofile .btn,.dwc-myprofile .dwc-pill{background:transparent;border:2px solid currentColor;box-shadow:none;color:inherit;}" }
 };
 // Per-link button styles (button system v3.12) — the same 8 button
 // looks, restated for one link at a time. Derived from BUTTON_STYLES
@@ -6863,6 +6877,14 @@ function layoutPreviewInnerHTML(p) {
       '<p style="color:var(--muted);font-size:13px">Your listings still show below this on your page.</p>' +
       "</div>";
   }
+  // (2026-12-01, preview fix) drag-and-drop blocks ARE the page when
+  // present — the live page renders the blocks canvas and drops the
+  // legacy info column (About / What I sell / seller rows). The preview
+  // must do the same, or it shows a different page than visitors see
+  // (and "What I sell" never appears in it at all).
+  var hasBlocks = !!(p && th.page_blocks && th.page_blocks.length);
+  var blocksCanvas = hasBlocks ? pageBlocksHTML(th.page_blocks, p, th) : "";
+  var blocksHasSocial = hasBlocks && (th.page_blocks || []).some(function (bb) { return bb && bb.type === "social"; });
   // GIF block (2026-11-22) — the live preview is a single column, so
   // the anchors collapse to the nearest slot: top after the ticker,
   // video above/below the actions row, sell after the website bits,
@@ -6885,7 +6907,10 @@ function layoutPreviewInnerHTML(p) {
   // Page format (2026-11-23) — the Musician format puts the player
   // first in the preview, like on the live page.
   var fmtPrev = pageFormatFor(th, p);
-  var actionsDiv = '<div style="pointer-events:none">' + actionsBlock + "</div>";
+  // (2026-12-01, preview fix) a social block already renders Connect
+  // on the canvas — don't render the separate actions row too, or the
+  // buttons show twice (same dedup the live page does).
+  var actionsDiv = blocksHasSocial ? "" : '<div style="pointer-events:none">' + actionsBlock + "</div>";
   var audioDiv = audioSectionHTML(p, th, { noAutoplay: true }) + tourDatesSectionHTML(th);
   return '<div class="dwc-myprofile dwc-onebox dwc-previewbox' + btnSizeCls + '">' +
     ((p && p.website_mode) ? "" : pageOverlayHTML(th, p)) +
@@ -6894,7 +6919,12 @@ function layoutPreviewInnerHTML(p) {
     gifAboveVideo +
     (fmtPrev === "musician" ? audioDiv + actionsDiv + gifBelowVideo : actionsDiv + gifBelowVideo + audioDiv) +
     ((fmtPrev === "website" && p && p.my_links && p.my_links.length && (th.hide_sections || []).indexOf("links") < 0) ? '<div class="dwc-links-row dwc-header-links">' + myLinksButtonsHTML(p.my_links) + "</div>" : "") +
-    website + gifAboveSell +
+    // (2026-12-01, preview fix) the blocks canvas goes here, exactly
+    // where the live page puts it; the legacy website sections are
+    // skipped when it renders, because the live page drops the info
+    // column for block pages too.
+    (blocksCanvas ? '<div class="dwc-blocks-wrap">' + blocksCanvas + '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div></div>' : "") +
+    (blocksCanvas ? "" : website) + gifAboveSell +
     gifAboveTop + top8 + gifBelowTop + gifAboveComments + gifBelowSell +
     hiddenNote + gifBelowComments +
     "</div>";
@@ -8338,7 +8368,7 @@ async function viewPayouts(el) {
 // with it — that box already lives in Edit Profile > About Me
 // (Layout Converter), which is where members edit code.
 // =====================================================================
-var PUCK_EDITOR_VERSION = "v12"; // bump when assets/js/puck-editor.js is rebuilt
+var PUCK_EDITOR_VERSION = "v13"; // bump when assets/js/puck-editor.js is rebuilt
 function designOpenEditor() {
   location.hash = "#/design";
 }
@@ -8610,6 +8640,10 @@ async function viewDesignEditor(el) {
     pageBlocks: (t && t.page_blocks) || [],
     migrated: isMigrated,
     hasDraft: !!(t && t.puck_draft && Array.isArray(t.puck_draft.content) && t.puck_draft.content.length > 0),
+    // (2026-12-01, opt) seed the editor's "Layout:" chip from the
+    // saved layout name so it shows on a saved preset page, not only
+    // after picking a preset in this session.
+    savedLayoutName: storeLayoutName(p.layout_preset) || "",
     resolveGifUrl: (typeof resolveGifUrl === "function") ? resolveGifUrl : null,
     gifLibrary: (typeof GIFS !== "undefined") ? GIFS : [],
     fontCSS: (typeof themeFontCSS === "function") ? themeFontCSS : null,
@@ -8859,9 +8893,14 @@ function tickerHTML(m, th) {
   if (!m || !m.ticker_enabled) return "";
   if (!isBtc && !m.ticker_text) return "";
   var color = /^#[0-9a-fA-F]{6}$/.test(m.ticker_color || "") ? m.ticker_color : "#00e5ff";
-  var inner = isBtc
-    ? '<span id="dwc-btc-price">₿ Loading Bitcoin price…</span>'
-    : esc(m.ticker_text);
+  // (2026-12-01, preview fix) seamless marquee: one unit repeats 4x
+  // and the animation shifts exactly one unit (-25%), so the text is
+  // always on screen. The old padding-left:100% + -100% shift left the
+  // ticker blank most of the cycle.
+  var unit = isBtc
+    ? '<span class="dwc-btc-price">₿ Loading Bitcoin price…</span><span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>'
+    : esc(m.ticker_text) + '<span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>';
+  var inner = unit + unit + unit + unit;
   return '<div class="dwc-ticker" style="color:' + esc(color) + '"' + (isBtc ? ' data-btc-ticker="1"' : "") + '><div class="dwc-ticker-inner">' + inner + "</div></div>";
 }
 // v3.10 — live Bitcoin price for the ticker. CoinGecko's free simple
@@ -8869,8 +8908,11 @@ function tickerHTML(m, th) {
 // Shows price + 24h change; on failure the member's own ticker text
 // (or a plain "unavailable" line) stays put — never a blank ticker.
 async function refreshBtcTicker() {
-  var host = document.querySelector('[data-btc-ticker="1"] #dwc-btc-price');
-  if (!host) return;
+  // (2026-12-01, preview fix) the price repeats 4x for the seamless
+  // marquee — update every copy, not just the first.
+  var hosts = document.querySelectorAll('[data-btc-ticker="1"] .dwc-btc-price');
+  if (!hosts.length) return;
+  var setAll = function (txt) { hosts.forEach(function (h) { h.textContent = txt; }); };
   try {
     var res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true");
     if (!res.ok) throw new Error("bad status");
@@ -8880,10 +8922,10 @@ async function refreshBtcTicker() {
     var chg = (typeof btc.usd_24h_change === "number") ? btc.usd_24h_change : null;
     var arrow = chg === null ? "" : (chg >= 0 ? " ▲ " : " ▼ ");
     var chgTxt = chg === null ? "" : arrow + Math.abs(chg).toFixed(1) + "% (24h)";
-    host.textContent = "₿ BTC $" + Math.round(btc.usd).toLocaleString("en-US") + chgTxt;
+    setAll("₿ BTC $" + Math.round(btc.usd).toLocaleString("en-US") + chgTxt);
   } catch (e) {
     var m = state.viewingMember;
-    host.textContent = (m && m.ticker_text) ? m.ticker_text : "₿ Bitcoin price unavailable right now";
+    setAll((m && m.ticker_text) ? m.ticker_text : "₿ Bitcoin price unavailable right now");
   }
 }
 function armBtcTicker() {
@@ -9557,7 +9599,10 @@ function vibeTickerHTML(m, th) {
   if (m.ticker_enabled && m.ticker_text) return ""; // their own ticker already renders
   var text = (m.bio || "").split("\n")[0].trim() || "Welcome to my page!";
   var color = /^#[0-9a-fA-F]{6}$/.test(m.ticker_color || "") ? m.ticker_color : "#00e5ff";
-  return '<div class="dwc-ticker" style="color:' + esc(color) + '"><div class="dwc-ticker-inner">' + esc(text) + "</div></div>";
+  // (2026-12-01, preview fix) same seamless marquee as tickerHTML:
+  // one unit repeats 4x, animation shifts -25%.
+  var unit = esc(text) + '<span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>';
+  return '<div class="dwc-ticker" style="color:' + esc(color) + '"><div class="dwc-ticker-inner">' + unit + unit + unit + unit + "</div></div>";
 }
 
 // ---------- Drag-and-drop page blocks (2026-11-23) ----------
@@ -9652,7 +9697,7 @@ function pageBlocksHTML(blocks, m, mth) {
     return true;
   };
   var linkAttrs = function (u) { return isOffsite(u) ? ' target="_blank" rel="noopener"' : ""; };
-  var seenPostlist = false, seenChat = false, seenCatalogue = false;
+  var seenPostlist = false, seenChat = false, seenCatalogue = false, seenSocial = false;
   var isFlow = !!(mth && mth.page_layout === "flow");
   var tallest = 0;
   var out = [];
@@ -9776,9 +9821,17 @@ function pageBlocksHTML(blocks, m, mth) {
       }
     } else if (type === "social") {
       if (!m) return;
-      var isWeb = !!(m.website_mode) || pageFormatFor(mth, m) === "website";
-      inner = profileActionsHTML(m, isWeb, mth, true);
-      if (!inner) return;
+      // (2026-12-01, opt) Connect renders once per page: a second
+      // social block shows a note instead, and viewMember drops the
+      // legacy mainCol copy when any social block exists (same dedup
+      // pattern as postlist/chat below).
+      if (seenSocial) { inner = '<p style="color:var(--muted)">Connect is already on this page.</p>'; }
+      else {
+        seenSocial = true;
+        var isWeb = !!(m.website_mode) || pageFormatFor(mth, m) === "website";
+        inner = profileActionsHTML(m, isWeb, mth, true);
+        if (!inner) return;
+      }
     } else if (type === "chat") {
       if (mth && (mth.hide_sections || []).indexOf("comments") >= 0) { inner = '<p style="color:var(--muted)">💬 Page comments are hidden in this member’s settings.</p>'; }
       else if (seenChat) { inner = '<p style="color:var(--muted)">Page comments are already on this page.</p>'; }
@@ -9847,7 +9900,29 @@ async function viewMember(el, memberId, previewOp) {
     if (window.RCRloader) window.RCRloader.hide();
     return;
   }
+  renderMemberPage(el, m, { operator: isPreview });
+  if (window.RCRloader) window.RCRloader.hide();
+}
+
+// Renders a member's page into el with the SAME code the live page
+// uses — viewMember fetches the member, then calls this; the
+// full-page preview calls it with the draft profile instead, so the
+// preview IS the live page (same renderer, same markup, same CSS),
+// not a second renderer. opts: { operator (operator-preview banner),
+// draft (unsaved-edits preview — no autoplay arm, no operator banner).
+// The feed / comments / listings loaders run on the member id, which
+// is the same for the draft (they show the live posts and comments —
+// those aren't editable in the profile form).
+function renderMemberPage(el, m, opts) {
+  opts = opts || {};
   state.viewingMember = m;
+  // A member's custom layout + theme only live on their page — take
+  // any stale copies down first. renderView does this on navigation;
+  // the preview isn't a navigation, so do it here too.
+  var oldLayout = document.getElementById("dwc-member-layout");
+  if (oldLayout) oldLayout.remove();
+  var oldTheme = document.getElementById("dwc-member-theme");
+  if (oldTheme) oldTheme.remove();
   // Their layout, scoped to this page only (removed on navigation).
   if (m.layout_css) {
     var st = document.createElement("style");
@@ -9979,7 +10054,13 @@ async function viewMember(el, memberId, previewOp) {
     '<section class="card dwc-member-feed"><h3 style="margin-top:0">📝 Posts</h3>' +
     '<div class="dwc-member-feed-list" id="dwc-member-feed-list"><p style="color:var(--muted)">Loading posts…</p></div>' +
     '<div id="dwc-member-feed-more" style="margin-top:10px"></div></section>';
-  var mainCol = gifAboveVideo + profileActionsHTML(m, isWebsite, mth, true) + gifBelowVideo + feedSection;
+  // (2026-12-01, opt) the Connect/actions HTML is built once here so
+  // the blocks path below can drop exactly this markup from mainCol
+  // when a social block already carries it on the canvas (same dedup
+  // pattern as postlist/chat). profileActionsHTML is pure for the same
+  // args, so the string matches the social block's copy exactly.
+  var actionsHTML = profileActionsHTML(m, isWebsite, mth, true);
+  var mainCol = gifAboveVideo + actionsHTML + gifBelowVideo + feedSection;
   // RIGHT — Top Friends (compact, bordered) + divider + Page comments.
   // The divider only renders between Top Friends and comments — if
   // either side is hidden, there's no line to draw.
@@ -10051,7 +10132,7 @@ async function viewMember(el, memberId, previewOp) {
   }
   if (mth.links_side === "left" && dockedLinksHTML) infoCol = dockedLinksHTML + infoCol;
   if (mth.links_side === "right" && dockedLinksHTML) sideCol = dockedLinksHTML + sideCol;
-  var previewBanner = isPreview
+  var previewBanner = (opts.operator && !opts.draft)
     ? '<div class="card" style="border:2px solid var(--amber,#ffb020);margin-bottom:12px"><p style="margin:0"><strong>👁️ Operator preview</strong> — you are seeing @' + esc(m.username) + '’s page exactly as a visitor sees it. Read-only: nothing here changes their page. To change anything, use “Edit this member’s page” in the Admin panel. <a href="#/member/' + m.id + '">View normally →</a></p></div>'
     : "";
   // Drag-and-drop blocks (2026-11-23) — the canvas replaces the grid:
@@ -10066,7 +10147,12 @@ async function viewMember(el, memberId, previewOp) {
   var hasBlocksCanvas = hasBlocks && !!blocksCanvas;
   var blocksHasPostlist = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "postlist"; });
   var blocksHasChat = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "chat"; });
+  var blocksHasSocial = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "social"; });
   var mainColBlocks = (blocksHasPostlist && feedSection) ? mainCol.replace(feedSection, "") : mainCol;
+  // (2026-12-01, opt) a social block on the canvas already renders
+  // Connect — drop the legacy copy from the stack below so the
+  // dwc-connect-card exists exactly once on the page.
+  if (blocksHasSocial && actionsHTML) mainColBlocks = mainColBlocks.replace(actionsHTML, "");
   var sideColBlocks = (blocksHasChat && commentsSection) ? sideCol.replace(commentsSection, "") : sideCol;
   var colsHTML = hasBlocksCanvas
     ? '<div class="dwc-blocks-wrap">' + blocksCanvas +
@@ -10109,7 +10195,9 @@ async function viewMember(el, memberId, previewOp) {
   applyRainLayer(el, mth.effects);
   // Start the Steady Wave stream on the visitor's first tap/click/scroll
   // (browsers block autoplay with sound until a real gesture).
-  DWC.armVNRAutoplay();
+  // Draft preview: no autoplay arm — a tap on the preview chrome
+  // (Back / Save) must never start the Steady Wave stream.
+  if (!opts.draft) DWC.armVNRAutoplay();
   // v3.10 — live Bitcoin ticker: refresh the price now + every minute.
   armBtcTicker();
   // Banner auto-fit for cached images (the onload may already have fired).
@@ -10142,7 +10230,6 @@ async function viewMember(el, memberId, previewOp) {
   loadSellerRating(m.id);
   loadSellerReviews(m.id);
   loadProfileMenu(m.id);
-  if (window.RCRloader) window.RCRloader.hide();
 }
 
 // ---------- v3.7 page comments ----------
@@ -15049,26 +15136,105 @@ window.DWC = {
     DWC.refreshLayoutPreviewSoon();
   },
   // The sticky bar's Preview + the big "Preview my current page" button:
-  // open the slide-out drawer with the live preview, so the member sees
-  // what visitors see without scrolling. Close it any time (✕, backdrop,
-  // Close button, or Esc).
+  // open the FULL-PAGE preview — the member's actual page, rendered by
+  // the same renderMemberPage the live page uses, with the current
+  // (unsaved) form values applied. The old drawer only showed the order
+  // things appear in, never what the page looks like; this replaces it.
+  // TEMP preview: scroll to look around, but any other interaction
+  // dismisses it back to the editor — a tap/click anywhere but the bar
+  // buttons, or any key. The page itself is inert (pointer-events off)
+  // so a stray tap can't navigate away or post anything; the bar's
+  // Back button closes and Save saves instead of dismissing.
   previewProfile: function () { DWC.openPagePreview(); },
   openPagePreview: function () {
-    var d = document.getElementById("dwc-page-drawer");
-    if (!d) return;
+    var ov = document.getElementById("dwc-fullpreview");
+    var page = document.getElementById("dwc-fullpreview-page");
+    if (!ov || !page) return;
+    var draft = DWC.draftProfile();
+    if (!draft) return;
+    // Keep the editor's own inline preview in step first, so the
+    // editor behind the overlay is showing the same draft.
     DWC.refreshLayoutPreview();
-    d.hidden = false;
+    state._fpScrollY = window.scrollY;
+    state._fpViewingMember = state.viewingMember || null;
+    state._fpDownPos = null;
+    ov.hidden = false;
+    document.body.classList.add("dwc-fullpreview-open");
     document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", DWC._drawerEsc);
+    ov.addEventListener("pointerdown", DWC._fpTrackDown, true);
+    ov.addEventListener("click", DWC._fpDismissClick, true);
+    document.addEventListener("keydown", DWC._fpDismissKey);
+    renderMemberPage(page, draft.profile, { draft: true });
+    var body = document.getElementById("dwc-fullpreview-body");
+    if (body) body.scrollTop = 0;
   },
   closePagePreview: function () {
-    var d = document.getElementById("dwc-page-drawer");
-    if (!d) return;
-    d.hidden = true;
+    var ov = document.getElementById("dwc-fullpreview");
+    if (!ov || ov.hidden) return;
+    ov.hidden = true;
+    document.body.classList.remove("dwc-fullpreview-open");
     document.body.style.overflow = "";
-    document.removeEventListener("keydown", DWC._drawerEsc);
+    ov.removeEventListener("pointerdown", DWC._fpTrackDown, true);
+    ov.removeEventListener("click", DWC._fpDismissClick, true);
+    document.removeEventListener("keydown", DWC._fpDismissKey);
+    state._fpDownPos = null;
+    // Take the preview's page + injected styles down: the member layout
+    // and theme <style>s renderMemberPage injected, the body classes it
+    // set (background fill + website chrome fade), the comments timer,
+    // and the feed loader. The editor's own preview styles are NOT
+    // touched — refreshLayoutPreview below rebuilds them from the form.
+    var page = document.getElementById("dwc-fullpreview-page");
+    if (page) page.innerHTML = "";
+    ["dwc-member-layout", "dwc-member-theme"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    document.body.classList.remove("dwc-profile-bg");
+    document.body.classList.remove("dwc-website-view");
+    if (state.pageCommentsTimer) { clearInterval(state.pageCommentsTimer); state.pageCommentsTimer = null; }
+    state.feedLoader = null;
+    state.viewingMember = state._fpViewingMember || null;
+    if (typeof window.scrollTo === "function") window.scrollTo(0, state._fpScrollY || 0);
+    DWC.refreshLayoutPreview();
   },
-  _drawerEsc: function (e) { if (e.key === "Escape") DWC.closePagePreview(); },
+  // Save from the preview chrome: close the preview first so the
+  // member sees the editor + the save result, then save as usual.
+  saveProfileFromPreview: function () {
+    var form = document.querySelector("#dwc-account form");
+    DWC.closePagePreview();
+    if (form) DWC.saveProfile(form);
+  },
+  // Dismiss trackers for the temp preview (see openPagePreview): the
+  // pointerdown spot lets the click handler tell a tap from a drag
+  // (a scroll or a text-select drag must NOT dismiss); the click
+  // handler dismisses on any tap but the bar buttons; the key handler
+  // dismisses on any key but the bar buttons. Wheel / touch scrolling
+  // never fires click or keydown, so looking around is safe.
+  _fpTrackDown: function (e) {
+    state._fpDownPos = { x: e.clientX, y: e.clientY };
+  },
+  _fpDismissClick: function (e) {
+    var t = e.target;
+    if (t && t.closest) {
+      // The bar buttons do their own thing: Back closes, Save saves.
+      if (t.closest("#dwc-fullpreview-save") || t.closest("#dwc-fullpreview-back")) return;
+    }
+    // A drag (scroll or text select) is not a tap — only dismiss when
+    // the pointer barely moved between down and up.
+    var d = state._fpDownPos;
+    if (d && typeof e.clientX === "number" && typeof e.clientY === "number") {
+      var dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (dx * dx + dy * dy > 144) return;
+    }
+    DWC.closePagePreview();
+  },
+  _fpDismissKey: function (e) {
+    var t = e.target;
+    if (t && t.closest) {
+      if (t.closest("#dwc-fullpreview-save") || t.closest("#dwc-fullpreview-back")) return;
+    }
+    DWC.closePagePreview();
+  },
   _catalogueEsc: function (e) { if (e.key === "Escape") DWC.closeCatalogue(); },
   // Catalogue (2026-11-23) — the window where a creator's / seller's /
   // merchant's content lives. Opens the drawer, refreshes the who-sees-it
@@ -16723,25 +16889,21 @@ window.DWC = {
       if (labels[key]) sm.textContent = labels[key];
     });
   },
-  refreshLayoutPreview: function () {
-    var host = $("dwc-layout-preview");
-    var drawerHost = $("dwc-drawer-preview");
+  // The draft profile — the member's page with the CURRENT (unsaved)
+  // form values applied, built the same way saveProfile reads the
+  // form, so preview and save can never drift. refreshLayoutPreview
+  // and the full-page preview both use this: the inline preview
+  // renders it through layoutPreviewInnerHTML, the full-page preview
+  // renders it through renderMemberPage (the live page renderer).
+  // Returns { profile, theme } or null when there is no form/profile.
+  draftProfile: function () {
     var form = document.querySelector("#dwc-account form");
-    if ((!host && !drawerHost) || !form || !state.profile) return;
+    if (!form || !state.profile) return null;
     // Resolve any effect fight BEFORE reading the form, so the preview
     // and the save can never disagree (rain vs stars, two rains,
     // RGB border vs custom colour, theme glow vs glow-text effect).
     DWC.syncAfterEffects(form);
     DWC.syncGlowEffect(form);
-    // The preview rebuilds on every keystroke — without this, the page
-    // jumps every time the preview grows or shrinks and the field being
-    // typed in slides away. Keep the scroll spot (and the caret, if
-    // focus was lost) exactly where they were.
-    var _sy = window.scrollY;
-    var _hash = location.hash;
-    var _ae = document.activeElement;
-    var _aeName = _ae && _ae.name ? _ae.name : null;
-    var _aeSel = (_ae && typeof _ae.selectionStart === "number") ? _ae.selectionStart : null;
     var fd = new FormData(form);
     var get = function (n) { return String(fd.get(n) || ""); };
     var hexOk = function (v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()) ? String(v).trim() : ""; };
@@ -16812,6 +16974,7 @@ window.DWC = {
       is_mine: true,
       profile_theme: JSON.stringify(th),
       profile_buttons: pbPrev,
+      layout_css: get("layout_css"),
       page_slug: get("page_slug"),
       username: get("username"),
       chat_name: get("chat_name"),
@@ -16823,6 +16986,8 @@ window.DWC = {
       ticker_color: get("ticker_color") || state.profile.ticker_color,
       bio: get("bio"),
       occupation: get("occupation"),
+      shop_name: get("shop_name"),
+      shop_tagline: get("shop_tagline"),
       website_mode: !!fd.get("website_mode"),
       show_vnr_player: !!fd.get("show_vnr_player"),
       hobbies: get("hobbies"),
@@ -16841,6 +17006,26 @@ window.DWC = {
       top_friend_ids: tfIds,
       top_friends: tfFriends
     });
+    return { profile: fake, theme: th };
+  },
+  refreshLayoutPreview: function () {
+    var host = $("dwc-layout-preview");
+    var drawerHost = $("dwc-drawer-preview");
+    var form = document.querySelector("#dwc-account form");
+    if ((!host && !drawerHost) || !form || !state.profile) return;
+    // The preview rebuilds on every keystroke — without this, the page
+    // jumps every time the preview grows or shrinks and the field being
+    // typed in slides away. Keep the scroll spot (and the caret, if
+    // focus was lost) exactly where they were.
+    var _sy = window.scrollY;
+    var _hash = location.hash;
+    var _ae = document.activeElement;
+    var _aeName = _ae && _ae.name ? _ae.name : null;
+    var _aeSel = (_ae && typeof _ae.selectionStart === "number") ? _ae.selectionStart : null;
+    var draft = DWC.draftProfile();
+    if (!draft) return;
+    var th = draft.theme;
+    var fake = draft.profile;
     var pvHTML = layoutPreviewInnerHTML(fake);
     if (host) host.innerHTML = pvHTML;
     if (drawerHost) drawerHost.innerHTML = pvHTML;
@@ -16849,7 +17034,7 @@ window.DWC = {
     if (host) applyRainLayer(host, th.effects);
     if (drawerHost) applyRainLayer(drawerHost, th.effects);
     // Layout CSS first, then the theme — same order as the profile page.
-    applyPreviewCSS(get("layout_css"));
+    applyPreviewCSS(fake.layout_css);
     var tst = document.getElementById("dwc-layout-preview-theme");
     if (!tst) {
       tst = document.createElement("style");
@@ -17795,6 +17980,10 @@ window.DWC = {
     var desc = (descEl ? descEl.value : "").trim();
     if (!css.trim()) { setNotice("Your My Code box is empty — write or paste some CSS first, then publish it."); return; }
     if (!name) { setNotice("Give your layout a name first."); return; }
+    // (2026-12-01, opt) confirm before publishing — one click used
+    // to publish straight to the store with no way back except
+    // taking it down afterwards.
+    if (!window.confirm("Publish “" + name + "” to the Layout Store for everyone, free, with your name on it?")) return;
     // Publish the look in the form RIGHT NOW (same gather as the live
     // preview) — not the last saved look. The CSS comes from the
     // textarea; the theme comes from the form fields.

@@ -14,11 +14,15 @@ figure{margin:0}
    park the target flush at the viewport top — under the header — so the
    Profile Editor logo, the "Profile info" section, and the Puck editor
    top all slid under it. scroll-padding-top makes every programmatic
-   scroll stop below the header instead. 150px covers the header at
-   every desktop width (139px at 1366px); the two containers below get
-   the same margin as a belt-and-braces. */
-html{scroll-behavior:smooth;scroll-padding-top:150px}
-#dwc-account, #dwc-puck-editor{scroll-margin-top:150px}
+   scroll stop below the header instead. 210px covers the header at
+   every desktop width (139px at 1366px) PLUS the sticky save bar
+   (sticks at 147px, ~50px tall — a target parked at 150px used to
+   land hidden behind it, 2026-12-01 opt); the two containers below
+   get the same margin as a belt-and-braces. Phones get 250px (the
+   bar sticks at 192px there). */
+html{scroll-behavior:smooth;scroll-padding-top:210px}
+#dwc-account, #dwc-puck-editor{scroll-margin-top:210px}
+@media(max-width:640px){html{scroll-padding-top:250px}#dwc-account,#dwc-puck-editor{scroll-margin-top:250px}}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
 a{color:var(--cyan)}
 h1,h2,h3{line-height:1.2;margin:.4em 0}
@@ -158,8 +162,16 @@ section{margin-top:24px}
 .ship{font-size:13px;color:var(--muted)}
 .btn{display:inline-block;border:0;cursor:pointer;font-weight:800;border-radius:999px;padding:11px 20px;font-size:15px;text-decoration:none;background:var(--grad);color:#0b0b14}
 .btn.ghost{background:rgba(0,229,255,.08);border:2px solid var(--cyan);color:var(--cyan)}
+/* (2026-12-01, opt) owner buttons on a profile header: the header
+   card can sit on a light theme background, where pale-cyan ghost
+   text fails. A solid dark pill keeps them readable on any theme. */
+.dwc-mypage-head .dwc-actions .btn.ghost{background:#141424;color:#8ef1ff}
 .btn.ghost:hover{background:var(--cyan);color:#0b0b14}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+/* (2026-12-01, preview fix) preview buttons are disabled (you can't
+   friend/message yourself) — but at the global .45 they read as
+   smudges. Keep them clearly non-interactive yet legible here. */
+.dwc-previewbox .btn:disabled{opacity:.85}
 .btn.small{padding:11px 18px;font-size:15px}
 /* Hero call-to-action row — buttons sit on one even line, same height. */
 .hero-cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
@@ -208,6 +220,32 @@ section{margin-top:24px}
 .dwc-shop-searchbar input[type=search]{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0a0714;color:var(--ink);font-size:15px;box-sizing:border-box}
 .dwc-shop-searchbar input[type=search]:focus{outline:2px solid var(--cyan);outline-offset:1px}
 .dwc-shop-searchbar select{padding:12px 10px;border-radius:10px;border:1px solid var(--line);background:#0a0714;color:var(--ink);font-size:15px}
+/* Chart Prices (2026-12-01) — card price lookup on the shop page. */
+.dwc-chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 14px;margin-top:6px}
+.dwc-chart-grid label{margin-top:10px}
+.dwc-chart-dollar{font-size:.72em;color:var(--green);text-shadow:0 0 6px var(--green),0 0 14px rgba(57,255,136,.75);margin-left:2px;font-weight:900}
+.dwc-chart-result{display:flex;gap:16px;align-items:flex-start;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dwc-chart-img{width:90px;border-radius:8px;flex:none}
+.dwc-chart-body{flex:1;min-width:0}
+.dwc-chart-body h3{margin:0 0 6px;font-size:19px}
+.dwc-chart-price{font-size:26px;font-weight:900;margin:6px 0 2px}
+.dwc-chart-price-label{font-size:14px;font-weight:700;color:var(--muted)}
+.dwc-chart-range{color:var(--muted);font-size:14px;margin:4px 0}
+.dwc-chart-source{color:var(--muted);font-size:13px;margin:4px 0}
+.dwc-chart-note{font-size:14.5px;margin:8px 0}
+.dwc-chart-error{color:var(--pink);font-weight:700}
+@media(max-width:640px){.dwc-chart-result{flex-direction:column}.dwc-chart-img{width:70px}}
+/* Chart Prices — real vs fake comparison table (2026-12-01). */
+.dwc-chart-compare{overflow-x:auto;margin-top:14px}
+.dwc-chart-compare table{width:100%;border-collapse:collapse;font-size:14.5px}
+.dwc-chart-compare th,.dwc-chart-compare td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+.dwc-chart-compare th{background:var(--panel2)}
+.dwc-chart-compare td:first-child{white-space:nowrap}
+/* Chart Prices page — centered column (2026-12-01): the site .wrap is 1480px,
+   which stretches the lookup form, tips, and table across a wide desktop.
+   Narrow the chart page only to a centered 1020px column; the header and
+   footer keep the site width. Mobile already centers via .wrap padding. */
+main.wrap.dwc-chart-page{max-width:1020px}
 .dwc-shop-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .dwc-shop-chip{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
 .dwc-shop-chip:hover{border-color:var(--cyan);color:var(--ink)}
@@ -619,6 +657,12 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .dwc-swatch:hover{transform:scale(1.12)}
 .dwc-layout-preview{margin-top:10px}
 .dwc-previewbox{border-radius:16px;padding:18px;border:1px solid var(--line)}
+/* (2026-12-01, preview fix) overlays are % positioned over the whole
+   page — in the narrow drawer that lands them on top of unrelated
+   content (e.g. the player). Stack them like phones do instead; the
+   live page keeps its positioned overlays. */
+.dwc-previewbox .dwc-page-overlay{position:static !important;display:flex;flex-direction:column;gap:8px}
+.dwc-previewbox .dwc-page-overlay .dwc-ov-item{position:static !important;transform:none !important;width:100%;min-height:38px;font-size:13.5px;text-align:center}
 .dwc-preview-hidden{opacity:.55;outline:1px dashed var(--muted)}
 .dwc-previewbox .dwc-mypage-head{display:flex;gap:14px;align-items:center;padding-bottom:12px;margin-bottom:12px}
 .dwc-bot{border-color:var(--cyan);background:rgba(0,229,255,.06)}
@@ -1376,8 +1420,8 @@ body.dwc-website-view .dwc-profile-card{display:none !important;}
   .dwc-banner-wide img{height:150px}
 }
 .dwc-ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--line);border-radius:10px;background:#0e0e1a;padding:8px 0;margin:0 0 12px;font-weight:800;letter-spacing:.04em}
-.dwc-ticker-inner{display:inline-block;padding-left:100%;animation:dwcTickerScroll 18s linear infinite}
-@keyframes dwcTickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+.dwc-ticker-inner{display:inline-block;white-space:nowrap;animation:dwcTickerScroll 24s linear infinite}
+@keyframes dwcTickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-25%)}}
 .dwc-page-comment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .dwc-page-comment:last-of-type{border-bottom:0}
 .dwc-page-comment>div{flex:1;min-width:0}
@@ -1419,6 +1463,25 @@ body.dwc-website-view .dwc-profile-card{display:none !important;}
 .dwc-drawer-foot{flex-shrink:0;padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
 .dwc-drawer-foot .btn{flex-shrink:0}
 .dwc-drawer-foot span{flex:1;min-width:0}
+/* Full-page profile preview (2026-12-01) — "Preview my current page"
+   renders the member's real page full-screen through renderMemberPage
+   (the live page renderer), with unsaved edits applied. The overlay is
+   a body child; while open, the app shell hides and the member's
+   background fill (body.dwc-profile-bg) shows through, exactly like
+   the live page. The page inside is inert (pointer-events off) so a
+   stray tap can't navigate away or post anything; the bar stays live.
+   The page wrapper reuses .wrap so its width matches the live page at
+   every viewport (1480px max on desktop, full-bleed on phones). */
+#dwc-fullpreview{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:transparent}
+#dwc-fullpreview[hidden]{display:none}
+.dwc-fullpreview-bar{flex-shrink:0;display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:1}
+.dwc-fullpreview-bar .btn{flex-shrink:0}
+.dwc-fullpreview-note{flex:1;min-width:0;color:var(--muted);font-size:13px;text-align:center}
+.dwc-fullpreview-body{flex:1;overflow-y:auto;overscroll-behavior:contain}
+#dwc-fullpreview-page{pointer-events:none;padding-top:14px;padding-bottom:32px}
+body.dwc-fullpreview-open{overflow:hidden}
+body.dwc-fullpreview-open header.site,body.dwc-fullpreview-open main.wrap,body.dwc-fullpreview-open footer.site{display:none !important}
+@media(max-width:640px){.dwc-fullpreview-note{display:none}.dwc-fullpreview-bar{justify-content:space-between}}
 /* Page-format filtering (2026-11-23) — picking a page type shows only
    that type's settings; the rest hide until you pick another type.
    Social shows everything. Background, layout, music, and the rest of
@@ -1472,12 +1535,16 @@ img { max-width: 100%; height: auto; }
 /* Phones: keep everything tappable, stacked, and inside the screen. */
 @media (max-width: 640px) {
   .wrap { padding: 0 12px; }
-  /* Header: smaller logo, tighter buttons, so logo + actions fit. */
-  .logo { font-size: 17px; }
-  .aml-btn { padding: 7px 12px; font-size: 13px; gap: 6px; }
+  /* Header: smaller logo, tighter buttons, so logo + actions fit.
+     (2026-12-01, opt) header controls keep a 40px tap target on
+     phones — the sign-in pill, cart, and bell were 33–36px tall. */
+  .logo { font-size: 17px; min-height: 40px; display: inline-flex; align-items: center; box-sizing: border-box; }
+  .dwc-search-btn { min-height: 40px; box-sizing: border-box; }
+  .aml-btn { padding: 7px 12px; font-size: 13px; gap: 6px; min-height: 40px; box-sizing: border-box; }
   .aml-btn .aml-logo { font-size: 14px; }
   .aml-btn .aml-sub { font-size: 9px; }
-  .cart-btn { padding: 7px 10px; font-size: 13px; }
+  .cart-btn { padding: 7px 10px; font-size: 13px; min-height: 40px; box-sizing: border-box; }
+  .notif-bell { min-height: 40px; box-sizing: border-box; }
   nav.main a { padding: 7px 9px; font-size: 13px; }
   /* Community nav pills: comfortable tap targets, full-width rows. */
   .dwc-pills { gap: 8px; margin: 14px 0; }
@@ -2081,8 +2148,10 @@ span.dwc-cassette-tape{cursor:default}
 .dwc-blocks-flow .dwc-ytview iframe{max-width:none}
 /* Mini players (Puck, 2026-11-25) — three small players for the
    member's page sound. Fixed-size buttons, the name ellipsizes, the
-   <audio> is hidden, and nothing stretches: the bar and card fill
-   the block width, the chip is only as wide as it needs to be. */
+   <audio> is hidden, and nothing stretches: the bar fills the block
+   width, the chip is only as wide as it needs to be, and the card is
+   capped at a compact width (2026-12-01, opt — it used to stretch
+   the full container width as a wide dark bar). */
 .dwc-miniplayer{box-sizing:border-box;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .dwc-miniplayer audio{display:none}
 .dwc-miniplayer-btn{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
@@ -2090,7 +2159,7 @@ span.dwc-cassette-tape{cursor:default}
 .dwc-miniplayer-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .dwc-miniplayer-sub{font-size:12px;color:var(--muted);font-weight:400}
 .dwc-miniplayer-bar{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;min-height:52px}
-.dwc-miniplayer-card{display:flex;flex-direction:column;gap:10px;width:100%;padding:14px}
+.dwc-miniplayer-card{display:flex;flex-direction:column;gap:10px;width:100%;max-width:520px;padding:14px}
 /* An embed (Spotify/SoundCloud) is a fixed-height iframe, so a player
    holding one always stacks — label on top, embed below — whatever
    variant it is. A chip with an embed is a card for the moment. */

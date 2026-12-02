@@ -1109,6 +1109,84 @@ function estimate(){
   if(out) out.textContent = money(price) + (size === "xl" ? " (from)" : "");
 }
 
+/* ---------- Chart Prices (2026-12-01) ----------
+   Card price lookup on the shop page: card name + number, optional set,
+   game, loose/graded, grade + grader. Calls /api/chart-prices, which
+   returns real market data (TCG Price Lookup, TCGdex fallback for
+   Pokemon raw). A graded price only ever shows when real graded sold
+   data comes back — the endpoint says so plainly when it doesn't, and
+   this code never fills one in. */
+function cpEsc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function initChartPrices(){
+  const form = document.getElementById("chartPricesForm"); if(!form) return;
+  const cond = document.getElementById("cpCondition");
+  const toggle = function(){
+    const graded = cond.value === "graded";
+    document.getElementById("cpGradeWrap").hidden = !graded;
+    document.getElementById("cpGraderWrap").hidden = !graded;
+  };
+  cond.addEventListener("change", toggle);
+  toggle();
+}
+async function chartPricesSubmit(e){
+  e.preventDefault();
+  const name = document.getElementById("cpName").value.trim();
+  const number = document.getElementById("cpNumber").value.trim();
+  const set = document.getElementById("cpSet").value.trim();
+  const game = document.getElementById("cpGame").value;
+  const graded = document.getElementById("cpCondition").value === "graded";
+  const grade = document.getElementById("cpGrade").value;
+  const grader = document.getElementById("cpGrader").value;
+  const out = document.getElementById("cpResult");
+  const btn = document.getElementById("cpSubmit");
+  if(name.length < 2){ out.innerHTML = '<p class="dwc-chart-error">Type at least 2 letters of the card name.</p>'; return false; }
+  btn.disabled = true;
+  out.innerHTML = '<p style="color:var(--muted)">Checking prices…</p>';
+  const params = new URLSearchParams({ name: name, game: game });
+  if(number) params.set("number", number);
+  if(set) params.set("set", set);
+  if(graded){ params.set("graded", "1"); params.set("grade", grade); params.set("grader", grader); }
+  let data = null;
+  try {
+    const res = await fetch("/api/chart-prices?" + params.toString());
+    data = await res.json();
+  } catch(err){ data = null; }
+  btn.disabled = false;
+  if(!data || !data.ok){
+    out.innerHTML = '<p class="dwc-chart-error">' + cpEsc(data && data.error ? data.error : "The price check didn't come back — check your connection and try again.") + '</p>' +
+      (data && data.ebay_sold_url ? '<p><a href="' + cpEsc(data.ebay_sold_url) + '" target="_blank" rel="noopener">See sold listings for this card on eBay →</a></p>' : '');
+    return false;
+  }
+  let html = '<div class="dwc-chart-result">';
+  if(data.image_url) html += '<img class="dwc-chart-img" src="' + cpEsc(data.image_url) + '" alt="' + cpEsc(data.card_name) + '">';
+  html += '<div class="dwc-chart-body"><h3>' + cpEsc(data.card_name) + (data.set_name ? ' — ' + cpEsc(data.set_name) : '') + (data.number ? ' #' + cpEsc(data.number) : '') + '</h3>';
+  if(data.raw){
+    html += '<p class="dwc-chart-price">' + money(data.raw.market_cents / 100) + ' <span class="dwc-chart-price-label">raw / near mint</span></p>';
+    if(data.raw_source) html += '<p class="dwc-chart-source">' + cpEsc(data.raw_source) + '</p>';
+    if(data.raw.low_cents != null || data.raw.mid_cents != null || data.raw.high_cents != null){
+      html += '<p class="dwc-chart-range">' +
+        (data.raw.low_cents != null ? 'Low ' + money(data.raw.low_cents / 100) : '') +
+        (data.raw.mid_cents != null ? ' · Mid ' + money(data.raw.mid_cents / 100) : '') +
+        (data.raw.high_cents != null ? ' · High ' + money(data.raw.high_cents / 100) : '') + '</p>';
+    }
+  } else {
+    html += '<p>No market price came back for this one.</p>';
+  }
+  if(graded){
+    if(data.graded){
+      html += '<p class="dwc-chart-price">' + money(data.graded.price_cents / 100) + ' <span class="dwc-chart-price-label">' + cpEsc(data.graded.grader.toUpperCase()) + ' ' + cpEsc(data.graded.grade) + ' — ' + cpEsc(data.graded.window) + '</span></p>';
+    } else if(data.graded_note){
+      html += '<p class="dwc-chart-note">' + cpEsc(data.graded_note) + '</p>';
+    }
+  }
+  if(data.note) html += '<p class="dwc-chart-note">' + cpEsc(data.note) + '</p>';
+  if(data.ebay_sold_url) html += '<p><a href="' + cpEsc(data.ebay_sold_url) + '" target="_blank" rel="noopener">See sold listings for this card on eBay →</a></p>';
+  html += '<p class="dwc-chart-source">Source: ' + cpEsc(data.source) + (data.cached ? ' · cached result' : '') + '</p>';
+  html += '</div></div>';
+  out.innerHTML = html;
+  return false;
+}
+
 /* ---------- character forge ---------- */
 function forgePreview(){
   const v = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
@@ -1249,6 +1327,7 @@ async function boot(){
   document.querySelectorAll("#mainNav a").forEach(a => a.classList.toggle("active", a.dataset.page === page));
   renderPageSections();
   initShopSearch();
+  initChartPrices();
   refreshOptPrices();
   updateCount();
   estimate();

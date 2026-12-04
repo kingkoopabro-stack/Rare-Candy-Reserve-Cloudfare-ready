@@ -7,6 +7,15 @@ const STRIPE_PUBLISHABLE_KEY = "pk_live_51U2qoIQpMlvNGy77xhL3IChHqa8IbKKalGIkIkd
 const SHOP_CONTACT_EMAIL = "asteadyheartmusic@gmail.com"; // shop contact email
 // PAYPAL: set this to the PayPal Business email once Ash gives it — then PayPal cart checkout is fully automated (buyer pays on PayPal, PayPal notifies the shop, no invoice from Ash). Do NOT put a password or secret here.
 const PAYPAL_EMAIL = "7acrewoodnursery@gmail.com"; // PayPal Business email, given by Chris 2026-11-10 — automated PayPal cart checkout
+// CASH APP (2026-12-04): manual payments to $Rarecandyreserve (Chris, 2026-12-04).
+// The buyer scans a QR (or taps the link) that opens cash.app/$Rarecandyreserve/<amount>
+// with the amount pre-filled — the payer can still edit it before confirming,
+// and Cash App links can't pre-fill a note, so the instructions next to the QR
+// tell the buyer what to put in the note. The site CANNOT see a Cash App
+// payment: Chris checks his Cash App balance, marks the order paid, then ships.
+const CASH_APP_CASHTAG = "Rarecandyreserve";
+const CASH_APP_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-4px" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#00D632"/><text x="12" y="17.5" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">$</text></svg>';
+function cashAppUrl(amount){ return "https://cash.app/$" + CASH_APP_CASHTAG + "/" + Number(amount).toFixed(2); }
 // APP MODE (2026-12-04): the RCR Android app is a mini browser for this site.
 // It loads the site with ?app=1 and a "RCR-App/1.0" user agent. In app mode
 // ONLY the shopping area gets a compact phone layout (see style.css) —
@@ -653,8 +662,10 @@ function addCatalogToCart(catId){
   if(item) item.qty++; else cart.push({id:catId, qty:1, varLabel, varPrice});
   saveCart(); openCart();
 }
-function buyWithPayPal(id){
-  const item = findItem(id); if(!item || item.outOfStock || item.comingSoon || item.draft) return;
+// Shared price resolution for a single item (options / variations included).
+// Used by both buyWithPayPal and payWithCashApp so the two always agree.
+function resolveBuy(id){
+  const item = findItem(id); if(!item || item.outOfStock || item.comingSoon || item.draft) return null;
   let label = item.name, price = item.price;
   if(item.options){
     const o = optPrice(item);
@@ -667,7 +678,12 @@ function buyWithPayPal(id){
       if(v){ label = item.name + " — " + v.label; price = v.price; }
     }
   }
-  if(price == null) return;
+  if(price == null) return null;
+  return {item, label, price};
+}
+function buyWithPayPal(id){
+  const r = resolveBuy(id); if(!r) return;
+  const {item, label, price} = r;
   // Shipping goes to PayPal as its own line (the `shipping` var) so
   // the buyer sees item + shipping separately. Tax does NOT go here:
   // the site doesn't know the buyer's state until PayPal asks for
@@ -684,6 +700,65 @@ function buyWithPayPal(id){
     f.appendChild(inp);
   }
   document.body.appendChild(f); f.submit(); f.remove();
+}
+// ---- Cash App QR (2026-12-04) ----
+// QR codes are drawn client-side with the vendored qrcode-generator lib
+// (assets/js/qrcode.js, MIT). The lib lazy-loads on first use; if it fails,
+// the buyer still gets the plain cash.app link — the QR is convenience,
+// never the only way to pay.
+let qrLibPromise = null;
+function ensureQRCodeLib(){
+  if(window.qrcode) return Promise.resolve();
+  if(qrLibPromise) return qrLibPromise;
+  qrLibPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "assets/js/qrcode.js?v=1";
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("qr lib failed"));
+    document.head.appendChild(s);
+  });
+  return qrLibPromise;
+}
+// Build a QR SVG for a URL (drawn cell by cell — no createSvgTag API guesswork).
+function qrSvg(url, cellSize){
+  const qr = qrcode(0, "M");
+  qr.addData(url);
+  qr.make();
+  const n = qr.getModuleCount(), size = n * cellSize;
+  let rects = "";
+  for(let r = 0; r < n; r++) for(let c = 0; c < n; c++)
+    if(qr.isDark(r, c)) rects += `<rect x="${c * cellSize}" y="${r * cellSize}" width="${cellSize}" height="${cellSize}"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Cash App QR code"><rect width="100%" height="100%" fill="#fff"/>${rects}</svg>`;
+}
+function drawCashAppQR(holder, amount){
+  const url = cashAppUrl(amount);
+  ensureQRCodeLib().then(() => { holder.innerHTML = qrSvg(url, 5); })
+    .catch(() => { holder.innerHTML = `<a href="${url}" target="_blank" rel="noopener" style="color:#00D632;font-weight:800">Open Cash App to pay ${money(amount)} →</a>`; });
+}
+// Pay-one-item flow: open the QR modal for that item's price.
+function payWithCashApp(id){
+  const r = resolveBuy(id); if(!r) return;
+  const ship = (r.item.shipping_charge != null ? Number(r.item.shipping_charge) : 0) || 0;
+  showCashAppQR(r.price + ship, "RCR — " + r.label, r.price, ship);
+}
+// QR modal: amount pre-filled in the Cash App link, note typed by the buyer.
+function showCashAppQR(amount, noteLabel, itemPrice, shipPrice){
+  const url = cashAppUrl(amount);
+  const old = document.getElementById("cashAppModal"); if(old) old.remove();
+  const m = document.createElement("div");
+  m.id = "cashAppModal";
+  m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px";
+  m.innerHTML = `<div style="background:#141424;border:1px solid #00D632;border-radius:16px;max-width:380px;width:100%;padding:20px;text-align:center;color:#fff">
+    <div style="font-size:20px;font-weight:900">Pay ${money(amount)} with Cash App</div>
+    <div class="cashapp-qr" style="background:#fff;border-radius:12px;padding:12px;margin:14px auto 8px;width:fit-content"></div>
+    <p style="margin:6px 0">Scan with your phone camera, or <a href="${url}" target="_blank" rel="noopener" style="color:#7CFC00">tap here to open Cash App →</a></p>
+    <p style="margin:6px 0;font-size:14px">Send <b>${money(amount)}</b> to <b>$${CASH_APP_CASHTAG}</b>${(itemPrice != null && shipPrice) ? `<br><span style="color:#c9c2d6">Items ${money(itemPrice)} + shipping ${money(shipPrice)}</span>` : ""}<br>Put this in the note: <b>${noteLabel}</b></p>
+    <p style="font-size:13px;color:#c9c2d6">Your order ships once the payment shows in our Cash App — Chris checks the balance before anything goes out. After you send it, message Chris here so he knows to check.</p>
+    <button class="btn" style="margin-top:8px" onclick="document.getElementById('cashAppModal').remove()">Done</button>
+  </div>`;
+  m.addEventListener("click", (e) => { if(e.target === m) m.remove(); });
+  document.body.appendChild(m);
+  drawCashAppQR(m.querySelector(".cashapp-qr"), amount);
 }
 function setQty(idx, d){
   const item = cart[idx]; if(!item) return;
@@ -743,7 +818,14 @@ function renderCart(){
             <input type="hidden" name="no_shipping" value="2">
             ${shipTotal > 0 ? `<input type="hidden" name="shipping" value="${shipTotal.toFixed(2)}">` : ""}
             <button class="btn" type="submit">Pay $${cartTotal().toFixed(2)} with PayPal →</button>
-          </form><p style="font-size:13px;color:var(--muted)">PayPal checkout is automated — PayPal takes the payment and notifies the shop. No invoice needed.</p>`;
+          </form><p style="font-size:13px;color:var(--muted)">PayPal checkout is automated — PayPal takes the payment and notifies the shop. No invoice needed.</p>
+          <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+            <p><b>${CASH_APP_ICON} Pay with Cash App — ${money(cartTotal() + shipTotal)}</b></p>
+            <div class="cashapp-qr-cart" style="background:#fff;border-radius:12px;padding:10px;width:fit-content"></div>
+            <p style="font-size:13px;color:var(--muted)">Scan to pay ${money(cartTotal() + shipTotal)} to <b>$${CASH_APP_CASHTAG}</b> — the amount is already filled in.${shipTotal > 0 ? ` Items ${money(cartTotal())} + shipping ${money(shipTotal)}.` : ` Shipping is by location — Chris will confirm it with you before you send.`} Put <b>"RCR cart order"</b> in the note.</p>
+            <p style="font-size:13px;color:var(--muted)">Cash App can't tell the site you paid — message Chris after you send it. Your order ships once the payment shows in his Cash App.</p>
+          </div>`;
+          drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), cartTotal() + shipTotal);
         } else {
           pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Stripe checkout is down for now — PayPal checkout works.</p>`;
         }
@@ -820,7 +902,7 @@ function productCard(p){
     <h3>${p.name}</h3><p class="card-desc">${p.desc}</p>${piracyNoteHTML(p)}
     <p class="card-more"><a href="shop.html?item=${p.id}">Read more →</a></p>
     ${priceLine}
-    <p class="card-actions">${buyBtn}${p.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${p.id}" href="${p.stripe}" target="_blank" rel="noopener"${(p.options && optDefaultTotal(p) !== p.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button></p>
+    <p class="card-actions">${buyBtn}${p.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${p.id}" href="${p.stripe}" target="_blank" rel="noopener"${(p.options && optDefaultTotal(p) !== p.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${p.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>
   </div>`;
 }
 function catalogCard(c){
@@ -872,7 +954,7 @@ function catalogCard(c){
     <h3><a href="shop.html?item=${c.id}" style="color:var(--ink);text-decoration:none">${c.name}</a></h3>
     ${c.desc ? `<p class="card-desc" style="color:var(--muted);font-size:14px">${c.desc}</p>${piracyNoteHTML(c)}<p class="card-more"><a href="shop.html?item=${c.id}">Read more →</a></p>` : ""}
     ${priceLine}
-    <p class="card-actions">${buyBtn}${c.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button>` : ""}${ebayLink}</p>
+    <p class="card-actions">${buyBtn}${c.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>
   </div>`;
 }
 function renderPageSections(){
@@ -1071,16 +1153,16 @@ function showDetail(id){
     const addFn = CATALOG.includes(c) ? "addCatalogToCart" : "addToCart";
     buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>
       ${optGroupsHTML(c)}
-      <p style="margin-top:12px"><button class="btn" onclick="${addFn}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button></p>`;
+      <p style="margin-top:12px"><button class="btn" onclick="${addFn}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   } else if(c.variations){
     const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
     buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
       <label>Choose:</label><select id="var-${c.id}" onchange="updateVarPrice('${c.id}')">${opts}</select>
-      <p style="margin-top:12px"><button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button></p>`;
+      <p style="margin-top:12px"><button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   } else if(c.price != null){
     buyHtml = `<p><span class="price">${money(c.price)}</span>${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>
-      <p><button class="btn" onclick="${CATALOG.includes(c) ? "addCatalogToCart" : "addToCart"}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button></p>`;
+      <p><button class="btn" onclick="${CATALOG.includes(c) ? "addCatalogToCart" : "addToCart"}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   }
   const detTotal = (c.imgs && c.imgs.length) || 3;
   const detHint = detTotal > 1

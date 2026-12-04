@@ -19,14 +19,27 @@
 <meta name="twitter:description" content="Graded cards, mint comics, and one-of-one 3D prints — plus a forge for your next tabletop character.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
 <link rel="stylesheet" href="assets/css/style.css?v=editor16">
+<style>
+/* (2026-12-03) Christmas on the front page: lights on the header, sale frame, falling snow. */
+.xmas-lights{height:26px;background-image:radial-gradient(circle 4px at 15px 17px,#ff5252 4px,rgba(255,82,82,0) 9px),radial-gradient(circle 4px at 55px 21px,#ffd700 4px,rgba(255,215,0,0) 9px),radial-gradient(circle 4px at 95px 17px,#22ff88 4px,rgba(34,255,136,0) 9px),radial-gradient(circle 4px at 75px 15px,#00cfff 4px,rgba(0,207,255,0) 9px),linear-gradient(#234d2c,#234d2c);background-size:120px 26px,120px 26px,120px 26px,120px 26px,100% 2px;background-position:0 0,0 0,0 0,0 0,0 4px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;animation:xmas-twinkle 1.8s ease-in-out infinite alternate}
+@keyframes xmas-twinkle{from{filter:brightness(.7)}to{filter:brightness(1.3)}}
+.xmas-sale-frame{border-radius:14px;padding:6px;background:linear-gradient(135deg,#7b1a1a,#0d3b1e);border:3px solid #c9a227;box-shadow:0 0 28px rgba(201,162,39,.35)}
+.xmas-sale-frame img{display:block;width:100%;border-radius:10px}
+.xmas-snow{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden}
+.xmas-snow span{position:absolute;top:-40px;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.8);animation:xmas-fall linear infinite}
+@keyframes xmas-fall{to{transform:translateY(110vh) rotate(340deg)}}
+@media (prefers-reduced-motion:reduce){.xmas-lights,.xmas-snow span{animation:none}}
+</style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"Rare Candy Reserve","url":"https://rarecandyreserve.org/","logo":"https://rarecandyreserve.org/images/steady-heart.svg","sameAs":["https://www.facebook.com/RareCandyReserve","https://allmylinks.com/ashmusic","https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB"]}
 </script>
   <script>/* (2026-11-30, QA #14) pre-paint radio mode: apply the last-known live/off-air mode before the page paints, so the tune-in links never flash the wrong state. site.js re-checks /api/radio-settings at boot. */(function(){try{var m=localStorage.getItem("dwc-radio-mode");if(m==="offline"){document.documentElement.classList.add("radio-offline");}else if(m==="live"){document.documentElement.classList.add("radio-live");}}catch(e){}})();</script>
 </head>
 <body data-page="home">
+<div class="xmas-snow" id="xmasSnow" aria-hidden="true"></div>
 
 <header class="site">
+  <div class="xmas-lights" aria-hidden="true"></div>
   <div class="wrap navrow">
     <a class="logo" href="index.html"><img class="logo-mark" src="images/steady-heart.svg" alt="">Rare Candy <b>Reserve</b></a>
     <nav class="main" id="mainNav">
@@ -120,19 +133,15 @@
       .v37-compact .v37-features{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;max-width:760px;margin:14px auto 0}
       .v37-compact .v37-features li{font-size:.92rem;font-weight:600;padding:2px 0 2px 22px}
     </style>
-    <div class="v37-frame">
-      <section class="v37-updates" aria-label="Website tour video">
-        <h2 class="v37-neon">📼 Watch the tour!</h2>
-        <p class="v37-sub">New here? Slab walks you through the whole site — 80s training-video style.</p>
-        <p class="v37-sub2">Heart Rise, the Flea Market, the Shop, Music, the Nerd Hub, Create, the rules, and the human help team — plus one very important lesson about burgers. 4:11, narrated by Slab.</p>
+    <section class="v37-updates" aria-label="Holiday sale">
+        <h2 class="v37-neon">🎄 Holiday Sale — 8% off!</h2>
+        <p class="v37-sub">8% off all electronics, games &amp; trading cards — this Christmas, from Rare Candy Reserve.</p>
+        <p class="v37-sub2">Graded slabs, handhelds, and the whole shop floor — on sale now. PayPal checkout is up and running.</p>
         <div class="v37-player" style="max-width:720px">
-          <span class="v37-tag">🎬 Website Tour · 80s Training Video · 4:11</span>
-          <video controls preload="metadata" poster="images/website-tour-poster.jpg" src="videos/website-tour-80s-training.mp4" style="width:100%;border-radius:10px;margin-top:10px;background:#000"></video>
-          <p style="font-size:.82rem;color:#c9c2d6;margin:8px 0 0;text-align:center">The last part is the most important!<br>So remember kiddos, NOTHING MATTERS!</p>
-          <p class="v37-next">This site walkthrough uses real screenshots so you can find everything. Suzy is a fictional trainee. Chris's burger line is his own words, verbatim.</p>
+          <div class="xmas-sale-frame"><a href="shop.html"><img src="images/rcr-christmas-sale-ad.jpg" alt="Holiday Sale — 8% off all electronics, games &amp; trading cards at Rare Candy Reserve"></a></div>
+          <p class="v37-next" style="text-align:center">🎄 <a href="shop.html">Shop the Holiday Sale →</a> &nbsp;·&nbsp; Still want the tour? <a href="videos/website-tour-80s-training.mp4">Watch the 80s training video (4:11)</a></p>
         </div>
       </section>
-    </div>
     <div class="v37-frame">
       <section class="v37-updates v37-compact" aria-label="New version 3.9 feature updates">
         <h2 class="v37-neon">NEW V.3.9 Feature Updates!</h2>
@@ -273,6 +282,24 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
+<script>
+/* (2026-12-03) Christmas snow on the front page — light, pointer-transparent, respects reduced motion. */
+(function(){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var box=document.getElementById('xmasSnow'); if(!box) return;
+  var glyphs=['❄','❄','❄','✦','❄'];
+  for(var i=0;i<28;i++){
+    var f=document.createElement('span');
+    f.textContent=glyphs[i%glyphs.length];
+    f.style.left=(Math.random()*100)+'vw';
+    f.style.fontSize=(10+Math.random()*14)+'px';
+    f.style.animationDuration=(7+Math.random()*9)+'s';
+    f.style.animationDelay=(-Math.random()*14)+'s';
+    f.style.opacity=(.5+Math.random()*.5).toFixed(2);
+    box.appendChild(f);
+  }
+})();
+</script>
 <script src="assets/js/site.js?v=polish11"></script>
 </body>
 </html>

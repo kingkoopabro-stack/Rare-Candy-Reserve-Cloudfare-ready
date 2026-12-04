@@ -9,7 +9,9 @@ const SHOP_CONTACT_EMAIL = "asteadyheartmusic@gmail.com"; // shop contact email
 const PAYPAL_EMAIL = "7acrewoodnursery@gmail.com"; // PayPal Business email, given by Chris 2026-11-10 — automated PayPal cart checkout
 // STRIPE DOWN (2026-11-24): Stripe ID verification pending — hide all "Buy with Stripe" buttons and show a short note instead. Flip to false the moment Stripe is verified to bring the buttons back.
 const STRIPE_DOWN = true;
-const STRIPE_DOWN_NOTE = '<span style="font-size:12px;color:var(--muted)">💳 Stripe buttons will be back up and fully operational shortly.</span>';
+// (2026-12-04) Stripe is down, so no Stripe button or note renders anywhere
+// on the shop — PayPal is the only checkout. When Stripe is verified again,
+// flip STRIPE_DOWN to false and the buttons come back automatically.
 const ALLMYLINKS_URL = "https://allmylinks.com/Ashmusic";
 
 /* Verified music/social links (from Ash's AllMyLinks page, 2026-11-06).
@@ -82,7 +84,9 @@ const PRODUCTS = [
    no photo in Drive — it keeps the placeholder until he sends one.
    Variation labels for Beholder / extender are unknown — shown as Variation 1/2/3, Style 1/2.
    comingSoon entries are photographed but unpriced (no price, not buyable);
-   draft entries are approved but not posted yet (price shown, not buyable). */
+   draft entries are approved but not posted yet — hidden from the public shop
+   entirely (2026-12-04: no "DRAFT" pill on a live card, direct links fall
+   back to the shop grid). Flip draft:false when the item goes live. */
 const CATALOG = [
   {id:"cat-gengar", slug:"gengar-cgc9", ebay:"168803766775", icon:"👻", tag:"Graded Card · CGC 9", name:"CGC 9 Gengar ex 047/071 Japanese Wild Force", price:16.56, img:null,
    imgs:["images/gengar-ex-front.jpg","images/gengar-ex-display.jpg","images/gengar-ex-closeup.jpg"],
@@ -115,7 +119,8 @@ const CATALOG = [
   {id:"cat-vulpix", slug:"vulpix-v", ebay:"168819002299", icon:"🦊", tag:"Graded Card · CGC 8.5", name:"CGC 8.5 Alolan Vulpix V 033/195 Silver Tempest", price:18.40, stripe:"https://buy.stripe.com/aFa5kFa7g9UN0KI6bg6sw0k", img:null,
    imgs:["images/vulpix-v-front.jpg","images/vulpix-v-display.jpg","images/vulpix-v-back.jpg","images/vulpix-v-closeup.jpg"],
    desc:"Alolan Vulpix V, Silver Tempest 033/195 Holo, CGC 8.5 NM/MINT+. Comes with the dark slab bumper. Free glow bracelet with this Pokémon card order."},
-  /* Copperajah draft — approved $15.00 price, NOT posted to eBay yet. Do not make it buyable. (2026-11-30, QA #17) was outOfStock:true, which rendered "SOLD OUT" next to the draft text — draft:true renders "DRAFT — not posted yet" instead, and buying stays blocked. */
+  /* Copperajah draft — approved $15.00 price, NOT posted to eBay yet. Drafts are
+     hidden from the public shop (2026-12-04); flip draft:false to list it. */
   {id:"cat-copperajah", slug:"copperajah-cgc10", ebay:null, icon:"🐘", tag:"Graded Card · CGC 10", name:"CGC 10 Copperajah ex 088/071 Japanese Snow Hazard", price:13.80, img:null, draft:true,
    imgs:["images/copperajah-ex-front.jpg"],
    desc:"Draft listing — approved price $15.00, not posted to eBay yet. CGC GEM MINT 10, cert 6102490197, 300 HP, Snow Hazard 088/071 Super Rare Holo."},
@@ -708,7 +713,7 @@ function renderCart(){
           <div><b>${money(unit*i.qty)}</b></div>
         </div>`; }).join("") +
         `<div class="cart-line" style="border-bottom:0"><div><b>Subtotal</b></div><div></div><div><b>${money(cartTotal())}</b></div></div>
-         <p style="color:var(--muted);font-size:13px">Shipping is by location unless the item says free shipping — calculated at checkout. No charge is made until you pay with Stripe or PayPal.</p>`;
+         <p style="color:var(--muted);font-size:13px">Shipping is by location unless the item says free shipping — calculated at checkout. No charge is made until you pay with PayPal.</p>`;
       const cb = document.getElementById("checkoutBox"); if(cb) cb.style.display = "block";
       const pp = document.getElementById("paypalCartBox");
       if(pp){
@@ -725,7 +730,7 @@ function renderCart(){
             <button class="btn" type="submit">Pay $${cartTotal().toFixed(2)} with PayPal →</button>
           </form><p style="font-size:13px;color:var(--muted)">PayPal checkout is automated — PayPal takes the payment and notifies the shop. No invoice needed.</p>`;
         } else {
-          pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">PayPal checkout is being wired up — Stripe checkout works now.</p>`;
+          pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Stripe checkout is down for now — PayPal checkout works.</p>`;
         }
       }
     }
@@ -800,7 +805,7 @@ function productCard(p){
     <h3>${p.name}</h3><p class="card-desc">${p.desc}</p>${piracyNoteHTML(p)}
     <p class="card-more"><a href="shop.html?item=${p.id}">Read more →</a></p>
     ${priceLine}
-    <p class="card-actions">${buyBtn}${p.stripe ? (STRIPE_DOWN ? STRIPE_DOWN_NOTE : `<a class="btn ghost" data-stripe-btn="${p.id}" href="${p.stripe}" target="_blank" rel="noopener"${(p.options && optDefaultTotal(p) !== p.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>`) : ""}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button></p>
+    <p class="card-actions">${buyBtn}${p.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${p.id}" href="${p.stripe}" target="_blank" rel="noopener"${(p.options && optDefaultTotal(p) !== p.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button></p>
   </div>`;
 }
 function catalogCard(c){
@@ -852,7 +857,7 @@ function catalogCard(c){
     <h3><a href="shop.html?item=${c.id}" style="color:var(--ink);text-decoration:none">${c.name}</a></h3>
     ${c.desc ? `<p class="card-desc" style="color:var(--muted);font-size:14px">${c.desc}</p>${piracyNoteHTML(c)}<p class="card-more"><a href="shop.html?item=${c.id}">Read more →</a></p>` : ""}
     ${priceLine}
-    <p class="card-actions">${buyBtn}${c.stripe ? (STRIPE_DOWN ? STRIPE_DOWN_NOTE : `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>`) : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button>` : ""}${ebayLink}</p>
+    <p class="card-actions">${buyBtn}${c.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button>` : ""}${ebayLink}</p>
   </div>`;
 }
 function renderPageSections(){
@@ -915,7 +920,9 @@ const shopFilter = { q: "", cat: "all", price: "any" };
 // buyable from their Featured card and from direct links.
 function shopDedupedCatalog(){
   const featuredNames = new Set(PRODUCTS.map(p => String(p.name || "").trim().toLowerCase()));
-  return CATALOG.filter(c => !featuredNames.has(String(c.name || "").trim().toLowerCase()));
+  // (2026-12-04) Drafts never show on the public shop — approved but not
+  // posted yet means hidden entirely, not a "DRAFT" pill on a live card.
+  return CATALOG.filter(c => !c.draft && !featuredNames.has(String(c.name || "").trim().toLowerCase()));
 }
 function shopMatches(it){
   if(shopFilter.q){
@@ -939,7 +946,7 @@ function renderShopGrids(){
   const set = (id, html) => { const el = document.getElementById(id); if(el) el.innerHTML = html; };
   const catVis = shopDedupedCatalog();
   const total = PRODUCTS.length + catVis.length;
-  const feat = PRODUCTS.filter(shopMatches);
+  const feat = PRODUCTS.filter(p => !p.draft && shopMatches(p));
   const cat = catVis.filter(shopMatches);
   set("productGrid", feat.length ? feat.map(productCard).join("") : `<p style="color:var(--muted)">No featured items match your search.</p>`);
   set("catalogGrid", cat.length ? cat.map(catalogCard).join("") : `<p style="color:var(--muted)">No items match your search. Try a different word, category, or price.</p>`);
@@ -1023,6 +1030,9 @@ document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeLightbo
 /* ---------- shop detail view (?item=) ---------- */
 function showDetail(id){
   const c = findItem(id); if(!c) return false;
+  // (2026-12-04) Drafts are hidden everywhere public — a direct ?item= link
+  // to one falls back to the shop grid instead of showing the draft.
+  if(c.draft) return false;
   const grid = document.getElementById("catalogSection"), feat = document.getElementById("featuredSection");
   const det = document.getElementById("detailView"); if(!det) return false;
   if(grid) grid.style.display = "none";

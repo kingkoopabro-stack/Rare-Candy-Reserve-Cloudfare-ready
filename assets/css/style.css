@@ -2251,3 +2251,29 @@ span.dwc-cassette-tape{cursor:default}
    and a "Currently off air" link and always show the true one. */
 .radio-offline [data-radio-live-only]{display:none !important}
 html:not(.radio-offline) [data-radio-offline-only]{display:none !important}
+
+/* ---- App mode (2026-12-04): compact shopping layout, RCR Android app only.
+   The app loads the site with ?app=1 / "RCR-App/1.0" user agent; site.js adds
+   .app-mode to <html>. ONLY the buying area changes — shop grids, cards, buy
+   buttons, detail view, cart/checkout. Everything else is the desktop site. */
+html.app-mode #productGrid,
+html.app-mode #catalogGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.app-mode #productGrid .card,
+html.app-mode #catalogGrid .card{padding:10px}
+html.app-mode #productGrid .card h3,
+html.app-mode #catalogGrid .card h3{font-size:15px;line-height:1.25}
+html.app-mode #productGrid .card-desc,
+html.app-mode #catalogGrid .card-desc{-webkit-line-clamp:2}
+html.app-mode #productGrid .photo,
+html.app-mode #catalogGrid .photo{aspect-ratio:1/1}
+html.app-mode #productGrid .card-more,
+html.app-mode #catalogGrid .card-more{display:none}
+html.app-mode #productGrid .card-actions,
+html.app-mode #catalogGrid .card-actions{flex-direction:column;align-items:stretch;gap:8px}
+html.app-mode #productGrid .card-actions .btn,
+html.app-mode #catalogGrid .card-actions .btn{width:100%;min-height:48px;padding:12px 10px;font-size:15px;text-align:center}
+html.app-mode .dwc-detail-buy{position:sticky;bottom:0;z-index:5;background:var(--panel);padding:12px 0 14px;border-top:1px solid var(--line)}
+html.app-mode .dwc-detail-buy p:has(> .btn){display:flex;flex-direction:column;gap:8px}
+html.app-mode .dwc-detail-buy .btn{width:100%;min-height:52px}
+html.app-mode #checkoutBox .btn{width:100%;min-height:56px;font-size:17px}
+html.app-mode .cart-line .qty button{min-width:44px;min-height:44px;font-size:18px}

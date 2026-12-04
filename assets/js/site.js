@@ -7,6 +7,21 @@ const STRIPE_PUBLISHABLE_KEY = "pk_live_51U2qoIQpMlvNGy77xhL3IChHqa8IbKKalGIkIkd
 const SHOP_CONTACT_EMAIL = "asteadyheartmusic@gmail.com"; // shop contact email
 // PAYPAL: set this to the PayPal Business email once Ash gives it — then PayPal cart checkout is fully automated (buyer pays on PayPal, PayPal notifies the shop, no invoice from Ash). Do NOT put a password or secret here.
 const PAYPAL_EMAIL = "7acrewoodnursery@gmail.com"; // PayPal Business email, given by Chris 2026-11-10 — automated PayPal cart checkout
+// APP MODE (2026-12-04): the RCR Android app is a mini browser for this site.
+// It loads the site with ?app=1 and a "RCR-App/1.0" user agent. In app mode
+// ONLY the shopping area gets a compact phone layout (see style.css) —
+// everything else is exactly the desktop site. The flag persists in
+// localStorage so in-site navigation keeps app mode without the ?app=1 param.
+(function(){
+  try{
+    var q = new URLSearchParams(location.search);
+    var isApp = q.get("app") === "1" || /RCR-App/i.test(navigator.userAgent || "") || localStorage.getItem("rcr-app-mode") === "1";
+    if(isApp){
+      localStorage.setItem("rcr-app-mode", "1");
+      document.documentElement.classList.add("app-mode");
+    }
+  }catch(e){}
+})();
 // STRIPE DOWN (2026-11-24): Stripe ID verification pending — hide all "Buy with Stripe" buttons and show a short note instead. Flip to false the moment Stripe is verified to bring the buttons back.
 const STRIPE_DOWN = true;
 // (2026-12-04) Stripe is down, so no Stripe button or note renders anywhere

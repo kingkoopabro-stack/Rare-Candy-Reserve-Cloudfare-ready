@@ -723,7 +723,24 @@ async function loadPicViewerHeart() {
   host.innerHTML = pictureHeartHTML(data.hearts || 0, !!data.my_heart);
 }
 function $(id) { return document.getElementById(id); }
-function setNotice(msg) { state.notice = msg || null; renderNotice(); }
+// Dec 5 (L-4): notices are toasts, not wallpaper — a "Page saved ✓"
+// from the designer used to survive navigation and re-navigation
+// forever. Auto-dismiss after 12s (long enough to read; the ✕
+// dismiss stays for sooner). The timer is per-notice: a new notice
+// replaces the old one's timer, and a manual dismiss clears it, so a
+// notice set right before a navigation still shows on the new page
+// for its full life (e.g. Find's "Signal matching on" → member page).
+function setNotice(msg) {
+  state.notice = msg || null;
+  if (state._noticeTimer) { clearTimeout(state._noticeTimer); state._noticeTimer = null; }
+  if (state.notice) {
+    state._noticeTimer = setTimeout(function () {
+      state._noticeTimer = null;
+      if (state.notice) { state.notice = null; renderNotice(); }
+    }, 12000);
+  }
+  renderNotice();
+}
 function renderNotice() {
   var el = $("dwc-notice");
   if (!el) return;
@@ -1161,6 +1178,15 @@ function render() {
   state.route = parseRoute();
   var r = state.route;
   var active = r.name;
+  // Dec 5 (spec §2.1) — member routes: the profile IS the page, so the
+  // shell chrome above it (hero, stats, coin row, More pills) collapses
+  // to a slim strip and the member's header lands in the first viewport
+  // instead of ~1000px down. The rules live in an injected <style>
+  // (style.css is owned by another batch); the account-card slimming
+  // lives in renderAccount(). The big nav stays — it is the way back.
+  var isMemberRoute = r.name === "member" || r.name === "memberSlug";
+  if (typeof document !== "undefined" && document.body) document.body.classList.toggle("dwc-route-member", isMemberRoute);
+  ensureMemberRouteCSS();
   if (r.name === "thread") active = (window.__dwcThreadKind === "adult") ? "adult" : "street";
   if (r.name === "listing") active = window.__dwcListingKind || "market";
   if (r.name === "tag") active = r.adult ? "adult" : "street";
@@ -1181,6 +1207,12 @@ function render() {
   }
   html += '<div id="dwc-notice" class="dwc-notice" role="status" style="display:' + (state.notice ? "" : "none") + '">' + (state.notice ? esc(state.notice) : "") + '</div>';
   html += '<div id="dwc-account"></div>';
+  // Dec 5 (Style ideas): the live style-preview host. It MUST live
+  // outside the profile <form> in #dwc-account — the rendered page
+  // carries its own forms (page comments), and nested forms silently
+  // break. render() rebuilds this shell, so a preview closes on any
+  // navigation or full re-render, same as the full-page preview.
+  html += '<div id="dwc-style-preview-host"></div>';
   // Dashboard nav (2026-11-23) — three big buttons under the "You" card
   // (Feed, My page, Shop / Flea Market), everything else in one "More"
   // row, 18+ separate and last. Headlines has no pill any more: the
@@ -1226,6 +1258,19 @@ function render() {
   maybeApplyPendingIM();
 }
 
+function ensureMemberRouteCSS() {
+  if (typeof document === "undefined" || document.getElementById("dwc-route-member-css")) return;
+  var st = document.createElement("style");
+  st.id = "dwc-route-member-css";
+  st.textContent =
+    "body.dwc-route-member main .hero-compact{display:none}" +
+    "body.dwc-route-member #dwc-app>.dwc-stats{display:none}" +
+    "body.dwc-route-member #dwc-app>.dwc-coin-row{display:none}" +
+    "body.dwc-route-member #dwc-app>.dwc-pills{display:none}" +
+    "body.dwc-route-member #dwc-account .dwc-profile-card{margin-bottom:8px}";
+  document.head.appendChild(st);
+}
+
 function renderAccount() {
   var el = $("dwc-account");
   if (!el) return;
@@ -1241,6 +1286,20 @@ function renderAccount() {
     if (ps) ps.remove();
   }
   if (state.profile && !state.editingProfile && !state.signupStep) {
+    // Dec 5 (spec §2.1) — slim strip on member routes: the full
+    // account card + Lucre wallet bury the profile. The wallet already
+    // lives on the member page itself when it's yours, so the strip is
+    // just avatar + "Editing as @you" + Edit profile + Sign out.
+    if (typeof document !== "undefined" && document.body && document.body.classList.contains("dwc-route-member")) {
+      var sp = state.profile;
+      el.innerHTML =
+        '<section class="card dwc-profile-card" style="padding:8px 12px"><div class="dwc-profile-row" style="align-items:center">' +
+        (sp.avatar_url ? '<a href="#/member/' + sp.id + '"><img class="dwc-avatar" src="' + esc(sp.avatar_url) + '" alt="" style="width:40px;height:40px"></a>' : '<a href="#/member/' + sp.id + '">' + rcrAvatarHTML() + '</a>') +
+        '<div><strong style="margin:0">You’re on the street as @' + esc(sp.username) + '</strong></div>' +
+        '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
+        "</div></section>";
+      return;
+    }
     var p = state.profile;
     el.innerHTML =
       '<section class="card dwc-profile-card"><div class="dwc-profile-row">' +
@@ -2177,9 +2236,24 @@ function storeLayoutName(id) {
 // layout and stay exactly as the member set them: Top Friends, feed
 // privacy, divider, buttons, video, ticker. The item's custom page
 // wins when it has one; otherwise the member's own page stays.
-var LAYOUT_STRUCTURAL_FIELDS = ["topfriends_count", "topfriends_side", "feed_privacy", "divider", "divider_color", "divider_unlocks", "website_buttons", "video_url", "video_file_url", "music_file_url", "tour_dates", "subscribe_fee", "subscribe_paypal_url", "subscribe_stripe_url", "blue_pics_visibility", "video_size", "video_align", "gif_block_url", "gif_block_position", "gif_block_size", "gif_block_align", "cover_size", "cover_name", "ticker_source", "buttons_side", "buttons_show", "button_size", "buttons_visible", "pro_button_side", "pro_button_color", "display_badges", "soundscape", "player_skin", "player_image_url", "spotify_url", "soundcloud_url", "page_opacity", "font_fx", "overlay_items", "pad_page", "pad_cards", "pad_header", "bio_size", "bio_color", "bio_underline", "header_fit", "header_ratio", "header_use_default", "page_image_fit", "page_format", "header_border_width", "header_radius", "header_border_color", "header_crop", "hide_avatar", "header_links_pos", "links_side", "links_stack", "links_top", "header_side", "buttons_order", "reveal_sections"];
-function storeMergedTheme(item) {
-  var cur = state.profile ? parseThemeClient(state.profile.profile_theme) : {};
+var LAYOUT_STRUCTURAL_FIELDS = ["topfriends_count", "topfriends_side", "feed_privacy", "divider", "divider_color", "divider_unlocks", "website_buttons", "video_url", "video_file_url", "music_file_url", "tour_dates", "subscribe_fee", "subscribe_paypal_url", "subscribe_stripe_url", "blue_pics_visibility", "video_size", "video_align", "gif_block_url", "gif_block_position", "gif_block_size", "gif_block_align", "cover_size", "cover_name", "ticker_source", "buttons_side", "buttons_show", "button_size", "buttons_visible", "pro_button_side", "pro_button_color", "display_badges", "soundscape", "player_skin", "player_image_url", "spotify_url", "soundcloud_url", "page_opacity", "font_fx", "overlay_items", "pad_page", "pad_cards", "pad_header", "bio_size", "bio_color", "bio_underline", "header_fit", "header_ratio", "header_use_default", "page_image_fit", "page_format", "header_border_width", "header_radius", "header_border_color", "header_crop", "hide_avatar", "header_links_pos", "links_side", "links_stack", "links_top", "header_side", "buttons_order", "reveal_sections",
+  // Dec 5 — the block layout itself. A store look is a LOOK (colours,
+  // fonts, background), not a page rebuild: without these, storeApply
+  // saved a theme with no puck/page_blocks and the server replaced
+  // the whole profile_theme — applying any Layout Store look silently
+  // wiped the member's designed blocks. Verified Dec 5: applying
+  // Kitsune Shrine to the test profile deleted its puck data + 5
+  // blocks. The Puck editor's onSave still overwrites these four
+  // fields with the editor's own blocks, so carrying them here
+  // changes nothing for the designer flow.
+  "puck", "puck_draft", "page_blocks", "page_layout"];
+function storeMergedTheme(item, curIn) {
+  // curIn (Dec 5, Style ideas): merge over a given theme instead of
+  // the saved one — the style preview merges over the live draft
+  // theme, so the preview shows the look on the member's current
+  // (possibly unsaved) edits. storeApply calls with no curIn, so it
+  // still merges over the saved theme exactly as before.
+  var cur = curIn || (state.profile ? parseThemeClient(state.profile.profile_theme) : {});
   var merged = Object.assign({}, item.theme || {});
   // Soundscape presets (2026-11-22): a layout that names a sound
   // speaks for the whole page — look + sound as one. The member's
@@ -2389,8 +2463,14 @@ async function loadLucre() {
     var w = document.getElementById("dwc-lucre-wallet");
     if (w) w.outerHTML = lucreWalletHTML();
     if (state.phone.open && state.phone.app === "store") renderPhone();
-  } else if (data) {
-    state.lucre = { balance: 0, ledger: [], checkin: null, owned: [] };
+  } else {
+    // Dec 5: any load failure — apiGet never returns null, so this
+    // branch covers API errors AND network failures. Don't show a
+    // fake 0 balance and don't leave "…" forever: mark it failed so
+    // the wallet offers a retry instead.
+    state.lucre = { balance: null, failed: true, ledger: [], checkin: null, owned: [] };
+    var w2 = document.getElementById("dwc-lucre-wallet");
+    if (w2) w2.outerHTML = lucreWalletHTML();
   }
 }
 // A post/comment/listing response that paid Lucre carries it — keep the
@@ -2420,7 +2500,8 @@ function lucreWalletHTML() {
   var c = l && l.checkin;
   var can = !!(c && c.can_check_in);
   return '<div id="dwc-lucre-wallet" class="dwc-lucre-wallet">' +
-    '<div class="dwc-lucre-top"><span class="dwc-lucre-balance">' + LUCRE_SYMBOL + ' <strong>' + (balance === null ? "…" : balance) + '</strong> Lucre</span>' +
+    '<div class="dwc-lucre-top"><span class="dwc-lucre-balance">' + LUCRE_SYMBOL + ' <strong>' + (balance === null ? (l && l.failed ? "—" : "…") : balance) + '</strong> Lucre</span>' +
+    (l && l.failed ? ' <button type="button" class="dwc-linklike" onclick="DWC.retryLucre()">Couldn’t load — tap to retry</button>' : "") +
     '<span class="dwc-lucre-note">site only currency — not real money, not crypto, can’t cash out</span></div>' +
     '<div class="dwc-lucre-checkin"><span class="dwc-lucre-streak">' + esc(lucreCheckinLabel() || "Daily check-in — 1 " + LUCRE_SYMBOL + " a day, 5 " + LUCRE_SYMBOL + " bonus every 7th day in a row") + '</span>' +
     (can ? ' <button type="button" class="btn small" onclick="DWC.lucreCheckin()">Check in · +1 ' + LUCRE_SYMBOL + '</button>' : "") + '</div>' +
@@ -3769,6 +3850,24 @@ var MYCODE_TEMPLATE = "/* ===== 1. HEADER — the top picture + your name ===== 
   "/* Start every rule with .dwc-myprofile and it stays on your page. */";
 // Editor dividers (§10) — fixed chrome, never the member's theme.divider.
 function editorDividerHTML() { return dividerHTML("dots", "#9a9ab0"); }
+// Style ideas (Dec 5, Chris's showcase idea) — four real, free Layout
+// Store looks, all price 0, each one visually different. Tapping one
+// renders the member's own page wearing it through renderMemberPage
+// (DWC.previewStyleIdea) — the same renderer as the live page, never a
+// mockup, and never a look the editor can't produce. Nothing changes
+// until "Use this look". More looks (including paid ones) live in the
+// Layout Store on the Taffy Phone.
+var STYLE_IDEA_IDS = ["store:rainy-night", "store:clean-professional", "store:80s-arcade", "store:kitsune-shrine"];
+function styleIdeasStripHTML() {
+  var items = STYLE_IDEA_IDS.map(function (id) { return storeItemById(id); }).filter(Boolean);
+  if (!items.length) return "";
+  return '<section class="card" aria-label="Style ideas" style="margin:0 0 12px"><h3 style="margin-top:0">🎨 Style ideas — see what your page could look like</h3>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Four real looks from the Layout Store, all free. Tap one to see <strong>your</strong> page wearing it — the same live page visitors see, not a mockup. Nothing changes until you hit “Use this look”.</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + items.map(function (x) {
+      return '<button type="button" class="btn ghost small" onclick="DWC.previewStyleIdea(\'' + x.id + '\')"><strong>' + esc(x.name) + '</strong> — ' + esc(x.tag || "") + '</button>';
+    }).join("") + '</div>' +
+    '<p style="margin:8px 0 0;color:var(--muted);font-size:13px">More looks live in the Layout Store — Taffy Phone › Store.</p></section>';
+}
 function profileFormHTML(p) {
   var isNew = !p;
   // Stepped signup (2026-11-23) — signup is three short steps, not the
@@ -3808,6 +3907,7 @@ function profileFormHTML(p) {
     '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page (drag &amp; drop)</button> <span style="color:var(--muted);font-size:13px">Move things around on a live preview of your page — no code needed.</span></p>' +
     '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my current page</button>' +
     '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same layout, same look, full screen. Scroll to look around; tap or click anything else to come back. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
+    styleIdeasStripHTML() +
     '<div id="dwc-try-banner" class="note" style="margin:0 0 12px" hidden><span id="dwc-try-banner-text"></span> <button type="button" class="btn ghost small" onclick="DWC.storeTryBack()">Back to my look</button></div>' +
     (isNew ? "" :
     '<div class="note" style="margin:0 0 12px"><strong>🔑 Password &amp; recovery</strong>' +
@@ -3856,7 +3956,7 @@ function profileFormHTML(p) {
     "<p style=\"margin:0 0 8px\">Publish the CSS in this box as a free layout in Taffy’s Layout Store, with your name on it. Other members can grab it with a code. It stays free — priced layouts are the shop’s only.</p>" +
     '<input id="dwc-publish-name" maxlength="40" placeholder="Layout name — e.g. Midnight Bubblegum">' +
     '<input id="dwc-publish-desc" maxlength="120" placeholder="One line about it (optional)" style="margin-top:6px">' +
-    '<p style="margin:8px 0 0"><button type="button" class="btn small" onclick="DWC.publishLayout()">📣 Publish as a layout</button> <span style="color:var(--muted);font-size:13px">Publishes this box’s CSS with the look in this form right now — even changes you haven’t saved yet. You can take it down from the store later.</span></p></div>' +
+    '<p style="margin:8px 0 0"><button type="button" class="btn small" onclick="DWC.publishLayout()">📣 Publish as a layout</button> <span style="color:var(--muted);font-size:13px"><strong>⚠️ Publishes this box’s CSS with the look in this form right now — including changes you haven’t saved yet.</strong> You can take it down from the store later.</span></p></div>' +
     '<input type="hidden" name="layout_preset" value="' + v("layout_preset") + '">' +
     "<p class=\"dwc-limits\">Limits, plain and simple: <strong>CSS only</strong> — no &lt;script&gt;, no @import, no external stylesheets or fonts. Images inside url() must be https://. position:fixed is treated as absolute so a layout can't cover the site. An old MySpace layout's CSS works as far as plain CSS goes — anything that needs scripts or outside files won't. Your layout targets the hooks <code>.dwc-myprofile</code>, <code>.card</code>, <code>h2/h3</code>, <code>a</code>, <code>.dwc-avatar</code>, <code>.btn</code>, <code>.dwc-topfriend</code>.</p>" +
     '<label>Your button code (CSS) — changes your page’s buttons only</label>' +
@@ -7442,6 +7542,14 @@ function renderView() {
     // read-only; anyone else just gets the normal page.
     var meId = r.memberId === "me" ? (state.profile && state.profile.id) : Number(r.memberId);
     if (!meId) { el.innerHTML = needProfileHTML(); return; }
+    // Dec 5 (spec §2.1): #/member/me resolves to you, but the URL
+    // should say whose page this is — shareable, and you can tell at
+    // a glance. Rewrite the hash without navigating (replaceState
+    // fires no hashchange). Skipped for the operator preview, whose
+    // ?preview=operator flag must survive.
+    if (r.memberId === "me" && !r.preview) {
+      try { history.replaceState(null, "", location.pathname + location.search + "#/member/" + meId); } catch (e) {}
+    }
     var isPreview = !!r.preview && !!(state.profile && (state.profile.role === "operator" || state.profile.is_operator));
     return viewMember(el, meId, isPreview);
   }
@@ -8506,6 +8614,21 @@ async function viewDesignEditor(el) {
     try { migratedData = window.PuckEditor.legacyToPuck(p, t); } catch (e) { migratedData = null; }
   }
   var isMigrated = !!(migratedData && Array.isArray(migratedData.content) && migratedData.content.length > 0);
+  // Dec 5 (audit P-3) — the migration banner ("We turned your
+  // existing profile into blocks") is only honest when there IS
+  // existing content. A brand-new member whose only "content" is the
+  // default Steady Wave player gets a lone MiniPlayerBar from
+  // legacyToPuck — no bio, no links, nothing they typed — and the
+  // banner lies to them while the preset picker (the thing they
+  // actually need) never opens. Treat that as no migration: the
+  // player block still loads into the editor, the banner stays down,
+  // and the Layouts button is right there when they want a real look.
+  // A member who typed anything keeps the banner.
+  var migratedOnlyDefaultPlayer = isMigrated && migratedData.content.length === 1 && migratedData.content[0].type === "MiniPlayerBar" &&
+    !(p.bio || "").trim() && !(p.occupation || "").trim() && !(p.my_links && p.my_links.length) &&
+    !((p.seller_types && p.seller_types.length) || (p.seller_tags && p.seller_tags.length) || p.seller_open_to) &&
+    !(t.tour_dates && t.tour_dates.length);
+  var migratedReal = isMigrated && !migratedOnlyDefaultPlayer;
   // Page order (Chris, 2026-11-26): basic info first, then the
   // banner/look settings in a collapsed expandable area, then the
   // drag-and-drop block editor, then the coding area last. The easy
@@ -8567,7 +8690,18 @@ async function viewDesignEditor(el) {
     '<textarea id="dwc-design-css" rows="8" maxlength="8000" spellcheck="false" placeholder="/* Your custom CSS here — e.g. .dwc-myprofile h2 { color: #ff2d95; } */" style="display:block;width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #ccc;border-radius:8px;font-size:13px;font-family:monospace;white-space:pre">' + esc(p.layout_css || "") + '</textarea>' +
     '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="dwc-design-code-save">Save code</button><span id="dwc-design-code-note" style="font-size:13px;color:var(--muted)"></span></div>' +
     '</section>';
-  el.innerHTML = infoHTML + lookHTML + '<div id="dwc-puck-editor" style="height:calc(100vh - 120px);min-height:560px"></div>' + codeHTML;
+  el.innerHTML = infoHTML + lookHTML +
+    // Dec 5 (audit L-1/L-2) — the Outline lists only the blocks you
+    // can move here; the rest of the page is fixed layout, and the
+    // editor used to promise otherwise by saying nothing. Name it:
+    // Connect (your links) and your video live in fixed spots — links
+    // change in Edit Profile › My links, video in Edit Profile ›
+    // Video. The Player bar has no settings of its own — its sound
+    // is picked in Banner & look above.
+    '<div class="note" style="margin:0 0 12px">🧭 <strong>What lives where:</strong> the Outline lists the blocks you can move here. Your links (Connect) and your video live in fixed spots on the page — change links in Edit Profile › My links, and the video in Edit Profile › Video. The Player bar has no settings of its own — pick its sound in Banner &amp; look above.' +
+    (migratedOnlyDefaultPlayer ? ' New here? Your page starts with the Steady Wave player — tap <strong>🎨 Layouts</strong> in the editor toolbar to pick a ready-made look, or drag blocks in below.' : "") +
+    '</div>' +
+    '<div id="dwc-puck-editor" style="height:calc(100vh - 120px);min-height:560px"></div>' + codeHTML;
   // Wire the three small sections (each its own partial save).
   (function wireDesignSections() {
     var infoAvatar = null; // shrunk {dataBase64, mimeType} waiting to save
@@ -8701,7 +8835,7 @@ async function viewDesignEditor(el) {
     // it is published or discarded. The live page never sees it.
     puckData: isMigrated ? migratedData : ((t && t.puck_draft) || (t && t.puck) || null),
     pageBlocks: (t && t.page_blocks) || [],
-    migrated: isMigrated,
+    migrated: migratedReal,
     hasDraft: !!(t && t.puck_draft && Array.isArray(t.puck_draft.content) && t.puck_draft.content.length > 0),
     // (2026-12-01, opt) seed the editor's "Layout:" chip from the
     // saved layout name so it shows on a saved preset page, not only
@@ -10220,7 +10354,18 @@ function renderMemberPage(el, m, opts) {
   // dwc-connect-card exists exactly once on the page.
   if (blocksHasSocial && actionsHTML) mainColBlocks = mainColBlocks.replace(actionsHTML, "");
   var sideColBlocks = (blocksHasChat && commentsSection) ? sideCol.replace(commentsSection, "") : sideCol;
-  var colsHTML = hasBlocksCanvas
+  // Dec 5 (spec §2.1) — honest empty state: a member with nothing set
+  // up yet (no blocks, no Top Friends, no bio, no links, nothing to
+  // sell) used to render as bare white space under the header and read
+  // as broken. Say so plainly instead. Posts and comments load
+  // separately and say "No posts yet" on their own when empty.
+  var pageIsEmpty = !hasBlocks && !hasCustomPage && !topFriends.length && !(m.bio || "").trim() && !(m.my_links && m.my_links.length) && !((m.seller_types && m.seller_types.length) || (m.seller_tags && m.seller_tags.length) || m.seller_open_to);
+  var emptyState = pageIsEmpty
+    ? '<section class="card"><p style="margin:0">' + (m.is_mine
+        ? 'Your page is empty so far — add a bio, links, or blocks in <strong>Edit profile</strong> or <strong>Design my page</strong> and they’ll show up here.'
+        : '👋 @' + esc(m.username) + ' hasn’t set up their page yet — say hi!') + '</p></section>'
+    : "";
+  var colsHTML = emptyState + (hasBlocksCanvas
     ? '<div class="dwc-blocks-wrap">' + blocksCanvas +
       // (2026-11-30, editor fixes #8) the Puck blocks used to blend
       // straight into the legacy sections (Connect, Preview, Posts,
@@ -10239,7 +10384,7 @@ function renderMemberPage(el, m, opts) {
         : '<div class="dwc-member-col dwc-member-col-info">' + infoCol + "</div>" +
           '<div class="dwc-member-col dwc-member-col-main">' + mainCol + "</div>") +
       '<div class="dwc-member-col dwc-member-col-side">' + sideCol + "</div>" +
-      "</div>";
+      "</div>");
   el.innerHTML =
     '<div class="dwc-myprofile dwc-onebox dwc-format-' + fmt + (isWebsite ? " dwc-website" : "") + btnSizeCls + '">' +
     previewBanner +
@@ -11940,7 +12085,7 @@ async function refreshStats() {
 
 window.DWC = {
   go: go,
-  dismissNotice: function () { setNotice(null); },
+  dismissNotice: function () { if (state._noticeTimer) { clearTimeout(state._noticeTimer); state._noticeTimer = null; } setNotice(null); },
   setCategory: function (c) { state.category = c; renderView(); },
   setSort: function (s) { state.sort = s; renderView(); },
   setFriendsOnly: function (on) { state.friendsOnly = !!on; renderView(); },
@@ -13210,6 +13355,21 @@ window.DWC = {
       var tbSave = readTwoBoxThemeFromForm(function (n) { return String(fd.get(n) || ""); }, hexOk);
       tbSave.overlay_items = readOverlaysFromForm(form);
       Object.keys(tbSave).forEach(function (k) { theme[k] = tbSave[k]; });
+      // Dec 5 — the block layout is not a form field: the designer
+      // owns it. This fresh theme object used to drop puck /
+      // page_blocks / puck_draft / page_layout on EVERY Edit Profile
+      // save, so saving a bio silently wiped a designed page (found
+      // Dec 5: applying a store look after a save-first lost the
+      // test profile's 5 blocks). Carry the saved layout forward —
+      // same pattern as display_badges above. The designer remains
+      // the only writer of these fields.
+      if (state.profile) {
+        var curLayout = parseThemeClient(state.profile.profile_theme);
+        if (curLayout.page_blocks && curLayout.page_blocks.length) theme.page_blocks = curLayout.page_blocks;
+        if (curLayout.puck) theme.puck = curLayout.puck;
+        if (curLayout.puck_draft) theme.puck_draft = curLayout.puck_draft;
+        if (curLayout.page_layout) theme.page_layout = curLayout.page_layout;
+      }
       body.profile_theme = JSON.stringify(theme);
     }
     // v3.9 — website look: the toggle + the five fields + their show
@@ -15307,6 +15467,74 @@ window.DWC = {
     if (typeof window.scrollTo === "function") window.scrollTo(0, state._fpScrollY || 0);
     DWC.refreshLayoutPreview();
   },
+  // Style ideas (Dec 5, Chris's showcase idea): show the member's
+  // page wearing a real Layout Store look, rendered through
+  // renderMemberPage — the same renderer as the live page, never a
+  // mockup. The preview is exactly what storeApply would save (same
+  // merged theme, same CSS, same preset id), merged over the LIVE
+  // draft theme so unsaved edits show too. The host lives outside the
+  // profile <form> (a render() sibling) because the rendered page
+  // carries its own forms. Cleanup mirrors closePagePreview: the
+  // injected member styles, body classes, comments timer, feed
+  // loader, and the saved viewingMember all go back.
+  previewStyleIdea: function (id) {
+    var item = storeItemById(id);
+    var host = $("dwc-style-preview-host");
+    if (!item || !host || !state.profile) return;
+    DWC.closeStylePreview();
+    var draft = DWC.draftProfile();
+    var base = (draft && draft.profile) ? draft.profile : state.profile;
+    var merged = storeMergedTheme(item, draft ? draft.theme : null);
+    var fake = Object.assign({}, base, {
+      is_mine: true,
+      profile_theme: JSON.stringify(merged),
+      layout_css: item.css || "",
+      layout_preset: item.id,
+    });
+    state._styleViewingMember = state.viewingMember || null;
+    host.innerHTML =
+      '<section class="card" style="border:2px solid var(--cyan,#00e5ff)">' +
+      '<h3 style="margin-top:0">👀 Your page wearing “' + esc(item.name) + '”</h3>' +
+      '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">' + esc(item.desc || "") + (item.conflict ? ' <strong>Heads up:</strong> ' + esc(item.conflict) : "") + ' This preview includes any unsaved edits in the form above. Free — no Lucre.</p>' +
+      '<p style="margin:0 0 10px"><button type="button" class="btn" onclick="DWC.useStyleIdea(\'' + item.id + '\')">✓ Use this look</button> <button type="button" class="btn ghost" onclick="DWC.closeStylePreview()">Close preview</button></p>' +
+      '<div id="dwc-style-preview-page"></div></section>';
+    var page = $("dwc-style-preview-page");
+    if (page) renderMemberPage(page, fake, { draft: true });
+    if (host.scrollIntoView) host.scrollIntoView({ behavior: "auto", block: "start" });
+  },
+  closeStylePreview: function () {
+    var host = $("dwc-style-preview-host");
+    if (host) host.innerHTML = "";
+    ["dwc-member-layout", "dwc-member-theme"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    document.body.classList.remove("dwc-profile-bg");
+    document.body.classList.remove("dwc-website-view");
+    if (state.pageCommentsTimer) { clearInterval(state.pageCommentsTimer); state.pageCommentsTimer = null; }
+    state.feedLoader = null;
+    if (state._styleViewingMember !== undefined) { state.viewingMember = state._styleViewingMember || null; state._styleViewingMember = undefined; }
+  },
+  useStyleIdea: function (id) {
+    var form = document.querySelector("#dwc-account form");
+    var note = $("dwc-unsaved-note");
+    var dirty = !!(note && !note.hidden);
+    if (dirty && form) {
+      // Unsaved edits would be lost: storeApply re-renders from the
+      // saved profile. Save first; apply only if the save stuck (a
+      // good save hides the unsaved note via profileFormClean, and a
+      // failed save already shows its error in the form).
+      DWC.saveProfile(form).then(function () {
+        var n = $("dwc-unsaved-note");
+        var stillDirty = !!(n && !n.hidden);
+        if (!stillDirty) { DWC.closeStylePreview(); DWC.storeApply(id); }
+        else setNotice("Your edits didn’t save — fix the error in the form, then try the look again.");
+      });
+      return;
+    }
+    DWC.closeStylePreview();
+    DWC.storeApply(id);
+  },
   // (Dec 5 fix #7) the preview is read-only on purpose: the only way
   // out is Back to editing (or tap anywhere else). A Save button sat
   // in this header — a trap for an accidental save from a screen that
@@ -17142,6 +17370,43 @@ window.DWC = {
         tfFriends.push({ id: n, username: lbl.replace(/^@/, ""), avatar_url: av });
       }
     });
+    // Dec 5: the preview listed Top Friends in picker (DOM) order
+    // while the live page lists them in saved order — same friends,
+    // different order, so the preview looked wrong. Keep the saved
+    // order for friends already picked; newly checked friends join at
+    // the end in picker order (Array.sort is stable, so equal ranks
+    // keep their relative order).
+    var savedTfOrder = (state.profile && state.profile.top_friend_ids && state.profile.top_friend_ids.length)
+      ? state.profile.top_friend_ids
+      : ((state.profile && state.profile.top_friends) || []).map(function (f) { return f && f.id; });
+    if (savedTfOrder && savedTfOrder.length) {
+      var tfRank = {};
+      savedTfOrder.forEach(function (id, i) { tfRank[id] = i; });
+      tfFriends.sort(function (a, b) {
+        var ra = (tfRank[a.id] !== undefined) ? tfRank[a.id] : 1e6;
+        var rb = (tfRank[b.id] !== undefined) ? tfRank[b.id] : 1e6;
+        return ra - rb;
+      });
+    }
+    // Dec 5: the Top Friend picker loads async — if the member opens
+    // the preview before it lands, the form has no top_friend inputs
+    // at all and the draft used to show NO Top Friends. Fall back to
+    // the saved list (live-resolved on the member page just visited,
+    // with real usernames + avatars). Only when there are no inputs:
+    // inputs present + none checked means the member removed them
+    // all. And only the member's OWN saved list — viewingMember could
+    // be someone else's page.
+    if (!form.querySelectorAll('input[name="top_friend"]').length) {
+      var savedTf = null;
+      if (state.viewingMember && state.profile && state.viewingMember.id === state.profile.id && state.viewingMember.top_friends) savedTf = state.viewingMember.top_friends;
+      else if (state.profile && state.profile.top_friends) savedTf = state.profile.top_friends;
+      (savedTf || []).forEach(function (f) {
+        if (f && f.id && tfIds.indexOf(f.id) === -1) {
+          tfIds.push(f.id);
+          tfFriends.push({ id: f.id, username: f.username || "", avatar_url: f.avatar_url || null });
+        }
+      });
+    }
     // Per-button look (v3.22) — same reads as saveProfile, so the live
     // preview shows each button's own font / size / shape as the member
     // changes it. The fake profile carries the parsed object (not the
@@ -18000,6 +18265,14 @@ window.DWC = {
     renderPhone();
   },
   // Lucre (v3.11) — daily check-in from the wallet on the home page.
+  // Dec 5: retry after a failed wallet load — clears the failed flag
+  // so the wallet shows "…" while it reloads, not the retry line.
+  retryLucre: function () {
+    state.lucre = null;
+    var w = document.getElementById("dwc-lucre-wallet");
+    if (w) w.outerHTML = lucreWalletHTML();
+    loadLucre();
+  },
   lucreCheckin: async function () {
     if (!state.profile) return;
     var data = await apiPost("/lucre", { device_id: deviceId(), action: "checkin" });
@@ -18203,8 +18476,10 @@ window.DWC = {
     if (!name) { setNotice("Give your layout a name first."); return; }
     // (2026-12-01, opt) confirm before publishing — one click used
     // to publish straight to the store with no way back except
-    // taking it down afterwards.
-    if (!window.confirm("Publish “" + name + "” to the Layout Store for everyone, free, with your name on it?")) return;
+    // taking it down afterwards. (Dec 5) the confirm now names the
+    // sharp edge out loud: the look published is the form's CURRENT
+    // look, unsaved changes included.
+    if (!window.confirm("Publish “" + name + "” to the Layout Store for everyone, free, with your name on it? This publishes the look in the form right now — including any changes you haven’t saved yet.")) return;
     // Publish the look in the form RIGHT NOW (same gather as the live
     // preview) — not the last saved look. The CSS comes from the
     // textarea; the theme comes from the form fields.

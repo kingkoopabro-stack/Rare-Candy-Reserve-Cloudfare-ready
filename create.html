@@ -1186,7 +1186,7 @@ function createShareSkill(sel){
 function createShareLoadCommunity(cb){
   if(window.DWC && DWC.submitPost){ cb(); return; }
   var s = document.createElement("script");
-  s.src = "assets/js/community.js?v=editor21";
+  s.src = "assets/js/community.js?v=editor22";
   s.onload = function(){ cb(); };
   s.onerror = function(){ cb(new Error("community failed to load")); };
   document.head.appendChild(s);

@@ -1299,10 +1299,20 @@ function renderAccount() {
   // First-run editor banner (from Step 3) shows once, then clears.
   state.signupFirstEditor = false;
   loadChallenge();
-  if (state.editingProfile) loadTopFriendPicker();
-  if (state.editingProfile) loadMenuEditor();
+  // Dec 5 fix #5: snapshot the saved-state form once init settles.
+  // The pickers load async (their fields don't exist yet at snapshot
+  // time), so each one merges its keys into the baseline when it
+  // lands — add-only, so a real edit can never be baked into "clean".
+  var _tfPromise = null, _menuPromise = null;
+  if (state.editingProfile) { _tfPromise = loadTopFriendPicker(); _menuPromise = loadMenuEditor(); }
   initLayoutEditor();
   fitLayoutMinis();
+  if (state.editingProfile) {
+    DWC.snapshotProfileForm();
+    [_tfPromise, _menuPromise].forEach(function (p) {
+      Promise.resolve(p).catch(function () {}).then(function () { DWC.mergeProfileFormSnapshot(); });
+    });
+  }
   // §17: re-open the groups that were open before the rebuild.
   if (_openGroups.length) {
     el.querySelectorAll("details.dwc-edit-group > summary").forEach(function (sm) {
@@ -3488,7 +3498,7 @@ function profileVideoSectionHTML(p, th) {
 function profileHideSectionsHTML(p, th) {
   var hidden = (th && th.hide_sections) || [];
   return '<div class="dwc-layoutbox" id="dwc-sec-show"><h4 style="margin:0 0 6px">👀 What to hide on my page — tick a box to hide that part</h4>' +
-    "<p style=\"margin:0 0 8px\">On (ticked): that part is hidden from visitors. Off (unticked): that part shows. Nothing here deletes anything — untick to bring it back. Your picture, name, and bio always show.</p>" +
+    "<p style=\"margin:0 0 8px\">Tick a box to hide that part from visitors. Untick to bring it back. Nothing here deletes anything. Your picture, name, and bio always show.</p>" +
     '<div class="dwc-checkgrid">' +
     SECTION_HIDE_IDS.filter(function (k) { return k !== "radio"; }).map(function (k) {
       return '<label><input type="checkbox" name="theme_hide_sections" value="' + k + '" style="width:auto"' + (hidden.indexOf(k) >= 0 ? " checked" : "") + "> Hide " + esc(SECTION_HIDE_LABELS[k]) + "</label>";
@@ -4465,6 +4475,13 @@ async function loadTopFriendPicker() {
   var picked = new Set((state.profile && state.profile.top_friend_ids) || []);
   var mine = state.profile ? state.profile.id : null;
   var others = members.filter(function (m) { return m.id !== mine; });
+  // Dec 5 fix #4: keep an id -> avatar_url lookup from this public
+  // member list (shapeMember carries avatar_url) so the preview
+  // draft can show the same avatars the live page shows — the draft
+  // used to carry { id, username } only and every Top Friend fell
+  // back to the placeholder in preview.
+  state._tfAvatarById = {};
+  members.forEach(function (m) { if (m && m.id) state._tfAvatarById[m.id] = m.avatar_url || null; });
   if (!others.length) { host.innerHTML = '<p style="color:var(--muted)">' + (isTeamProfile(state.profile) ? "No other members to pick from yet — you’re the first one here." : "No friends to pick from yet — add friends from their member page first, then pick your Top Friends here.") + '</p>'; return; }
   host.innerHTML = '<div class="dwc-checkgrid">' + others.map(function (m) {
     // Order (Build 5) — the saved Top Friends order is the DOM order
@@ -8384,6 +8401,52 @@ function puckLoadEditor() {
     document.head.appendChild(s);
   });
 }
+// Dec 5 fix #6 — honest drop announcements. Puck 0.24.2's drag
+// announcements come from dnd-kit and fire on EVERY drag end,
+// including a drop that left the order unchanged ("Draggable item X
+// was dropped over droppable target X" — dropped over itself). The
+// member hears "dropped" and sees nothing move. Watch the live
+// region: record the canvas order at pickup, and when a "was dropped"
+// message lands, rewrite it to say the block did not move if the
+// order is identical. A real reorder keeps the real announcement.
+// (Keyboard reorder is a separate vendor gap: this Puck ships only a
+// PointerSensor — no KeyboardSensor — so Space/arrow keys never move
+// a block; the ↑/↓ buttons are the keyboard-accessible reorder path
+// and they work. This guard does not pretend otherwise.)
+var _puckDropGuardInstalled = false;
+function installPuckDropGuard() {
+  if (_puckDropGuardInstalled || typeof MutationObserver === "undefined") return;
+  _puckDropGuardInstalled = true;
+  var orderAtPickup = null;
+  var canvasOrder = function () {
+    try {
+      var ifr = document.querySelector(".puck-editor-shell iframe") || document.querySelector("iframe");
+      var doc = ifr && ifr.contentDocument;
+      if (!doc) return null;
+      return Array.prototype.map.call(doc.querySelectorAll("[data-puck-component]"), function (el) { return el.getAttribute("data-puck-component"); });
+    } catch (e) { return null; }
+  };
+  var observer = new MutationObserver(function () {
+    var regions = document.querySelectorAll('[aria-live="polite"]');
+    var picked = false, dropped = false;
+    regions.forEach(function (el) {
+      var t = el.textContent || "";
+      if (/Picked up draggable item/.test(t)) picked = true;
+      if (/was dropped/.test(t)) dropped = true;
+    });
+    if (picked) orderAtPickup = canvasOrder();
+    if (dropped && orderAtPickup) {
+      var now = canvasOrder();
+      if (now && JSON.stringify(now) === JSON.stringify(orderAtPickup)) {
+        regions.forEach(function (el) {
+          if (/was dropped/.test(el.textContent || "")) el.textContent = "Drag ended — the block did not move.";
+        });
+      }
+      orderAtPickup = null;
+    }
+  });
+  observer.observe(document.body, { subtree: true, characterData: true, childList: true });
+}
 // Presets (2026-11-25): a Puck preset is blocks + a Layout Store
 // look + setup (page format, sound, Top Friends count). Picking one
 // in the editor stores the pending preset here; the save merges it
@@ -8732,6 +8795,9 @@ async function viewDesignEditor(el) {
       return { ok: false, error: (data && data.error) || "Couldn't save — check your connection. Your layout is still here." };
     },
   });
+  // Dec 5 fix #6: keep the drag announcements honest (see
+  // installPuckDropGuard above).
+  installPuckDropGuard();
 }
 
 // ---------- Members ----------
@@ -8758,7 +8824,7 @@ async function viewMembers(el) {
         '<h3><a href="#/member/' + m.id + '">@' + esc(m.username) + "</a> " + presenceDot(m) + "</h3>" +
         (m.occupation ? "<p>" + esc(m.occupation) + "</p>" : "") +
         (m.bio ? '<p class="dwc-bio-text">' + formatBioHTML(m.bio) + "</p>" : "") +
-        (m.birthday ? "<p>🎂 " + esc(m.birthday) + "</p>" : "") +
+        (m.birthday ? "<p>🎂 " + esc(DWC.publicBirthday(m.birthday)) + "</p>" : "") +
         '<p>' + (m.payout_ready ? '<span style="color:var(--green)">✓ Payout ready</span>' : '<span style="color:var(--muted)">Not payout-ready yet</span>') + "</p>" +
         '<p class="dwc-meta">Joined ' + fmtDate(m.created_at) + ' · <a href="#/member/' + m.id + '">View page →</a></p></article>';
     }).join("") + "</div>" : (scope === "all" ? '<div class="note">No members yet.</div>' : '<div class="note">No friends yet — visit someone’s page from the street feed or a listing and hit “Add me”.</div>')) + "</section>";
@@ -9463,7 +9529,7 @@ function profileHeadInnerHTML(m, th) {
     (!hideOcc && m.occupation ? "<p style=\"margin:4px 0\">" + esc(m.occupation) + "</p>" : "") +
     (m.bio ? '<p class="dwc-bio-text" style="margin:4px 0;white-space:pre-wrap">' + formatBioHTML(m.bio) + "</p>" : "") +
     '<p class="dwc-meta" style="margin:4px 0">' +
-    (m.birthday ? "🎂 " + esc(m.birthday) + " · " : "") + "Joined " + fmtDate(m.created_at) +
+    (m.birthday ? "🎂 " + esc(DWC.publicBirthday(m.birthday)) + " · " : "") + "Joined " + fmtDate(m.created_at) +
     (m.age_verified ? ' · <span style="color:var(--green)">Age verified ✓</span>' : "") +
     (m.payout_ready ? ' · <span style="color:var(--green)">✓ Payout ready</span>' : "") + "</p>" +
     (m.presence === "away" && m.away_message ? '<p style="margin:4px 0">🌙 Away: “' + esc(m.away_message) + "”</p>" : "") +
@@ -12360,10 +12426,14 @@ window.DWC = {
   },
   cancelProfileForm: function () {
     // Discarding throws away every unsaved edit — ask first when the
-    // form is dirty (profileFormDirty unhides #dwc-unsaved-note on any
-    // input/change, so a visible note means there is something to lose).
+    // form is dirty (a visible #dwc-unsaved-note means there is
+    // something to lose — Dec 5 fix #5 makes that flag honest, so a
+    // clean Cancel closes with no confirm at all). Only an explicit
+    // "stay" (confirm returning false) aborts: a confirm that returns
+    // no boolean at all (some handheld browsers) must not trap the
+    // member in the editor with reload as the only exit.
     var note = $("dwc-unsaved-note");
-    if (note && !note.hidden && !window.confirm("Leave without saving? Your unsaved changes will be lost.")) return;
+    if (note && !note.hidden && window.confirm("Leave without saving? Your unsaved changes will be lost.") === false) return;
     // Build 5 — stopping an operator edit of a member's page restores
     // the operator's own profile first, so the app never keeps
     // thinking it is the member.
@@ -14461,6 +14531,10 @@ window.DWC = {
     if (dir < 0 && row.previousElementSibling) grid.insertBefore(row, row.previousElementSibling);
     else if (dir > 0 && row.nextElementSibling) grid.insertBefore(row.nextElementSibling, row);
     else return;
+    // Dec 5 fix #5: same as moveSectionRow — moving the row reorders
+    // the checked boxes (the saved order IS the DOM order) with no
+    // input/change event, so mark it explicitly.
+    DWC.profileFormDirty();
     DWC.refreshLayoutPreviewSoon();
   },
   // Tour dates (2026-11-23, Bands) — add / remove a show row, and keep
@@ -14598,6 +14672,11 @@ window.DWC = {
     else if (dir > 0 && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
     else return;
     syncSectionOrderValue();
+    // Dec 5 fix #5: moving a row rewrites the hidden section_order
+    // value programmatically — no input/change event fires, so the
+    // form's own handlers never run. Mark it explicitly (the snapshot
+    // comparison decides whether it really changed).
+    DWC.profileFormDirty();
     DWC.refreshLayoutPreviewSoon();
   },
   setSectionPosition: function (sel) {
@@ -15165,6 +15244,37 @@ window.DWC = {
     ov.addEventListener("click", DWC._fpDismissClick, true);
     document.addEventListener("keydown", DWC._fpDismissKey);
     renderMemberPage(page, draft.profile, { draft: true });
+    // Dec 5 fix #3b: the Dank Meme Drawer is static shell HTML, not
+    // part of renderMemberPage, so the preview never showed it while
+    // the live page does. Clone the live drawer into the preview
+    // (fresh ids, media restored from data-src) so preview matches
+    // live. The preview page is inert, so the clone is visual only;
+    // closePagePreview wipes the page, which takes the clone down.
+    var stash = document.getElementById("meme-stash");
+    if (stash) {
+      var clone = stash.cloneNode(true);
+      clone.id = "dwc-preview-meme-stash";
+      clone.querySelectorAll("[id]").forEach(function (el) { el.id = "pv-" + el.id; });
+      clone.querySelectorAll(".meme-grid img, .meme-grid video").forEach(function (el) {
+        var s = el.getAttribute("data-src");
+        if (s && !el.getAttribute("src")) el.setAttribute("src", s);
+      });
+      var pvHead = clone.querySelector("#pv-dwc-meme-drawer-head");
+      var pvGrab = clone.querySelector("#pv-dwc-meme-drawer-grab");
+      var pvBody = clone.querySelector("#pv-dwc-meme-drawer-body");
+      var pvArrows = clone.querySelector("#pv-dwc-meme-drawer-arrows");
+      var pvToggle = function () {
+        if (!pvBody) return;
+        var open = pvBody.hidden;
+        pvBody.hidden = !open;
+        clone.classList.toggle("open", open);
+        if (pvHead) pvHead.setAttribute("aria-expanded", open ? "true" : "false");
+        if (pvArrows) pvArrows.textContent = open ? "▲▲" : "▼▼";
+      };
+      if (pvHead) pvHead.addEventListener("click", pvToggle);
+      if (pvGrab) pvGrab.addEventListener("click", pvToggle);
+      page.appendChild(clone);
+    }
     var body = document.getElementById("dwc-fullpreview-body");
     if (body) body.scrollTop = 0;
   },
@@ -15197,13 +15307,11 @@ window.DWC = {
     if (typeof window.scrollTo === "function") window.scrollTo(0, state._fpScrollY || 0);
     DWC.refreshLayoutPreview();
   },
-  // Save from the preview chrome: close the preview first so the
-  // member sees the editor + the save result, then save as usual.
-  saveProfileFromPreview: function () {
-    var form = document.querySelector("#dwc-account form");
-    DWC.closePagePreview();
-    if (form) DWC.saveProfile(form);
-  },
+  // (Dec 5 fix #7) the preview is read-only on purpose: the only way
+  // out is Back to editing (or tap anywhere else). A Save button sat
+  // in this header — a trap for an accidental save from a screen that
+  // is supposed to be look-only — so it is gone, and with it
+  // saveProfileFromPreview.
   // Dismiss trackers for the temp preview (see openPagePreview): the
   // pointerdown spot lets the click handler tell a tap from a drag
   // (a scroll or a text-select drag must NOT dismiss); the click
@@ -15216,8 +15324,8 @@ window.DWC = {
   _fpDismissClick: function (e) {
     var t = e.target;
     if (t && t.closest) {
-      // The bar buttons do their own thing: Back closes, Save saves.
-      if (t.closest("#dwc-fullpreview-save") || t.closest("#dwc-fullpreview-back")) return;
+      // The Back button does its own thing; anything else dismisses.
+      if (t.closest("#dwc-fullpreview-back")) return;
     }
     // A drag (scroll or text select) is not a tap — only dismiss when
     // the pointer barely moved between down and up.
@@ -15231,7 +15339,7 @@ window.DWC = {
   _fpDismissKey: function (e) {
     var t = e.target;
     if (t && t.closest) {
-      if (t.closest("#dwc-fullpreview-save") || t.closest("#dwc-fullpreview-back")) return;
+      if (t.closest("#dwc-fullpreview-back")) return;
     }
     DWC.closePagePreview();
   },
@@ -16495,15 +16603,91 @@ window.DWC = {
   },
   // Any change on the Edit Profile form shows the unsaved-changes note
   // and enables the Save button state. Nothing saves until Save.
+  // Dec 5 fix #5 — snapshot comparison, not a latch: the old version
+  // showed "Unsaved changes" the moment anything called it, including
+  // editor init and net-zero reorders, and it never cleared when an
+  // edit was reverted. Now the flag is derived: the form is serialized
+  // when the editor opens (snapshotProfileForm, after init settles)
+  // and every call compares the live form to that baseline. A real
+  // edit shows it; reverting to the saved state (including moving a
+  // row back where it was) hides it again. Callers don't change —
+  // they still just call DWC.profileFormDirty().
   profileFormDirty: function () {
+    var dirty = true;
+    var form = document.querySelector("#dwc-account form");
+    var snap = state._profileFormSnapshot;
+    if (form && snap) dirty = !DWC._profileFormSame(snap, DWC.serializeProfileForm(form));
+    else if (!form) dirty = false;
     var note = $("dwc-unsaved-note");
-    if (note) note.hidden = false;
+    if (note) note.hidden = !dirty;
     var sticky = $("dwc-sticky-dirty");
     // Visibility, not hidden: the span keeps its space in the row, so the
     // Save button never jumps left when "Unsaved changes" appears.
-    if (sticky) sticky.style.visibility = "visible";
+    if (sticky) sticky.style.visibility = dirty ? "visible" : "hidden";
     // Typing again clears a stale save error — the member is fixing it.
     clearStickySaveErr();
+  },
+  // Serialize the Edit Profile form into a field -> values map, in
+  // document order (so a reorder of same-named fields — Top Friends,
+  // section order — reads as a change). File inputs serialize as
+  // name:size so picking a file reads as a change but the bytes
+  // never enter the snapshot.
+  serializeProfileForm: function (form) {
+    form = form || document.querySelector("#dwc-account form");
+    if (!form) return null;
+    var fd = new FormData(form);
+    var map = {};
+    fd.forEach(function (v, k) {
+      // layout_preset is DERIVED, not an edit: aboutMeEdited flips it
+      // to "custom" on any About Me keystroke and nothing flips it
+      // back, so including it made every revert read as still-dirty.
+      // The code/bio fields it derives from are already compared, and
+      // picking a preset changes layout_css + theme too — excluding
+      // this one field loses no real-change detection.
+      if (k === "layout_preset") return;
+      var val;
+      if (v && typeof v === "object" && typeof v.name === "string" && typeof v.size === "number") val = "file:" + v.name + ":" + v.size;
+      else val = String(v);
+      if (!map[k]) map[k] = [];
+      map[k].push(val);
+    });
+    return map;
+  },
+  _profileFormSame: function (a, b) {
+    if (!a || !b) return false;
+    var ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (var i = 0; i < ka.length; i++) {
+      var k = ka[i];
+      var va = a[k], vb = b[k];
+      if (!vb || va.length !== vb.length) return false;
+      for (var j = 0; j < va.length; j++) if (va[j] !== vb[j]) return false;
+    }
+    return true;
+  },
+  // Take the clean baseline: the form as it stands right now (saved
+  // state, after init-time syncs have run). Re-evaluates the flag so
+  // a clean open reads clean even if something marked it during init.
+  snapshotProfileForm: function () {
+    var form = document.querySelector("#dwc-account form");
+    if (!form) { state._profileFormSnapshot = null; return; }
+    state._profileFormSnapshot = DWC.serializeProfileForm(form);
+    DWC.profileFormDirty();
+  },
+  // Fold async-loaded editor regions into the baseline (Top Friends
+  // picker, menu editor — they render after the snapshot, from saved
+  // state). Only ADD keys the snapshot lacks: a key already there may
+  // hold a real user edit, and the member can't have edited a field
+  // that didn't exist yet, so the new keys are saved state by
+  // definition.
+  mergeProfileFormSnapshot: function () {
+    var form = document.querySelector("#dwc-account form");
+    var snap = state._profileFormSnapshot;
+    if (!form || !snap) return;
+    var cur = DWC.serializeProfileForm(form);
+    if (!cur) return;
+    Object.keys(cur).forEach(function (k) { if (!snap[k]) snap[k] = cur[k]; });
+    DWC.profileFormDirty();
   },
   // Inverse of profileFormDirty: a successful save clears the
   // unsaved-changes state (label + warning) so the page reads as saved.
@@ -16512,6 +16696,10 @@ window.DWC = {
   // form dirty during it, the indicators would stick around after a
   // "Profile saved." banner — so the save clears them explicitly.
   profileFormClean: function () {
+    var form = document.querySelector("#dwc-account form");
+    // A save makes the live form the new saved state — re-baseline
+    // from it (the picker/menu keys merge in later, as on open).
+    state._profileFormSnapshot = form ? DWC.serializeProfileForm(form) : null;
     var note = $("dwc-unsaved-note");
     if (note) note.hidden = true;
     var sticky = $("dwc-sticky-dirty");
@@ -16896,6 +17084,20 @@ window.DWC = {
   // renders it through layoutPreviewInnerHTML, the full-page preview
   // renders it through renderMemberPage (the live page renderer).
   // Returns { profile, theme } or null when there is no form/profile.
+  // Public birthday (Dec 5 fix #1): only the month and day are ever
+  // shown publicly, never the year. The own-profile shape carries the
+  // full YYYY-MM-DD date (the editor needs the year for the date
+  // input); the public shape carries MM-DD. Anything that renders a
+  // birthday for visitors — live page, preview, members grid — goes
+  // through here so a full date can never leak into a public render.
+  // "1990-01-01" -> "01-01"; "01-01" and "" pass through unchanged.
+  publicBirthday: function (b) {
+    var s = String(b || "").trim();
+    if (!s) return "";
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return m[2] + "-" + m[3];
+    return s;
+  },
   draftProfile: function () {
     var form = document.querySelector("#dwc-account form");
     if (!form || !state.profile) return null;
@@ -16920,12 +17122,24 @@ window.DWC = {
     }
     var tfIds = [];
     var tfFriends = [];
+    // Dec 5 fix #4: the draft used to carry { id, username } only, so
+    // every Top Friend rendered the placeholder in preview while the
+    // live page shows real avatars for the friends who have them.
+    // Carry avatar_url too — from the picker lookup (built in
+    // loadTopFriendPicker from the public member list), falling back
+    // to the live-resolved list on the member page.
+    var tfAvatars = state._tfAvatarById || {};
+    var tfLive = {};
+    if (state.viewingMember && state.viewingMember.top_friends) {
+      state.viewingMember.top_friends.forEach(function (f) { if (f && f.id) tfLive[f.id] = f.avatar_url || null; });
+    }
     form.querySelectorAll('input[name="top_friend"]:checked').forEach(function (cb) {
       var n = parseInt(cb.value, 10);
       if (n > 0 && tfIds.indexOf(n) === -1) {
         tfIds.push(n);
         var lbl = cb.parentNode ? String(cb.parentNode.textContent || "").trim() : "";
-        tfFriends.push({ id: n, username: lbl.replace(/^@/, "") });
+        var av = (tfAvatars[n] !== undefined ? tfAvatars[n] : tfLive[n]) || null;
+        tfFriends.push({ id: n, username: lbl.replace(/^@/, ""), avatar_url: av });
       }
     });
     // Per-button look (v3.22) — same reads as saveProfile, so the live
@@ -16975,10 +17189,17 @@ window.DWC = {
       profile_theme: JSON.stringify(th),
       profile_buttons: pbPrev,
       layout_css: get("layout_css"),
-      page_slug: get("page_slug"),
+      // Dec 5 fix #3a: the slug input is disabled while the 1-year
+      // cooldown is in force, and FormData skips disabled inputs — so
+      // the draft lost the vanity URL and the preview dropped the
+      // "My page" block. Fall back to the saved slug when the form
+      // has none (the input can't be edited while locked anyway).
+      page_slug: get("page_slug") || (state.profile && state.profile.page_slug) || "",
       username: get("username"),
       chat_name: get("chat_name"),
-      birthday: get("birthday"),
+      // Dec 5 fix #1: never render the full date in a preview — the
+      // editor's own promise is month-day only, like the live page.
+      birthday: DWC.publicBirthday(get("birthday")),
       avatar_url: fd.get("remove_avatar") ? "" : (avatarPick || state.profile.avatar_url),
       banner_url: fd.get("remove_banner") ? "" : (bannerPick || state.profile.banner_url),
       ticker_text: get("ticker_text"),

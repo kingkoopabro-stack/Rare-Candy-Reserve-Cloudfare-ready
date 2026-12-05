@@ -1142,6 +1142,28 @@ function equalizeShopCards(){
     let max = 0;
     cards.forEach(function(c){ if(c.offsetHeight > max) max = c.offsetHeight; });
     if(max > 0) cards.forEach(function(c){ c.style.height = max + "px"; });
+    // Per-row buy-button equalization (2026-12-05): "More info" sits
+    // just above .card-actions inside the pinned .card-foot, so its
+    // height follows the actions block. Sold-out / draft / coming-soon
+    // cards have only one short button while buyable neighbours wrap
+    // 3-4 buttons + an eBay link — without this, "More info" lands up
+    // to ~140px lower on the short card. Equalize the actions height
+    // per visual row, then re-equalize card heights in case a card grew.
+    const rows = {};
+    cards.forEach(function(c){
+      const top = Math.round(c.getBoundingClientRect().top);
+      (rows[top] = rows[top] || []).push(c);
+    });
+    Object.keys(rows).forEach(function(top){
+      const acts = rows[top].map(function(c){ return c.querySelector(":scope > .card-foot > .card-actions"); }).filter(Boolean);
+      acts.forEach(function(a){ a.style.height = ""; });
+      let aMax = 0;
+      acts.forEach(function(a){ if(a.offsetHeight > aMax) aMax = a.offsetHeight; });
+      if(aMax > 0) acts.forEach(function(a){ a.style.height = aMax + "px"; });
+    });
+    let max2 = 0;
+    cards.forEach(function(c){ if(c.offsetHeight > max2) max2 = c.offsetHeight; });
+    if(max2 > max) cards.forEach(function(c){ c.style.height = max2 + "px"; });
   });
 }
 window.addEventListener("resize", function(){
@@ -1172,8 +1194,10 @@ function productCard(p){
     <div class="tag" style="margin-top:8px">${p.tag}</div>
     <h3>${p.name}</h3>
     ${priceLine}
+    <div class="card-foot">
     ${shopDrawerHasContent(p) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${p.id}')" aria-expanded="false" aria-controls="drawer-${p.id}">More info ▾</button>` : ""}
     <p class="card-actions">${buyBtn}${p.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${p.id}" href="${p.stripe}" target="_blank" rel="noopener"${(p.options && optDefaultTotal(p) !== p.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${p.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>
+    </div>
     ${shopDrawerHasContent(p) ? cardDrawerHTML(p) : ""}
   </div>`;
 }
@@ -1221,8 +1245,10 @@ function catalogCard(c){
     <div class="tag" style="margin-top:8px">${c.tag}</div>
     <h3><a href="shop.html?item=${c.id}" style="color:var(--ink);text-decoration:none">${c.name}</a></h3>
     ${priceLine}
+    <div class="card-foot">
     ${shopDrawerHasContent(c) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${c.id}')" aria-expanded="false" aria-controls="drawer-${c.id}">More info ▾</button>` : ""}
     <p class="card-actions">${buyBtn}${c.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>
+    </div>
     ${shopDrawerHasContent(c) ? cardDrawerHTML(c) : ""}
   </div>`;
 }

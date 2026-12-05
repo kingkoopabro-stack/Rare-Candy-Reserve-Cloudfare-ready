@@ -72,11 +72,11 @@ const PRODUCTS = [
    desc:"Custom 3D-printed hard-shell cover for AirPods Pro 2nd generation (USB-C) — hot pink lid, teal base, embossed palms, VI emblem and Vice City script on the lid. Snug fit, lid opens free, cutouts for charging + pairing button, lanyard loop ready. AirPods and charging case NOT included — cover only. Unofficial fan-inspired design; not affiliated with Apple Inc. or Rockstar Games.",
    price:22.00, stripe:"https://buy.stripe.com/cNi28tbbk7MF652gPU6sw03", ship:"+ shipping (by location)", icon:"🎧",
    imgs:["images/airpods-case-closed.jpg"]},
-  {id:"enamel-pins", slug:"enamel-pins", tag:"ENAMEL PINS · Collectible", name:"Autism+Autistic Enamel Pin — Choose Your Pin",
-   desc:"Enamel pins — collectible, actual size. Most pins $6 each. The three Ocarina of Time Deku Stones (Kokiri's Emerald, Goron's Ruby, Zora's Sapphire) are $6 each or $15 for all three as a set. Pick your pin from the dropdown. Unofficial fan-inspired designs.",
-   price:6.00, ship:"+ shipping (by location)", icon:"📌",
-   imgs:["images/autistic-pin-totem.jpg"],
-   variations:[{label:"Autism+Autistic Enamel Pin", price:6.00},{label:"Parappa (Parappa the Rapper)", price:6.00},{label:"Master Onion", price:6.00},{label:"N64 Logo", price:6.00},{label:"Sunny Funny (Sunny Flower)", price:6.00},{label:"PJ Berri (the bear)", price:6.00},{label:"Deku Stone — Kokiri's Emerald", price:6.00},{label:"Deku Stone — Goron's Ruby", price:6.00},{label:"Deku Stone — Zora's Sapphire", price:6.00},{label:"Deku Stones — all three as a set", price:15.00}]},
+  {id:"enamel-pins", slug:"enamel-pins", tag:"ENAMEL PINS · Collectible", name:"Enamel Pins — Choose Your Pin (Retro $9 / Regular $5)",
+   desc:"Enamel pins — collectible, actual size. Retro pins $9.00 each, regular pins $5.00 each, N64 logo $10.00. Pick your pin from the dropdown. Unofficial fan-inspired designs.",
+   price:5.00, ship:"+ shipping (by location)", icon:"📌",
+   imgs:["images/dec5-46-pins-default.jpg","images/dec5-37-pins-zelda-stones.jpg","images/dec5-30-pins-display-case.jpg","images/dec5-36-pins-closeup-n64.jpg"],
+   variations:[{label:"N64 Logo", price:10.00},{label:"PaRappa (PaRappa the Rapper) — retro", price:9.00},{label:"Master Onion — retro", price:9.00},{label:"Sunny Funny (Sunny Flower) — retro", price:9.00},{label:"DJ Fuzzybear — retro", price:9.00},{label:"Water Temple Stone (Zelda: Ocarina of Time) — retro", price:9.00},{label:"Fire Badge (Zelda: Ocarina of Time) — retro", price:9.00},{label:"Green Temple Badge (Zelda: Ocarina of Time) — retro", price:9.00},{label:"Autism / Artistic Pin", price:5.00},{label:"Fueled by ADHD Pin", price:5.00},{label:"Pink Seahorse", price:5.00},{label:"Tipsy Face", price:5.00},{label:"Georgia Peach", price:5.00},{label:"Rabbot", price:5.00},{label:"Apple", price:5.00},{label:"Saturn Heart", price:5.00},{label:"Leek", price:5.00},{label:"Cherries", price:5.00},{label:"Paper Airplane", price:5.00},{label:"Totoro", price:5.00},{label:"Girl in Rabbit Suit", price:5.00},{label:"Planetary Badge", price:5.00},{label:"Strawberry", price:5.00}]},
   {id:"amby-deck", slug:"modded-amby-deck", tag:"HANDHELD · Modded Amby Deck", name:"Modded Amby Deck — Fully Modded Handheld (Choose Black, Indigo or Retro Gray)",
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. The ultimate fully moddable alternative to a Switch — cheaper, better features, and way more customization, for less cost overall, since all you need to pay for is the console and me modding it to your taste. See the real photo in the gallery — I use mine like a desktop, too. Immediate payment required. 12-day money-back guarantee. Fully modded and playable — faster than most PCs out of the box. Big 120Hz touchscreen, RGB backlit sticks, 8GB RAM + 128GB storage, Android. Plays PS2, GameCube, 3DS, PSP and Dreamcast, plus PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Loaded with free ports and cool stuff. Case applied, wrist wrap installed, and anti-shock case included. Modded to order. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)",
    price:211.60, ship:"+ shipping (by location)", icon:"🎮",
@@ -123,7 +123,7 @@ const CATALOG = [
    desc:"3D printed Beholder tabletop miniature, printed in-house at Rare Candy Reserve and ready for your game. Printed in PLA+ grey by default — the easiest to work with — with PETG available on request. Variations available in different sizes.",
    variations:[{label:"Variation 1", price:20.00},{label:"Variation 2", price:28.00},{label:"Variation 3", price:60.00}]},
   {id:"cat-pluspower", slug:"pluspower-psa9", ebay:"168804953637", icon:"⚡", tag:"Graded Card · PSA 9 · Pokemon TCG", name:"PSA 9 1998 Japanese PlusPower Gym Deck Trainer", price:38.64, stripe:"https://buy.stripe.com/00wdRb6V47MFfFCfLQ6sw08", img:null,
-   imgs:["images/pluspower-psa9-front.jpg","images/pluspower-psa-9-sunflora-display.jpg"],
+   imgs:["images/pluspower-psa9-front.jpg","images/pluspower-psa-9-sunflora-display.jpg","images/dec5-26-chandelure-front.jpg"],
    desc:"1998 Japanese PlusPower Gym Deck Trainer, PSA 9 MINT. A vintage Gym-era trainer, graded and slabbed, in mint condition. Free glow bracelet with this Pokémon card order."},
   {id:"cat-turok", slug:"turok-lot", ebay:"168390092126", icon:"🦖", tag:"Comic Lot", name:"Turok Comic Lot Gold Foil #1 + Turok #1-3 Blood Hunt + N64 Pin", price:35.00, stripe:"https://buy.stripe.com/4gM9AV1AKaYR3WU9ns6sw09", img:null,
    imgs:["images/turok-1.jpg"],
@@ -334,14 +334,15 @@ const CATALOG = [
   {id:"cat-landorus", slug:"landorus-105-196", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Landorus — Lost Origin 105/196", price:0.19, img:null,
    imgs:["images/landorus-105-196-front.jpg","images/thundurus-landorus-binder-pair.jpg"],
    desc:"Landorus, Lost Origin 105/196. HP 120. Attacks Slap Push 20 and Smashing Edge 130. Illustrated by KEIICHIRO ITO. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
-  {id:"cat-zekrom", slug:"zekrom-060-185", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Zekrom — Vivid Voltage 060/185", price:0.40, img:null,
-   imgs:["images/zekrom-060-185-front.jpg"],
-   desc:"Zekrom, Vivid Voltage 060/185. HP 130. Attacks Slash 30 and Wild Shock 130. Illustrated by hatachu. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
+  {id:"cat-zekrom", slug:"zekrom-060-185", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Zekrom — Vivid Voltage 060/185", price:1.00, img:null,
+   imgs:["images/dec5-25-zekrom-060-185.jpg"],
+   variations:[{label:"Card alone (penny sleeve + top loader)", price:1.00},{label:"With toploader display stand (your color choice)", price:4.00}],
+   desc:"Zekrom, Vivid Voltage 060/185. HP 130. Attacks Slash 30 and Wild Shock 130. Illustrated by hatachu. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
   {id:"cat-poltchageist", slug:"poltchageist-021-167", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Poltchageist — Twilight Masquerade 021/167", price:0.20, img:null,
    imgs:["images/poltchageist-021-167-display-frame-1.jpg","images/poltchageist-021-167-display-frame-2.jpg"],
    desc:"Poltchageist, Twilight Masquerade 021/167. HP 40. Attack Tea Server. Looks like a regional form of Sinistea, but it was recently discovered that the two Pokémon are entirely unrelated. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
   {id:"cat-mega-chandelure-ex", slug:"mega-chandelure-ex-038-084", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Mega Chandelure ex — Pitch Black 038/084, Double Rare", price:0.63, img:null,
-   imgs:["images/mega-chandelure-ex-038-084-front.jpg","images/display-table-01.jpg"],
+   imgs:["images/dec5-26-chandelure-front.jpg","images/mega-chandelure-ex-038-084-front.jpg","images/display-table-01.jpg"],
    desc:"Mega Chandelure ex, Pitch Black 038/084, Double Rare. HP 350. Attacks Binding Flame and Phantom Maze 130+. Art by 5ban Graphics. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
   {id:"cat-detective-pikachu-lot", slug:"detective-pikachu-9-card-lot", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Detective Pikachu 9-Card Binder Page (Lot)", price:9.99, img:null,
    imgs:["images/detective-pikachu-binder-page-9-cards.jpg"],
@@ -355,12 +356,15 @@ const CATALOG = [
   {id:"cat-larry-bird-sticker", slug:"larry-bird-fleer-sticker-4", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Larry Bird — 1987-88 Fleer Sticker #4", price:5.00, img:null,
    imgs:["images/larry-bird-fleer-sticker-4-front.jpg","images/larry-bird-fleer-sticker-4-front-2.jpg","images/larry-bird-fleer-sticker-4-front-3.jpg","images/larry-bird-fleer-sticker-4-front-4.jpg","images/larry-bird-fleer-sticker-4-back.jpg"],
    desc:"Larry Bird, 1987-88 Fleer Sticker #4, Boston Celtics, Forward. 'BEND AND PEEL' top-right, '4 OF 11'. Raw, mint, in a top loader. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
-  {id:"cat-magic-johnson", slug:"magic-johnson-fleer-all-stars-4", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Magic Johnson — 1990-91 Fleer All-Stars #4", price:null, img:null, comingSoon:true,
-   imgs:["images/magic-johnson-fleer-all-stars-pikachu-display-1.jpg","images/magic-johnson-fleer-all-stars-pikachu-display-2.jpg"],
-   desc:"Magic Johnson, 1990-91 Fleer All-Stars #4. Raw, mint. Exact printing to be confirmed from the photos before this goes on sale. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
-  {id:"cat-pikachu-40hp", slug:"pikachu-40-hp", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Pikachu — 40 HP", price:null, img:null, comingSoon:true,
-   imgs:["images/magic-johnson-fleer-all-stars-pikachu-display-1.jpg","images/magic-johnson-fleer-all-stars-pikachu-display-2.jpg"],
-   desc:"Pikachu, 40 HP. Raw, mint. Exact printing to be confirmed from the photos before this goes on sale. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
+  /* Dec 5, 2026 — Magic Johnson + Pikachu display: ONE listing in BOTH the
+     sports and Pokémon sections (tag carries "basketball" + "pokemon tcg"
+     so both chips match). $50.00 raw per Chris (Dec 5) — his display price,
+     not the card's standalone value. The Larry Bird + Jordan cards and the
+     Mewtwo ex in the photo are display only and NOT included. */
+  {id:"cat-magic-johnson", slug:"magic-johnson-fleer-all-stars-4", ebay:null, icon:"🏀", tag:"Raw Card · Basketball · Pokemon TCG", name:"Magic Johnson + Pikachu Display — Choose Your Card (Fleer All-Stars #4 / Pikachu 40 HP)", price:50.00, img:null,
+   imgs:["images/dec5-29-magic-johnson-pikachu-display.jpg"],
+   variations:[{label:"Magic Johnson — 1990-91 Fleer All-Stars #4", price:50.00},{label:"Pikachu — 40 HP (original)", price:50.00}],
+   desc:"Choose ONE card: Magic Johnson, 1990-91 Fleer All-Stars #4 (Earvin Johnson, Lakers, Guard — mint, raw) OR the original Pikachu, 40 HP, Base Set (Gnaw 10 / Thunder Jolt 30). BUNDLE DEAL: Bundle 3 or more cards together (including Magic Johnson) and spend $100 or more, and the Magic Johnson card is $20 OFF — just $30! Message me when you bundle and I'll apply it. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify! The Larry Bird and Jordan cards in the photo are for display only and are not included."},
   {id:"cat-turok-valiant-1", slug:"turok-dinosaur-hunter-1-valiant-1993", ebay:null, icon:"🦖", tag:"Comic", name:"Turok: Dinosaur Hunter #1 — Valiant, July 1993", price:null, img:null, comingSoon:true,
    imgs:["images/turok-dinosaur-hunter-1-valiant-1993-front.jpg","images/turok-dinosaur-hunter-1-valiant-1993-back.jpg"],
    desc:"Turok: Dinosaur Hunter #1, Valiant, July 1993, $3.50 cover. Bagged and boarded. Price coming soon — the shop is checking whether this copy is separate from the Turok lot already listed."},
@@ -391,20 +395,39 @@ const CATALOG = [
   {id:"cat-genx-15", slug:"generation-x-15", ebay:null, icon:"❌", tag:"Comic", name:"Generation X #15 — Mar '96", price:null, img:null, comingSoon:true,
    imgs:["images/generation-x-15-front.jpg","images/generation-x-15-back.jpg","images/generation-x-15-back-2.jpg"],
    desc:"Generation X #15, Mar '96. Bagged and boarded. Price coming soon — the shop is checking whether this copy is separate from the X-Men starter lot already listed."},
-  {id:"cat-drumpad-spectrum", slug:"spectrum-8-pad-drum-controller", ebay:null, icon:"🥁", tag:"Games & Tech · Electronic Drum Pad", name:"Spectrum 8-Pad Electronic Drum Pad", price:null, img:null, comingSoon:true,
-   imgs:["images/spectrum-8-pad-drum-controller-1.jpg","images/spectrum-8-pad-drum-controller-midi-pedals.jpg","images/spectrum-8-pad-drum-controller-closeup.jpg"],
-   desc:"Spectrum 8-pad electronic drum pad. In hand, looks working in the photos (shown with a red MIDI controller and a Line 6 pedal in one shot). Price coming soon."},
-  {id:"cat-konami-sealed", slug:"konami-sealed-item", ebay:null, icon:"🃏", tag:"Sealed Pack · Konami", name:"Konami Sealed Item — Unidentified (Green $5 Tag)", price:null, img:null, comingSoon:true,
-   imgs:["images/konami-sealed-item-5-dollar-tag.jpg"],
-   desc:"Sealed Konami item in shrink wrap with a green $5 tag. The exact product can't be read through the shrink wrap yet — the shop will identify it before it goes on sale. Price coming soon."},
+  /* Dec 5, 2026 — Spectrum drum pad priced: closest comp is the Pyle PTED09
+     8-pad kit with foot pedals, $192.99 at Target; this unit is branded
+     "Spectrum", NOT confirmed as a Pyle — do not list it as one. New, with
+     2 plug-in foot pedals + headset + mic + power cable. Price = 8% off the
+     Pyle anchor: $192.99 × 0.92 = $177.55. Chris-adjustable — confirm the
+     exact brand/model off the back label. */
+  {id:"cat-drumpad-spectrum", slug:"spectrum-8-pad-drum-controller", ebay:null, icon:"🥁", tag:"Games & Tech · Electronic Drum Pad", name:"Spectrum 8-Pad Electronic Drum Pad — New, with Foot Pedals + Headset + Mic", price:177.55, originalPrice:192.99, img:null,
+   imgs:["images/dec5-09-spectrum-drum-controller.jpg","images/spectrum-8-pad-drum-controller-midi-pedals.jpg","images/spectrum-8-pad-drum-controller-closeup.jpg"],
+   desc:"Spectrum 8-pad electronic drum pad — brand new, with two plug-in foot pedals, a headset, a mic, and the power cable. Eight touch pads with built-in sounds and kits. Shown with a red MIDI controller and a Line 6 pedal in one shot (those are for scale — the drum pad, pedals, headset, mic and cable are what is for sale). Brand is Spectrum as shown on the unit — not a Pyle, even though the closest comparable kit is the Pyle PTED09."},
+  /* Dec 5, 2026 — Konami sealed item: viewed the photo — a Yu-Gi-Oh card back
+     in shrink wrap with a green $5 tag. The set and edition can't be read
+     through the wrap, so this stays comingSoon (price null) until the shop
+     identifies it. Tag carries "unopened" + "yu-gi-oh" for the new category. */
+  {id:"cat-konami-sealed", slug:"konami-sealed-item", ebay:null, icon:"🃏", tag:"Sealed Pack · Yu-Gi-Oh! · Unopened", name:"Konami Yu-Gi-Oh Sealed Item — Unidentified (Green $5 Tag)", price:null, img:null, comingSoon:true,
+   imgs:["images/dec5-08-konami-yugioh-booster-sealed.jpg"],
+   desc:"Sealed Konami Yu-Gi-Oh item in shrink wrap with a green $5 tag — a Yu-Gi-Oh card back is visible through the wrap, but the set and edition can't be read yet, so the shop will identify it before it goes on sale. Guaranteed multiple first edition cards, all in mint condition, per the listing note — to be confirmed once identified. Price coming soon."},
   {id:"cat-deckbox-green-tall", slug:"deck-box-green-tall", ebay:null, icon:"🟩", tag:"TCG Accessories · Deck Box", name:"Green Tall Deck Box — 3D Printed (60 Sleeved Cards + Dice)", price:19.99, img:null,
    imgs:["images/deck-box-green-tall-open-cards.jpg","images/deck-box-green-tall-open-cards-2.jpg","images/deck-box-green-tall-closed.jpg","images/deck-boxes-group-all-three.jpg"],
    desc:"Green tall deck box, 3D printed in-house at Rare Candy Reserve. Base holds 60 sleeved Pokemon cards plus dice room; the lid slides over the top. Made to order — printed after you order, please allow a few days. Photos show the box in hand with cards (cards not included)."},
-  {id:"cat-deckbox-honeycomb", slug:"deck-box-honeycomb-lid", ebay:null, icon:"🍯", tag:"TCG Accessories · Deck Box", name:"Honeycomb-Lid Deck Box — 3D Printed (60 Sleeved Cards + Dice)", price:19.99, img:null, variations:[{label:"Purple lid", price:19.99},{label:"Green lid", price:19.99}],
-   imgs:["images/deck-box-honeycomb-lids-purple-green.jpg","images/deck-box-honeycomb-lids-open-electabuzz-lopunny.jpg","images/deck-box-honeycomb-lid-green-open-electabuzz.jpg","images/deck-box-honeycomb-lid-green-closed.jpg"],
-   desc:"Honeycomb-lid deck box, 3D printed in-house at Rare Candy Reserve. Base holds 60 sleeved Pokemon cards plus dice room; the lid slides over the top. Made to order — printed after you order, please allow a few days. Choose a purple or green lid. Photos show the box in hand with cards (cards not included)."},
-  {id:"cat-deckbox-drip", slug:"deck-box-red-white-drip", ebay:null, icon:"🩸", tag:"TCG Accessories · Deck Box", name:"Red/White Drip Deck Box — 3D Printed (60 Sleeved Cards + Dice)", price:19.99, img:null,
-   imgs:["images/deck-box-red-white-drip-open-poliwag.jpg","images/deck-box-red-white-drip-open-cards.jpg","images/deck-box-red-white-drip-open-cards-2.jpg","images/deck-box-red-white-drip-lid-placement.jpg","images/deck-box-red-white-drip-closed.jpg"],
+  /* Dec 5, 2026 — honeycomb-lid deck box repriced per Chris's filename
+     instruction (1/$4.50, 2/$7.00, 4/$12.00); was $19.99 — FLAG for Chris
+     to confirm the drop. Lid color (purple or green) is now a message-the-
+     shop choice, since the dropdown is quantity. */
+  {id:"cat-deckbox-honeycomb", slug:"deck-box-honeycomb-lid", ebay:null, icon:"🍯", tag:"TCG Accessories · Deck Box", name:"Honeycomb-Lid Deck Box — 3D Printed (60 Sleeved Cards + Dice)", price:4.50, img:null,
+   variations:[{label:"1 deck box", price:4.50},{label:"2 deck boxes", price:7.00},{label:"4 deck boxes", price:12.00}],
+   imgs:["images/dec5-03-deck-box-honeycomb-lids-purple-green.jpg","images/deck-box-honeycomb-lids-open-electabuzz-lopunny.jpg","images/deck-box-honeycomb-lid-green-open-electabuzz.jpg","images/deck-box-honeycomb-lid-green-closed.jpg","images/dec5-56-honeycomb-lid-closeup.jpg"],
+   desc:"Honeycomb-lid deck box, 3D printed in-house at Rare Candy Reserve. Base holds 60 sleeved Pokemon cards plus dice room; the lid slides over the top. Made to order — printed after you order, please allow a few days. Choose a purple or green lid — message the shop with your color. Photos show the box in hand with cards (cards not included)."},
+  /* Dec 5, 2026 — dripping red/white deck box: same 1/$4.50, 2/$7, 4/$12
+     pricing as the honeycomb lid — ASSUMED from file 03's filename, FLAG:
+     Chris has not confirmed the honeycomb pricing applies to the drip box. */
+  {id:"cat-deckbox-drip", slug:"deck-box-red-white-drip", ebay:null, icon:"🩸", tag:"TCG Accessories · Deck Box", name:"Red/White Drip Deck Box — 3D Printed (60 Sleeved Cards + Dice)", price:4.50, img:null,
+   variations:[{label:"1 deck box", price:4.50},{label:"2 deck boxes", price:7.00},{label:"4 deck boxes", price:12.00}],
+   imgs:["images/dec5-05-deck-box-drip-open-poliwag.jpg","images/deck-box-red-white-drip-open-cards.jpg","images/deck-box-red-white-drip-open-cards-2.jpg","images/deck-box-red-white-drip-lid-placement.jpg","images/deck-box-red-white-drip-closed.jpg","images/dec5-01-deck-box-drip-hand.jpg"],
    desc:"Red/white 'drip' deck box, 3D printed in-house at Rare Candy Reserve. Base holds 60 sleeved Pokemon cards plus dice room; the lid slides over the top. Made to order — printed after you order, please allow a few days. Photos show the box in hand with cards (cards not included)."},
   {id:"cat-display-tower-hex", slug:"card-display-tower-hexagonal", ebay:null, icon:"🗼", tag:"TCG Accessories · Display Tower", name:"Hexagonal Rotating Card Display Tower — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/card-display-tower-hexagonal-1.jpg","images/card-display-tower-hexagonal-2.jpg","images/card-display-tower-hexagonal-3.jpg","images/card-display-tower-hexagonal-4.jpg"],
@@ -433,39 +456,129 @@ const CATALOG = [
   {id:"cat-bust-starry", slug:"bust-statue-starry-base", ebay:null, icon:"🗿", tag:"3D Print · Bust", name:"Black Bust / Statue on Starry Base — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/bust-statue-starry-base.jpg"],
    desc:"Black bust/statue on a starry base, 3D printed in-house at Rare Candy Reserve — oval plaque with moon phases and stars, a woman with flowing hair. Made to order. Price coming soon."},
-  {id:"cat-guitar-hanger", slug:"guitar-wall-hanger-black", ebay:null, icon:"🎸", tag:"3D Print · Guitar Hanger", name:"Black Guitar Wall Hanger — 3D Printed", price:null, img:null, comingSoon:true,
-   imgs:["images/guitar-wall-hanger-black-1.jpg","images/guitar-wall-hanger-black-2.jpg","images/guitar-wall-hanger-black-3-blurry.jpg","images/guitar-wall-hanger-black-4.jpg","images/guitar-wall-hanger-in-use-red-guitar.jpg","images/guitar-wall-hanger-in-use-headstock.jpg","images/guitar-wall-hanger-in-use-neck.jpg"],
-   desc:"Black guitar wall hanger, 3D printed in-house at Rare Candy Reserve. In hand — photos show it holding a red electric guitar. Two screw holes. Price coming soon."},
+  /* Dec 5, 2026 — guitar wall hangers priced per filename: pack of 2 $8.00,
+     pack of 4 $16.00. Durable or money back, instructions included. */
+  {id:"cat-guitar-hanger", slug:"guitar-wall-hanger-black", ebay:null, icon:"🎸", tag:"3D Print · Guitar Hanger", name:"Guitar Wall Hangers — 3D Printed (Pack of 2 or 4)", price:8.00, img:null,
+   variations:[{label:"Pack of 2", price:8.00},{label:"Pack of 4", price:16.00}],
+   imgs:["images/dec5-16-guitar-hanger-pack-default.jpg","images/dec5-15-guitar-hanger-closeup.jpg","images/dec5-07-guitar-hanger-in-use.jpg"],
+   desc:"Guitar wall hangers, 3D printed in-house at Rare Candy Reserve. Durable or your money back. Comes with instructions. Holds acoustics and electrics, up to 40 lbs each. Each pack comes with two wall-mountable guitar holders per hanger set as shown — pick a pack of 2 or a pack of 4."},
   {id:"cat-sage-sign", slug:"will-burn-sage-sign", ebay:null, icon:"🌿", tag:"3D Print · Sign", name:"WILL BURN SAGE and Bridges AS NEEDED Sign — 3D Printed", price:null, img:null, comingSoon:true,
-   imgs:["images/will-burn-sage-sign-1.jpg","images/will-burn-sage-sign-2.jpg"],
+   imgs:["images/will-burn-sage-sign-1.jpg"],
    desc:"'WILL BURN SAGE and bridges AS NEEDED' sign, 3D printed in-house at Rare Candy Reserve. Made to order. Price coming soon."},
   {id:"cat-footrest-green", slug:"rocking-footrest-green", ebay:null, icon:"🦶", tag:"3D Print · Footrest", name:"Green Rocking Footrest — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/rocking-footrest-green-lifestyle.jpg","images/rocking-footrest-green-grey-bg-1.jpg","images/rocking-footrest-green-grey-bg-2.jpg","images/rocking-footrest-green-grey-bg-3.jpg","images/rocking-footrest-green-grey-bg-4.jpg","images/rocking-footrest-green-render-1.jpg","images/rocking-footrest-green-render-2.jpg","images/rocking-footrest-green-render-3.jpg"],
    desc:"Green rocking footrest, 3D printed in-house at Rare Candy Reserve. Made to order. Price coming soon."},
-  {id:"cat-fairy-house", slug:"fairy-house-ornament", ebay:null, icon:"🏠", tag:"3D Print · Ornament", name:"Fairy House Ornaments (Pink + Green, Lit Windows) — 3D Printed", price:null, img:null, comingSoon:true,
-   imgs:["images/fairy-house-ornament-1.jpg","images/fairy-house-ornament-2.jpg","images/fairy-house-ornament-3.jpg","images/fairy-house-ornament-4.jpg"],
-   desc:"Fairy house ornaments, pink and green with lit windows, 3D printed in-house at Rare Candy Reserve. Made to order. Price coming soon."},
-  {id:"cat-baubles-honeycomb", slug:"honeycomb-christmas-baubles", ebay:null, icon:"🎄", tag:"3D Print · Ornament", name:"Honeycomb Christmas Baubles — 3D Printed", price:null, img:null, comingSoon:true,
-   imgs:["images/honeycomb-christmas-baubles-1.jpg","images/honeycomb-christmas-baubles-2.jpg","images/honeycomb-christmas-baubles-3.jpg","images/honeycomb-christmas-baubles-4.jpg"],
-   desc:"Honeycomb Christmas baubles, green / red / white, 3D printed in-house at Rare Candy Reserve. Made to order. Price coming soon."},
-  {id:"cat-giftbox-gable", slug:"gable-gift-box-orange", ebay:null, icon:"🎁", tag:"3D Print · Gift Box", name:"Orange Gable Gift Box — 3D Printed", price:null, img:null, comingSoon:true,
-   imgs:["images/gable-gift-box-orange-1.jpg","images/gable-gift-box-orange-2.jpg","images/gable-gift-box-orange-3.jpg"],
-   desc:"Orange gable gift box, 3D printed in-house at Rare Candy Reserve. Shown assembled and as a flat pattern. Made to order. Price coming soon."},
+  /* Dec 5, 2026 — fairy houses priced: closest comp is a 3D-printed Christmas
+     tree fairy house ornament on Etsy at $14.99 each (LED tea light inside).
+     Single = 8% off: $14.99 × 0.92 = $13.79. Bundle tiers are my call —
+     FLAG: Chris to confirm the 4- and 6-pack prices. Multi-buy comes with
+     FREE optional tough non-metal hooks. */
+  {id:"cat-fairy-house", slug:"fairy-house-ornament", ebay:null, icon:"🏠", tag:"Christmas · 3D Print · Fairy House Ornament", name:"Fairy House Ornaments (Pink + Green, Lit Windows) — 3D Printed", price:13.79, originalPrice:14.99, img:null,
+   variations:[{label:"1 green fairy house", price:13.79, originalPrice:14.99},{label:"1 pink fairy house", price:13.79, originalPrice:14.99},{label:"Both — 1 green + 1 pink", price:25.00, originalPrice:29.98},{label:"4 houses — 2 green + 2 pink", price:45.00, originalPrice:59.96},{label:"6 houses — 3 green + 3 pink", price:60.00, originalPrice:89.94}],
+   imgs:["images/dec5-28-fairy-houses-christmas.jpg","images/fairy-house-ornament-1.jpg","images/fairy-house-ornament-2.jpg","images/fairy-house-ornament-3.jpg","images/fairy-house-ornament-4.jpg"],
+   desc:"Fairy house ornaments, pink and green with lit windows, 3D printed in-house at Rare Candy Reserve. They look great on your tree — pop a small LED tea light inside (not included) and the windows glow. Buy more than one and you get FREE optional tough non-metal hooks. Made to order."},
+  /* Dec 5, 2026 — honeycomb Christmas baubles priced: 3D-printed baubles on
+     Etsy run $10–$20 each (personalized $14.95, fillable $14.50, mimic
+     $10.00). Anchor $12.00 each, 8% off = $11.04; set of 3 (one of each
+     color) $29.99. FLAG: Chris to confirm. */
+  {id:"cat-baubles-honeycomb", slug:"honeycomb-christmas-baubles", ebay:null, icon:"🎄", tag:"Christmas · 3D Print · Ornament", name:"Honeycomb Christmas Baubles — 3D Printed", price:11.04, originalPrice:12.00, img:null,
+   variations:[{label:"1 bauble (your color — green, red, or white)", price:11.04, originalPrice:12.00},{label:"Set of 3 — one of each color", price:29.99, originalPrice:36.00}],
+   imgs:["images/honeycomb-christmas-baubles-1.jpg","images/dec5-11-ornaments-baubles-2nd.jpg","images/honeycomb-christmas-baubles-2.jpg","images/honeycomb-christmas-baubles-3.jpg","images/honeycomb-christmas-baubles-4.jpg"],
+   desc:"Honeycomb Christmas baubles, green / red / white, 3D printed in-house at Rare Candy Reserve. Light, shatterproof, and made to hang on your tree. Made to order — pick one bauble in your color, or a set of three with one of each color."},
+  /* Dec 5, 2026 — foldable gift box priced per filename: any color, pack of 5
+     $8.00, pack of 10 $15.00, pack of 20 $16.00. Original photos as-is
+     (dark-background batch not approved yet). */
+  {id:"cat-giftbox-gable", slug:"gable-gift-box-orange", ebay:null, icon:"🎁", tag:"3D Print · Gift Box", name:"Foldable Gift Box — Any Color Choice, 3D Printed", price:8.00, img:null,
+   variations:[{label:"Pack of 5", price:8.00},{label:"Pack of 10", price:15.00},{label:"Pack of 20", price:16.00}],
+   imgs:["images/dec5-17-gift-box-flat.jpg","images/dec5-18-gift-box-assembled.jpg","images/dec5-19-gift-box-front.jpg"],
+   desc:"Foldable gift box, 3D printed in-house at Rare Candy Reserve. Ships flat, folds up into a gable gift box — any color you choose, message the shop with your color. Shown flat, assembled, and from the front. Made to order."},
   {id:"cat-bag-clips", slug:"ornate-bag-clips", ebay:null, icon:"📎", tag:"3D Print · Bag Clip", name:"Ornate Bag Clips (Moth / Skull / Hamsa / Crystal) — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/bag-clips-lifestyle-chip-bag.jpg","images/bag-clips-real-photo-white-1.jpg","images/bag-clips-real-photo-white-2.jpg","images/bag-clips-grey-render-1.jpg","images/bag-clips-grey-render-2.jpg","images/bag-clips-grey-render-3.jpg"],
    desc:"Ornate bag clips — moth, skull, Hamsa and crystal designs in red, magenta and white, 3D printed in-house at Rare Candy Reserve. Made to order. Price coming soon."},
   {id:"cat-lighter-knuckle", slug:"lighter-holder-knuckle", ebay:null, icon:"🔥", tag:"3D Print · Lighter Holder", name:"Knuckle-Style Lighter Holders — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/lighter-holder-knuckle-black.jpg","images/lighter-holder-knuckle-red.jpg","images/lighter-holder-knuckle-multi.jpg","images/lighter-holder-knuckle-white-grey.jpg"],
    desc:"Knuckle-style lighter holders in black, red, multi and white-grey, 3D printed in-house at Rare Candy Reserve. Made to order. Price coming soon. Website only."},
-  {id:"cat-mini-amp-marshall", slug:"mini-amp-marshall-tan", ebay:null, icon:"🔊", tag:"3D Print · Speaker Enclosure", name:"Mini Amp / Echo Dot Speaker Enclosure (Tan) — 3D Printed", price:null, img:null, comingSoon:true,
-   imgs:["images/mini-amp-marshall-tan-1.jpg","images/mini-amp-marshall-tan-2.jpg","images/mini-amp-marshall-tan-3.jpg"],
-   desc:"'Marshall' mini amp / Echo Dot speaker enclosure, tan, 3D printed in-house at Rare Candy Reserve. Fan-inspired design — not affiliated with Marshall Amplification. Made to order. Price coming soon."},
+  /* Dec 5, 2026 — Echo Dot amp shell priced: 3D-printed amp-style Echo Dot
+     holders/organizers on Etsy run ~$20–$35 (LionsPrint amp desk organizer
+     from $19.98; amp pick holders $8–$23; Echo Dot stands $10–$35). This is
+     a full multi-part enclosure (box + grille + knobs + feet), so anchor
+     $34.99, 8% off = $32.19. SHELL ONLY — the Echo Dot in the photo is for
+     scale and is NOT included. FLAG: Chris to confirm price + Dot status. */
+  {id:"cat-mini-amp-marshall", slug:"mini-amp-marshall-tan", ebay:null, icon:"🔊", tag:"3D Print · Speaker Enclosure", name:"Mini Amp / Echo Dot Speaker Enclosure (Tan) — 3D Printed", price:32.19, originalPrice:34.99, img:null,
+   imgs:["images/dec5-14-echo-amp-shell-dot-inside.jpg","images/dec5-13-echo-amp-shell-open.jpg","images/dec5-12-echo-amp-shell-assembled.jpg"],
+   desc:"'Marshall' mini amp / Echo Dot speaker enclosure, tan, 3D printed in-house at Rare Candy Reserve. Your Echo Dot sits inside the little amp — grille front with script logo, two knobs, and feet. Fan-inspired design — not affiliated with Marshall Amplification. Enclosure/shell only — the Echo Dot shown in the photo is for scale and is NOT included. Made to order."},
   {id:"cat-pipe-yellow", slug:"smoking-pipe-yellow-silicone", ebay:null, icon:"💨", tag:"3D Print · Pipe", name:"Yellow Silicone Smoking Pipe — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/smoking-pipe-yellow-silicone.jpg"],
    desc:"Yellow silicone smoking pipe with glass bowl, base embossed 'MASON'. In hand. Price coming soon. Website only."},
   {id:"cat-gengar-figure", slug:"purple-lattice-gengar-figure", ebay:null, icon:"👻", tag:"3D Print · Figure", name:"Purple Lattice Gengar Figure — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/gengar-ex-cgc-9-display-with-figure.jpg","images/gengar-ex-cgc-9-display-with-figure-2.jpg"],
    desc:"Purple lattice Gengar figure, 3D printed in-house at Rare Candy Reserve. Made to order. No standalone photos yet — the display photos with the CGC 9 Gengar slab are the only shots for now. Price coming soon."},
+  /* ---- Dec 5, 2026 batch (Drive "Ready to list" uploads) ----
+     New listings from the Dec 5 morning batch. Prices per Chris's
+     filenames / Dec 5 decisions, or researched comps with the math in the
+     comment (all under $200, so the 8% Christmas sale is already in the
+     listed price where a comp anchor exists — see originalPrice). */
+  /* Yanma evolutionary combo — ONE listing, 4 cards in order. Market sum of
+     the 3 known cards is $1.04 (Yanma $0.31 + Yanmega $0.12 + Flygon ex
+     $0.61, TCGplayer Dec 4) — below viable, so the WORKING PRICE is $5.00
+     (curation + mint + sleeve/top loader markup). Chris's call to confirm
+     or change. Slot 4 (Mega Evolution full art) is UNIDENTIFIED — no Mega
+     Yanmega ex exists; candidates Yanmega ex 206/182 ($0.92) / SIR 228/182
+     ($13.53) / JP MEGA Dream ex 003/193 ($0.26). NO originalPrice here: a
+     strikethrough of $1.04 under a $5.00 price would be dishonest. Flygon
+     ex does NOT evolve from Yanma — it is the full-art anchor of the set. */
+  {id:"cat-yanma-combo", slug:"yanma-evolutionary-combo", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Yanma Evolutionary Combo — 4-Card Set (Yanma, Yanmega, Flygon ex + Mega Full Art)", price:5.00, img:null,
+   imgs:["images/dec5-23-yanma-card.jpg","images/dec5-24-yanmega-card.jpg","images/dec5-20-flygon-ex-yanma-combo.jpg","images/dec5-22-yanma-yanmega-binder-pair.jpg"],
+   variations:[{label:"Cards only", price:5.00},{label:"Cards + toploader display stand (your color choice)", price:8.00}],
+   desc:"A 4-card evolutionary combo, in order: (1) Yanma — Vivid Voltage 006/185, reverse holo, 80 HP; (2) Yanmega — Astral Radiance 007/189, Stage 1, 120 HP; (3) Flygon ex — Surging Sparks 106/191, Tera, 310 HP, the full-art anchor of the set; (4) the Mega Evolution full art that completes the set — details to be confirmed. Flygon ex is the set's full-art anchor, not a Yanma evolution. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
+  /* Jordan A — 1991-92 NBA Hoops #30 Michael Jordan MVP, $4.25 (loose $3.50,
+     8% off $3.22 + $1.00 toploader bump; PSA 10 $400–425, the expensive one
+     when graded). No dedicated front photo exists on the site — the display
+     photo is the only shot; FLAG for Chris. Alternative $5.25 — his call. */
+  {id:"cat-jordan-hoops-30", slug:"michael-jordan-hoops-30-1991-mvp", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Michael Jordan — 1991-92 NBA Hoops #30 (MVP)", price:4.25, img:null,
+   imgs:["images/dec5-29-magic-johnson-pikachu-display.jpg"],
+   desc:"Michael Jordan, 1991-92 NBA Hoops #30, Chicago Bulls, Guard — the MVP card (PSA 10 of this card is $400–425). Raw, mint, in a top loader. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify! Photo note: this card is shown on the right of the display photo — a dedicated front photo is coming."},
+  /* Jordan B — 1991 Hoops McDonald's #55 Michael Jordan, 1992 USA Dream
+     Team, $5.25 (loose $3.50, 8% off $3.22 + $2.00 blue one-touch magnetic
+     holder bump; PSA 10 $271–285). Back photo is dec5-59; the display photo
+     is the front shot for now — FLAG for Chris. */
+  {id:"cat-jordan-mcdonalds-55", slug:"michael-jordan-hoops-mcdonalds-55-1991", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Michael Jordan — 1991 Hoops McDonald's #55 (1992 USA Dream Team)", price:5.25, img:null,
+   imgs:["images/dec5-29-magic-johnson-pikachu-display.jpg","images/dec5-59-jordan-back-55.jpg"],
+   desc:"Michael Jordan, 1991 Hoops McDonald's #55 — the 1992 USA Dream Team card. Raw, mint, in a blue one-touch magnetic holder. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify! Photo note: the card back is shown in the second photo — a dedicated front photo is coming."},
+  /* Poltchageist display frame — the frame is the listing, NOT the card.
+     Main photo also shows a Mewtwo frame + a Jigglypuff figure — those are
+     NOT included. Priced off the site's own toploader display frame
+     ($15.00): 8% off = $13.80; frame + toploader display stand $16.80
+     (stand +$3.00). FLAG: Chris to confirm price. */
+  {id:"cat-poltchageist-frame", slug:"poltchageist-display-frame", ebay:null, icon:"🖼️", tag:"3D Print · Display Frame · Pokemon TCG", name:"Poltchageist Display Frame — 3D Printed (Frame Only)", price:13.80, originalPrice:15.00, img:null,
+   variations:[{label:"Frame only", price:13.80, originalPrice:15.00},{label:"Frame + toploader display stand (your color choice)", price:16.80, originalPrice:18.00}],
+   imgs:["images/poltchageist-021-167-display-frame-1.jpg","images/poltchageist-021-167-display-frame-2.jpg","images/dec5-31-poltchageist-frame-angled.jpg","images/dec5-32-poltchageist-frame-topdown.jpg","images/dec5-06-poltchageist-frame-stand.jpg","images/dec5-33-card-back-deckbox-extra.jpg"],
+   desc:"Poltchageist display frame, 3D printed in-house at Rare Candy Reserve — green frame that holds your Poltchageist card up for display. This listing is the FRAME ONLY. The Poltchageist card shown in the frame is for display only and is NOT included (the card itself is listed separately), and the Mewtwo frame and Jigglypuff figure in the main photo are NOT included either. Add the optional toploader display stand in your color choice for $3.00 more. Made to order."},
+  /* Stackable TCG cases — durable light print, holds sleeved cards, x2 for
+     $8.00 (price is for the pack of 2). */
+  {id:"cat-stackable-tcg-cases", slug:"stackable-tcg-cases", ebay:null, icon:"🗂️", tag:"TCG Accessories · Deck Box", name:"Stackable TCG Cases — 3D Printed (Pack of 2, Holds Sleeved Cards)", price:8.00, img:null,
+   imgs:["images/dec5-21-stackable-tcg-cases.jpg"],
+   desc:"Stackable TCG cases, 3D printed in-house at Rare Candy Reserve. Durable light print, envelope-flap style, holds sleeved cards — and they stack. Price is for a pack of 2 cases. Made to order."},
+  /* AMS vertical holder — 3D-printed spool holder for the Bambu AMS. Comps:
+     printed AMS holders run ~$10–20 (Bambu's own external spool holder is
+     $30). Anchor $19.99, 8% off = $18.39. FLAG: Chris to confirm price. */
+  {id:"cat-ams-vertical-holder", slug:"bambu-ams-vertical-holder", ebay:null, icon:"🧵", tag:"3D Print · AMS Spool Holder", name:"Bambu AMS Vertical Holder — 3D Printed Spool Holder", price:18.39, originalPrice:19.99, img:null,
+   imgs:["images/dec5-67-ams-holder-1.jpg","images/dec5-43-ams-holder-2.jpg"],
+   desc:"Bambu AMS vertical holder, 3D printed in-house at Rare Candy Reserve. Holds a filament spool upright next to your AMS so the spool feeds cleanly — shown holding a spool in the photos (filament and AMS not included). Made to order."},
+  /* Umbrella pill case — 7-day pill case with sliding top. Big $8.00, small
+     $5.00; buy two and get a FREE keycard keychain (optional NFC included);
+     all three for $15.00 even. Every order comes with a surprise clearance
+     card — never the same. */
+  {id:"cat-umbrella-pill-case", slug:"umbrella-pill-case", ebay:null, icon:"☂️", tag:"3D Print · Pill Case", name:"Umbrella 7-Day Pill Case with Sliding Top — 3D Printed", price:5.00, img:null,
+   variations:[{label:"Small", price:5.00},{label:"Large", price:8.00},{label:"Small + Large + keycard keychain (all three)", price:15.00}],
+   imgs:["images/dec5-45-umbrella-pill-case.jpg","images/dec5-50-umbrella-extra.jpg"],
+   desc:"Umbrella 7-day pill case with sliding top, 3D printed in-house at Rare Candy Reserve (Resident Evil Umbrella style). Buy two (big $8.00 and small $5.00) and you get a FREE keycard keychain with optional NFC included, to open doors or unlock whatever. All three for $15.00 even. Every order comes with a surprise clearance card — never the same. Made to order."},
+  /* TPU slides — $18.00 for the more intricate designs, per filename. Plain
+     slides are available — message the shop for plain pricing (base price
+     for plain is still Chris's call — FLAG). */
+  {id:"cat-tpu-slides", slug:"tpu-slides", ebay:null, icon:"🩴", tag:"3D Print · Footwear", name:"TPU Slides — 3D Printed (Many Colors + Types)", price:18.00, img:null,
+   imgs:["images/dec5-41-tpu-slides.jpg"],
+   desc:"TPU slides, 3D printed in-house at Rare Candy Reserve. Available in many colors and types, and comfortable! $18.00 for the more intricate designs shown. Plain slides are available too — message the shop for plain pricing. Made to order."},
 ];
 const SOON = [
   {icon:"🃏", tag:"Graded Card", name:"PSA 9–10 slab, rotating stock", price:"Priced per card", note:"Listings loading soon"},
@@ -637,12 +750,42 @@ function updateOptPrice(id){
 // the select had no onchange, so the shown price never followed the
 // pick (the cart already used the right price). The total now follows
 // the selection, labelled "Total:".
+// (2026-12-05, Dec 5 batch) Christmas 8% sale: an entry — or one of its
+// variations — may carry originalPrice above its price. The card + detail
+// view then show the original struck through + the sale price + a "% OFF"
+// badge. The % is computed from the two prices, so a bundle that saves
+// more than 8% shows its real saving. NEVER set originalPrice when the
+// "original" is not genuinely higher (e.g. the Yanma combo: the $1.04
+// market sum is BELOW the $5.00 set price — no strikethrough there).
+function saleOrigFor(item, variation){
+  if(variation && typeof variation.originalPrice === "number") return variation.originalPrice;
+  return (item && typeof item.originalPrice === "number") ? item.originalPrice : null;
+}
+function saleSpansHTML(item, variation){
+  const orig = saleOrigFor(item, variation);
+  const price = variation ? variation.price : (item ? item.price : null);
+  if(orig == null || price == null || !(orig > price)) return "";
+  const pct = Math.round((1 - price / orig) * 100);
+  return ` <span style="text-decoration:line-through;color:var(--muted);font-size:14px" data-orig-price="${item.id}">${money(orig)}</span> <span class="hot-badge" data-sale-badge="${item.id}" style="font-size:11px;padding:3px 9px">${pct}% OFF</span>`;
+}
 function updateVarPrice(id){
   const item = findItem(id); if(!item || !item.variations) return;
   const sel = varSel(id);
   const v = sel ? item.variations[parseInt(sel.value, 10)] : item.variations[0];
   if(!v) return;
   document.querySelectorAll('[data-var-price="' + id + '"]').forEach(el => { el.textContent = money(v.price); });
+  // Keep the struck-through original + % OFF badge in step with the pick.
+  const orig = saleOrigFor(item, v);
+  document.querySelectorAll('[data-orig-price="' + id + '"]').forEach(el => {
+    const show = orig != null && orig > v.price;
+    el.style.display = show ? "" : "none";
+    if(show) el.textContent = money(orig);
+  });
+  document.querySelectorAll('[data-sale-badge="' + id + '"]').forEach(el => {
+    const show = orig != null && orig > v.price;
+    el.style.display = show ? "" : "none";
+    if(show) el.textContent = Math.round((1 - v.price / orig) * 100) + "% OFF";
+  });
 }
 function refreshOptPrices(){
   const seen = {};
@@ -1181,11 +1324,11 @@ function productCard(p){
   } else if(p.variations){
     const opts = p.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...p.variations.map(v=>v.price)), hi = Math.max(...p.variations.map(v=>v.price));
-    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${p.id}">${money(p.variations[0].price)}</span> <span class="ship">${p.ship}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${p.id}">${money(p.variations[0].price)}</span>${saleSpansHTML(p, p.variations[0])} <span class="ship">${p.ship}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
       <label style="margin-top:2px">Choose:</label><select id="var-${p.id}" onchange="updateVarPrice('${p.id}')">${opts}</select>`;
     buyBtn = `<button class="btn" onclick="addProductVarToCart('${p.id}')">Add to cart</button>`;
   } else {
-    priceLine = `<p><span class="price">${money(p.price)}</span> <span class="ship">${p.ship}</span></p>`;
+    priceLine = `<p><span class="price">${money(p.price)}</span>${saleSpansHTML(p, null)} <span class="ship">${p.ship}</span></p>`;
     buyBtn = `<button class="btn" onclick="addToCart('${p.id}')">Add to cart</button>`;
   }
   return `<div class="card" data-shop-card="${p.id}">
@@ -1232,11 +1375,11 @@ function catalogCard(c){
   } else if(c.variations){
     const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
-    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${saleSpansHTML(c, c.variations[0])}${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
       <label style="margin-top:2px">Choose:</label><select id="var-${c.id}" onchange="updateVarPrice('${c.id}')">${opts}</select>`;
     buyBtn = `<button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button>`;
   } else {
-    priceLine = `<p><span class="price">${money(c.price)}</span>${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>`;
+    priceLine = `<p><span class="price">${money(c.price)}</span>${saleSpansHTML(c, null)}${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>`;
     buyBtn = `<button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button>`;
   }
   const ebayLink = (c.ebay && !c.outOfStock) ? ` <a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener" style="font-size:13px">View on eBay ↗</a>` : "";
@@ -1311,6 +1454,8 @@ const SHOP_CATEGORIES = {
   handhelds: { label: "Handhelds", kws: ["handheld", "amby", "tsp", "trimui", "nds"] },
   comics: { label: "Comics", kws: ["comic"] },
   sealed: { label: "Sealed", kws: ["sealed pack", "booster pack", "booster"] },
+  christmas: { label: "Christmas", kws: ["christmas"] },
+  unopened: { label: "Unopened", kws: ["unopened"] },
   prints: { label: "3D Prints", kws: ["3d print", "miniature", "replica", "display stand"] },
   games: { label: "Games & Tech", kws: ["video game", "raspberry pi", "n64", "loose cart", "games & tech"] },
   collectibles: { label: "Collectibles", kws: ["enamel pin", "coin display", "vinyl", "alarm clock", "keychain"] },
@@ -1353,6 +1498,28 @@ function renderShopGrids(){
   const cat = catVis.filter(shopMatches);
   set("productGrid", feat.length ? feat.map(productCard).join("") : `<p style="color:var(--muted)">No featured items match your search.</p>`);
   set("catalogGrid", cat.length ? cat.map(catalogCard).join("") : `<p style="color:var(--muted)">No items match your search. Try a different word, category, or price.</p>`);
+  // (2026-12-05) Category banners — one at a time, above the grids.
+  // Cards / sports (any of the three sports chips) / deck-boxes. The
+  // deck-boxes banner has no dedicated sold area yet, so it shows above
+  // the TCG Accessories grid when that category is active — FLAG: Chris
+  // to confirm that home. The static shop-entry banner in shop.html hides
+  // while a category banner shows, so the two never stack.
+  document.querySelectorAll(".dwc-cat-banner").forEach(function (el) { el.remove(); });
+  var catBanner = null;
+  if(shopFilter.cat === "cards") catBanner = {src:"images/banner-cards.jpg", alt:"Cards — every card type we can get for you", caption:"Every card type we can get for YOU!"};
+  else if(["football","basketball","baseball"].indexOf(shopFilter.cat) !== -1) catBanner = {src:"images/banner-sports.jpg", alt:"Best sports cards we can find", caption:""};
+  else if(shopFilter.cat === "accessories") catBanner = {src:"images/banner-deck-boxes.jpg", alt:"Deck boxes — sold area", caption:""};
+  var gridEl = document.getElementById("productGrid");
+  if(catBanner && gridEl){
+    gridEl.insertAdjacentHTML("beforebegin",
+      '<figure class="dwc-cat-banner" style="max-width:900px;margin:18px auto 0;text-align:center">' +
+      '<img src="' + catBanner.src + '" alt="' + catBanner.alt + '" style="width:100%;height:auto;display:block;border-radius:12px">' +
+      (catBanner.caption ? '<figcaption style="margin-top:10px">' + catBanner.caption + '</figcaption>' : "") +
+      '</figure>');
+  }
+  var entryImg = document.querySelector('img[src="images/banner-shop-entry.jpg"]');
+  var entryFig = entryImg ? entryImg.closest("figure") : null;
+  if(entryFig) entryFig.style.display = catBanner ? "none" : "";
   const active = shopFilter.q || shopFilter.cat !== "all" || shopFilter.price !== "any";
   const countEl = document.getElementById("shopSearchCount");
   if(countEl) countEl.textContent = active ? ("Showing " + (feat.length + cat.length) + " of " + total + " items") : "";
@@ -1365,6 +1532,20 @@ function renderShopGrids(){
   if(typeof equalizeShopCards === "function") equalizeShopCards();
 }
 function initShopSearch(){
+  // (2026-12-05) The chips in shop.html are static HTML, so the two new
+  // Dec 5 categories (Christmas, Unopened) get their chips injected here
+  // — same markup, same delegated click handler below. No-op if shop.html
+  // ever gains them natively.
+  const chipsHost = document.getElementById("shopSearchChips");
+  if(chipsHost){
+    [["christmas","Christmas"],["unopened","Unopened"]].forEach(function (pair){
+      if(!chipsHost.querySelector('[data-cat="' + pair[0] + '"]')){
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "dwc-shop-chip"; b.dataset.cat = pair[0];
+        b.textContent = pair[1]; chipsHost.appendChild(b);
+      }
+    });
+  }
   const input = document.getElementById("shopSearchInput");
   if(input) input.addEventListener("input", () => { shopFilter.q = input.value.trim().toLowerCase(); renderShopGrids(); });
   const price = document.getElementById("shopPriceFilter");
@@ -1465,11 +1646,11 @@ function showDetail(id){
   } else if(c.variations){
     const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
-    buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+    buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${saleSpansHTML(c, c.variations[0])}${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
       <label>Choose:</label><select id="var-${c.id}" onchange="updateVarPrice('${c.id}')">${opts}</select>
       <p style="margin-top:12px"><button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   } else if(c.price != null){
-    buyHtml = `<p><span class="price">${money(c.price)}</span>${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>
+    buyHtml = `<p><span class="price">${money(c.price)}</span>${saleSpansHTML(c, null)}${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>
       <p><button class="btn" onclick="${CATALOG.includes(c) ? "addCatalogToCart" : "addToCart"}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   }
   const detTotal = (c.imgs && c.imgs.length) || 3;

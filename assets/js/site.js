@@ -661,7 +661,7 @@ function injectChrome(){
         '<header><b>🛒 Your cart</b><button class="btn ghost small" onclick="closeCart()">Close ✕</button></header>' +
         '<div class="body" id="cartBody"></div>' +
         '<div class="foot"><div id="cartFootTotal" style="font-weight:900;font-size:18px"></div>' +
-        '<p style="margin:10px 0 0"><a class="btn" href="shop.html#checkout" onclick="closeCart()">Go to checkout →</a></p></div>' +
+        '<p style="margin:10px 0 0"><a class="btn" href="shop.html#checkout" onclick="goToCheckout(event)">Go to checkout →</a></p></div>' +
       '</aside>' +
       '<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">' +
         '<div class="box"><div class="photo" id="lbPhoto" style="cursor:default"></div>' +
@@ -1007,6 +1007,29 @@ function closeCart(){
   const drawer = document.getElementById("cartDrawer"); if(drawer) drawer.classList.remove("open");
   const scrim = document.getElementById("drawerScrim"); if(scrim) scrim.classList.remove("show");
 }
+/* ---------- "Go to checkout" — instant jump, not smooth (2026-12-05, app scroll bug)
+   The old link was a plain #checkout anchor. With html{scroll-behavior:smooth}
+   the browser animated that jump across the whole ~40,000px shop page (~2s),
+   and during a CSS smooth scroll a touch drag does NOT cancel the animation —
+   the animation keeps driving scroll position to the anchor, so the user
+   could not scroll for ~2s after tapping it ("cannot scroll after clicking
+   the button that shows the [payment] links"). Jumping instantly instead:
+   the drawer closes, the page lands on the checkout section at once, and
+   the user's next swipe works immediately. scroll-padding-top still applies,
+   so the section parks below the sticky header. On any other page (no
+   #checkout here) it just navigates to shop.html#checkout, where boot()
+   does the same instant jump below. */
+function goToCheckout(e){
+  if(e) e.preventDefault();
+  closeCart();
+  var el = document.getElementById("checkout");
+  if(el){
+    try{ history.replaceState(null, "", "shop.html#checkout"); }catch(err){}
+    el.scrollIntoView({behavior:"instant", block:"start"});
+  } else {
+    location.href = "shop.html#checkout";
+  }
+}
 /* ---------- rendering ---------- */
 function photoHTML(p, idx){
   const total = (p.imgs && p.imgs.length) || 3;
@@ -1033,14 +1056,101 @@ function photoHTML(p, idx){
 const RCR_PIRACY_NOTE_HTML = '<p class="rcr-piracy-note" style="font-size:13px;color:var(--muted);margin:8px 0 0">⚠️ RCR does NOT promote piracy, remember to only download/use games or movies you own!<br>Rare Candy Reserve and its owners do not hold any responsibility for what you do with the hardware once purchased!</p>';
 function isModdedHandheld(p){ return !!(p && p.tag && /handheld/i.test(p.tag)); }
 function piracyNoteHTML(p){ return isModdedHandheld(p) ? RCR_PIRACY_NOTE_HTML : ""; }
-function productCard(p){
-  const photoTotal = (p.imgs && p.imgs.length) || 3;
-  const galleryHint = photoTotal > 1
-    ? `<p style="font-size:12px;color:var(--muted);margin:6px 0 0">📷 ${photoTotal} photos — tap the photo, then use Prev / Next to browse</p>`
+/* ---------- shop card info drawer (2026-12-05) ----------
+   Front-page + shop cards are uniform squares (title, price, pictures,
+   buy buttons — like the /shop "Ungraded Cards" grid). The description /
+   details live in a fixed bottom-sheet drawer that slides up OVER the
+   content behind it, so it never pushes the grid or reflows the page
+   and is always fully in view. Closes on: the ✕ button, the trigger
+   again, a tap/click outside, the Escape key, or a page scroll that
+   starts after it opens (a scroll already in flight when it opens gets
+   a 400ms grace). Animation is transform/opacity only, ~280ms,
+   interruptible, and disabled entirely under prefers-reduced-motion.
+   It never scrolls the page — no scrollIntoView, no smooth-scroll (see
+   the 2026-12-05 checkout fix: smooth scrolling overrode touch swipes). */
+function shopDrawerHasContent(p){
+  return !!((p && p.desc) || (p && p.video) || (p && p.imgs && p.imgs.length > 1) || (p && p.ebay && !p.outOfStock));
+}
+function cardDrawerHTML(p){
+  const total = (p.imgs && p.imgs.length) || 3;
+  const galleryHint = total > 1
+    ? `<p style="font-size:12px;color:var(--muted);margin:6px 0 0">📷 ${total} photos — tap the photo, then use Prev / Next to browse</p>`
     : "";
   const videoHint = p.video
     ? `<p style="font-size:12px;color:var(--muted);margin:6px 0 0">🎬 Video — tap Read more to watch</p>`
     : "";
+  const ebay = (p.ebay && !p.outOfStock)
+    ? `<a href="https://www.ebay.com/itm/${p.ebay}" target="_blank" rel="noopener">View on eBay ↗</a>`
+    : "";
+  const safeName = String(p.name || "").replace(/["<>]/g, "");
+  const thumb = (p.imgs && p.imgs[0]) ? `<img class="shop-drawer-thumb" src="${p.imgs[0].split("?")[0]}" alt="">` : "";
+  return `<div class="shop-drawer" id="drawer-${p.id}" role="region" aria-label="More about ${safeName}" aria-hidden="true">
+    <div class="shop-drawer-head"><div><strong>About this item</strong><div class="shop-drawer-name">${p.name}</div></div><div style="display:flex;gap:10px;align-items:flex-start">${thumb}<button type="button" class="shop-drawer-close" onclick="closeShopDrawers()" aria-label="Close">✕</button></div></div>
+    ${p.desc ? `<p class="shop-drawer-desc">${p.desc}</p>${piracyNoteHTML(p)}` : ""}
+    ${galleryHint}${videoHint}
+    <p class="shop-drawer-links"><a href="shop.html?item=${p.id}">Read more — photos &amp; video →</a>${ebay}</p>
+  </div>`;
+}
+function closeShopDrawers(){
+  document.querySelectorAll("#productGrid .card.drawer-open, #catalogGrid .card.drawer-open").forEach(function(card){
+    card.classList.remove("drawer-open");
+    const d = card.querySelector(".shop-drawer");
+    if(d) d.setAttribute("aria-hidden", "true");
+    const b = card.querySelector(".card-drawer-btn"); if(b) b.setAttribute("aria-expanded", "false");
+  });
+}
+function toggleShopDrawer(event, id){
+  if(event) event.stopPropagation();
+  const card = document.querySelector('[data-shop-card="' + id + '"]');
+  if(!card) return;
+  const wasOpen = card.classList.contains("drawer-open");
+  closeShopDrawers();
+  if(wasOpen) return;
+  card.classList.add("drawer-open");
+  drawerOpenedAt = Date.now();
+  const d = card.querySelector(".shop-drawer"); if(d) d.setAttribute("aria-hidden", "false");
+  const b = card.querySelector(".card-drawer-btn"); if(b) b.setAttribute("aria-expanded", "true");
+}
+/* One open drawer at most. Outside tap / Escape / page scroll all close
+   it. The scroll listener is passive and only closes — it never moves
+   the page, and scrolling inside the drawer itself does not fire it.
+   Grace window: a scroll that was already in flight when the drawer
+   opened (a fling, or the browser settling after a tap) must not close
+   it on arrival — only scrolls that start 400ms after opening count. */
+let drawerOpenedAt = 0;
+document.addEventListener("click", function(e){
+  if(e.target.closest(".shop-drawer, .card-drawer-btn")) return;
+  closeShopDrawers();
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape") closeShopDrawers();
+});
+window.addEventListener("scroll", function(){ if(Date.now() - drawerOpenedAt < 400) return; closeShopDrawers(); }, { passive: true });
+/* Uniform card heights (2026-12-05): every visible shop card gets the
+   measured max height of its grid, so all cards are the same length at
+   any viewport. Re-run on resize, font load, and after every grid
+   render (renderShopGrids calls this). Drawer is absolutely positioned
+   so it never contributes to a card's measured height. */
+let shopEqualizeTimer = null;
+function equalizeShopCards(){
+  ["productGrid", "catalogGrid"].forEach(function(gridId){
+    const grid = document.getElementById(gridId);
+    if(!grid || grid.offsetParent === null) return;
+    const cards = grid.querySelectorAll(":scope > .card");
+    if(!cards.length) return;
+    cards.forEach(function(c){ c.style.height = ""; });
+    let max = 0;
+    cards.forEach(function(c){ if(c.offsetHeight > max) max = c.offsetHeight; });
+    if(max > 0) cards.forEach(function(c){ c.style.height = max + "px"; });
+  });
+}
+window.addEventListener("resize", function(){
+  if(shopEqualizeTimer) clearTimeout(shopEqualizeTimer);
+  shopEqualizeTimer = setTimeout(equalizeShopCards, 150);
+});
+window.addEventListener("load", equalizeShopCards);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(equalizeShopCards);
+function productCard(p){
   let priceLine, buyBtn;
   if(p.options){
     const initTotal = optDefaultTotal(p);
@@ -1056,16 +1166,15 @@ function productCard(p){
     priceLine = `<p><span class="price">${money(p.price)}</span> <span class="ship">${p.ship}</span></p>`;
     buyBtn = `<button class="btn" onclick="addToCart('${p.id}')">Add to cart</button>`;
   }
-  return `<div class="card">
+  return `<div class="card" data-shop-card="${p.id}">
     ${photoHTML(p,0)}
-    ${galleryHint}
-    ${videoHint}
     ${p.badge ? `<p style="margin:8px 0 0"><span class="hot-badge">${p.badge}</span></p>` : ""}
     <div class="tag" style="margin-top:8px">${p.tag}</div>
-    <h3>${p.name}</h3><p class="card-desc">${p.desc}</p>${piracyNoteHTML(p)}
-    <p class="card-more"><a href="shop.html?item=${p.id}">Read more →</a></p>
+    <h3>${p.name}</h3>
     ${priceLine}
+    ${shopDrawerHasContent(p) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${p.id}')" aria-expanded="false" aria-controls="drawer-${p.id}">More info ▾</button>` : ""}
     <p class="card-actions">${buyBtn}${p.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${p.id}" href="${p.stripe}" target="_blank" rel="noopener"${(p.options && optDefaultTotal(p) !== p.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${p.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>
+    ${shopDrawerHasContent(p) ? cardDrawerHTML(p) : ""}
   </div>`;
 }
 function catalogCard(c){
@@ -1107,17 +1216,14 @@ function catalogCard(c){
     buyBtn = `<button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button>`;
   }
   const ebayLink = (c.ebay && !c.outOfStock) ? ` <a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener" style="font-size:13px">View on eBay ↗</a>` : "";
-  const videoHint = c.video
-    ? `<p style="font-size:12px;color:var(--muted);margin:6px 0 0">🎬 Video — tap Read more to watch</p>`
-    : "";
-  return `<div class="card">${photo}
-    ${videoHint}
+  return `<div class="card" data-shop-card="${c.id}">${photo}
     ${c.badge ? `<p style="margin:8px 0 0"><span class="hot-badge">${c.badge}</span></p>` : ""}
     <div class="tag" style="margin-top:8px">${c.tag}</div>
     <h3><a href="shop.html?item=${c.id}" style="color:var(--ink);text-decoration:none">${c.name}</a></h3>
-    ${c.desc ? `<p class="card-desc" style="color:var(--muted);font-size:14px">${c.desc}</p>${piracyNoteHTML(c)}<p class="card-more"><a href="shop.html?item=${c.id}">Read more →</a></p>` : ""}
     ${priceLine}
+    ${shopDrawerHasContent(c) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${c.id}')" aria-expanded="false" aria-controls="drawer-${c.id}">More info ▾</button>` : ""}
     <p class="card-actions">${buyBtn}${c.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>
+    ${shopDrawerHasContent(c) ? cardDrawerHTML(c) : ""}
   </div>`;
 }
 function renderPageSections(){
@@ -1229,6 +1335,8 @@ function renderShopGrids(){
   document.querySelectorAll("#shopSearchChips .dwc-shop-chip").forEach(b => b.classList.toggle("active", b.dataset.cat === shopFilter.cat));
   // Re-rendering wipes option prices back to their defaults; refresh them.
   if(typeof refreshOptPrices === "function") refreshOptPrices();
+  // Uniform card heights (2026-12-05) — after every grid render.
+  if(typeof equalizeShopCards === "function") equalizeShopCards();
 }
 function initShopSearch(){
   const input = document.getElementById("shopSearchInput");
@@ -1621,7 +1729,9 @@ async function boot(){
     if(item) showDetail(item);
     if(location.hash === "#checkout"){
       const cb = document.getElementById("checkoutBox");
-      if(cb) cb.scrollIntoView();
+      // Instant, not smooth: the smooth jump across the ~40,000px shop page
+      // takes ~2s and a touch drag cannot cancel it (see goToCheckout).
+      if(cb) cb.scrollIntoView({behavior:"instant"});
     }
   }
 }

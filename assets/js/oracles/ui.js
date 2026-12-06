@@ -365,6 +365,10 @@ let ranchBubbleIndex = 0;
 function stopRanchBubbleTimer() { if (ranchBubbleTimer) { clearInterval(ranchBubbleTimer); ranchBubbleTimer = null; } }
 function startRanchBubbleTimer() {
   stopRanchBubbleTimer();
+  // Show one bubble right away (Dec 6, 2026 fix) — otherwise a quick look
+  // at the Ranch can miss the 4.5s cycle entirely. Then keep cycling.
+  const firstIds = [...state.ranch.dropoffs.map((d) => d.oracleId), ...ranchSampleOracles().map((s) => s.id)];
+  if (firstIds.length) showRanchThoughtBubble(firstIds[0]);
   ranchBubbleTimer = setInterval(() => {
     // Field Oracles get bubbles, samples included (Dec 6, 2026 fix) — the
     // samples are in the field now, so they bubble too.
@@ -373,7 +377,7 @@ function startRanchBubbleTimer() {
     const id = ids[ranchBubbleIndex % ids.length];
     ranchBubbleIndex += 1;
     showRanchThoughtBubble(id);
-  }, 4500);
+  }, 3000);
 }
 function showRanchThoughtBubble(oracleId) {
   const slot = document.querySelector(`[data-ranch-thought-slot="${oracleId}"]`);
@@ -392,7 +396,7 @@ function showRanchThoughtBubble(oracleId) {
   bubble.title = mood.label;
   bubble.textContent = mood.icon;
   slot.appendChild(bubble);
-  setTimeout(() => { bubble.remove(); }, 2600);
+  setTimeout(() => { bubble.remove(); }, 3500);
 }
 
 // Sample Ranch residents — placeholder stand-ins for other users' Oracles,
@@ -2695,5 +2699,12 @@ document.addEventListener('pointerdown', function areaMusicFirstTouch() {
 // like oracle.html#/ranch) opens that area's overlay straight away.
 currentRoute = routeFromHash();
 overlayOpen = !!currentRoute;
+// Tour follows the boot route too (Dec 6, 2026 fix): a hard reload straight
+// into an area sets currentRoute directly, bypassing onRouteChange, so the
+// tour would otherwise sit on the Hatchery card.
+if (state.tutorialActive && currentRoute) {
+  const bootIdx = TOUR_STOPS.findIndex((s) => s.route === currentRoute);
+  if (bootIdx > (state.tutorialStep || 0)) { state.tutorialStep = bootIdx; save(); }
+}
 render();
 syncAreaMusic();

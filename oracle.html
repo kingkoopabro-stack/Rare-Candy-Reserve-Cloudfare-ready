@@ -176,9 +176,9 @@ input[type="number"]{background:var(--panel);color:var(--ink);border:1px solid v
    ui.js spriteHtml(): hop in place, hop side-to-side, bounce-spin. Pixelated,
    repeatable, simple. The gentle bob stays for glyph fallbacks only. */
 .oracle-move--hop .oracle-sprite__img{animation:oracle-hop .9s steps(2,end) infinite}
-@keyframes oracle-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes oracle-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
 .oracle-move--side .oracle-sprite__img{animation:oracle-hop-side 1.8s ease-in-out infinite}
-@keyframes oracle-hop-side{0%,100%{transform:translate(0,0)}25%{transform:translate(-10px,-12px)}50%{transform:translate(0,0)}75%{transform:translate(10px,-12px)}}
+@keyframes oracle-hop-side{0%,100%{transform:translate(0,0)}25%{transform:translate(-20px,-16px)}50%{transform:translate(0,0)}75%{transform:translate(20px,-16px)}}
 .oracle-move--spin .oracle-sprite__img{animation:oracle-hop-spin 2.4s ease-in-out infinite}
 @keyframes oracle-hop-spin{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-12px) rotate(-8deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-12px) rotate(8deg)}}
 
@@ -307,7 +307,7 @@ body.area-overlay-open{overflow:hidden}
 .ranch-field__fence{position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(180deg,transparent 4px,#8a5a2b 4px 9px,transparent 9px 19px,#8a5a2b 19px 24px,transparent 24px),repeating-linear-gradient(90deg,transparent 0 44px,#6b4423 44px 50px,transparent 50px 94px)}
 .ranch-field__oracle{position:absolute;bottom:26px;width:118px;margin-left:-59px;text-align:center;z-index:2}
 .ranch-field__drifter{animation:ranch-drift 9s ease-in-out infinite alternate}
-@keyframes ranch-drift{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
+@keyframes ranch-drift{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
 .ranch-field .oracle-sprite{background:transparent;padding:0;min-height:0;box-shadow:none}
 .ranch-field .oracle-sprite__img{width:84px;height:84px}
 .ranch-field__thought-slot{position:relative;height:30px}
@@ -445,6 +445,6 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
 </footer>
 
 <script src="assets/js/site.js?v=polish30"></script>
-<script type="module" src="assets/js/oracles/ui.js?v=2"></script>
+<script type="module" src="assets/js/oracles/ui.js?v=3"></script>
 </body>
 </html>

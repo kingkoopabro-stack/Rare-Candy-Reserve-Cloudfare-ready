@@ -322,6 +322,19 @@ body.area-overlay-open{overflow:hidden}
 .ranch-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .ranch-picker--flash{outline:3px solid var(--amber);outline-offset:4px;border-radius:12px}
 
+/* PvP wager stepper + Lucre balance + Matchmaking button (Dec 6, 2026). */
+.wager-box{margin:8px 0}
+.lucre-balance{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid #ffd97a;border-radius:10px;padding:6px 12px;font-size:15px}
+.lucre-symbol{color:#ffd97a;font-size:18px;line-height:1}
+.wager-stepper{display:flex;align-items:center;gap:12px;margin:10px 0}
+.wager-arrow{font-size:16px;padding:6px 14px;line-height:1}
+.wager-amount{font-size:18px}
+.wager-amount strong{color:#ffd97a}
+.wager-box input[data-pvp-wager-input]{width:90px;text-align:right}
+.matchmaking-btn{display:inline-flex;align-items:center;gap:8px;border:2px solid #ffd97a;background:linear-gradient(135deg,#241a08,#1a1033);box-shadow:0 0 14px rgba(255,217,122,.35)}
+.matchmaking-btn__art{display:inline-flex}
+.matchmaking-btn__art svg{display:block}
+
 /* Reduced motion (Dec 6, 2026): every new animation above goes static —
    no hops, no drift, no walk-in crossfades, no bag bounce, no floating
    thought bubbles (they still appear, just without the float). */
@@ -445,6 +458,6 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
 </footer>
 
 <script src="assets/js/site.js?v=polish30"></script>
-<script type="module" src="assets/js/oracles/ui.js?v=3"></script>
+<script type="module" src="assets/js/oracles/ui.js?v=4"></script>
 </body>
 </html>

@@ -139,14 +139,13 @@ let eggCareNote = ''; // one-line response shown after an egg care tap (rock/sin
 // tuning: easy −2, normal +0, hard +2 vs the player's lead Oracle's level.
 const BOT_ROSTER = ['boulderbit', 'bloopfin', 'sparkit', 'cindercub', 'wisplet'];
 const BOT_DIFFICULTIES = { easy: { label: 'Easy', levelOffset: -2 }, normal: { label: 'Normal', levelOffset: 0 }, hard: { label: 'Hard', levelOffset: 2 } };
-const WAGER_OPTIONS = [0, 1, 2, 5]; // doc §11: default 2, friendly 0, menu offers 1/2/5
 const WAGER_DEFAULT = 2;
 
 let activeBattle = null; // engine battle state (createBattle/takeTurn)
 let battleMeta = null; // { kind: 'bot'|'challenge'|'quick', format, wager, foeName, difficulty, challengeId }
 let battleChoices = {}; // { [playerActiveSlot]: moveId }
 let battleResult = null; // finished-battle summary for the win/loss screen
-let pvpUi = { format: '1v1', picks: [], wager: WAGER_DEFAULT, difficulty: 'normal', quickState: null, challengeName: '' };
+let pvpUi = { format: '1v1', picks: [], wager: WAGER_DEFAULT, difficulty: 'normal', quickState: null, challengeName: '', matchmakingNote: false };
 let mallUi = { shop: null }; // null = shop list, otherwise a shop id
 let mallMessage = '';
 let tradeUi = { listingOracleId: '', listingPrice: '', listingCurrency: 'PayPal' };
@@ -1231,6 +1230,9 @@ function renderPvp() {
   const canPick = party.filter((o) => !isAtRanch(o.id));
   const streakNext = streakBonusFor(Math.max(1, state.winStreak + 1));
   const candyToGo = 10 - (state.totalPvpWins % 10 || 10);
+  // Keep the wager inside what the player actually holds (Dec 6, 2026):
+  // if Lucre was spent elsewhere, the wager steps down to match.
+  if (pvpUi.wager > state.lucre) pvpUi.wager = state.lucre;
   const wagerNote = state.lucre < pvpUi.wager && pvpUi.wager > 0
     ? `<p class="note">You hold ${state.lucre} Lucre — you must hold at least the wager to start. Fight for 0 Lucre, or check in tomorrow to build your stash.</p>` : '';
 
@@ -1270,11 +1272,17 @@ function renderPvp() {
       }).join('')}
     </div>
     <h3>3. The wager</h3>
-    <p>
-      ${WAGER_OPTIONS.map((w) => `<button class="btn ${pvpUi.wager === w ? '' : 'ghost'}" data-pvp-wager="${w}" type="button">${w === 0 ? '0 — friendly' : `${w} Lucre`}</button>`).join('')}
-    </p>
-    <p class="muted">Default ${WAGER_DEFAULT} Lucre. The loser pays the winner when the battle ends — no fee, no debt, and you must hold at least the wager to start. Practice-bot battles are always 0 Lucre.</p>
-    ${wagerNote}
+    <div class="wager-box">
+      <p class="lucre-balance"><span class="lucre-symbol" aria-hidden="true">◈</span> <strong>${state.lucre}</strong> Lucre available</p>
+      <p class="wager-stepper">
+        <button class="btn wager-arrow" data-pvp-wager-down type="button" aria-label="Lower the wager">▼</button>
+        <span class="wager-amount"><strong>${pvpUi.wager}</strong> Lucre on this fight</span>
+        <button class="btn wager-arrow" data-pvp-wager-up type="button" aria-label="Raise the wager">▲</button>
+      </p>
+      <p class="muted">Or type it: <input type="number" data-pvp-wager-input value="${pvpUi.wager}" min="0" max="${state.lucre}" step="1" inputmode="numeric" aria-label="Wager in Lucre"> Lucre <span class="muted">(0 = friendly, nothing at stake)</span></p>
+      <p class="muted">The loser pays the winner when the battle ends — no fee, no debt, and you must hold at least the wager to start. Practice-bot battles are always 0 Lucre.</p>
+      ${wagerNote}
+    </div>
     <h3>4. How do you want to fight?</h3>
     <p>
       <button class="btn" data-pvp-mode="challenge" type="button">Challenge a friend</button>
@@ -1290,7 +1298,14 @@ function renderPvp() {
     <h3>Challenge a friend</h3>
     <p class="muted">Send a challenge from their profile, or share the link. <strong>Nothing happens until they accept</strong> — a declined or ignored challenge just expires, no fight, no penalty.</p>
     <p><label>Friend's name <input type="text" data-challenge-name value="${esc(pvpUi.challengeName)}" placeholder="e.g. Priscilla" maxlength="40"></label></p>
-    <p><button class="btn" data-pvp-create-challenge type="button">Create challenge</button></p>
+    <p>
+      <button class="btn" data-pvp-create-challenge type="button">Create challenge</button>
+      <button class="btn matchmaking-btn" data-pvp-matchmaking type="button" aria-label="Matchmaking — coming soon">
+        <span class="matchmaking-btn__art" aria-hidden="true"><svg viewBox="0 0 64 64" width="30" height="30"><path d="M32 3 L55 9 V31 C55 47 45 57 32 61 C19 57 9 47 9 31 V9 Z" fill="#241a08" stroke="#ffd97a" stroke-width="2.5"/><line x1="20" y1="14" x2="44" y2="50" stroke="#f0f0f5" stroke-width="3.5" stroke-linecap="round"/><line x1="44" y1="14" x2="20" y2="50" stroke="#f0f0f5" stroke-width="3.5" stroke-linecap="round"/><line x1="15" y1="21" x2="24" y2="12" stroke="#ffd97a" stroke-width="3" stroke-linecap="round"/><line x1="49" y1="21" x2="40" y2="12" stroke="#ffd97a" stroke-width="3" stroke-linecap="round"/></svg></span>
+        Matchmaking
+      </button>
+    </p>
+    ${pvpUi.matchmakingNote ? `<p class="note">⚔️ Matchmaking is coming soon — queue up and the arena will find you a worthy opponent. For now, challenge a friend above or fight the practice bot below.</p>` : '<p class="muted">Matchmaking — soon to come!</p>'}
     ${waiting.length ? `<h4>Waiting challenges</h4><ul class="move-list">${waiting.map((c) => `
       <li><strong>${esc(c.fromName || 'You')}</strong> → ${esc(c.toName || 'a friend')} · ${esc(c.format)} · ${c.wager ? `${c.wager} Lucre wager` : 'friendly (0 Lucre)'} · waiting for acceptance
       <br><span class="muted">Shareable link (local):</span> <code>${esc(c.link)}</code>
@@ -1998,6 +2013,15 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.closest('[data-trade-price], [data-trade-currency]')) updateTradeFeePreview();
+  // Wager number input (Dec 6, 2026): type any amount; it clamps to what
+  // the player holds (0 to Lucre balance) and re-renders the stepper.
+  const wagerInput = e.target.closest('[data-pvp-wager-input]');
+  if (wagerInput) {
+    const v = Math.round(Number(wagerInput.value));
+    pvpUi.wager = Number.isFinite(v) ? Math.max(0, Math.min(state.lucre, v)) : 0;
+    pvpUi.quickState = null;
+    render();
+  }
 });
 
 // One care tap (feed / play / rest): +5 Happiness, 3-hour cooldown per
@@ -2188,7 +2212,10 @@ document.addEventListener('click', (e) => {
     else if (pvpUi.picks.length < need) pvpUi.picks.push(id);
     render(); return;
   }
-  if (t.dataset.pvpWager) { pvpUi.wager = Number(t.dataset.pvpWager); pvpUi.quickState = null; render(); return; }
+  // Wager stepper (Dec 6, 2026): up/down arrows, 1 Lucre a tap, never above
+  // what the player holds and never below 0. The number input covers big jumps.
+  if (t.hasAttribute('data-pvp-wager-up')) { pvpUi.wager = Math.min(state.lucre, pvpUi.wager + 1); pvpUi.quickState = null; render(); return; }
+  if (t.hasAttribute('data-pvp-wager-down')) { pvpUi.wager = Math.max(0, pvpUi.wager - 1); pvpUi.quickState = null; render(); return; }
   if (t.dataset.pvpDifficulty) { pvpUi.difficulty = t.dataset.pvpDifficulty; render(); return; }
   if (t.dataset.pvpMode) {
     const mode = t.dataset.pvpMode;
@@ -2216,6 +2243,9 @@ document.addEventListener('click', (e) => {
     if (startBattle(pvpUi.picks, foeParty, { kind: 'bot', format: pvpUi.format, wager: 0, foeName: 'Practice Bot', difficulty: pvpUi.difficulty })) render();
     return;
   }
+  // Matchmaking (Dec 6, 2026): button only for now — the queue itself is
+  // coming soon. Tapping it says so, instead of pretending to match.
+  if (t.hasAttribute('data-pvp-matchmaking')) { pvpUi.matchmakingNote = true; render(); return; }
   if (t.hasAttribute('data-pvp-create-challenge')) {
     const need = pvpUi.format === '1v1' ? 1 : 2;
     if (pvpUi.picks.length !== need) { alert(`Pick ${need} Oracle${need > 1 ? 's' : ''} for a ${pvpUi.format} battle first.`); return; }

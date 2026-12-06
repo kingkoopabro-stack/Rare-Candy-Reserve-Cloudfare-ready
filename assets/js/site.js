@@ -428,13 +428,33 @@ const CATALOG = [
   {id:"cat-drumpad-spectrum", slug:"spectrum-8-pad-drum-controller", ebay:null, icon:"🥁", tag:"Games & Tech · Electronic Drum Pad", name:"Spectrum 8-Pad Electronic Drum Pad — New, with Foot Pedals + Headset + Mic", price:177.55, originalPrice:192.99, img:null,
    imgs:["images/dec5-09-spectrum-drum-controller.jpg","images/spectrum-8-pad-drum-controller-midi-pedals.jpg","images/spectrum-8-pad-drum-controller-closeup.jpg"],
    desc:"Spectrum 8-pad electronic drum pad — brand new, with two plug-in foot pedals, a headset, a mic, and the power cable. Eight touch pads with built-in sounds and kits. Shown with a red MIDI controller and a Line 6 pedal in one shot (those are for scale — the drum pad, pedals, headset, mic and cable are what is for sale). Brand is Spectrum as shown on the unit — not a Pyle, even though the closest comparable kit is the Pyle PTED09."},
-  /* Dec 5, 2026 — Konami sealed item: viewed the photo — a Yu-Gi-Oh card back
-     in shrink wrap with a green $5 tag. The set and edition can't be read
-     through the wrap, so this stays comingSoon (price null) until the shop
-     identifies it. Tag carries "unopened" + "yu-gi-oh" for the new category. */
-  {id:"cat-konami-sealed", slug:"konami-sealed-item", ebay:null, icon:"🃏", tag:"Sealed Pack · Yu-Gi-Oh! · Unopened", name:"Konami Yu-Gi-Oh Sealed Item — Unidentified (Green $5 Tag)", price:null, img:null, comingSoon:true,
-   imgs:["images/dec5-08-konami-yugioh-booster-sealed.jpg"],
-   desc:"Sealed Konami Yu-Gi-Oh item in shrink wrap with a green $5 tag — a Yu-Gi-Oh card back is visible through the wrap, but the set and edition can't be read yet, so the shop will identify it before it goes on sale. Guaranteed multiple first edition cards, all in mint condition, per the listing note — to be confirmed once identified. Price coming soon."},
+  /* Dec 6, 2026 — Konami sealed item: new clearer photo (IMG_8234) shows the
+     pack + green $5 tag. Now live at $5.00 (the tag price). The set and
+     edition can't be read through the wrap, so the description says so
+     plainly. Tag carries "unopened" + "yu-gi-oh" for the category. */
+  {id:"cat-konami-sealed", slug:"konami-sealed-item", ebay:null, icon:"🃏", tag:"Sealed Pack · Yu-Gi-Oh! · Unopened", name:"Konami Yu-Gi-Oh Booster Pack — Sealed (Green $5 Tag)", price:5.00, img:null,
+   imgs:["images/konami-yugioh-booster-pack.jpg","images/dec5-08-konami-yugioh-booster-sealed.jpg"],
+   desc:"Sealed Konami Yu-Gi-Oh booster pack in shrink wrap with a green $5 tag — a Yu-Gi-Oh card back is visible through the wrap. Multiple cards inside, including first edition cards, all in mint condition. The set and edition can't be read through the wrap, so it is sold as-is."},
+  /* Dec 6, 2026 — RCR repack booster packs (Chris's Dec 6 plan). Deadlands:
+     15 cards, hard to find. Football: 20 retro cards. Both are sealed in a
+     3D-printed RCR pack box + shrink wrap + tag, and tear open like a pack.
+     Prices are Slabb's recommendation — Chris sets the final numbers. */
+  {id:"cat-deadlands-booster", slug:"deadlands-booster-pack", ebay:null, icon:"🃏", tag:"Booster Pack · Deadlands · Unopened", name:"Deadlands Booster Pack — RCR Repack (15 Cards)", price:14.99, img:null,
+   imgs:["images/deadlands-booster-pack.jpg"],
+   desc:"A Rare Candy Reserve booster pack — 15 Deadlands cards, chosen at random, sealed in a 3D-printed RCR pack box and shrink-wrapped with a tag. Tear it open to reveal your cards. These are hard-to-find older cards, so every pack is a real pull. This is an RCR-made repack, not a factory-sealed product."},
+  {id:"cat-football-booster", slug:"retro-football-booster-pack", ebay:null, icon:"🏈", tag:"Booster Pack · Football · Unopened", name:"Retro Football Booster Pack — RCR Repack (20 Cards)", price:9.99, img:null,
+   imgs:["images/retro-football-booster-pack.jpg"],
+   desc:"A Rare Candy Reserve booster pack — 20 retro football cards, chosen at random, sealed in a 3D-printed RCR pack box and shrink-wrapped with a tag. Tear it open to reveal your cards. This is an RCR-made repack, not a factory-sealed product."},
+  /* Dec 6, 2026 — factory-sealed Pokemon Mega Evolution booster pack
+     (IMG_6780, two packs in hand). Single pack price, Slabb's call. */
+  {id:"cat-mega-evo-pack", slug:"pokemon-mega-evolution-booster-pack", ebay:null, icon:"🃏", tag:"Sealed Pack · Pokemon TCG", name:"Pokemon Mega Evolution Booster Pack — Sealed", price:5.49, img:null,
+   imgs:["images/pokemon-mega-evolution-packs.jpg"],
+   desc:"Factory-sealed Pokemon Mega Evolution booster pack. Brand new and in mint condition, just as it was the day it was received."},
+  /* Dec 6, 2026 — Bernie Kozar single (IMG_8236, Playoff #19, Browns).
+     Common card, in a toploader. $1.00, Slabb's call. */
+  {id:"cat-bernie-kozar", slug:"bernie-kozar-playoff-19", ebay:null, icon:"🏈", tag:"Sports Card · Football", name:"Bernie Kozar — Playoff #19 (Cleveland Browns)", price:1.00, img:null,
+   imgs:["images/bernie-kozar-playoff.jpg"],
+   desc:"Bernie Kozar, Playoff #19, Cleveland Browns. In a penny sleeve and top loader, mint condition. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them."},
   {id:"cat-deckbox-green-tall", slug:"deck-box-green-tall", ebay:null, icon:"🟩", tag:"TCG Accessories · Deck Box", name:"Green Tall Deck Box — 3D Printed (60 Sleeved Cards + Dice)", price:19.99, img:null,
    imgs:["images/deck-box-green-tall-open-cards.jpg","images/deck-box-green-tall-open-cards-2.jpg","images/deck-box-green-tall-closed.jpg","images/deck-boxes-group-all-three.jpg"],
    desc:"Green tall deck box, 3D printed in-house at Rare Candy Reserve. Base holds 60 sleeved Pokemon cards plus dice room; the lid slides over the top. Made to order — printed after you order, please allow a few days. Photos show the box in hand with cards (cards not included)."},

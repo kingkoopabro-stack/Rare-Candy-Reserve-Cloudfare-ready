@@ -452,8 +452,8 @@ const CATALOG = [
      Chris has not confirmed the honeycomb pricing applies to the drip box. */
   {id:"cat-deckbox-drip", slug:"deck-box-red-white-drip", ebay:null, icon:"🩸", tag:"TCG Accessories · Deck Box", name:"Red/White Drip Deck Box — 3D Printed (60 Sleeved Cards + Dice)", price:4.50, img:null,
    variations:[{label:"1 deck box", price:4.50},{label:"2 deck boxes", price:7.00},{label:"4 deck boxes", price:12.00}],
-   imgs:["images/dec5-05-deck-box-drip-open-poliwag.jpg","images/deck-box-red-white-drip-open-cards.jpg","images/deck-box-red-white-drip-open-cards-2.jpg","images/deck-box-red-white-drip-lid-placement.jpg","images/deck-box-red-white-drip-closed.jpg","images/dec5-01-deck-box-drip-hand.jpg"],
-   desc:"Red/white 'drip' deck box, 3D printed in-house at Rare Candy Reserve. Base holds 60 sleeved Pokemon cards plus dice room; the lid slides over the top. Made to order — printed after you order, please allow a few days. Photos show the box in hand with cards (cards not included)."},
+   imgs:["images/deck-box-drip-closed-closeup.jpg","images/deck-box-drip-lid-lift.jpg","images/dec5-05-deck-box-drip-open-poliwag.jpg","images/deck-box-red-white-drip-open-cards.jpg","images/deck-box-red-white-drip-open-cards-2.jpg","images/deck-box-red-white-drip-lid-placement.jpg","images/deck-box-red-white-drip-closed.jpg","images/dec5-01-deck-box-drip-hand.jpg"],
+   desc:"Red/white 'drip' deck box, 3D printed in-house at Rare Candy Reserve. Base holds 60 sleeved Pokemon cards plus dice room; the lid slides over the top. Made to order — printed after you order, please allow a few days. Photos show it closed, with the lid lifted, and filled with cards (cards not included)."},
   {id:"cat-display-tower-hex", slug:"card-display-tower-hexagonal", ebay:null, icon:"🗼", tag:"TCG Accessories · Display Tower", name:"Hexagonal Rotating Card Display Tower — 3D Printed", price:null, img:null, comingSoon:true,
    imgs:["images/card-display-tower-hexagonal-1.jpg","images/card-display-tower-hexagonal-2.jpg","images/card-display-tower-hexagonal-3.jpg","images/card-display-tower-hexagonal-4.jpg"],
    desc:"Hexagonal rotating card display tower, 3D printed in-house at Rare Candy Reserve — teal, white and multicolor. Made to order. Price coming soon."},
@@ -1647,7 +1647,8 @@ function renderShopGrids(){
   // hides while a category banner shows, so the two never stack.
   document.querySelectorAll(".dwc-cat-banner").forEach(function (el) { el.remove(); });
   var catBanner = null;
-  if(shopFilter.cat === "cards") catBanner = {src:"images/banner-cards.jpg", alt:"Cards — every card type we can get for you", label:"CARDS", caption:"Every card type we can get for YOU!"};
+  if(shopFilter.cat === "all") catBanner = {src:"images/banner-all.jpg", alt:"All — Poltchageist and Mewtwo ex in display frames with Jigglypuff", label:"ALL", caption:"if we don't have your card, we will soon!"};
+  else if(shopFilter.cat === "cards") catBanner = {src:"images/banner-cards.jpg", alt:"Cards — every card type we can get for you", label:"CARDS", caption:"Every card type we can get for YOU!"};
   else if(shopFilter.cat === "ungraded") catBanner = {src:"images/banner-ungraded-cards.jpg", alt:"Ungraded cards — a pile of raw cards in top loaders", label:"UNGRADED CARDS", caption:""};
   else if(["football","basketball","baseball"].indexOf(shopFilter.cat) !== -1) catBanner = {src:"images/banner-sports.jpg", alt:"Best sports cards we can find", label:"SPORTS", caption:""};
   else if(shopFilter.cat === "accessories") catBanner = {src:"images/banner-accessories.jpg", alt:"TCG accessories — a pile of cards in top loaders, sports and Yu-Gi-Oh and Pokemon", label:"TCG ACCESSORIES", caption:""};

@@ -360,10 +360,12 @@ const CATALOG = [
      sports and Pokémon sections (tag carries "basketball" + "pokemon tcg"
      so both chips match). $50.00 raw per Chris (Dec 5) — his display price,
      not the card's standalone value. The Larry Bird + Jordan cards and the
-     Mewtwo ex in the photo are display only and NOT included. */
-  {id:"cat-magic-johnson", slug:"magic-johnson-fleer-all-stars-4", ebay:null, icon:"🏀", tag:"Raw Card · Basketball · Pokemon TCG", name:"Magic Johnson + Pikachu Display — Choose Your Card (Fleer All-Stars #4 / Pikachu 40 HP)", price:50.00, img:null,
+     Mewtwo ex in the photo are display only and NOT included. 8% Christmas
+     sale: pre-sale $54.35 (54.35 × 0.92 = $50.00), so originalPrice 54.35
+     on the item and both variations. */
+  {id:"cat-magic-johnson", slug:"magic-johnson-fleer-all-stars-4", ebay:null, icon:"🏀", tag:"Raw Card · Basketball · Pokemon TCG", name:"Magic Johnson + Pikachu Display — Choose Your Card (Fleer All-Stars #4 / Pikachu 40 HP)", price:50.00, originalPrice:54.35, img:null,
    imgs:["images/dec5-29-magic-johnson-pikachu-display.jpg"],
-   variations:[{label:"Magic Johnson — 1990-91 Fleer All-Stars #4", price:50.00},{label:"Pikachu — 40 HP (original)", price:50.00}],
+   variations:[{label:"Magic Johnson — 1990-91 Fleer All-Stars #4", price:50.00, originalPrice:54.35},{label:"Pikachu — 40 HP (original)", price:50.00, originalPrice:54.35}],
    desc:"Choose ONE card: Magic Johnson, 1990-91 Fleer All-Stars #4 (Earvin Johnson, Lakers, Guard — mint, raw) OR the original Pikachu, 40 HP, Base Set (Gnaw 10 / Thunder Jolt 30). BUNDLE DEAL: Bundle 3 or more cards together (including Magic Johnson) and spend $100 or more, and the Magic Johnson card is $20 OFF — just $30! Message me when you bundle and I'll apply it. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify! The Larry Bird and Jordan cards in the photo are for display only and are not included."},
   {id:"cat-turok-valiant-1", slug:"turok-dinosaur-hunter-1-valiant-1993", ebay:null, icon:"🦖", tag:"Comic", name:"Turok: Dinosaur Hunter #1 — Valiant, July 1993", price:null, img:null, comingSoon:true,
    imgs:["images/turok-dinosaur-hunter-1-valiant-1993-front.jpg","images/turok-dinosaur-hunter-1-valiant-1993-back.jpg"],
@@ -524,12 +526,14 @@ const CATALOG = [
      (curation + mint + sleeve/top loader markup). Chris's call to confirm
      or change. Slot 4 (Mega Evolution full art) is UNIDENTIFIED — no Mega
      Yanmega ex exists; candidates Yanmega ex 206/182 ($0.92) / SIR 228/182
-     ($13.53) / JP MEGA Dream ex 003/193 ($0.26). NO originalPrice here: a
-     strikethrough of $1.04 under a $5.00 price would be dishonest. Flygon
-     ex does NOT evolve from Yanma — it is the full-art anchor of the set. */
-  {id:"cat-yanma-combo", slug:"yanma-evolutionary-combo", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Yanma Evolutionary Combo — 4-Card Set (Yanma, Yanmega, Flygon ex + Mega Full Art)", price:5.00, img:null,
+     ($13.53) / JP MEGA Dream ex 003/193 ($0.26). The 8% Christmas sale
+     DOES apply: the strikethrough is the PRE-SALE price (price / 0.92),
+     NOT the $1.04 market sum — $5.00 → $5.43 pre-sale, and the +$3
+     holder add-on $8.00 → $8.70 pre-sale. Flygon ex does NOT evolve
+     from Yanma — it is the full-art anchor of the set. */
+  {id:"cat-yanma-combo", slug:"yanma-evolutionary-combo", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Yanma Evolutionary Combo — 4-Card Set (Yanma, Yanmega, Flygon ex + Mega Full Art)", price:5.00, originalPrice:5.43, img:null,
    imgs:["images/dec5-23-yanma-card.jpg","images/dec5-24-yanmega-card.jpg","images/dec5-20-flygon-ex-yanma-combo.jpg","images/dec5-22-yanma-yanmega-binder-pair.jpg"],
-   variations:[{label:"Cards only", price:5.00},{label:"Cards + toploader display stand (your color choice)", price:8.00}],
+   variations:[{label:"Cards only", price:5.00, originalPrice:5.43},{label:"Cards + toploader display stand (your color choice)", price:8.00, originalPrice:8.70}],
    desc:"A 4-card evolutionary combo, in order: (1) Yanma — Vivid Voltage 006/185, reverse holo, 80 HP; (2) Yanmega — Astral Radiance 007/189, Stage 1, 120 HP; (3) Flygon ex — Surging Sparks 106/191, Tera, 310 HP, the full-art anchor of the set; (4) the Mega Evolution full art that completes the set — details to be confirmed. Flygon ex is the set's full-art anchor, not a Yanma evolution. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
   /* Jordan A — 1991-92 NBA Hoops #30 Michael Jordan MVP, $4.25 (loose $3.50,
      8% off $3.22 + $1.00 toploader bump; PSA 10 $400–425, the expensive one
@@ -754,9 +758,11 @@ function updateOptPrice(id){
 // variations — may carry originalPrice above its price. The card + detail
 // view then show the original struck through + the sale price + a "% OFF"
 // badge. The % is computed from the two prices, so a bundle that saves
-// more than 8% shows its real saving. NEVER set originalPrice when the
-// "original" is not genuinely higher (e.g. the Yanma combo: the $1.04
-// market sum is BELOW the $5.00 set price — no strikethrough there).
+// more than 8% shows its real saving. The strikethrough is the PRE-SALE
+// price under the 8% Christmas sale (originalPrice = price / 0.92) —
+// NEVER a market sum: e.g. the Yanma combo's $1.04 market sum is BELOW
+// its $5.00 set price, so the sum stays out of the strikethrough and the
+// pre-sale $5.43 is what shows struck through.
 function saleOrigFor(item, variation){
   if(variation && typeof variation.originalPrice === "number") return variation.originalPrice;
   return (item && typeof item.originalPrice === "number") ? item.originalPrice : null;
@@ -1472,10 +1478,51 @@ function shopDedupedCatalog(){
   // posted yet means hidden entirely, not a "DRAFT" pill on a live card.
   return CATALOG.filter(c => !c.draft && !featuredNames.has(String(c.name || "").trim().toLowerCase()));
 }
+function shopSearchWords(){
+  return shopFilter.q ? shopFilter.q.split(/\s+/).filter(Boolean) : [];
+}
+// Plural folding: "boxes" must find "Foldable Gift Box", and "box" must
+// still find it too. Each query word tries its singular/plural forms.
+function shopWordForms(w){
+  const forms = [w];
+  // Only fold plurals on words long enough that stripping a suffix
+  // leaves a real stem — "ams" must NOT fold to "am" (matches everything).
+  if(w.length > 3){
+    if(w.endsWith("es")) forms.push(w.slice(0, -2));
+    else if(w.endsWith("s")) forms.push(w.slice(0, -1));
+  }
+  forms.push(w + "s", w + "es");
+  return forms;
+}
+function shopWordScore(it, word){
+  // Best match quality for one search word: whole-word hits in the
+  // name/tag outrank substring hits, so "AMS" finds the Bambu AMS
+  // holder before the Amby handhelds (whose only hit is "ams" inside
+  // "programs" in their descriptions).
+  const name = String(it.name || "").toLowerCase();
+  const tag = String(it.tag || "").toLowerCase();
+  const desc = String(it.desc || "").toLowerCase();
+  const words = s => s.split(/[^a-z0-9]+/).filter(Boolean);
+  let best = 0;
+  for(const form of shopWordForms(word)){
+    if(words(name).includes(form)) best = Math.max(best, 100);
+    else if(words(tag).includes(form)) best = Math.max(best, 60);
+    else if(name.includes(form)) best = Math.max(best, 40);
+    else if(words(desc).includes(form)) best = Math.max(best, 30);
+    else if(tag.includes(form)) best = Math.max(best, 20);
+    else if(desc.includes(form)) best = Math.max(best, 10);
+  }
+  return best;
+}
+function shopMatchScore(it){
+  return shopSearchWords().reduce((n, w) => n + shopWordScore(it, w), 0);
+}
 function shopMatches(it){
   if(shopFilter.q){
     const hay = ((it.name || "") + " " + (it.tag || "") + " " + (it.desc || "")).toLowerCase();
-    if(!hay.includes(shopFilter.q)) return false;
+    // Multi-word search is AND across words: every word must appear
+    // somewhere in the item's text ("Spectrum drum", "gift boxes").
+    if(!shopSearchWords().every(w => shopWordForms(w).some(f => hay.includes(f)))) return false;
   }
   if(shopFilter.cat !== "all"){
     const cat = SHOP_CATEGORIES[shopFilter.cat];
@@ -1496,8 +1543,39 @@ function renderShopGrids(){
   const total = PRODUCTS.length + catVis.length;
   const feat = PRODUCTS.filter(p => !p.draft && shopMatches(p));
   const cat = catVis.filter(shopMatches);
-  set("productGrid", feat.length ? feat.map(productCard).join("") : `<p style="color:var(--muted)">No featured items match your search.</p>`);
+  // (2026-12-05) With a text search, best matches first: whole-word /
+  // name hits outrank substring hits ("AMS" → Bambu AMS holder first).
+  // Stable sort keeps the original order inside equal scores.
+  if(shopFilter.q){
+    const byScore = (a, b) => shopMatchScore(b) - shopMatchScore(a);
+    feat.sort(byScore);
+    cat.sort(byScore);
+  }
+  // (2026-12-05) A filter with no featured items hides the Featured
+  // heading + grid instead of showing a "no match" message — the section
+  // simply has nothing featured in that category. The category banner
+  // (inserted below, before productGrid) still shows.
+  const featSec = document.getElementById("featuredSection");
+  const featHead = featSec ? featSec.querySelector("h2") : null;
+  if(featHead) featHead.style.display = feat.length ? "" : "none";
+  set("productGrid", feat.length ? feat.map(productCard).join("") : "");
   set("catalogGrid", cat.length ? cat.map(catalogCard).join("") : `<p style="color:var(--muted)">No items match your search. Try a different word, category, or price.</p>`);
+  // (2026-12-05) The catalog heading follows the active category filter
+  // instead of always claiming "collectibles only."
+  const catHead = document.getElementById("catalogHeading");
+  if(catHead){
+    const catLabel = (shopFilter.cat !== "all" && SHOP_CATEGORIES[shopFilter.cat]) ? SHOP_CATEGORIES[shopFilter.cat].label : null;
+    catHead.innerHTML = catLabel
+      ? "Full catalog — <span class=\"grad-text\">" + catLabel.replace(/&/g, "&amp;") + ".</span>"
+      : "Full catalog — <span class=\"grad-text\">collectibles only.</span>";
+  }
+  // (2026-12-05) Home-page "live listings" count, computed from the same
+  // data as the shop total: buyable items only — priced, not draft, not
+  // coming-soon, not sold-out. PRODUCTS (8) + deduped CATALOG (79) = 87
+  // on Dec 5; the hard-coded 87 in index.html is the no-JS fallback.
+  const isBuyable = it => !it.draft && !it.comingSoon && !it.outOfStock && typeof it.price === "number";
+  const homeCount = document.getElementById("homeListingCount");
+  if(homeCount) homeCount.textContent = (PRODUCTS.filter(isBuyable).length + catVis.filter(isBuyable).length) + " live listings";
   // (2026-12-05) Category banners — one at a time, above the grids.
   // Cards / sports (any of the three sports chips) / deck-boxes. The
   // deck-boxes banner has no dedicated sold area yet, so it shows above

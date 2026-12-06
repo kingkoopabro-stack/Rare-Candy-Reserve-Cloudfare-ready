@@ -38,6 +38,13 @@
 .live-video-offair-big{font-size:34px;font-weight:900;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .live-video-offair p{color:var(--muted);max-width:560px;margin:0}
 .live-video-how{font-size:13px}
+.live-video-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:4px 0}
+.live-video-links .btn{padding:9px 16px;font-size:14px}
+/* Album player idle state (2026-12-05, ad-readiness #7) — shown instead of
+   the native controls until a track is picked, so no browser can label
+   the untouched player "Unable to play media." */
+.album-player-idle{border:1px solid #fff2;border-radius:12px;padding:14px 16px;background:#10101d;color:var(--muted);font-size:14px;margin:8px 0}
+.album-player-idle b{color:var(--ink)}
 .live-video-share{margin-top:14px}
 .live-video-share label{font-weight:800;font-size:13px;color:var(--muted)}
 .live-video-share-row{display:flex;gap:8px;margin-top:6px}
@@ -241,7 +248,8 @@
     <div class="vnr-album-list">
       <div class="kicker">Full album — End of the year</div>
       <p style="color:var(--muted);font-size:14px">All 21 tracks. Tap a title to play it.</p>
-      <audio id="albumPlayer" controls preload="none" style="width:100%;margin:8px 0"></audio>
+      <div class="album-player-idle" id="albumPlayerIdle">▶ <b>Pick a track below to start listening</b> — all 21 tracks from “End of the year”.</div>
+      <audio id="albumPlayer" preload="none" style="width:100%;margin:8px 0" hidden></audio>
       <p id="albumNowPlaying" style="color:var(--muted);font-size:14px">Pick a track to play it here.</p>
       <ol id="albumTrackList">
         <li><a href="audio/01%20-%20Break%20habits%2C%20not%20hearts.mp3">Break habits, not hearts</a></li>
@@ -275,13 +283,28 @@
         var list = document.getElementById("albumTrackList");
         var player = document.getElementById("albumPlayer");
         var now = document.getElementById("albumNowPlaying");
+        var idle = document.getElementById("albumPlayerIdle");
         if(!list || !player) return;
+        /* Idle state (2026-12-05, ad-readiness #7) — a bare <audio controls>
+           with no track yet renders as dead greyed-out controls, and some
+           browsers label it "Unable to play media." So the controls stay
+           hidden (and the idle panel above shows) until a track is picked.
+           A real load failure AFTER a track was picked still gets a
+           plain-words message — the idle state itself is never an error. */
+        player.addEventListener("error", function(){
+          if(!player.getAttribute("src")) return; // nothing picked yet — not an error
+          if(now) now.textContent = "Couldn't load that track — it may still be uploading. Try another one below.";
+        });
         var links = list.querySelectorAll("a");
         links.forEach(function(a){
           a.addEventListener("click", function(e){
             e.preventDefault();
             player.src = a.getAttribute("href");
-            player.play();
+            player.removeAttribute("hidden");
+            player.setAttribute("controls", "");
+            if(idle) idle.hidden = true;
+            var pr = player.play();
+            if(pr && pr.catch) pr.catch(function(){});
             if(now) now.textContent = "Now playing: " + a.textContent;
             links.forEach(function(x){ x.classList.remove("album-playing"); });
             a.classList.add("album-playing");
@@ -324,16 +347,21 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish19"></script>
+<script src="assets/js/site.js?v=polish20"></script>
 <script>
-/* Live video — universal player (music page). Config lives in live-video.json,
-   fetched on load and every 30s (same pattern as radio-now.txt).
+/* Live video — universal player (music page). Config lives in live-video.json
+   ONLY, fetched on load and every 30s (same pattern as radio-now.txt).
    Config: {"type":"youtube"|"twitch"|"mp4"|"embed"|"off","src":"...","title":"...","mode":"live"|"loop",
             "schedule":[{"date":"2026-12-18","start":"8:00 PM","end":"11:00 PM","title":"..."}]}
-   Stream URL override: the DJ consoles (full + pocket) save the live stream
-   link to /api/radio-settings (key stream_url). When it is set it wins over
-   live-video.json's src; the schedule still comes from live-video.json.
-   Empty / failed settings fetch = fall back to live-video.json.
+   (2026-12-05, ad-readiness #6) The /api/radio-settings stream_url override
+   is GONE on purpose: it used to win over live-video.json, and it was
+   pointing at a third-party GTA 6 stream (youtube.com/live/XUQ7qoZjNBA)
+   that YouTube blocks for WMG-claimed content — it rendered here as a dead
+   "Video unavailable" embed on Chris's own music page. To put a stream
+   live now, the link goes into live-video.json (same as the preview box
+   below already says). When nothing is live, the stage shows a link-out
+   panel (his own track on YouTube, Spotify, AllMyLinks) — never an embed
+   of a video nobody verified plays, and never an empty box.
    Live Chat below uses the SAME Community chatroom API as community.html #/chat
    (GET /api/chat + POST /api/chat) — one shared room, everyone sees it.
    Guests post with an optional guest name (auto-censored server-side, per the
@@ -404,10 +432,19 @@
     if(cfg.type==="embed"&&cfg.src) return cfg.src;
     return PAGE_URL;
   }
+  /* Blocked-video guard (2026-12-05, ad-readiness #6) — never embed this
+     YouTube ID again: it is a third-party GTA 6 stream whose music YouTube
+     blocks for WMG-claimed content ("Video unavailable"). If it ever comes
+     back through live-video.json or a preview link, fall through to the
+     link-out panel below instead of a dead embed. */
+  var BLOCKED_YOUTUBE_IDS = ["XUQ7qoZjNBA"];
   function offAirHTML(){
-    return '<div class="live-video-offair"><div class="live-video-offair-big">● OFFLINE</div><p>Chris isn\'t streaming right now — check the schedule, or catch the next show here.</p><p class="live-video-how"><b>How a stream goes live here:</b> stream from OBS to YouTube Live (easiest), then send the link — it shows up in this box. Or drop a video file in <code>videos/</code> and it plays here on loop.</p></div>';
+    return '<div class="live-video-offair"><div class="live-video-offair-big">● OFFLINE</div><p>Chris isn\'t streaming right now — check the schedule, or catch the next show here.</p><p><b>While you wait, hear him here:</b></p><p class="live-video-links"><a class="btn" href="https://www.youtube.com/watch?v=ZP8E9h7V6_E" target="_blank" rel="noopener">▶ “Grew in the wrong direction” — YouTube</a><a class="btn" href="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB?si=VS_KNNypRvWCdnMHzqO6FQ" target="_blank" rel="noopener">Spotify</a><a class="btn" href="https://allmylinks.com/Ashmusic" target="_blank" rel="noopener">AllMyLinks — every link</a></p><p class="live-video-how"><b>How a stream goes live here:</b> stream from OBS to YouTube Live, then send the link — it goes into live-video.json and shows up in this box.</p></div>';
   }
   function render(cfg){
+    if(cfg && cfg.type === "youtube" && BLOCKED_YOUTUBE_IDS.indexOf(cfg.id) >= 0){
+      cfg = {type:"off"};
+    }
     stage.innerHTML="";
     var live=cfg&&cfg.type&&cfg.type!=="off";
     badge.classList.toggle("on",!!live);
@@ -456,23 +493,9 @@
       .then(function(r){ return r.ok?r.json():null; })
       .then(function(cfg){
         cfg = cfg || {type:"off"};
-        /* Stream URL override — the DJ consoles (full + pocket) save the live
-           stream link to /api/radio-settings (stream_url). When it is set it
-           wins over live-video.json's src; the schedule still comes from
-           live-video.json. Empty / failed settings fetch = fall back. */
-        fetch("/api/radio-settings")
-          .then(function(r){ return r.ok ? r.json() : null; })
-          .then(function(d){
-            var url = d && d.settings && d.settings.stream_url ? String(d.settings.stream_url).trim() : "";
-            current = url ? normalize({type:"auto", src:url, title:cfg.title, mode:cfg.mode}) : normalize(cfg);
-            render(current);
-            renderSchedule((cfg&&cfg.schedule)||[]);
-          })
-          .catch(function(){
-            current = normalize(cfg);
-            render(current);
-            renderSchedule((cfg&&cfg.schedule)||[]);
-          });
+        current = normalize(cfg);
+        render(current);
+        renderSchedule((cfg&&cfg.schedule)||[]);
       })
       .catch(function(){ /* keep whatever is showing */ });
   }

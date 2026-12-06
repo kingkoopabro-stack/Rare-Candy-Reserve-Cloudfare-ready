@@ -1519,6 +1519,7 @@ function render() {
     b.setAttribute('aria-current', b.dataset.route === currentRoute ? 'page' : 'false');
   });
   startMoveCycle();
+  syncAreaMusic();
 }
 
 // ---------------------------------------------------------------- events
@@ -2013,7 +2014,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.optionToggle) {
     const key = t.dataset.optionToggle;
     state.options[key] = !state.options[key];
-    save(); render(); syncRanchMusic(); return;
+    save(); render(); syncAreaMusic(); return;
   }
   if (t.dataset.optionAnimations) {
     state.options.animations = t.dataset.optionAnimations;
@@ -2103,28 +2104,39 @@ window.RCROracles = {
   },
 };
 
-// Ranch music (Dec 6, 2026): Chris's "Ranch of Discovery" loop, cleaned +
-// looped for the Sanctuary. Plays only here, only when the Options music
-// toggle is ON. Browsers block sound until the user interacts, so the first
-// tap/click on the page starts it; the toggle pauses/resumes it after that.
-function syncRanchMusic() {
-  const el = document.getElementById('ranchMusic');
-  if (!el) return;
-  if (shouldPlayMusic(state.options)) {
-    if (el.paused) {
-      const p = el.play();
-      if (p && typeof p.catch === 'function') p.catch(() => {});
+// Area music (Dec 6, 2026): Chris's three Suno loops, cleaned + looped.
+// One track per area, only one plays at a time, only when the Options music
+// toggle is ON. Lobby ("Creature Ranch Hub") is the Sanctuary default —
+// Hatchery, My Oracles, Bag, PvP, Dex, Trade, Options. Ranch
+// ("Ranch of Discovery") takes over on the Ranch route; Mall
+// ("Sunny Town Square") takes over on the Mall route. render() calls this
+// on every route change, so entering/leaving an area switches the track.
+// Browsers block sound until the user interacts, so the first tap/click on
+// the page starts it; the toggle pauses/resumes it after that.
+function syncAreaMusic() {
+  const targetId = currentRoute === 'ranch' ? 'ranchMusic'
+    : currentRoute === 'mall' ? 'mallMusic'
+    : 'lobbyMusic';
+  const wantPlay = shouldPlayMusic(state.options);
+  ['ranchMusic', 'mallMusic', 'lobbyMusic'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id === targetId && wantPlay) {
+      if (el.paused) {
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } else if (!el.paused) {
+      el.pause();
     }
-  } else if (!el.paused) {
-    el.pause();
-  }
+  });
 }
-document.addEventListener('pointerdown', function ranchMusicFirstTouch() {
-  syncRanchMusic();
+document.addEventListener('pointerdown', function areaMusicFirstTouch() {
+  syncAreaMusic();
 }, { once: true });
 
 // Boot: default to the Hatchery when no hash is present.
 if (!location.hash) history.replaceState(null, '', '#/hatchery');
 currentRoute = routeFromHash();
 render();
-syncRanchMusic();
+syncAreaMusic();

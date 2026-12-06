@@ -366,7 +366,9 @@ function stopRanchBubbleTimer() { if (ranchBubbleTimer) { clearInterval(ranchBub
 function startRanchBubbleTimer() {
   stopRanchBubbleTimer();
   ranchBubbleTimer = setInterval(() => {
-    const ids = state.ranch.dropoffs.map((d) => d.oracleId);
+    // Field Oracles get bubbles, samples included (Dec 6, 2026 fix) — the
+    // samples are in the field now, so they bubble too.
+    const ids = [...state.ranch.dropoffs.map((d) => d.oracleId), ...ranchSampleOracles().map((s) => s.id)];
     if (!ids.length) return;
     const id = ids[ranchBubbleIndex % ids.length];
     ranchBubbleIndex += 1;
@@ -375,7 +377,7 @@ function startRanchBubbleTimer() {
 }
 function showRanchThoughtBubble(oracleId) {
   const slot = document.querySelector(`[data-ranch-thought-slot="${oracleId}"]`);
-  const oracle = state.oracles.find((o) => o.id === oracleId);
+  const oracle = state.oracles.find((o) => o.id === oracleId) || ranchSampleOracles().find((o) => o.id === oracleId);
   const drop = ranchDropoffFor(oracleId);
   if (!slot || !oracle) return;
   const others = [
@@ -403,9 +405,18 @@ const RANCH_SAMPLES = [
   { speciesId: 'lumenpup', attitude: 'Sweet', level: 3 },
 ];
 function ranchSampleOracles() {
-  return RANCH_SAMPLES.map((s) => createOracleInstance(s.speciesId, {
-    id: `ranch-sample-${s.speciesId}`, level: s.level, attitude: s.attitude,
-  }));
+  // Samples arrive happy (Dec 6, 2026): createOracleInstance defaults
+  // happiness to 0, which would show empty hearts and a hungry mood in the
+  // field. Give each sample a warm, varied happiness so the field reads
+  // alive, not neglected.
+  const sampleHappiness = { wisplet: 82, ironkit: 68, murmlet: 74, lumenpup: 88 };
+  return RANCH_SAMPLES.map((s) => {
+    const o = createOracleInstance(s.speciesId, {
+      id: `ranch-sample-${s.speciesId}`, level: s.level, attitude: s.attitude,
+    });
+    o.happiness = sampleHappiness[s.speciesId] ?? 75;
+    return o;
+  });
 }
 // ranch.js vibeCheck reads oracle.interests — instances carry speciesId only,
 // so merge the species interests in before checking.
@@ -1428,23 +1439,29 @@ function renderRanch() {
   // The Ranch field (Dec 6, 2026) — its OWN section, not the hero: the same
   // Ranch background re-framed (lower crop, warm morning tint, fence strip),
   // with the Oracles actually in it, hopping and drifting toward each other.
+  // Sample residents join the field too (Dec 6, 2026 fix): otherwise a Ranch
+  // with no dropped-off Oracle looks dead, and the whole point of the Ranch
+  // is a few Oracles hopping around and socializing. Samples are marked.
   const fieldOracles = dropoffs.map((d) => state.oracles.find((o) => o.id === d.oracleId)).filter(Boolean);
-  const FIELD_SPOTS = [{ left: 12, bottom: 30 }, { left: 36, bottom: 48 }, { left: 60, bottom: 30 }, { left: 82, bottom: 50 }];
+  const fieldSamples = samples.filter((s) => !fieldOracles.some((o) => o.speciesId === s.speciesId));
+  const fieldAll = [...fieldOracles, ...fieldSamples];
+  const FIELD_SPOTS = [{ left: 10, bottom: 28 }, { left: 28, bottom: 46 }, { left: 46, bottom: 28 }, { left: 64, bottom: 48 }, { left: 82, bottom: 30 }, { left: 55, bottom: 58 }];
   const fieldHtml = `
   <div class="ranch-field" aria-label="The Ranch field">
     <img class="ranch-field__bg" src="images/oracle-ranch-background.webp" alt="">
     <div class="ranch-field__tint" aria-hidden="true"></div>
     <div class="ranch-field__fence" aria-hidden="true"></div>
-    ${fieldOracles.length ? fieldOracles.map((o, i) => {
-      const drop = dropoffs.find((d) => d.oracleId === o.id);
-      const others = [...fieldOracles, ...samples];
+    ${fieldAll.length ? fieldAll.map((o, i) => {
+      const drop = dropoffs.find((d) => d.oracleId === o.id) || null;
+      const isSample = o.id.startsWith('ranch-sample-');
+      const others = [...fieldAll, ...samples];
       const mood = ranchMood(o, drop, others);
       const spot = FIELD_SPOTS[i % FIELD_SPOTS.length];
       return `<div class="ranch-field__oracle" style="left:${spot.left}%;bottom:${spot.bottom}px" data-ranch-field-oracle="${esc(o.id)}">
         <div class="ranch-field__drifter" style="animation-delay:${(-i * 1.7).toFixed(1)}s">
           <div class="ranch-field__thought-slot" data-ranch-thought-slot="${esc(o.id)}"></div>
           ${spriteHtml(o, 'sm')}
-          <div class="ranch-field__label"><strong>${esc(o.nickname || o.name)}</strong> <span title="${esc(mood.label)}">${mood.icon}</span><br><span class="ranch-field__hearts" title="Happiness ${o.happiness || 0} of 100">${happinessHearts(o.happiness || 0)}</span> <span class="muted">${o.happiness || 0}</span></div>
+          <div class="ranch-field__label"><strong>${esc(o.nickname || o.name)}</strong>${isSample ? ' <span class="muted">sample</span>' : ''} <span title="${esc(mood.label)}">${mood.icon}</span><br><span class="ranch-field__hearts" title="Happiness ${o.happiness || 0} of 100">${happinessHearts(o.happiness || 0)}</span> <span class="muted">${o.happiness || 0}</span></div>
         </div>
       </div>`;
     }).join('') : `<p class="ranch-field__empty">Nobody is playing in the field right now — drop an Oracle off below and it will show up here, hopping around with the others.</p>`}
@@ -1940,6 +1957,13 @@ function onRouteChange(countAsAction) {
   }
   currentRoute = next;
   overlayOpen = !!next;
+  // Tour follows direct navigation (Dec 6, 2026 fix): if the user walks into
+  // an area on their own while the tour is active, the tour jumps to that
+  // stop instead of sitting on the Hatchery card.
+  if (state.tutorialActive && next) {
+    const stopIdx = TOUR_STOPS.findIndex((s) => s.route === next);
+    if (stopIdx > (state.tutorialStep || 0)) { state.tutorialStep = stopIdx; save(); }
+  }
   if (changed && countAsAction) { recordAction('menu:' + (next || 'sanctuary')); return; }
   render();
 }

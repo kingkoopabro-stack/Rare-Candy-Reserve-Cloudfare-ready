@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Card Generator — Rare Candy Reserve">
 <meta name="twitter:description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=editor23">
+<link rel="stylesheet" href="assets/css/style.css?v=editor24">
 </head>
 <body data-page="card-generator">
 
@@ -99,7 +99,9 @@
         <p style="text-align:center;margin-top:16px">
           <button class="btn" type="button" onclick="genDownload()">Download card</button>
           <button class="btn ghost" type="button" onclick="genSaveToPhone()">Save to phone</button>
+          <button class="btn ghost" type="button" id="genPfpBtn" onclick="genUseAsProfile()">Use as profile picture</button>
         </p>
+        <p class="rcr-note" style="text-align:center">Set it as your profile picture and you will crop it to a circle first — drag to move it, slide to zoom, so your face fits just right.</p>
         <div id="genShareMount"></div>
         <p class="rcr-note" style="text-align:center">Fan-made custom card — not a real game card, and not for sale as one.</p>
       </div>
@@ -130,6 +132,6 @@
 </footer>
 
 <script src="assets/js/site.js?v=polish30"></script>
-<script src="assets/js/rcr-tools.js?v=1"></script>
+<script src="assets/js/rcr-tools.js?v=2"></script>
 </body>
 </html>

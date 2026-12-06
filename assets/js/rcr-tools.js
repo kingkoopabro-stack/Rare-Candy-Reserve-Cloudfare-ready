@@ -66,6 +66,263 @@ function rcrDownloadDataURL(dataUrl, filename){
   document.body.appendChild(a); a.click(); a.remove();
 }
 
+/* ============================================================
+   ADAPTIVE CIRCULAR CROP EDITOR (Dec 6, 2026)
+   "Set as profile picture" — direct, no download-and-upload
+   round trip. Opens a modal over a greyed-out page (same idea as
+   the loading overlay: the user cannot tap anything else while
+   cropping). The source image shows inside a CIRCULAR viewport —
+   the circle is the profile-picture frame. The user drags the
+   image to pan it and uses the slider to zoom, so they choose how
+   much of the photo shows (zoom in for a tight face crop, zoom
+   out to show more of the picture). On save, the cropped circle
+   is rendered to a 512x512 JPEG and sent straight to POST
+   /api/profile as { device_id, avatar: { dataBase64, mimeType } }
+   — a partial save: the server fills the username from the
+   existing row and only writes avatar_blob_key, so nothing else
+   on the profile is touched. Never claims success until the API
+   returns ok with no avatar_error.
+   Usage: rcrOpenCircleCrop(source, opts) where source is a canvas,
+   Blob, data URL, image URL, or HTMLImageElement, and opts is
+   { title, onSaved }.
+   ============================================================ */
+var rcrCropState = null; // active editor, or null
+
+function rcrCropLoadSource(source){
+  return new Promise(function(resolve){
+    if(!source){ resolve(null); return; }
+    if(source instanceof HTMLImageElement){
+      if(source.complete && source.naturalWidth){ resolve({ img: source, revoke: null }); }
+      else {
+        source.onload = function(){ resolve({ img: source, revoke: null }); };
+        source.onerror = function(){ resolve(null); };
+      }
+      return;
+    }
+    if(source instanceof HTMLCanvasElement){
+      var img = new Image();
+      img.onload = function(){ resolve({ img: img, revoke: null }); };
+      img.onerror = function(){ resolve(null); };
+      img.src = source.toDataURL("image/png");
+      return;
+    }
+    if(typeof Blob !== "undefined" && source instanceof Blob){
+      var url = URL.createObjectURL(source);
+      var img2 = new Image();
+      img2.onload = function(){ resolve({ img: img2, revoke: url }); };
+      img2.onerror = function(){ try { URL.revokeObjectURL(url); } catch(e){} resolve(null); };
+      img2.src = url;
+      return;
+    }
+    if(typeof source === "string"){
+      var img3 = new Image();
+      img3.onload = function(){ resolve({ img: img3, revoke: null }); };
+      img3.onerror = function(){ resolve(null); };
+      img3.src = source;
+      return;
+    }
+    resolve(null);
+  });
+}
+function rcrCanvasToBlob(canvas, type, quality){
+  return new Promise(function(resolve){
+    if(canvas.toBlob){ canvas.toBlob(function(b){ resolve(b || null); }, type, quality); }
+    else {
+      try {
+        var parts = canvas.toDataURL(type, quality).split(",");
+        var bin = atob(parts[1] || "");
+        var bytes = new Uint8Array(bin.length);
+        for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        resolve(new Blob([bytes], { type: type }));
+      } catch(e){ resolve(null); }
+    }
+  });
+}
+function rcrBlobToBase64(blob){
+  return new Promise(function(resolve){
+    var r = new FileReader();
+    r.onload = function(){ var p = String(r.result || "").split(","); resolve(p[1] || ""); };
+    r.onerror = function(){ resolve(""); };
+    r.readAsDataURL(blob);
+  });
+}
+/* The one call that sets the profile picture. Partial save: only
+   device_id + avatar are sent, so the server only writes
+   avatar_blob_key. Returns { ok, error?, avatar_url? }. A save
+   that returns ok:true but sets avatar_error means the picture
+   did NOT stick — that counts as a failure here. */
+async function rcrSetProfileAvatar(dataBase64, mimeType){
+  var deviceId = null;
+  try { deviceId = localStorage.getItem("dwc-device-id"); } catch(e){}
+  if(!deviceId) return { ok: false, error: "Sign in first — your profile picture lives on your account." };
+  try {
+    var res = await fetch("/api/profile", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ device_id: deviceId, avatar: { dataBase64: dataBase64, mimeType: mimeType } })
+    });
+    var data = await res.json().catch(function(){ return null; });
+    if(!data) return { ok: false, error: "The save didn't come back — check your connection and try again." };
+    if(data.error) return { ok: false, error: data.error };
+    if(data.avatar_error) return { ok: false, error: data.avatar_error };
+    if(!data.ok) return { ok: false, error: "The save didn't go through — try again." };
+    var url = (data.profile && (data.profile.avatar_url || data.profile.avatar)) || null;
+    return { ok: true, avatar_url: url };
+  } catch(err){
+    return { ok: false, error: "Couldn't reach the site — check your connection and try again." };
+  }
+}
+window.rcrCloseCircleCrop = function(){
+  if(rcrCropState){
+    if(rcrCropState.revoke){ try { URL.revokeObjectURL(rcrCropState.revoke); } catch(e){} }
+    if(rcrCropState.overlay && rcrCropState.overlay.parentNode) rcrCropState.overlay.parentNode.removeChild(rcrCropState.overlay);
+    rcrCropState = null;
+  }
+  try { document.body.style.overflow = ""; } catch(e){}
+};
+window.rcrOpenCircleCrop = async function(source, opts){
+  opts = opts || {};
+  if(!rcrIsSignedIn()){ alert("Sign in first — your profile picture lives on your account."); location.href = "community.html"; return; }
+  rcrCloseCircleCrop();
+  showLoading("Loading your picture…");
+  var loaded = await rcrCropLoadSource(source);
+  hideLoading();
+  if(!loaded || !loaded.img || !loaded.img.naturalWidth){
+    alert("Could not read that picture — try capturing or generating it again.");
+    return;
+  }
+  var img = loaded.img;
+  var overlay = document.createElement("div");
+  overlay.className = "rcr-crop-overlay";
+  overlay.innerHTML =
+    '<div class="rcr-crop-panel" role="dialog" aria-label="Crop your profile picture">' +
+    '<h2>' + rcrEsc(opts.title || "Crop your profile picture") + '</h2>' +
+    '<p class="rcr-note">Drag the picture to move it, and use the slider to zoom — choose how much of it shows inside the circle. That circle is your new profile picture.</p>' +
+    '<div class="rcr-crop-circle" id="rcrCropCircle"><img id="rcrCropImg" alt="Your picture, cropped to a circle"></div>' +
+    '<div class="rcr-crop-zoom"><span>Show more</span><input id="rcrCropZoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="Zoom: slide right to show less of the picture, left to show more"><span>Show less</span></div>' +
+    '<p style="text-align:center;margin:6px 0 0"><button class="btn ghost" type="button" id="rcrCropReset">Reset</button></p>' +
+    '<p class="rcr-crop-status" id="rcrCropStatus"></p>' +
+    '<p style="text-align:center;margin:12px 0 0"><button class="btn" type="button" id="rcrCropSave">Save as profile picture</button> <button class="btn ghost" type="button" id="rcrCropCancel">Cancel</button></p>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  try { document.body.style.overflow = "hidden"; } catch(e){}
+  var st = { img: img, zoom: 1, panX: 0, panY: 0, dragging: false, startX: 0, startY: 0, startPanX: 0, startPanY: 0 };
+  rcrCropState = { overlay: overlay, state: st, opts: opts, revoke: loaded.revoke };
+  var circle = overlay.querySelector("#rcrCropCircle");
+  var cimg = overlay.querySelector("#rcrCropImg");
+  cimg.src = img.src;
+  var statusEl = overlay.querySelector("#rcrCropStatus");
+  var saveBtn = overlay.querySelector("#rcrCropSave");
+  var zoomEl = overlay.querySelector("#rcrCropZoom");
+  function setStatus(msg, cls){
+    if(!statusEl) return;
+    statusEl.textContent = msg || "";
+    statusEl.className = "rcr-crop-status" + (cls ? " " + cls : "");
+  }
+  /* Render: the image covers the circle (like object-fit: cover),
+     scaled by the zoom, panned by the drag. Pan is clamped so the
+     image always covers the circle — it can never slide out and
+     show empty space. */
+  function render(){
+    var D = circle.clientWidth;
+    if(!D) return;
+    var iw = img.naturalWidth, ih = img.naturalHeight;
+    var s0 = Math.max(D / iw, D / ih);
+    var dw = iw * s0 * st.zoom, dh = ih * s0 * st.zoom;
+    var maxX = Math.max(0, (dw - D) / 2), maxY = Math.max(0, (dh - D) / 2);
+    st.panX = Math.max(-maxX, Math.min(maxX, st.panX));
+    st.panY = Math.max(-maxY, Math.min(maxY, st.panY));
+    cimg.style.width = dw + "px";
+    cimg.style.height = dh + "px";
+    cimg.style.transform = "translate(-50%,-50%) translate(" + st.panX + "px," + st.panY + "px)";
+  }
+  /* Drag to pan — pointer events cover mouse and touch. The circle
+     has touch-action:none in CSS so a touch drag moves the picture
+     instead of scrolling the page. */
+  circle.addEventListener("pointerdown", function(e){
+    st.dragging = true;
+    st.startX = e.clientX; st.startY = e.clientY;
+    st.startPanX = st.panX; st.startPanY = st.panY;
+    circle.classList.add("dragging");
+    try { circle.setPointerCapture(e.pointerId); } catch(err){}
+    e.preventDefault();
+  });
+  circle.addEventListener("pointermove", function(e){
+    if(!st.dragging) return;
+    st.panX = st.startPanX + (e.clientX - st.startX);
+    st.panY = st.startPanY + (e.clientY - st.startY);
+    render();
+  });
+  function endDrag(){ st.dragging = false; circle.classList.remove("dragging"); }
+  circle.addEventListener("pointerup", endDrag);
+  circle.addEventListener("pointercancel", endDrag);
+  zoomEl.addEventListener("input", function(){
+    st.zoom = parseFloat(zoomEl.value) || 1;
+    render();
+  });
+  overlay.querySelector("#rcrCropReset").addEventListener("click", function(){
+    st.zoom = 1; st.panX = 0; st.panY = 0;
+    zoomEl.value = "1";
+    render();
+  });
+  overlay.querySelector("#rcrCropCancel").addEventListener("click", function(){ rcrCloseCircleCrop(); });
+  overlay.addEventListener("click", function(e){ if(e.target === overlay) rcrCloseCircleCrop(); });
+  saveBtn.addEventListener("click", async function(){
+    saveBtn.disabled = true;
+    setStatus("");
+    showLoading("Saving your profile picture…");
+    try {
+      /* Render the cropped circle to a 512x512 JPEG — same size and
+         quality as the profile editor's avatar shrinker (512px,
+         JPEG 0.85, well under the 1.5 MB avatar cap). The output is
+         a square with a white background and the photo clipped to a
+         circle; the profile picture displays in a circle, so the
+         white corners never show. */
+      var S = 512;
+      var D = circle.clientWidth || 320;
+      var k = S / D;
+      var iw = img.naturalWidth, ih = img.naturalHeight;
+      var s0 = Math.max(D / iw, D / ih);
+      var dw = iw * s0 * st.zoom * k, dh = ih * s0 * st.zoom * k;
+      var px = st.panX * k, py = st.panY * k;
+      var cv = document.createElement("canvas");
+      cv.width = S; cv.height = S;
+      var x = cv.getContext("2d");
+      x.fillStyle = "#ffffff"; x.fillRect(0, 0, S, S);
+      x.save();
+      x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); x.clip();
+      x.drawImage(img, (S - dw) / 2 + px, (S - dh) / 2 + py, dw, dh);
+      x.restore();
+      var blob = await rcrCanvasToBlob(cv, "image/jpeg", 0.85);
+      if(!blob) throw new Error("render");
+      var b64 = await rcrBlobToBase64(blob);
+      if(!b64) throw new Error("encode");
+      var res = await rcrSetProfileAvatar(b64, "image/jpeg");
+      hideLoading();
+      if(!res.ok){
+        /* Failure: say so plainly and keep the editor open so the
+           member can retry — never claim it saved when it didn't. */
+        saveBtn.disabled = false;
+        setStatus(res.error || "The save didn't go through — try again.", "err");
+        try { document.body.style.overflow = "hidden"; } catch(e){}
+        return;
+      }
+      setStatus("Your profile picture is updated ✓", "ok");
+      if(opts.onSaved){ try { opts.onSaved(res); } catch(e){} }
+      setTimeout(function(){ rcrCloseCircleCrop(); }, 1400);
+    } catch(err){
+      hideLoading();
+      saveBtn.disabled = false;
+      setStatus("Could not save the picture — try again.", "err");
+      try { document.body.style.overflow = "hidden"; } catch(e){}
+    }
+  });
+  /* First paint once the panel is laid out (clientWidth is 0 before
+     it is in the document flow). */
+  requestAnimationFrame(function(){ render(); });
+  window.addEventListener("resize", render);
+};
+
 (function(){
 "use strict";
 
@@ -596,11 +853,17 @@ window.filterCapture = function(){
     var dataUrl = canvasEl.toDataURL("image/png");
     var res = $("filterResult");
     if(res){
+      /* Profile button depends on sign-in: signed in members get the
+         direct set (crop editor), everyone else gets a sign-in link. */
+      var pfpBtn = rcrIsSignedIn()
+        ? '<button class="btn ghost" type="button" onclick="filterUseAsProfile()">Use as profile picture</button>'
+        : '<a class="btn ghost" href="community.html">Sign in to set as profile picture</a>';
       res.innerHTML = '<img src="' + dataUrl + '" alt="Your filtered photo">' +
         '<div class="rcr-share-row" style="justify-content:center">' +
         '<button class="btn" type="button" onclick="filterDownload()">Download</button>' +
-        '<button class="btn ghost" type="button" onclick="filterUseAsProfile()">Use as profile picture</button>' +
-        '</div>' + rcrShareRowHTML();
+        pfpBtn +
+        '</div>' + rcrShareRowHTML() +
+        '<p class="rcr-note">Set it as your profile picture and you will crop it to a circle first — drag to move it, slide to zoom, so your face fits just right.</p>';
     }
     window._filterLastDataUrl = dataUrl;
     hideLoading();
@@ -611,11 +874,12 @@ window.filterDownload = function(){
   if(window._filterLastDataUrl) rcrDownloadDataURL(window._filterLastDataUrl, "rcr-filter-photo.png");
 };
 window.filterUseAsProfile = function(){
-  /* The profile editor takes an uploaded image file. We download the
-     filtered photo and tell the member to upload it in Edit Profile —
-     honest, and it always works. */
-  window.filterDownload();
-  alert("Saved to your phone — open Edit Profile and upload this image as your profile picture.");
+  /* Direct set (Dec 6, 2026): open the circular crop editor with the
+     captured filtered photo, then save it as the profile picture in
+     one tap. No download-and-upload round trip. */
+  if(!rcrIsSignedIn()){ location.href = "community.html"; return; }
+  if(!window._filterLastDataUrl){ alert("Capture a photo first."); return; }
+  rcrOpenCircleCrop(window._filterLastDataUrl, { title: "Crop your filtered photo" });
 };
 
 function filterInit(){
@@ -793,75 +1057,82 @@ function wrapText(ctx, text, x, y, maxW, lineH){
   if(line) ctx.fillText(line, x, y);
   return y;
 }
-window.genDownload = function(){
+/* Draw the card to a canvas and return it (throws on error). Shared
+   by Download and by "Use as profile picture" — the crop editor
+   takes the canvas as its source. (Dec 6, 2026 refactor.) */
+function genRenderCardCanvas(){
   var d = cardData();
+  var W = 630, H = 880;
+  var c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  var x = c.getContext("2d");
+  /* Background theme. */
+  if(themeBg(d.theme) === "rainbow"){
+    var g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#f87171"); g.addColorStop(0.25, "#fbbf24"); g.addColorStop(0.5, "#34d399"); g.addColorStop(0.75, "#60a5fa"); g.addColorStop(1, "#a78bfa");
+    x.fillStyle = g;
+  } else x.fillStyle = themeBg(d.theme);
+  x.fillRect(0, 0, W, H);
+  x.strokeStyle = "rgba(255,255,255,.4)"; x.lineWidth = 6;
+  roundRect(x, 6, 6, W - 12, H - 12, 24); x.stroke();
+  var ink = themeInk(d.theme);
+  /* Header: name + HP. */
+  x.fillStyle = ink; x.textBaseline = "top";
+  x.font = "900 44px sans-serif"; x.textAlign = "left";
+  x.fillText(d.name, 28, 26, W - 220);
+  x.textAlign = "right";
+  x.font = "900 30px sans-serif";
+  x.fillText("HP ", W - 118, 34);
+  x.fillStyle = "#c00"; x.font = "900 46px sans-serif";
+  x.fillText(String(d.hp), W - 28, 22);
+  /* Art window. */
+  var ax = 28, ay = 96, aw = W - 56, ah = Math.round(H * 0.42);
+  x.save();
+  roundRect(x, ax, ay, aw, ah, 10); x.clip();
+  if(genPhoto) drawCover(x, genPhoto, ax, ay, aw, ah);
+  else { x.fillStyle = "#222"; x.fillRect(ax, ay, aw, ah); x.fillStyle = "#fff"; x.font = "700 26px sans-serif"; x.textAlign = "center"; x.fillText("No photo yet — take one!", ax + aw / 2, ay + ah / 2 - 14); }
+  x.restore();
+  x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 5;
+  roundRect(x, ax, ay, aw, ah, 10); x.stroke();
+  /* Type badge. */
+  var t = TYPES[d.type] || TYPES.colorless;
+  x.textAlign = "left"; x.font = "800 28px sans-serif";
+  x.fillStyle = t.color;
+  roundRect(x, 28, ay + ah + 18, 190, 44, 22); x.fill();
+  x.fillStyle = "#fff"; x.textAlign = "center";
+  x.fillText(t.label, 123, ay + ah + 28);
+  /* Moves. */
+  var my = ay + ah + 88;
+  x.textAlign = "left"; x.fillStyle = ink;
+  [[d.move1, "move1"], [d.move2, "move2"]].forEach(function(pair, idx){
+    var m = pair[0], y = my + idx * 62;
+    var mc = (TYPES[m.energy] || TYPES.colorless).color;
+    for(var i = 0; i < m.cost; i++){
+      x.fillStyle = mc;
+      x.beginPath(); x.arc(44 + i * 34, y + 14, 13, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = "rgba(0,0,0,.4)"; x.lineWidth = 2; x.stroke();
+    }
+    x.fillStyle = ink; x.font = "800 30px sans-serif";
+    x.fillText(m.name, 44 + m.cost * 34 + 10, y);
+    x.strokeStyle = "rgba(0,0,0,.18)"; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(28, y + 46); x.lineTo(W - 28, y + 46); x.stroke();
+  });
+  /* Description box. */
+  var dy = my + 140;
+  x.fillStyle = "rgba(255,255,255,.55)";
+  roundRect(x, 28, dy, W - 56, H - dy - 28, 12); x.fill();
+  x.fillStyle = "#111"; x.font = "italic 26px sans-serif";
+  wrapText(x, d.desc, 44, dy + 16, W - 88, 34);
+  /* Footer. */
+  x.fillStyle = ink; x.font = "700 20px sans-serif"; x.textAlign = "center";
+  x.fillText("Made with Rare Candy Reserve — Card Generator", W / 2, H - 34);
+  return c;
+}
+window.genDownload = function(){
   showLoading("Rendering your card…");
   setTimeout(function(){
     try {
-      var W = 630, H = 880;
-      var c = document.createElement("canvas");
-      c.width = W; c.height = H;
-      var x = c.getContext("2d");
-      /* Background theme. */
-      if(themeBg(d.theme) === "rainbow"){
-        var g = x.createLinearGradient(0, 0, W, H);
-        g.addColorStop(0, "#f87171"); g.addColorStop(0.25, "#fbbf24"); g.addColorStop(0.5, "#34d399"); g.addColorStop(0.75, "#60a5fa"); g.addColorStop(1, "#a78bfa");
-        x.fillStyle = g;
-      } else x.fillStyle = themeBg(d.theme);
-      x.fillRect(0, 0, W, H);
-      x.strokeStyle = "rgba(255,255,255,.4)"; x.lineWidth = 6;
-      roundRect(x, 6, 6, W - 12, H - 12, 24); x.stroke();
-      var ink = themeInk(d.theme);
-      /* Header: name + HP. */
-      x.fillStyle = ink; x.textBaseline = "top";
-      x.font = "900 44px sans-serif"; x.textAlign = "left";
-      x.fillText(d.name, 28, 26, W - 220);
-      x.textAlign = "right";
-      x.font = "900 30px sans-serif";
-      x.fillText("HP ", W - 118, 34);
-      x.fillStyle = "#c00"; x.font = "900 46px sans-serif";
-      x.fillText(String(d.hp), W - 28, 22);
-      /* Art window. */
-      var ax = 28, ay = 96, aw = W - 56, ah = Math.round(H * 0.42);
-      x.save();
-      roundRect(x, ax, ay, aw, ah, 10); x.clip();
-      if(genPhoto) drawCover(x, genPhoto, ax, ay, aw, ah);
-      else { x.fillStyle = "#222"; x.fillRect(ax, ay, aw, ah); x.fillStyle = "#fff"; x.font = "700 26px sans-serif"; x.textAlign = "center"; x.fillText("No photo yet — take one!", ax + aw / 2, ay + ah / 2 - 14); }
-      x.restore();
-      x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 5;
-      roundRect(x, ax, ay, aw, ah, 10); x.stroke();
-      /* Type badge. */
-      var t = TYPES[d.type] || TYPES.colorless;
-      x.textAlign = "left"; x.font = "800 28px sans-serif";
-      x.fillStyle = t.color;
-      roundRect(x, 28, ay + ah + 18, 190, 44, 22); x.fill();
-      x.fillStyle = "#fff"; x.textAlign = "center";
-      x.fillText(t.label, 123, ay + ah + 28);
-      /* Moves. */
-      var my = ay + ah + 88;
-      x.textAlign = "left"; x.fillStyle = ink;
-      [[d.move1, "move1"], [d.move2, "move2"]].forEach(function(pair, idx){
-        var m = pair[0], y = my + idx * 62;
-        var mc = (TYPES[m.energy] || TYPES.colorless).color;
-        for(var i = 0; i < m.cost; i++){
-          x.fillStyle = mc;
-          x.beginPath(); x.arc(44 + i * 34, y + 14, 13, 0, Math.PI * 2); x.fill();
-          x.strokeStyle = "rgba(0,0,0,.4)"; x.lineWidth = 2; x.stroke();
-        }
-        x.fillStyle = ink; x.font = "800 30px sans-serif";
-        x.fillText(m.name, 44 + m.cost * 34 + 10, y);
-        x.strokeStyle = "rgba(0,0,0,.18)"; x.lineWidth = 2;
-        x.beginPath(); x.moveTo(28, y + 46); x.lineTo(W - 28, y + 46); x.stroke();
-      });
-      /* Description box. */
-      var dy = my + 140;
-      x.fillStyle = "rgba(255,255,255,.55)";
-      roundRect(x, 28, dy, W - 56, H - dy - 28, 12); x.fill();
-      x.fillStyle = "#111"; x.font = "italic 26px sans-serif";
-      wrapText(x, d.desc, 44, dy + 16, W - 88, 34);
-      /* Footer. */
-      x.fillStyle = ink; x.font = "700 20px sans-serif"; x.textAlign = "center";
-      x.fillText("Made with Rare Candy Reserve — Card Generator", W / 2, H - 34);
+      var c = genRenderCardCanvas();
       rcrDownloadCanvas(c, "rcr-custom-card.png");
     } catch(err){
       alert("Could not render the card — " + (err && err.message ? err.message : "try again."));
@@ -870,10 +1141,33 @@ window.genDownload = function(){
   }, 60);
 };
 window.genSaveToPhone = function(){ window.genDownload(); };
+/* Direct set (Dec 6, 2026): render the card, open the circular crop
+   editor with it, and save it as the profile picture in one tap.
+   No download-and-upload round trip. */
+window.genUseAsProfile = function(){
+  if(!rcrIsSignedIn()){ location.href = "community.html"; return; }
+  showLoading("Rendering your card…");
+  setTimeout(function(){
+    var c = null;
+    try { c = genRenderCardCanvas(); } catch(err){ c = null; }
+    hideLoading();
+    if(!c){ alert("Could not render the card — try again."); return; }
+    rcrOpenCircleCrop(c, { title: "Crop your card for your profile picture" });
+  }, 60);
+};
 
 function genInit(){
   var share = $("genShareMount");
   if(share) share.innerHTML = rcrShareRowHTML();
+  /* Profile-picture button: signed in members get the direct set
+     (crop editor); everyone else gets a sign-in link instead. */
+  var pfp = $("genPfpBtn");
+  if(pfp && !rcrIsSignedIn()){
+    var a = document.createElement("a");
+    a.className = "btn ghost"; a.href = "community.html";
+    a.textContent = "Sign in to set as profile picture";
+    pfp.replaceWith(a);
+  }
   /* Theme swatches. */
   var row = $("genThemeRow");
   if(row){

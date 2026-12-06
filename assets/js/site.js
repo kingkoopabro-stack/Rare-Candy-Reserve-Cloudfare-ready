@@ -1634,10 +1634,11 @@ function renderShopGrids(){
   if(shopFilter.cat === "cards") catBanner = {src:"images/banner-cards.jpg", alt:"Cards — every card type we can get for you", label:"CARDS", caption:"Every card type we can get for YOU!"};
   else if(shopFilter.cat === "ungraded") catBanner = {src:"images/banner-ungraded-cards.jpg", alt:"Ungraded cards — a pile of raw cards in top loaders", label:"UNGRADED CARDS", caption:""};
   else if(["football","basketball","baseball"].indexOf(shopFilter.cat) !== -1) catBanner = {src:"images/banner-sports.jpg", alt:"Best sports cards we can find", label:"SPORTS", caption:""};
-  else if(shopFilter.cat === "accessories") catBanner = {src:"images/banner-deck-boxes.jpg", alt:"Deck boxes — green, honeycomb and drip deck boxes", label:"TCG ACCESSORIES", caption:""};
-  else if(shopFilter.cat === "prints") catBanner = {src:"images/banner-prints.jpg", alt:"3D prints — graded cards in Umbrella Corp display stands", label:"3D PRINTS", caption:""};
+  else if(shopFilter.cat === "accessories") catBanner = {src:"images/banner-accessories.jpg", alt:"TCG accessories — a pile of cards in top loaders, sports and Yu-Gi-Oh and Pokemon", label:"TCG ACCESSORIES", caption:""};
+  else if(shopFilter.cat === "prints") catBanner = {src:"images/banner-prints.jpg", alt:"3D prints — deck boxes, green, honeycomb and drip", label:"3D PRINTS", caption:""};
   else if(shopFilter.cat === "pokemon") catBanner = {src:"images/banner-pokemon.jpg", alt:"Pokemon TCG — Gengar ex CGC 9 with matching figure", label:"POKEMON TCG", caption:""};
-  // No banner image yet for: graded, yugioh, magic, l5r,
+  else if(shopFilter.cat === "graded") catBanner = {src:"images/banner-graded.jpg", alt:"Graded cards — CGC 10 Copperajah ex and Rampardos ex in display stands", label:"GRADED CARDS", caption:""};
+  // No banner image yet for: yugioh, magic, l5r,
   // deadlands, onepiece, shadowfist, handhelds, comics, sealed,
   // games, collectibles, christmas, unopened — Chris to send
   // photos for those areas.

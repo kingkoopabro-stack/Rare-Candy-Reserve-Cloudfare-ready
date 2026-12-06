@@ -349,9 +349,17 @@ const CATALOG = [
   {id:"cat-suicune-ex-cgc85", slug:"suicune-ex-cgc-8-5", ebay:null, icon:"💧", tag:"Graded Card · CGC 8.5 · Pokemon TCG", name:"Suicune ex — CGC 8.5, Pokemon TCG Classic 010/034", price:5.50, img:null,
    imgs:["images/suicune-ex-cgc-8-5-front.jpg","images/suicune-ex-cgc-8-5-back.jpg"],
    desc:"Suicune ex, Pokemon (2023), Trading Card Game Classic 010/034, Blastoise & Suicune ex Deck, Holo. CGC 8.5 NM/MINT+, cert 6167599047. Ships in its slab, in a protector."},
-  {id:"cat-jordan-hoops", slug:"michael-jordan-hoops-65-1990", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Michael Jordan — 1990-91 NBA Hoops #65", price:4.99, img:null,
+  /* Dec 5, 2026 — Michael Jordan, ONE listing with a dropdown (Chris):
+     choose the card, the photo + price follow the pick. #65 $4.99, #30
+     (MVP) $4.25, McDonald's #55 (Dream Team) $5.25. Each variation carries
+     its own photo(s); updateVarPrice swaps the main photo on pick. */
+  {id:"cat-jordan", slug:"michael-jordan-hoops", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Michael Jordan — Choose Your Card (Hoops #65 / #30 MVP / McDonald's #55)", price:4.99, img:null,
    imgs:["images/michael-jordan-hoops-65-1990-front.jpg"],
-   desc:"Michael Jordan, 1990-91 NBA Hoops #65, Chicago Bulls, Guard. Raw, mint, in a top loader. Small circular sticker bottom-left over the Hoops logo (visible in photo). They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
+   variations:[
+     {label:"1990-91 NBA Hoops #65 — Chicago Bulls", price:4.99, img:"images/michael-jordan-hoops-65-1990-front.jpg", imgs:["images/michael-jordan-hoops-65-1990-front.jpg"]},
+     {label:"1991-92 NBA Hoops #30 (MVP) — PSA 10 $400–425", price:4.25, img:"images/jordan-hoops-30-1991-front.jpg", imgs:["images/jordan-hoops-30-1991-front.jpg"]},
+     {label:"1991 Hoops McDonald's #55 (1992 USA Dream Team)", price:5.25, img:"images/jordan-mcdonalds-55-1991-front.jpg", imgs:["images/jordan-mcdonalds-55-1991-front.jpg","images/dec5-59-jordan-back-55.jpg"]}],
+   desc:"Michael Jordan — three cards, one listing. Choose your card: 1990-91 NBA Hoops #65 (Chicago Bulls, Guard — small circular sticker bottom-left over the Hoops logo, visible in photo), 1991-92 NBA Hoops #30, the MVP card (PSA 10 of this card is $400–425), or 1991 Hoops McDonald's #55, the 1992 USA Dream Team card (in a blue one-touch magnetic holder). Raw, mint, in a top loader. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
   {id:"cat-larry-bird-sticker", slug:"larry-bird-fleer-sticker-4", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Larry Bird — 1987-88 Fleer Sticker #4", price:5.00, img:null,
    imgs:["images/larry-bird-fleer-sticker-4-front.jpg","images/larry-bird-fleer-sticker-4-front-2.jpg","images/larry-bird-fleer-sticker-4-front-3.jpg","images/larry-bird-fleer-sticker-4-front-4.jpg","images/larry-bird-fleer-sticker-4-back.jpg"],
    desc:"Larry Bird, 1987-88 Fleer Sticker #4, Boston Celtics, Forward. 'BEND AND PEEL' top-right, '4 OF 11'. Raw, mint, in a top loader. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
@@ -530,20 +538,6 @@ const CATALOG = [
    imgs:["images/dec5-23-yanma-card.jpg","images/dec5-24-yanmega-card.jpg","images/dec5-20-flygon-ex-yanma-combo.jpg","images/dec5-22-yanma-yanmega-binder-pair.jpg"],
    variations:[{label:"Cards only", price:0.96, originalPrice:1.04},{label:"Cards + toploader display stand (your color choice)", price:3.96, originalPrice:4.30}],
    desc:"A 3-card evolutionary combo, in order: (1) Yanma — Vivid Voltage 006/185, reverse holo, 80 HP; (2) Yanmega — Astral Radiance 007/189, Stage 1, 120 HP; (3) Flygon ex — Surging Sparks 106/191, Tera, 310 HP, the full-art anchor of the set. Flygon ex is the set's full-art anchor, not a Yanma evolution. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
-  /* Jordan A — 1991-92 NBA Hoops #30 Michael Jordan MVP, $4.25 (loose $3.50,
-     8% off $3.22 + $1.00 toploader bump; PSA 10 $400–425, the expensive one
-     when graded). No dedicated front photo exists on the site — the display
-     photo is the only shot; FLAG for Chris. Alternative $5.25 — his call. */
-  {id:"cat-jordan-hoops-30", slug:"michael-jordan-hoops-30-1991-mvp", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Michael Jordan — 1991-92 NBA Hoops #30 (MVP)", price:4.25, img:null,
-   imgs:["images/dec5-29-magic-johnson-pikachu-display.jpg"],
-   desc:"Michael Jordan, 1991-92 NBA Hoops #30, Chicago Bulls, Guard — the MVP card (PSA 10 of this card is $400–425). Raw, mint, in a top loader. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify! Photo note: this card is shown on the right of the display photo — a dedicated front photo is coming."},
-  /* Jordan B — 1991 Hoops McDonald's #55 Michael Jordan, 1992 USA Dream
-     Team, $5.25 (loose $3.50, 8% off $3.22 + $2.00 blue one-touch magnetic
-     holder bump; PSA 10 $271–285). Back photo is dec5-59; the display photo
-     is the front shot for now — FLAG for Chris. */
-  {id:"cat-jordan-mcdonalds-55", slug:"michael-jordan-hoops-mcdonalds-55-1991", ebay:null, icon:"🏀", tag:"Raw Card · Basketball", name:"Michael Jordan — 1991 Hoops McDonald's #55 (1992 USA Dream Team)", price:5.25, img:null,
-   imgs:["images/dec5-29-magic-johnson-pikachu-display.jpg","images/dec5-59-jordan-back-55.jpg"],
-   desc:"Michael Jordan, 1991 Hoops McDonald's #55 — the 1992 USA Dream Team card. Raw, mint, in a blue one-touch magnetic holder. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify! Photo note: the card back is shown in the second photo — a dedicated front photo is coming."},
   /* Poltchageist display frame — the frame is the listing, NOT the card.
      Main photo also shows a Mewtwo frame + a Jigglypuff figure — those are
      NOT included. Priced off the site's own toploader display frame
@@ -781,6 +775,24 @@ function updateVarPrice(id){
     el.style.display = show ? "" : "none";
     if(show) el.textContent = Math.round((1 - v.price / orig) * 100) + "% OFF";
   });
+  // (2026-12-05) Per-variation photo: swap the card + detail main photo
+  // to the selected variation's image, and keep the photo count in step.
+  const mainImg = varMainImg(item);
+  const vImgs = varImgs(item);
+  const vTotal = (vImgs && vImgs.length) || (item.imgs && item.imgs.length) || 3;
+  if(mainImg){
+    const cardPhoto = document.querySelector('[data-shop-card="' + id + '"] .photo img');
+    if(cardPhoto){ cardPhoto.src = mainImg; cardPhoto.alt = item.name + " — " + v.label; }
+    const cardCount = document.querySelector('[data-shop-card="' + id + '"] .photo .count');
+    if(cardCount) cardCount.textContent = "📷 1 / " + vTotal;
+    const detSel = document.querySelector('#detailView [id="var-' + id + '"]');
+    if(detSel){
+      const detPhoto = document.querySelector('#detailView .photo img');
+      if(detPhoto){ detPhoto.src = mainImg; detPhoto.alt = item.name + " — " + v.label; }
+      const detCount = document.querySelector('#detailView .photo .count');
+      if(detCount) detCount.textContent = "📷 1 / " + vTotal;
+    }
+  }
 }
 function refreshOptPrices(){
   const seen = {};
@@ -936,6 +948,22 @@ function varSel(id){
     return s;
   }
   return all[0] || null;
+}
+// (2026-12-05) Per-variation photos: a variation may carry its own imgs
+// array (and a shorthand img for the main photo). When one is selected,
+// the card + detail photo and the lightbox follow that variation's images
+// instead of the item's shared imgs. Falls back to the item's imgs.
+function varImgs(item){
+  if(!item || !item.variations) return item ? item.imgs : null;
+  const sel = varSel(item.id);
+  const v = sel ? item.variations[parseInt(sel.value, 10)] : item.variations[0];
+  if(v && v.imgs && v.imgs.length) return v.imgs;
+  if(v && v.img) return [v.img];
+  return item.imgs;
+}
+function varMainImg(item){
+  const imgs = varImgs(item);
+  return (imgs && imgs[0]) || (item && item.imgs && item.imgs[0]) || null;
 }
 function addProductVarToCart(id){
   const p = PRODUCTS.find(x => x.id === id);
@@ -1681,17 +1709,21 @@ let lbProduct = null, lbIndex = 0;
 function openLightbox(id, idx){
   lbProduct = findItem(id); if(!lbProduct) return;
   lbIndex = idx || 0;
+  const imgs = varImgs(lbProduct) || lbProduct.imgs;
+  const total = (imgs && imgs.length) || 3;
+  if(lbIndex >= total) lbIndex = 0;
   renderLightbox();
   document.getElementById("lightbox").classList.add("open");
 }
 function renderLightbox(){
   const p = lbProduct;
-  const total = (p.imgs && p.imgs.length) || 3;
+  const imgs = varImgs(p) || p.imgs;
+  const total = (imgs && imgs.length) || 3;
   const lbPhoto = document.getElementById("lbPhoto");
-  if(p.imgs && p.imgs[lbIndex]){
+  if(imgs && imgs[lbIndex]){
     lbPhoto.innerHTML =
       `<span class="count">📷 ${lbIndex+1} / ${total}</span>
-       <img src="${p.imgs[lbIndex]}" alt="${p.name} — photo ${lbIndex+1}" onerror="this.style.display='none'">`;
+       <img src="${imgs[lbIndex]}" alt="${p.name} — photo ${lbIndex+1}" onerror="this.style.display='none'">`;
     lbPhoto.classList.add("tall");
   } else {
     lbPhoto.innerHTML =
@@ -1704,8 +1736,8 @@ function renderLightbox(){
   }
   document.getElementById("lbLabel").textContent = p.name + " — photo " + (lbIndex+1) + " of " + total;
 }
-function lbPrev(){ const t = (lbProduct.imgs && lbProduct.imgs.length) || 3; lbIndex = (lbIndex+t-1)%t; renderLightbox(); }
-function lbNext(){ const t = (lbProduct.imgs && lbProduct.imgs.length) || 3; lbIndex = (lbIndex+1)%t; renderLightbox(); }
+function lbPrev(){ const imgs = varImgs(lbProduct) || lbProduct.imgs; const t = (imgs && imgs.length) || 3; lbIndex = (lbIndex+t-1)%t; renderLightbox(); }
+function lbNext(){ const imgs = varImgs(lbProduct) || lbProduct.imgs; const t = (imgs && imgs.length) || 3; lbIndex = (lbIndex+1)%t; renderLightbox(); }
 function closeLightbox(){ const lb = document.getElementById("lightbox"); if(lb) lb.classList.remove("open"); }
 document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeLightbox(); closeCart(); } });
 

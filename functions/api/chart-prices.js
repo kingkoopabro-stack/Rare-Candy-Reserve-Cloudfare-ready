@@ -46,6 +46,15 @@ async function fetchJson(url, headers) {
 
 function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
 
+// Normalized set name for matching — lowercased, punctuation stripped,
+// trailing "set" dropped ("Base Set" and "Base" both become "base").
+// Used by BOTH matchers so TPL and TCGdex agree on what counts as the
+// same set. Exact equality only — the old `includes` fallback let
+// "Base Set 2" stand in for "Base Set" (live bug: Charizard #4 +
+// set=Base Set returned Base Set 2 #4, $511.58, instead of Base Set
+// #4, $920.17).
+function normSet(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/set$/, ""); }
+
 // TCG Price Lookup prices shape (per their docs): prices.raw.near_mint
 // .tcgplayer.market, prices.graded.<grader>["<grade>"].ebay.avg_7d /
 // avg_30d. Read defensively — a missing branch means "no data", never
@@ -92,24 +101,34 @@ async function tplLookup(key, game, name, number, setName) {
   const q = new URL(TPL + "/cards/search");
   q.searchParams.set("q", name);
   q.searchParams.set("game", game);
-  q.searchParams.set("limit", "20");
+  // (2026-12-05) limit 100, not 20 — common names have 100+ prints and
+  // the exact set+number card may sit past the first 20 results.
+  q.searchParams.set("limit", "100");
   const search = await fetchJson(q.toString(), headers);
   if (!search.ok) return { ok: false, status: search.status, card: null };
   const list = (search.data && Array.isArray(search.data.data)) ? search.data.data : [];
   if (!list.length) return { ok: true, status: 200, card: null };
-  // Prefer an exact number match, then a set match, else the first hit.
+  // Narrow by number FIRST when given — the set match must be among
+  // the same-number prints, never a different card that happens to
+  // share the set name. No print with that number at all = no match,
+  // not the first hit in the list.
   const numOf = (c) => String((c && (c.number || c.localId)) || "").toLowerCase();
   const setOf = (c) => String((c && (c.set && (c.set.name || c.set))) || "").toLowerCase();
-  let match = list[0];
+  let pool = list;
   if (number) {
     const byNum = list.filter((c) => numOf(c) === String(number).toLowerCase());
-    if (byNum.length) match = byNum[0];
+    if (!byNum.length) return { ok: true, status: 200, card: null };
+    pool = byNum;
   }
-  if (setName && match) {
-    const qn = setName.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const withSet = list.find((c) => setOf(c).replace(/[^a-z0-9]/g, "") === qn) ||
-      list.find((c) => { const n = setOf(c).replace(/[^a-z0-9]/g, ""); return n && (n.includes(qn) || qn.includes(n)); });
-    if (withSet && (!number || numOf(withSet) === numOf(match))) match = withSet;
+  let match = pool[0];
+  if (setName) {
+    const qn = normSet(setName);
+    const withSet = pool.find((c) => normSet(setOf(c)) === qn);
+    // No exact-set print among the candidates: say so (noSetMatch) so
+    // the caller reports "no such card in that set" instead of
+    // substituting another set's card.
+    if (!withSet) return { ok: true, status: 200, card: null, noSetMatch: true };
+    match = withSet;
   }
   // The search payload usually carries prices inline; if it doesn't,
   // fetch the full card detail (one extra call — cached afterwards).
@@ -136,37 +155,45 @@ async function tplLookup(key, game, name, number, setName) {
 }
 
 // TCGdex fallback — Pokemon raw only. Same matching approach as
-// price-suggest.js (localId carries the number in list results; set
-// names need a detail fetch). Returns the same normalized card shape,
-// graded always empty.
+// price-suggest.js (localId carries the number in list results). The
+// set is resolved FIRST via /sets (exact normalized name match), then
+// the card list is scoped to that set id — so no detail-fetch loop is
+// needed to find the set, and a set that doesn't contain the card
+// reports noSetMatch instead of substituting another set's card.
+// Returns the same normalized card shape, graded always empty.
 async function tcgdexFallback(name, number, setName) {
+  // (2026-12-05) Resolve the set to a TCGdex set id. /sets?name= is a
+  // substring search ("Base Set" also returns "Base Set 2" and
+  // "Expedition Base Set"), so exact-match the normalized name.
+  let setId = null;
+  if (setName) {
+    const q = normSet(setName);
+    const sRes = await fetchJson(TCGDEX + "/sets?name=" + encodeURIComponent(setName));
+    // A failed fetch is "unavailable", NEVER "no such set" — a network
+    // failure must not be reported as a confident no-match.
+    if (!sRes.ok) return { ok: false, unavailable: true };
+    const sets = (Array.isArray(sRes.data)) ? sRes.data : [];
+    const hit = sets.find((s) => normSet(s.name) === q);
+    if (!hit) return { ok: true, card: null, noSetMatch: true };
+    setId = hit.id;
+  }
+  const listUrl = TCGDEX + "/cards?name=" + encodeURIComponent(name) + (setId ? "&set=" + encodeURIComponent(setId) : "");
   const list = await (async () => {
-    const r = await fetchJson(TCGDEX + "/cards?name=" + encodeURIComponent(name));
-    return r.ok ? r.data : null;
+    const r = await fetchJson(listUrl);
+    // Same rule: a failed fetch is "unavailable", not "no such card".
+    if (!r.ok) return "UNAVAILABLE";
+    return r.data;
   })();
-  if (!list || !Array.isArray(list) || !list.length) return { ok: true, card: null };
+  if (list === "UNAVAILABLE") return { ok: false, unavailable: true };
+  // The set exists but holds no card by that name — that IS a
+  // no-set-match, not a "no such card" (the name may exist elsewhere).
+  if (!list || !Array.isArray(list) || !list.length) return { ok: true, card: null, noSetMatch: !!setId };
   const cardNum = (c) => String((c && (c.number || c.localId)) || "");
-  const setNorm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/set$/, "");
   let match = list[0];
-  let cands = list;
   if (number) {
     const byNum = list.filter((c) => cardNum(c).toLowerCase() === String(number).toLowerCase());
-    if (byNum.length) { cands = byNum; match = byNum[0]; }
-  }
-  if (setName) {
-    const q = setNorm(setName);
-    const checked = [];
-    // (2026-12-01) match the set among the NUMBER-filtered candidates —
-    // the first 8 of the whole name list are the wrong prints (pl4-1,
-    // 2024sv-1, ...), so checking them can never find "Base Set".
-    for (const c of cands.slice(0, 8)) {
-      const d = await fetchJson(TCGDEX + "/cards/" + encodeURIComponent(c.id));
-      if (d.ok && d.data) checked.push(d.data);
-    }
-    const withSet = checked.find((d) => setNorm(d.set && d.set.name) === q) ||
-      checked.find((d) => { const n = setNorm(d.set && d.set.name); return n && (n.includes(q) || q.includes(n)); });
-    if (withSet) match = withSet;
-    else if (checked.length) match = checked[0];
+    if (!byNum.length) return { ok: true, card: null, noSetMatch: !!setId };
+    match = byNum[0];
   }
   const detail = (match && match.pricing) ? match : (await fetchJson(TCGDEX + "/cards/" + encodeURIComponent(match.id))).data;
   const card = detail || match;
@@ -202,7 +229,11 @@ async function tcgdexFallback(name, number, setName) {
 }
 
 function cacheKey(game, name, number, setName) {
-  return [game, name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), String(number || "").toLowerCase(), String(setName || "").toLowerCase().replace(/[^a-z0-9]/g, "")].join("|");
+  // v2 (2026-12-05): the set-matching fix changes which card a
+  // (name, number, set) lookup returns — old cached rows may hold the
+  // wrong set's card (e.g. Base Set 2 #4 for "Base Set"), so the
+  // version prefix invalidates them instead of serving them for 6h.
+  return ["v2", game, name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), String(number || "").toLowerCase(), String(setName || "").toLowerCase().replace(/[^a-z0-9]/g, "")].join("|");
 }
 
 async function cacheGet(db, key) {
@@ -244,6 +275,13 @@ export async function onRequestGet({ env, request }) {
   let keyConnected = !!env.TCG_PRICE_LOOKUP_API_KEY;
   let keyProblem = null;
   let fellBack = false;
+  // True when a source found cards by that name but none in the
+  // requested set — the honest answer is "no such card in that set",
+  // not another set's card.
+  let noSetMatch = false;
+  // True when a price source couldn't be reached at all — the answer
+  // is "unavailable right now", never a confident no-match.
+  let unavailable = false;
 
   if (!card) {
     if (keyConnected) {
@@ -256,6 +294,10 @@ export async function onRequestGet({ env, request }) {
         keyConnected = false; // treat a rejected key as absent — fall back honestly
       } else if (res.status === 429) {
         keyProblem = "quota";
+      } else if (!res.ok) {
+        unavailable = true; // network error / 5xx — the API is down, not empty
+      } else if (res.noSetMatch) {
+        noSetMatch = true;
       }
     }
     if (!card && game === "pokemon") {
@@ -266,14 +308,24 @@ export async function onRequestGet({ env, request }) {
         card = fb.card;
         fellBack = true;
         await cachePut(db, key, card);
+      } else if (fb.unavailable) {
+        unavailable = true;
+      } else if (fb.noSetMatch) {
+        noSetMatch = true;
       }
     }
     if (!card) {
       if (game !== "pokemon" && !keyConnected) {
         return json({ ok: false, error: "That game needs the price lookup key connected — right now only Pokémon raw prices work without it. (The key is already set on the live site; if you still see this, the key may need a re-deploy.)" });
       }
+      if (unavailable) {
+        return json({ ok: false, error: "The price lookup is unavailable right now — the price service couldn't be reached. Try again in a moment, or check the eBay sold listings below.", ebay_sold_url: ebayUrl(name, setName, number, graded, grade, grader) });
+      }
       if (keyProblem === "quota") {
         return json({ ok: false, error: "The free price lookup ran out of lookups for today (200/day) — try again tomorrow, or check the eBay sold listings below.", ebay_sold_url: ebayUrl(name, setName, number, graded, grade, grader) });
+      }
+      if (noSetMatch && setName) {
+        return json({ ok: false, error: "No " + name + (number ? " #" + number : "") + " in the set '" + setName + "' — check the set name, or try the lookup without the set.", ebay_sold_url: ebayUrl(name, setName, number, graded, grade, grader) });
       }
       return json({ ok: false, error: "No card by that name in the price database — check the spelling, or try just the name without the number." });
     }

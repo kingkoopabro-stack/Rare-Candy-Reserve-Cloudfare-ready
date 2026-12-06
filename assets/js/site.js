@@ -810,6 +810,10 @@ function injectChrome(){
       '</div>';
     document.body.appendChild(d);
   }
+  // (2026-12-05) The header nav is hardcoded in each HTML file
+  // (7 links: Home, Shop, About, Music, Create, Radio, Heart Rise;
+  // Merch / Podcast / Nerd Hub / Chart Prices live in the footer).
+  // It is NOT rebuilt here — the per-page navs are the source of truth.
   /* ---------- "18+ ZONE" big neon sign (Do Whatever Community) ----------
      Chris's design (2026-11-14, sign redesign 2026-11-16): a standalone
      big flickering neon sign in the FOOTER area — NOT in the main

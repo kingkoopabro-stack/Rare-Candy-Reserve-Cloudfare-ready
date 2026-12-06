@@ -412,3 +412,133 @@ CREATE TABLE IF NOT EXISTS chart_price_cache (
   payload_json TEXT NOT NULL,
   fetched_at INTEGER NOT NULL
 );
+
+-- Oracles battle system (v7, Dec 5, 2026) — design doc
+-- oracles-battle-system-design.md; API functions/api/oracles.js (Phase 1).
+-- Conventions as elsewhere in this file: INTEGER ms timestamps, booleans
+-- INTEGER 0/1, profile_id FK to profiles(id).
+-- NOTE: live D1 gets these tables via a migration, NOT from this file
+-- directly. The API is defensive — a missing table returns empty / 0,
+-- never a crash — so the site works before the migration runs.
+-- Lucre balance is never stored here (SUM of lucre_ledger, as always);
+-- Oracle Lucre movement (wager, streak bonus) goes through awardLucre()
+-- in Phase 3 and is not part of the Phase 1 API.
+
+-- Per-user Oracle state JSON (eggs, party, partner, Bag, Dex, Ranch,
+-- actionCount, helper opt-in, tutorial, options, server-managed care
+-- timestamps + action idempotency refs). One row per profile.
+CREATE TABLE IF NOT EXISTS oracle_state (
+  profile_id INTEGER PRIMARY KEY REFERENCES profiles(id),
+  state_json TEXT NOT NULL DEFAULT '{}',
+  updated_at INTEGER NOT NULL
+);
+
+-- Oracles owned (collection box). stats_json holds the client engine
+-- shape (stats, happiness, maxHp/maxSp, moves, learned skills,
+-- move_limit / timeout_turns for powerful Oracles, type, name).
+CREATE TABLE IF NOT EXISTS oracle_owned (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  species TEXT NOT NULL,
+  nickname TEXT,
+  level INTEGER NOT NULL DEFAULT 1,
+  exp INTEGER NOT NULL DEFAULT 0,
+  stats_json TEXT NOT NULL DEFAULT '{}',
+  attitude TEXT,
+  palette TEXT,
+  shiny INTEGER NOT NULL DEFAULT 0,
+  partner INTEGER NOT NULL DEFAULT 0,
+  party_slot INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_oracle_owned_profile ON oracle_owned (profile_id, created_at);
+
+-- Bag inventory: one row per item stack, 20 stacks max (doc §12).
+CREATE TABLE IF NOT EXISTS oracle_bag (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  item_id TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (profile_id, item_id)
+);
+
+-- Digital Grimoire (DGdex, doc §12): seen / battles / owned-now /
+-- owned-before per species. battles drives the 5 / 10 / 15 info tiers.
+CREATE TABLE IF NOT EXISTS oracle_dex (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  species TEXT NOT NULL,
+  seen_at INTEGER,
+  battles INTEGER NOT NULL DEFAULT 0,
+  owned_now INTEGER NOT NULL DEFAULT 0,
+  owned_before INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (profile_id, species)
+);
+
+-- Battle records (Phase 3 fills these; the table lands now so the
+-- shape is settled). result: win | loss | draw. lucre_delta is the
+-- wager settlement; the ledger row is the money record.
+CREATE TABLE IF NOT EXISTS oracle_battles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  opponent_profile_id INTEGER REFERENCES profiles(id),
+  format TEXT NOT NULL DEFAULT '1v1',
+  result TEXT NOT NULL,
+  lucre_delta INTEGER NOT NULL DEFAULT 0,
+  streak_after INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_oracle_battles_profile ON oracle_battles (profile_id, created_at);
+
+-- Oracle Ranch drop-offs (doc §9): one row per dropped-off Oracle.
+-- familiarity_json maps partner species/skill -> Familiarity 0-100.
+CREATE TABLE IF NOT EXISTS oracle_ranch (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  oracle_id INTEGER NOT NULL REFERENCES oracle_owned(id),
+  dropped_at INTEGER NOT NULL,
+  last_chr_hour INTEGER,
+  chr_gained_total INTEGER NOT NULL DEFAULT 0,
+  familiarity_json TEXT NOT NULL DEFAULT '{}',
+  PRIMARY KEY (profile_id, oracle_id)
+);
+
+-- v7 Options area (doc §8): per-user toggles, stored apart from the
+-- state JSON so a state overwrite can never wipe them.
+CREATE TABLE IF NOT EXISTS oracle_options (
+  profile_id INTEGER PRIMARY KEY REFERENCES profiles(id),
+  options_json TEXT NOT NULL DEFAULT '{}',
+  updated_at INTEGER NOT NULL
+);
+
+-- Website forms (2026-12-05): contact / quote / site forms post to
+-- /api/contact, which stores every message here and emails it when
+-- Resend is configured. mailed=1 once the email was accepted.
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  subject TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  mailed INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created ON contact_messages(created_at);
+
+-- Admin listing overrides (2026-12-05): the admin-listings editor
+-- stores per-listing overrides here. Columns match the UPSERT in
+-- functions/api/shop-listings.js (id, name, price, description,
+-- photos, options, video, stripe_link, shipping, out_of_stock,
+-- updated_at). The shop-listings endpoint also creates this table
+-- itself at runtime, so this is documentation + fresh-DB parity.
+CREATE TABLE IF NOT EXISTS shop_listing_overrides (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  price REAL,
+  description TEXT NOT NULL DEFAULT '',
+  photos TEXT NOT NULL DEFAULT '[]',
+  options TEXT NOT NULL DEFAULT '[]',
+  video TEXT,
+  stripe_link TEXT,
+  shipping TEXT,
+  out_of_stock INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);

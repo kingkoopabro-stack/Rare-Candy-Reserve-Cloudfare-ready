@@ -13,7 +13,7 @@
 // them is buyable, equippable, or previewable before the later patch.
 
 export const MALL_SHOPS = [
-  { id: 'wearwolves', name: 'Wearwolves', tagline: 'Clothing, front and center', kind: 'clothing', locked: false, blurb: 'Outfits, capes, hats, scarves, and boots — capes on display, hats on stands, outfits in the windows. Dressing your Oracle is the Mall\'s headline.' },
+  { id: 'gear-heads', name: 'Gear Heads', tagline: 'Clothing, front and center', kind: 'clothing', locked: false, blurb: 'Outfits, capes, hats, scarves, and boots — capes on display, hats on stands, outfits in the windows. Dressing your Oracle is the Mall\'s headline.' },
   { id: 'charm-offensive', name: 'The Charm Offensive', tagline: 'Accessories', kind: 'accessories', locked: false, blurb: 'Bows, glasses, charms, and ribbons — the little things that make an Oracle yours.' },
   { id: 'frame-of-reference', name: 'Frame of Reference', tagline: 'Picture frames', kind: 'frames', locked: false, blurb: 'Profile and showcase frames, plain to ornate — one frame dresses every picture you show.' },
   { id: 'scene-it-all', name: 'Scene It All', tagline: 'Battle backgrounds', kind: 'backgrounds', locked: false, blurb: 'Arena backdrops for the battle page — fight somewhere beautiful.' },
@@ -22,6 +22,10 @@ export const MALL_SHOPS = [
   { id: 'daily-grind', name: 'The Daily Grind', tagline: 'Coffee shop', kind: 'coffee', locked: false, blurb: 'Cozy drinks, mugs, and warm scarves — steam, warm light, cups on counters.' },
   { id: 'alchemist', name: 'The Alchemist', tagline: 'Potions & elixirs', kind: 'potions', locked: false, blurb: 'Bubbling flasks and bottled wonders — potions for battle, brewed fresh.' },
   { id: 'trainers-trunk', name: "The Trainer's Trunk", tagline: 'Trainer threads', kind: 'clothing', locked: false, blurb: 'Shirts, pants, shoes, and hats for your trainer — dress the part.' },
+  { id: 'forever-23', name: 'Forever 23', tagline: "Girls' fashion", kind: 'clothing', locked: false, blurb: 'Skirts, dresses, and sweet things for the girls — school-girl plaids, skater flares, and party dresses. Forever young, forever 23.' },
+  { id: 'pac-buns', name: 'Pac Buns', tagline: "Boys' threads", kind: 'clothing', locked: false, blurb: 'Coats, shades, and broad blades for the boys — drifter coats, merc sweaters, and gear that means business.' },
+  { id: 'common-thread', name: 'The Common Thread', tagline: 'For every trainer', kind: 'clothing', locked: false, blurb: 'One shop for every trainer — kimonos, fur stoles, wolf ears, and blades. No labels, just looks.' },
+  { id: 'heavy-metal', name: 'Heavy Metal', tagline: 'Piercing kiosk', kind: 'piercings', locked: false, blurb: 'A little pagoda kiosk that sells piercings — run by Bud. He will put some metal in ya. Probably.' },
   { id: 'plate-expectations', name: 'Plate Expectations', tagline: 'Armor shop', kind: 'armor', locked: true, blurb: 'Armor for Oracles — shining plate on stands. Locked until the later weapons/armor patch.' },
   { id: 'axe-me-anything', name: 'Axe Me Anything', tagline: 'Weapon shop', kind: 'weapons', locked: true, blurb: 'Weapons for Oracles — blades on the wall. Locked until the later weapons/armor patch.' },
 ];
@@ -41,11 +45,15 @@ export const SLOT_LABELS = {
   consumable: 'Consumable', held: 'Held item',
   'trainer-shirt': 'Trainer shirt', 'trainer-pants': 'Trainer pants',
   'trainer-shoes': 'Trainer shoes', 'trainer-hat': 'Trainer hat',
+  'trainer-undershirt': 'Trainer undershirt', 'trainer-overshirt': 'Trainer overshirt',
+  'trainer-skirt': 'Trainer skirt', 'trainer-dress': 'Trainer dress',
+  'trainer-accessory': 'Trainer accessory', 'trainer-backitem': 'Trainer back item',
+  'trainer-piercing': 'Trainer piercing',
 };
 
 // Trainer-clothing slots (avatar wardrobe styles, one style id per item).
 // A clothing item's id IS the avatar style id it unlocks (see avatar.js).
-export const TRAINER_SLOTS = ['trainer-shirt', 'trainer-pants', 'trainer-shoes', 'trainer-hat'];
+export const TRAINER_SLOTS = ['trainer-shirt', 'trainer-pants', 'trainer-shoes', 'trainer-hat', 'trainer-undershirt', 'trainer-overshirt', 'trainer-skirt', 'trainer-dress', 'trainer-accessory', 'trainer-backitem', 'trainer-piercing'];
 // Avatar styles every trainer starts with for free — never sold in the Mall.
 export const DEFAULT_TRAINER_STYLES = ['plain-tee', 'plain-pants', 'plain-shoes', 'no-hat'];
 
@@ -54,17 +62,17 @@ export const DEFAULT_TRAINER_STYLES = ['plain-tee', 'plain-pants', 'plain-shoes'
 // priceLucre: PROPOSED placeholder (see header). rarity: common | uncommon |
 // rare | limited. Limited items are the seasonal/limited drops (doc §12).
 export const MALL_ITEMS = [
-  // Wearwolves — clothing (slot: outfit, per Oracle, one at a time)
-  { id: 'ember-cape', shopId: 'wearwolves', name: 'Ember Cape', slot: 'outfit', rarity: 'common', priceLucre: 5, blurb: 'A warm ember-orange cape, singed at the hem. Smells faintly of campfire.' },
-  { id: 'moss-cloak', shopId: 'wearwolves', name: 'Moss Cloak', slot: 'outfit', rarity: 'common', priceLucre: 4, blurb: 'A soft green cloak with real moss on the shoulders. Very Terra.' },
-  { id: 'moonlit-hat', shopId: 'wearwolves', name: 'Moonlit Hat', slot: 'outfit', rarity: 'common', priceLucre: 5, blurb: 'A wide-brimmed hat the color of moonlight. The brim glows faintly at night.' },
-  { id: 'starry-scarf', shopId: 'wearwolves', name: 'Starry Scarf', slot: 'outfit', rarity: 'common', priceLucre: 6, blurb: 'A long scarf patterned with tiny stitched stars. Trails behind dramatically.' },
-  { id: 'storm-boots', shopId: 'wearwolves', name: 'Storm Boots', slot: 'outfit', rarity: 'uncommon', priceLucre: 12, blurb: 'Little boots that spark faintly with every step. Jupitar-approved.' },
-  { id: 'royal-regalia', shopId: 'wearwolves', name: 'Royal Regalia', slot: 'outfit', rarity: 'rare', priceLucre: 40, blurb: 'A gold-trimmed robe fit for a Sanctuary monarch. Weeks of saving, worth every Lucre.' },
-  // Wearwolves — held items (slot: held, one per Oracle at a time, battle
+  // Gear Heads — clothing (slot: outfit, per Oracle, one at a time)
+  { id: 'ember-cape', shopId: 'gear-heads', name: 'Ember Cape', slot: 'outfit', rarity: 'common', priceLucre: 5, blurb: 'A warm ember-orange cape, singed at the hem. Smells faintly of campfire.' },
+  { id: 'moss-cloak', shopId: 'gear-heads', name: 'Moss Cloak', slot: 'outfit', rarity: 'common', priceLucre: 4, blurb: 'A soft green cloak with real moss on the shoulders. Very Terra.' },
+  { id: 'moonlit-hat', shopId: 'gear-heads', name: 'Moonlit Hat', slot: 'outfit', rarity: 'common', priceLucre: 5, blurb: 'A wide-brimmed hat the color of moonlight. The brim glows faintly at night.' },
+  { id: 'starry-scarf', shopId: 'gear-heads', name: 'Starry Scarf', slot: 'outfit', rarity: 'common', priceLucre: 6, blurb: 'A long scarf patterned with tiny stitched stars. Trails behind dramatically.' },
+  { id: 'storm-boots', shopId: 'gear-heads', name: 'Storm Boots', slot: 'outfit', rarity: 'uncommon', priceLucre: 12, blurb: 'Little boots that spark faintly with every step. Jupitar-approved.' },
+  { id: 'royal-regalia', shopId: 'gear-heads', name: 'Royal Regalia', slot: 'outfit', rarity: 'rare', priceLucre: 40, blurb: 'A gold-trimmed robe fit for a Sanctuary monarch. Weeks of saving, worth every Lucre.' },
+  // Gear Heads — held items (slot: held, one per Oracle at a time, battle
   // effect when held; bought into the Bag like potions, equipped in battle)
-  { id: 'divers-suit', shopId: 'wearwolves', name: 'Divers Suit', slot: 'held', rarity: 'uncommon', priceLucre: 15, icon: 'divers-suit', blurb: 'A sleek diving suit. Halves damage from Neptune (water) moves while your Oracle wears it.' },
-  { id: 'spiked-armor', shopId: 'wearwolves', name: 'Spiked Armor', slot: 'held', rarity: 'rare', priceLucre: 30, icon: 'spiked-armor', blurb: 'Armor covered in spikes. Anyone who hits the wearer with a physical move takes damage back.' },
+  { id: 'divers-suit', shopId: 'gear-heads', name: 'Divers Suit', slot: 'held', rarity: 'uncommon', priceLucre: 15, icon: 'divers-suit', blurb: 'A sleek diving suit. Halves damage from Neptune (water) moves while your Oracle wears it.' },
+  { id: 'spiked-armor', shopId: 'gear-heads', name: 'Spiked Armor', slot: 'held', rarity: 'rare', priceLucre: 30, icon: 'spiked-armor', blurb: 'Armor covered in spikes. Anyone who hits the wearer with a physical move takes damage back.' },
   // The Charm Offensive — accessories (slot: accessory, per Oracle)
   { id: 'ribbon-bow', shopId: 'charm-offensive', name: 'Ribbon Bow', slot: 'accessory', rarity: 'common', priceLucre: 3, blurb: 'A big bright bow. Ties any look together.' },
   { id: 'round-glasses', shopId: 'charm-offensive', name: 'Round Glasses', slot: 'accessory', rarity: 'common', priceLucre: 5, blurb: 'Round spectacles for a very wise little Oracle. Minerva-approved.' },
@@ -142,6 +150,59 @@ export const MALL_ITEMS = [
   { id: 'beanie', shopId: 'trainers-trunk', name: 'Beanie', slot: 'trainer-hat', rarity: 'common', priceLucre: 5, icon: 'beanie', avatarStyle: 'beanie', blurb: 'A soft knitted beanie, warm as a hug from the Daily Grind.' },
   { id: 'wide-hat', shopId: 'trainers-trunk', name: 'Wide Hat', slot: 'trainer-hat', rarity: 'uncommon', priceLucre: 11, icon: 'wide-hat', avatarStyle: 'wide-hat', blurb: 'A wide-brimmed hat, moonlit at the edges. The brim glows faintly at night.' },
   { id: 'headband', shopId: 'trainers-trunk', name: 'Headband', slot: 'trainer-hat', rarity: 'common', priceLucre: 5, icon: 'headband', avatarStyle: 'headband', blurb: 'A sunny headband that keeps your hair out of the battle. Simple, sporty, ready.' },
+  // Forever 23 — girls' fashion (Dec 6, 2026). School-girl basics
+  // (school blouse, pleated skirt) and tomboy basics (tomboy tank, denim
+  // shorts) are FREE starters — never sold. Everything here is the
+  // fancier half of the wardrobe. PROPOSED prices, Chris confirms.
+  { id: 'skater-skirt', shopId: 'forever-23', name: 'Skater Skirt', slot: 'trainer-skirt', rarity: 'common', priceLucre: 8, icon: 'skater-skirt', avatarStyle: 'skater-skirt', blurb: 'A flared skater skirt that spins when you do. Pink, obviously.' },
+  { id: 'long-skirt', shopId: 'forever-23', name: 'Long Skirt', slot: 'trainer-skirt', rarity: 'common', priceLucre: 10, icon: 'long-skirt', avatarStyle: 'long-skirt', blurb: 'A long flowing skirt, violet as dusk. For trainers who glide.' },
+  { id: 'denim-skirt', shopId: 'forever-23', name: 'Denim Skirt', slot: 'trainer-skirt', rarity: 'common', priceLucre: 7, icon: 'denim-skirt', avatarStyle: 'denim-skirt', blurb: 'A sturdy denim skirt, everyday tough. Goes with everything.' },
+  { id: 'sundress', shopId: 'forever-23', name: 'Sundress', slot: 'trainer-dress', rarity: 'common', priceLucre: 14, icon: 'sundress', avatarStyle: 'sundress', blurb: 'A sunny yellow sundress with tiny flowers. Summer, wearable.' },
+  { id: 'party-dress', shopId: 'forever-23', name: 'Party Dress', slot: 'trainer-dress', rarity: 'rare', priceLucre: 30, icon: 'party-dress', avatarStyle: 'party-dress', blurb: 'A violet party dress with gold sparkle. For the grandest nights in the Sanctuary.' },
+  { id: 'school-dress', shopId: 'forever-23', name: 'School Dress', slot: 'trainer-dress', rarity: 'uncommon', priceLucre: 16, icon: 'school-dress', avatarStyle: 'school-dress', blurb: 'The full school dress — sailor collar, pleated skirt, red ribbon. Class is in session.' },
+  { id: 'sailor-top', shopId: 'forever-23', name: 'Sailor Top', slot: 'trainer-shirt', rarity: 'uncommon', priceLucre: 9, icon: 'sailor-top', avatarStyle: 'sailor-top', blurb: 'A sailor-collar top with a red ribbon. Pairs with the pleated skirt, obviously.' },
+  { id: 'tomboy-overalls', shopId: 'forever-23', name: 'Tomboy Overalls', slot: 'trainer-dress', rarity: 'uncommon', priceLucre: 18, icon: 'tomboy-overalls', avatarStyle: 'tomboy-overalls', blurb: 'Denim overalls, built for climbing fences and chasing Oracles. Tomboy approved.' },
+  { id: 'mary-janes', shopId: 'forever-23', name: 'Mary Janes', slot: 'trainer-shoes', rarity: 'common', priceLucre: 6, icon: 'mary-janes', avatarStyle: 'mary-janes', blurb: 'Classic black Mary Janes with a pale strap. School-girl standard issue.' },
+  { id: 'lace-undershirt', shopId: 'forever-23', name: 'Lace Undershirt', slot: 'trainer-undershirt', rarity: 'common', priceLucre: 6, icon: 'lace-undershirt', avatarStyle: 'lace-undershirt', blurb: 'A cream undershirt with a lace edge and tiny red dots. Peeks out just so.' },
+  // Pac Buns — boys' threads (Dec 6, 2026). Home of the Crimson Drifter
+  // and Midnight Merc callback sets (see avatar.js ICONIC_SETS — secret
+  // callbacks, never named after an IP holder). PROPOSED prices.
+  { id: 'drifter-coat', shopId: 'pac-buns', name: 'Drifter Coat', slot: 'trainer-overshirt', rarity: 'rare', priceLucre: 35, icon: 'drifter-coat', avatarStyle: 'drifter-coat', blurb: 'A long red coat with gold trim, made for wandering. The Crimson Drifter look.' },
+  { id: 'round-shades', shopId: 'pac-buns', name: 'Round Shades', slot: 'trainer-accessory', rarity: 'uncommon', priceLucre: 12, icon: 'round-shades', avatarStyle: 'round-shades', blurb: 'Round dark shades. Cool in any weather, indoors or out.' },
+  { id: 'sleeveless-sweater', shopId: 'pac-buns', name: 'Sleeveless Sweater', slot: 'trainer-shirt', rarity: 'uncommon', priceLucre: 14, icon: 'sleeveless-sweater', avatarStyle: 'sleeveless-sweater', blurb: 'A deep-violet sleeveless turtleneck. The Midnight Merc look.' },
+  { id: 'broad-blade', shopId: 'pac-buns', name: 'Broad Blade', slot: 'trainer-backitem', rarity: 'rare', priceLucre: 30, icon: 'broad-blade', avatarStyle: 'broad-blade', blurb: 'A huge broad blade worn on the back. Heavy, heroic, and impossible to miss.' },
+  { id: 'cargo-shorts', shopId: 'pac-buns', name: 'Cargo Shorts', slot: 'trainer-pants', rarity: 'common', priceLucre: 6, icon: 'cargo-shorts', avatarStyle: 'cargo-shorts', blurb: 'Khaki cargo shorts with pockets for everything — potions, candy, spare Oracles.' },
+  { id: 'flannel', shopId: 'pac-buns', name: 'Flannel', slot: 'trainer-overshirt', rarity: 'common', priceLucre: 10, icon: 'flannel', avatarStyle: 'flannel', blurb: 'A red flannel overshirt, open over whatever you are wearing. Lumberjack casual.' },
+  { id: 'long-coat', shopId: 'pac-buns', name: 'Long Coat', slot: 'trainer-overshirt', rarity: 'rare', priceLucre: 28, icon: 'long-coat', avatarStyle: 'long-coat', blurb: 'A long black coat with a high collar. Mysterious, dramatic, dry in the rain.' },
+  // The Common Thread — for every trainer (Dec 6, 2026). Home of the
+  // Moonlit Pup and Pale Moon Lord callback sets. PROPOSED prices.
+  { id: 'crimson-kimono', shopId: 'common-thread', name: 'Crimson Kimono', slot: 'trainer-shirt', rarity: 'uncommon', priceLucre: 20, icon: 'crimson-kimono', avatarStyle: 'crimson-kimono', blurb: 'A crimson kimono top with white trim. The Moonlit Pup look.' },
+  { id: 'wolf-ears', shopId: 'common-thread', name: 'Wolf Ears', slot: 'trainer-accessory', rarity: 'uncommon', priceLucre: 15, icon: 'wolf-ears', avatarStyle: 'wolf-ears', blurb: 'Soft grey wolf ears with pink insides. They perk up when you are excited.' },
+  { id: 'moon-fang-blade', shopId: 'common-thread', name: 'Moon-Fang Blade', slot: 'trainer-backitem', rarity: 'rare', priceLucre: 30, icon: 'moon-fang-blade', avatarStyle: 'moon-fang-blade', blurb: 'A huge fang-blade worn on the back, silver as moonlight. The Moonlit Pup look.' },
+  { id: 'pale-kimono', shopId: 'common-thread', name: 'Pale Kimono', slot: 'trainer-shirt', rarity: 'uncommon', priceLucre: 22, icon: 'pale-kimono', avatarStyle: 'pale-kimono', blurb: 'A pale kimono with violet trim. The Pale Moon Lord look.' },
+  { id: 'fur-stole', shopId: 'common-thread', name: 'Fur Stole', slot: 'trainer-overshirt', rarity: 'rare', priceLucre: 25, icon: 'fur-stole', avatarStyle: 'fur-stole', blurb: 'A fluffy white fur stole around the shoulders. Regal, warm, unbothered.' },
+  { id: 'crescent-mark', shopId: 'common-thread', name: 'Crescent Mark', slot: 'trainer-accessory', rarity: 'common', priceLucre: 8, icon: 'crescent-mark', avatarStyle: 'crescent-mark', blurb: 'A small violet crescent on the brow. It glows faintly under the moon.' },
+  { id: 'turtleneck', shopId: 'common-thread', name: 'Turtleneck', slot: 'trainer-shirt', rarity: 'common', priceLucre: 8, icon: 'turtleneck', avatarStyle: 'turtleneck', blurb: 'A soft grey turtleneck, high collar, no fuss. Warm as a hug.' },
+  { id: 'combat-boots', shopId: 'common-thread', name: 'Combat Boots', slot: 'trainer-shoes', rarity: 'uncommon', priceLucre: 12, icon: 'combat-boots', avatarStyle: 'combat-boots', blurb: 'Dark combat boots with laces and a thick sole. The cobbles do not stand a chance.' },
+  { id: 'bandana', shopId: 'common-thread', name: 'Bandana', slot: 'trainer-hat', rarity: 'common', priceLucre: 5, icon: 'bandana', avatarStyle: 'bandana', blurb: 'A red bandana, tied at the back. Keeps the hair out of the battle.' },
+  { id: 'striped-undershirt', shopId: 'common-thread', name: 'Striped Undershirt', slot: 'trainer-undershirt', rarity: 'common', priceLucre: 5, icon: 'striped-undershirt', avatarStyle: 'striped-undershirt', blurb: 'A white undershirt with blue stripes. Peeks out at the collar and cuffs.' },
+  // Heavy Metal — piercing kiosk (Dec 6, 2026). Bud runs it. ONLY the
+  // belly-button piercing is actually on the menu for now — that is the
+  // joke (see ui.js: the face diagram + the fake "We can't pierce that"
+  // option). The other piercing rows exist in the data with PROPOSED
+  // prices for a later unlock, when Bud relents — they are NOT rendered
+  // in the kiosk view, so nothing but belly buttons can be bought yet.
+  // The Monroe costs the most (25 Lucre) when it does unlock.
+  { id: 'pierce-belly', shopId: 'heavy-metal', name: 'Belly Button Piercing', slot: 'trainer-piercing', rarity: 'common', priceLucre: 6, icon: 'pierce-belly', avatarStyle: 'pierce-belly', blurb: 'A silver belly ring with a tiny gem. Bud\'s one and only actual piercing. For now.' },
+  { id: 'pierce-brow-left', shopId: 'heavy-metal', name: 'Left Eyebrow Piercing', slot: 'trainer-piercing', rarity: 'common', priceLucre: 5, icon: 'pierce-brow-left', avatarStyle: 'pierce-brow-left', blurb: 'A silver stud over the left brow. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-brow-right', shopId: 'heavy-metal', name: 'Right Eyebrow Piercing', slot: 'trainer-piercing', rarity: 'common', priceLucre: 5, icon: 'pierce-brow-right', avatarStyle: 'pierce-brow-right', blurb: 'A silver stud over the right brow. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-nostril-left', shopId: 'heavy-metal', name: 'Left Nostril Piercing', slot: 'trainer-piercing', rarity: 'common', priceLucre: 4, icon: 'pierce-nostril-left', avatarStyle: 'pierce-nostril-left', blurb: 'A tiny silver nostril stud, left side. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-nostril-right', shopId: 'heavy-metal', name: 'Right Nostril Piercing', slot: 'trainer-piercing', rarity: 'common', priceLucre: 4, icon: 'pierce-nostril-right', avatarStyle: 'pierce-nostril-right', blurb: 'A tiny silver nostril stud, right side. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-septum', shopId: 'heavy-metal', name: 'Septum Piercing', slot: 'trainer-piercing', rarity: 'uncommon', priceLucre: 8, icon: 'pierce-septum', avatarStyle: 'pierce-septum', blurb: 'A silver septum ring. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-ear-left', shopId: 'heavy-metal', name: 'Left Ear Piercing', slot: 'trainer-piercing', rarity: 'common', priceLucre: 4, icon: 'pierce-ear-left', avatarStyle: 'pierce-ear-left', blurb: 'A silver ear stud, left ear. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-ear-right', shopId: 'heavy-metal', name: 'Right Ear Piercing', slot: 'trainer-piercing', rarity: 'common', priceLucre: 4, icon: 'pierce-ear-right', avatarStyle: 'pierce-ear-right', blurb: 'A silver ear stud, right ear. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-lip', shopId: 'heavy-metal', name: 'Lip Ring', slot: 'trainer-piercing', rarity: 'uncommon', priceLucre: 7, icon: 'pierce-lip', avatarStyle: 'pierce-lip', blurb: 'A silver lip ring. NOT on Bud\'s menu yet.' },
+  { id: 'pierce-monroe', shopId: 'heavy-metal', name: 'Monroe Piercing', slot: 'trainer-piercing', rarity: 'rare', priceLucre: 25, icon: 'pierce-monroe', avatarStyle: 'pierce-monroe', blurb: 'A tiny gem above the lip — the beauty-mark piercing. The priciest metal in the kiosk. NOT on Bud\'s menu yet.' },
 ];
 
 export function getShop(shopId) {

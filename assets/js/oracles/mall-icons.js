@@ -94,12 +94,63 @@ function hatIcon(kind, body, trim, label) {
     inner = '<ellipse cx="24" cy="28" rx="20" ry="6" fill="' + body + '"/>'
       + '<path d="M14 28a10 10 0 0 1 20 0Z" fill="' + body + '"/>'
       + '<rect x="14" y="24" width="20" height="4" fill="' + trim + '"/>';
+  } else if (kind === 'bandana') {
+    inner = '<path d="M10 27a14 13 0 0 1 28 0Z" fill="' + body + '"/>'
+      + '<path d="M10 27q14-8 28 0" fill="none" stroke="' + trim + '" stroke-width="2"/>'
+      + '<path d="M36 25l7 8-4 2-5-7Z" fill="' + body + '"/>'
+      + '<circle cx="24" cy="14" r="2.5" fill="' + trim + '"/>';
   } else { // headband
     inner = '<path d="M8 22q16-12 32 0v5q-16-11-32 0Z" fill="' + body + '"/>'
       + '<circle cx="24" cy="12" r="3" fill="' + trim + '"/>'
       + '<path d="M22 14l-3 7M26 14l3 7" stroke="' + trim + '" stroke-width="2" stroke-linecap="round"/>';
   }
   return iconSvg(inner, label);
+}
+
+// Skirts: flared trapezoid + waistband. `deco` draws pleats / stripes.
+function skirtIcon(body, trim, deco, label) {
+  return iconSvg(
+    '<path d="M14 12h20l4 24q-14 4-28 0Z" fill="' + body + '"/>'
+    + '<rect x="14" y="12" width="20" height="5" fill="' + trim + '"/>'
+    + (deco || ''),
+    label);
+}
+
+// Dresses: bodice + flared skirt. `deco` draws the collar / sparkle / straps.
+function dressIcon(body, trim, deco, label) {
+  return iconSvg(
+    '<path d="M18 8h12l2 12 6 18q-14 5-28 0l6-18Z" fill="' + body + '"/>'
+    + '<path d="M18 8l6 4 6-4" fill="none" stroke="' + trim + '" stroke-width="2" stroke-linecap="round"/>'
+    + (deco || ''),
+    label);
+}
+
+// Piercings: a silver stud or ring on a dark dot. `kind` = 'stud' | 'ring'.
+function piercingIcon(kind, label) {
+  const inner = kind === 'ring'
+    ? '<circle cx="24" cy="24" r="9" fill="none" stroke="#d8d8e0" stroke-width="3.5"/><circle cx="24" cy="33" r="2.5" fill="#8ef4ff"/>'
+    : '<circle cx="24" cy="24" r="7" fill="#d8d8e0" stroke="#5a5a6e" stroke-width="2"/><circle cx="24" cy="24" r="2.5" fill="#8ef4ff"/>';
+  return iconSvg(inner, label);
+}
+
+// Swords worn on the back: a diagonal blade + hilt.
+function swordIcon(blade, hilt, label) {
+  return iconSvg(
+    '<path d="M14 38 L36 12" stroke="' + blade + '" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M36 12 L40 6" stroke="' + blade + '" stroke-width="3" stroke-linecap="round"/>'
+    + '<rect x="31" y="15" width="10" height="4" rx="1.5" fill="' + hilt + '" transform="rotate(-52 36 17)"/>'
+    + '<path d="M14 38 L10 42" stroke="' + hilt + '" stroke-width="3" stroke-linecap="round"/>',
+    label);
+}
+
+// Wolf ears: two pointed ears with pink insides.
+function earsIcon(label) {
+  return iconSvg(
+    '<path d="M12 30 L10 10 L24 22 Z" fill="#c9c9d6" stroke="#20203a" stroke-width="2" stroke-linejoin="round"/>'
+    + '<path d="M36 30 L38 10 L24 22 Z" fill="#c9c9d6" stroke="#20203a" stroke-width="2" stroke-linejoin="round"/>'
+    + '<path d="M13.5 26 L13 15 L20 21 Z" fill="#f27ba7"/>'
+    + '<path d="M34.5 26 L35 15 L28 21 Z" fill="#f27ba7"/>',
+    label);
 }
 
 // Held items.
@@ -171,7 +222,48 @@ export const MALL_ITEM_ICONS = {
   'beanie': hatIcon('beanie', '#2e8b8b', '#1e5e5e', 'Beanie'),
   'wide-hat': hatIcon('wide-hat', '#d9a441', '#8b5a2b', 'Wide Hat'),
   'headband': hatIcon('headband', '#ffd24d', '#e23b8a', 'Headband'),
-  // Wearwolves — held items
+  // Forever 23 — skirts, dresses, sailor top, overalls, Mary Janes
+  'skater-skirt': skirtIcon('#f27ba7', '#d65a8a', '<path d="M20 18l-2 14M24 18v14M28 18l2 14" stroke="#d65a8a" stroke-width="1.5"/>', 'Skater Skirt'),
+  'long-skirt': skirtIcon('#6b3fa0', '#4b3a6e', '<path d="M22 18v16M26 18v16" stroke="#4b3a6e" stroke-width="1.5"/>', 'Long Skirt'),
+  'denim-skirt': skirtIcon('#3a5a8c', '#2b4a73', '<path d="M24 18v16" stroke="#7ba0d6" stroke-width="1.5"/>', 'Denim Skirt'),
+  'sundress': dressIcon('#f2d13c', '#d65a8a', '<circle cx="22" cy="18" r="2" fill="#f27ba7"/><circle cx="28" cy="24" r="2" fill="#f27ba7"/>', 'Sundress'),
+  'party-dress': dressIcon('#6b3fa0', '#f2c230', '<circle cx="24" cy="18" r="2" fill="#f2c230"/><circle cx="20" cy="26" r="1.5" fill="#f2c230"/><circle cx="28" cy="26" r="1.5" fill="#f2c230"/>', 'Party Dress'),
+  'school-dress': dressIcon('#f5f0e6', '#2b3a67', '<path d="M18 12l6 5 6-5" fill="none" stroke="#2b3a67" stroke-width="2"/>', 'School Dress'),
+  'sailor-top': shirtIcon('#f5f0e6', '#2b3a67', '<path d="M15 12l9 6 9-6" fill="none" stroke="#2b3a67" stroke-width="2.5"/>', 'Sailor Top'),
+  'tomboy-overalls': dressIcon('#3a5a8c', '#2b4a73', '<rect x="20" y="8" width="3" height="8" fill="#3a5a8c"/><rect x="25" y="8" width="3" height="8" fill="#3a5a8c"/>', 'Tomboy Overalls'),
+  'mary-janes': shoeIcon('#1d1d2b', '#3a3a4a', '#f5f0e6', 'Mary Janes', false),
+  'lace-undershirt': shirtIcon('#f2e6d8', '#d63c2f', '<circle cx="21" cy="20" r="1.5" fill="#d63c2f"/><circle cx="27" cy="20" r="1.5" fill="#d63c2f"/>', 'Lace Undershirt'),
+  // Pac Buns — drifter coat, shades, merc sweater, broad blade, shorts, flannel, long coat
+  'drifter-coat': shirtIcon('#d63c2f', '#f2c230', '<path d="M24 14v20" stroke="#f2c230" stroke-width="1.5"/>', 'Drifter Coat'),
+  'round-shades': iconSvg('<circle cx="17" cy="24" r="7" fill="#1d1d2b" stroke="#d8d8e0" stroke-width="1.5"/><circle cx="31" cy="24" r="7" fill="#1d1d2b" stroke="#d8d8e0" stroke-width="1.5"/><path d="M24 23h0" stroke="#d8d8e0" stroke-width="2"/>', 'Round Shades'),
+  'sleeveless-sweater': shirtIcon('#6b3fa0', '#4b3a6e', '<rect x="20" y="8" width="8" height="5" rx="2" fill="#4b3a6e"/>', 'Sleeveless Sweater'),
+  'broad-blade': swordIcon('#8a94b8', '#3a2a1e', 'Broad Blade'),
+  'cargo-shorts': pantsIcon('#6b7a3a', '#5a6b3e', CARGO_POCKETS, 'Cargo Shorts'),
+  'flannel': shirtIcon('#d63c2f', '#8b1e1e', '<path d="M16 16h16M16 24h16M16 32h16" stroke="#8b1e1e" stroke-width="1.5"/>', 'Flannel'),
+  'long-coat': shirtIcon('#1d1d2b', '#8a94b8', '<path d="M24 14v20" stroke="#8a94b8" stroke-width="1.5"/>', 'Long Coat'),
+  // The Common Thread — kimonos, wolf ears, fang blade, fur stole, crescent, turtleneck, combat boots, bandana, striped undershirt
+  'crimson-kimono': shirtIcon('#d63c2f', '#f5f0e6', '<path d="M24 12l-5 6 5 6 5-6Z" fill="#f5f0e6"/>', 'Crimson Kimono'),
+  'wolf-ears': earsIcon('Wolf Ears'),
+  'moon-fang-blade': swordIcon('#e8ecff', '#5a3a1e', 'Moon-Fang Blade'),
+  'pale-kimono': shirtIcon('#f5f0e6', '#6b3fa0', '<path d="M24 12l-5 6 5 6 5-6Z" fill="#6b3fa0"/>', 'Pale Kimono'),
+  'fur-stole': iconSvg('<ellipse cx="24" cy="22" rx="15" ry="7" fill="#f5f0e6"/><circle cx="14" cy="20" r="4" fill="#f5f0e6"/><circle cx="24" cy="18" r="4.5" fill="#f5f0e6"/><circle cx="34" cy="20" r="4" fill="#f5f0e6"/>', 'Fur Stole'),
+  'crescent-mark': iconSvg('<path d="M28 14 A10 10 0 1 0 28 34 A8 8 0 1 1 28 14 Z" fill="#6b3fa0"/>', 'Crescent Mark'),
+  'turtleneck': shirtIcon('#6b7280', '#4b5563', '<rect x="20" y="8" width="8" height="5" rx="2" fill="#4b5563"/>', 'Turtleneck'),
+  'combat-boots': shoeIcon('#23232e', '#101018', '#8a94b8', 'Combat Boots', true),
+  'bandana': hatIcon('bandana', '#d63c2f', '#f2c230', 'Bandana'),
+  'striped-undershirt': shirtIcon('#f5f0e6', '#2b6cb0', '<path d="M16 18h16M16 24h16" stroke="#2b6cb0" stroke-width="2"/>', 'Striped Undershirt'),
+  // Heavy Metal — piercings (stud or ring)
+  'pierce-belly': piercingIcon('ring', 'Belly Button Piercing'),
+  'pierce-brow-left': piercingIcon('stud', 'Left Eyebrow Piercing'),
+  'pierce-brow-right': piercingIcon('stud', 'Right Eyebrow Piercing'),
+  'pierce-nostril-left': piercingIcon('stud', 'Left Nostril Piercing'),
+  'pierce-nostril-right': piercingIcon('stud', 'Right Nostril Piercing'),
+  'pierce-septum': piercingIcon('ring', 'Septum Piercing'),
+  'pierce-ear-left': piercingIcon('stud', 'Left Ear Piercing'),
+  'pierce-ear-right': piercingIcon('stud', 'Right Ear Piercing'),
+  'pierce-lip': piercingIcon('ring', 'Lip Ring'),
+  'pierce-monroe': piercingIcon('stud', 'Monroe Piercing'),
+  // Gear Heads — held items
   'divers-suit': wetsuitIcon(),
   'spiked-armor': armorIcon(),
 };
@@ -288,9 +380,117 @@ function trainersTrunkInner() {
     + caption('#ffb347', 'SHIRTS · PANTS · SHOES · HATS');
 }
 
+// --- the four new shops (Dec 6, 2026) ---
+
+function forever23Inner() {
+  return '<ellipse cx="400" cy="215" rx="310" ry="95" fill="#ff7ac0" opacity=".10"/>'
+    + '<path d="M150 152h500" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M170 152 L180 152 L188 236 L162 236 Z" fill="#2b3a67"/>'
+    + '<path d="M180 152 L190 152 L196 240 L174 240 Z" fill="#f27ba7"/>'
+    + '<path d="M190 152 L200 152 L204 236 L184 236 Z" fill="#f2d13c"/>'
+    + '<path d="M560 152 L570 152 L578 236 L552 236 Z" fill="#6b3fa0"/>'
+    + '<path d="M570 152 L580 152 L586 240 L564 240 Z" fill="#f5f0e6"/>'
+    + '<path d="M580 152 L590 152 L594 236 L574 236 Z" fill="#ff7ac0"/>'
+    + '<ellipse cx="400" cy="200" rx="60" ry="40" fill="#f27ba7"/><circle cx="400" cy="180" r="10" fill="#fff"/>'
+    + '<path d="M340 240h120l-8 40H348Z" fill="#ff7ac0"/><circle cx="400" cy="252" r="8" fill="#ffd24d"/>'
+    + '<path d="M300 150 L320 200 L300 250" fill="none" stroke="#ff7ac0" stroke-width="3"/>'
+    + '<path d="M500 150 L480 200 L500 250" fill="none" stroke="#ff7ac0" stroke-width="3"/>'
+    + caption('#ff7ac0', 'SKIRTS · DRESSES · SWEET THINGS');
+}
+
+function pacBunsInner() {
+  return '<ellipse cx="400" cy="215" rx="310" ry="95" fill="#ff9a00" opacity=".10"/>'
+    + '<path d="M110 152h220" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M120 152 L128 152 L124 240 L116 240 Z" fill="#d63c2f"/><path d="M150 152 L158 152 L154 240 L146 240 Z" fill="#1d1d2b"/><path d="M180 152 L188 152 L184 240 L176 240 Z" fill="#d63c2f"/>'
+    + '<path d="M470 152h180" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M480 152 L488 152 L484 236 L476 236 Z" fill="#6b7a3a"/><path d="M520 152 L528 152 L524 236 L516 236 Z" fill="#3a5a8c"/><path d="M560 152 L568 152 L564 236 L556 236 Z" fill="#6b7a3a"/>'
+    + '<path d="M330 130 L430 130 L430 150 L330 150 Z" fill="#d63c2f"/>'
+    + '<circle cx="340" cy="140" r="7" fill="#1d1d2b"/><circle cx="420" cy="140" r="7" fill="#1d1d2b"/>'
+    + '<path d="M330 170 L400 230 L390 240 L330 180 Z" fill="#8a94b8"/>'
+    + '<rect x="300" y="240" width="200" height="40" rx="8" fill="#7d4f2e" stroke="#8b5a2b" stroke-width="4"/>'
+    + caption('#ff9a00', 'COATS · SHADES · BROAD BLADES');
+}
+
+function commonThreadInner() {
+  return '<ellipse cx="400" cy="215" rx="310" ry="95" fill="#39ff88" opacity=".10"/>'
+    + '<path d="M110 152h240" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M120 152 L130 152 L126 240 L116 240 Z" fill="#d63c2f"/><path d="M160 152 L170 152 L166 240 L156 240 Z" fill="#f5f0e6"/><path d="M200 152 L210 152 L206 240 L196 240 Z" fill="#6b3fa0"/>'
+    + '<path d="M460 152h180" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M470 152 L478 152 L474 236 L466 236 Z" fill="#f5f0e6"/><path d="M510 152 L518 152 L514 236 L506 236 Z" fill="#d63c2f"/><path d="M550 152 L558 152 L554 236 L546 236 Z" fill="#6b3fa0"/>'
+    + '<ellipse cx="400" cy="190" rx="46" ry="30" fill="#f5f0e6"/>'
+    + '<circle cx="380" cy="180" r="6" fill="#f5f0e6"/><circle cx="420" cy="180" r="6" fill="#f5f0e6"/>'
+    + '<path d="M370 150 L380 120 L390 150 Z" fill="#c9c9d6"/><path d="M410 150 L420 120 L430 150 Z" fill="#c9c9d6"/>'
+    + '<path d="M330 230 L460 140" stroke="#8a94b8" stroke-width="5" stroke-linecap="round"/>'
+    + caption('#39ff88', 'KIMONOS · WOLF EARS · BLADES · FOR EVERY TRAINER');
+}
+
+function heavyMetalInner() {
+  // Pagoda kiosk: tiered roofs, red pillars, hanging lanterns, metal glint.
+  return '<path d="M200 150 L400 100 L600 150 Z" fill="#8b1e1e"/>'
+    + '<path d="M180 152 L620 152 L600 168 L200 168 Z" fill="#5a1414"/>'
+    + '<path d="M230 210 L400 168 L570 210 Z" fill="#a32626"/>'
+    + '<path d="M215 212 L585 212 L570 226 L230 226 Z" fill="#6b1a1a"/>'
+    + '<rect x="240" y="226" width="16" height="80" fill="#8b1e1e"/>'
+    + '<rect x="544" y="226" width="16" height="80" fill="#8b1e1e"/>'
+    + '<rect x="300" y="240" width="200" height="66" rx="8" fill="#2a1a3d" stroke="#c9d2ee" stroke-width="3"/>'
+    + '<circle cx="340" cy="272" r="9" fill="none" stroke="#d8d8e0" stroke-width="3.5"/><circle cx="340" cy="281" r="2.5" fill="#8ef4ff"/>'
+    + '<circle cx="400" cy="262" r="7" fill="#d8d8e0" stroke="#5a5a6e" stroke-width="2"/>'
+    + '<circle cx="460" cy="272" r="9" fill="none" stroke="#d8d8e0" stroke-width="3.5"/><circle cx="460" cy="281" r="2.5" fill="#8ef4ff"/>'
+    + '<circle cx="280" cy="120" r="8" fill="#ffb347" opacity=".9"/><circle cx="520" cy="120" r="8" fill="#ffb347" opacity=".9"/>'
+    + '<path class="steam" d="M280 108q4-8 0-14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<path class="steam s2" d="M520 108q4-8 0-14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + caption('#c9d2ee', 'PIERCINGS · PUT SOME METAL IN YA');
+}
+
+// --- Heavy Metal kiosk extras (Dec 6, 2026) ---
+
+// Face diagram: the piercing-location graph Bud shows you. Dots mark
+// every place metal can go — brows, nostrils, septum, lip, monroe, ears,
+// belly. Only the belly dot is actually buyable (the joke).
+export function heavyMetalFaceDiagram() {
+  const dot = (cx, cy, label) => `<circle cx="${cx}" cy="${cy}" r="5" fill="#d8d8e0" stroke="#5a5a6e" stroke-width="1.5"><title>${label}</title></circle>`;
+  return `<svg viewBox="0 0 200 220" role="img" aria-label="Face piercing location diagram" style="width:150px;height:165px;display:block;margin:0 auto">`
+    + `<ellipse cx="100" cy="90" rx="52" ry="62" fill="#f2c89b" stroke="#20203a" stroke-width="2"/>`
+    + `<circle cx="78" cy="88" r="5" fill="#20203a"/><circle cx="122" cy="88" r="5" fill="#20203a"/>`
+    + `<path d="M96 118 Q100 122 104 118" fill="none" stroke="#20203a" stroke-width="2"/>`
+    + `<path d="M88 136 Q100 142 112 136" fill="none" stroke="#20203a" stroke-width="2"/>`
+    + `<circle cx="48" cy="90" r="7" fill="#f2c89b" stroke="#20203a" stroke-width="2"/><circle cx="152" cy="90" r="7" fill="#f2c89b" stroke="#20203a" stroke-width="2"/>`
+    + dot(78, 74, 'Left eyebrow') + dot(122, 74, 'Right eyebrow')
+    + dot(90, 112, 'Left nostril') + dot(110, 112, 'Right nostril')
+    + dot(100, 124, 'Septum') + dot(112, 136, 'Lip ring') + dot(86, 130, 'Monroe')
+    + dot(48, 90, 'Left ear') + dot(152, 90, 'Right ear')
+    + `<ellipse cx="100" cy="192" rx="40" ry="18" fill="#f2c89b" stroke="#20203a" stroke-width="2"/>`
+    + dot(100, 192, 'Belly button')
+    + `<text x="100" y="215" text-anchor="middle" font-size="9" fill="#f5e9c8">where the metal goes</text>`
+    + `</svg>`;
+}
+
+// Bud — the Heavy Metal kiosk employee. Stoner-looking: beanie, half-closed
+// eyes, goatee, chill smile. Same Animal-Crossing-style voice as every NPC
+// (the voice system hooks into the NPC talk box — see ui.js).
+export function budPortraitSvg(mood) {
+  const eyes = mood === 'confused'
+    ? `<path d="M82 92 Q88 88 94 92" fill="none" stroke="#20203a" stroke-width="2.5"/><path d="M106 92 Q112 88 118 92" fill="none" stroke="#20203a" stroke-width="2.5"/>`
+    : `<path d="M82 92 Q88 95 94 92" fill="none" stroke="#20203a" stroke-width="2.5"/><path d="M106 92 Q112 95 118 92" fill="none" stroke="#20203a" stroke-width="2.5"/>`;
+  const mouth = mood === 'confused'
+    ? `<path d="M94 118 Q100 115 106 118" fill="none" stroke="#20203a" stroke-width="2"/>`
+    : `<path d="M92 116 Q100 122 108 116" fill="none" stroke="#20203a" stroke-width="2"/>`;
+  const chinScratch = mood === 'confused'
+    ? `<circle cx="128" cy="118" r="7" fill="#e0ac69" stroke="#20203a" stroke-width="2"/><path d="M128 112 L128 106" stroke="#20203a" stroke-width="2"/>` : '';
+  return `<svg viewBox="0 0 200 160" role="img" aria-label="Bud, the Heavy Metal kiosk employee" style="width:120px;height:96px;display:block;margin:0 auto">`
+    + `<circle cx="100" cy="80" r="46" fill="#e0ac69" stroke="#20203a" stroke-width="2.5"/>`
+    + `<path d="M56 78 Q56 34 100 34 Q144 34 144 78 L144 82 L56 82 Z" fill="#2e7d4f"/><rect x="56" y="72" width="88" height="12" rx="6" fill="#1d5c38"/>`
+    + `<circle cx="100" cy="34" r="7" fill="#f2c230"/>`
+    + eyes + mouth
+    + `<path d="M88 128 Q100 134 112 128 Q100 142 88 128 Z" fill="#5a3a1e" stroke="#20203a" stroke-width="1.5"/>`
+    + `<path d="M70 70 Q100 60 130 70" fill="none" stroke="#20203a" stroke-width="1.5" opacity=".4"/>`
+    + chinScratch
+    + `</svg>`;
+}
+
 // --- the seven older open shops ---
 
-function wearwolvesInner() {
+function gearHeadsInner() {
   const colors = ['#ff2d95', '#00e5ff', '#ff9a00', '#7c4dff', '#39ff88'];
   const capes = colors.map((c, i) => '<path d="M0 0l-13 84h26Z" transform="translate(' + (190 + i * 100) + ' 152)" fill="' + c + '"/>').join('');
   return '<path d="M150 152h500" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/>'
@@ -389,7 +589,7 @@ function genericInner() {
 }
 
 const SHOP_SCENES = {
-  'wearwolves': wearwolvesInner,
+  'gear-heads': gearHeadsInner,
   'charm-offensive': charmOffensiveInner,
   'frame-of-reference': frameOfReferenceInner,
   'scene-it-all': sceneItAllInner,
@@ -398,6 +598,10 @@ const SHOP_SCENES = {
   'daily-grind': dailyGrindInner,
   'alchemist': alchemistInner,
   'trainers-trunk': trainersTrunkInner,
+  'forever-23': forever23Inner,
+  'pac-buns': pacBunsInner,
+  'common-thread': commonThreadInner,
+  'heavy-metal': heavyMetalInner,
   'plate-expectations': () => lockedInner('armor'),
   'axe-me-anything': () => lockedInner('weapons'),
 };

@@ -25,8 +25,8 @@ import { setOwned, registerSight, recordBattle, entryTier, entrySymbol } from '.
 import { TIER_SYMBOLS, TIER_LABELS } from './data/compatibility.js';
 import { MALL_SHOPS, itemsForShop, getMallItem, SLOT_LABELS } from './data/mall.js';
 import { createMallState, buyCosmetic, buyBagItem, buyTrainerClothing, ownsTrainerStyle, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
-import { mallItemIcon, mallShopSceneSvg } from './mall-icons.js';
-import { createAvatarState, avatarSvg, avatarEditorHtml, ownsStyle, isAvatarDone, DEFAULT_AVATAR, AVATAR_PRESETS } from './avatar.js';
+import { mallItemIcon, mallShopSceneSvg, heavyMetalFaceDiagram, budPortraitSvg } from './mall-icons.js';
+import { createAvatarState, avatarSvg, avatarEditorHtml, avatarEnlargeHtml, ownsStyle, ownsPiercing, isAvatarDone, DEFAULT_AVATAR, AVATAR_PRESETS, AVATAR_PARTS, HAIR_COLORS, SKIN_TONES, EYE_COLORS, ICONIC_SETS, PRESET_KEEP_FIELDS } from './avatar.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
 import { MALL_WALKIN_DEFS_SVG, MALL_WALKIN_SCENES, MALL_SHOP_SIGNS, MALL_LOCKED_NOTES, mallFacadeSvg } from './mall-walkin-scenes.js';
 import { shouldPlayIntro, playFirstHatchIntro, hasSeenIntro, reducedMotionActive, INTRO_PLAYER_CSS, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
@@ -205,6 +205,16 @@ function playerAvatarBackSvg() {
   return PLAYER_AVATAR_BACK_FALLBACK_SVG;
 }
 let mallUi = { shop: null }; // null = shop list, otherwise a shop id
+// --- Heavy Metal kiosk state (Dec 6, 2026) ---
+// Bud's mood while you are in the kiosk: 'greet' (the welcome line),
+// 'scold' (you poked the fake option), 'confused' (2 seconds later, Bud
+// scratching his chin). `timer` is the 2-second scold → confused hop.
+let heavyMetalUi = { stage: 'greet', timer: null };
+function budLineText() {
+  if (heavyMetalUi.stage === 'scold') return 'dude can\'t you read? What the hell is your damage little person? Get back to battling poke.....er, I mean those digital monsters...';
+  if (heavyMetalUi.stage === 'confused') return 'wait.....where am I and what show is this again?';
+  return 'Welcome to heavy metal dude, can I put some metal in ya?';
+}
 let mallMessage = '';
 let tradeUi = { listingOracleId: '', listingPrice: '', listingCurrency: 'PayPal' };
 let tradeMessage = '';
@@ -701,14 +711,22 @@ function tourCardHtml() {
 // from Options or My Oracles ("Edit avatar"). `draft` is the in-progress
 // avatar; it only lands in state.avatar on Save. `fromTour` marks the
 // first-entry flow — on Save/Skip the tour starts after the creator closes.
-let avatarUi = { open: false, fromTour: false, draft: null };
+// `enlarge` is the click-to-enlarge picker (one part at a time, with mini
+// previews). `edits` counts changes for the Sims-style "look at my outfit"
+// admire moment (see maybeAdmire) — after enough edits, the mirror avatar
+// glances down at its outfit, then goes back to its idle loop.
+let avatarUi = { open: false, fromTour: false, draft: null, enlarge: null, edits: 0, firstEditAt: 0, lastAdmireAt: 0, admireTimer: null };
 function openAvatarCreator(fromTour) {
   if (!state.avatar) state.avatar = createAvatarState();
-  avatarUi = { open: true, fromTour: !!fromTour, draft: { ...state.avatar, wardrobe: [...(state.avatar.wardrobe || [])] } };
+  // Merge the saved avatar OVER fresh defaults, so saves from before a
+  // field existed (tattoos, piercings, second hair color…) load with
+  // defaults instead of undefined.
+  avatarUi = { open: true, fromTour: !!fromTour, draft: { ...createAvatarState(), ...state.avatar, piercings: [...(state.avatar.piercings || [])], wardrobe: [...(state.avatar.wardrobe || [])] }, enlarge: null, edits: 0, firstEditAt: 0, lastAdmireAt: 0, admireTimer: null };
   render();
 }
 function closeAvatarCreator(startTour) {
-  avatarUi = { open: false, fromTour: false, draft: null };
+  if (avatarUi.admireTimer) { clearTimeout(avatarUi.admireTimer); avatarUi.admireTimer = null; }
+  avatarUi = { open: false, fromTour: false, draft: null, enlarge: null, edits: 0, firstEditAt: 0, lastAdmireAt: 0, admireTimer: null };
   if (startTour && !state.tutorialSeen) {
     state.tutorialActive = true;
     state.tutorialStep = 0;
@@ -716,12 +734,38 @@ function closeAvatarCreator(startTour) {
   save();
   render();
 }
+function countAvatarEdit() {
+  if (!avatarUi.open) return;
+  avatarUi.edits = (avatarUi.edits || 0) + 1;
+  if (!avatarUi.firstEditAt) avatarUi.firstEditAt = Date.now();
+}
+// Sims-style admire moment (Dec 6, 2026): after the player has changed
+// enough pieces (3+ edits) and 25s have passed since the last one, the
+// mirror avatar glances down at its own outfit for ~2.6s, then goes back
+// to its idle loop. Subtle, loop-friendly, skipped under reduced motion.
+function maybeAdmire() {
+  if (!avatarUi.open || animationsReduced()) return;
+  if ((avatarUi.edits || 0) < 3) return;
+  if (Date.now() - (avatarUi.lastAdmireAt || 0) < 25000) return;
+  if (avatarUi.admireTimer) return;
+  avatarUi.admireTimer = setTimeout(() => {
+    avatarUi.admireTimer = null;
+    avatarUi.lastAdmireAt = Date.now();
+    const svg = document.querySelector('#avatarPanel .av-mirror svg');
+    if (!svg) return;
+    svg.classList.add('av-admire');
+    setTimeout(() => svg.classList.remove('av-admire'), 2600);
+  }, 600);
+}
 function renderAvatar() {
   const el = $('#avatarPanel');
   if (!el) return;
   if (!avatarUi.open) { el.innerHTML = ''; el.hidden = true; return; }
-  el.innerHTML = avatarEditorHtml(avatarUi.draft || state.avatar);
+  el.innerHTML = avatarUi.enlarge
+    ? avatarEnlargeHtml(avatarUi.draft || state.avatar, avatarUi.enlarge)
+    : avatarEditorHtml(avatarUi.draft || state.avatar);
   el.hidden = false;
+  maybeAdmire();
 }
 function renderTour() {
   const el = $('#tourPanel');
@@ -2357,6 +2401,40 @@ function renderMall() {
       <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
       <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
       <div class="locked-note">${esc(MALL_LOCKED_NOTES[shop.id] || 'This shop opens in a later patch.')}</div>`;
+    } else if (shop.id === 'heavy-metal') {
+      // Heavy Metal piercing kiosk (Dec 6, 2026): Bud's card + the face
+      // diagram + ONE real buyable (belly buttons) + the fake option.
+      // The fake option LOOKS selectable — Bud has words for anyone who
+      // tries it (see the data-heavy-metal-fake handler).
+      const belly = getMallItem('pierce-belly');
+      body = `
+      <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
+      <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
+      <p class="muted">${esc(shop.blurb)}</p>
+      <div class="mall-shop-scene">${mallShopSceneSvg(shop.id)}</div>
+      <div class="neon-card heavy-metal-card">
+        ${budPortraitSvg(heavyMetalUi.stage === 'confused' ? 'confused' : 'chill')}
+        <p class="bud-line"><strong>Bud:</strong> “${esc(budLineText())}”</p>
+        ${heavyMetalUi.stage === 'scold' ? '<p class="muted">Bud is scratching his chin, looking confused…</p>' : ''}
+      </div>
+      <h3>Where the metal goes</h3>
+      ${heavyMetalFaceDiagram()}
+      <div class="oracle-grid">
+        <article class="neon-card oracle-card">
+          <div class="mall-item-pic">${belly ? mallItemIcon(belly) : ''}</div>
+          <h3>Belly buttons</h3>
+          <p>Trainer piercing · common</p>
+          <p class="muted">A silver belly ring with a tiny gem. Bud's one and only actual piercing. For now.</p>
+          ${belly ? mallItemControls(belly) : ''}
+        </article>
+        <article class="neon-card oracle-card">
+          <div class="mall-item-pic"><svg viewBox="0 0 48 48" role="img" aria-label="Not a piercing"><circle cx="24" cy="24" r="15" fill="none" stroke="#ff4d5e" stroke-width="4"/><path d="M14 14 L34 34" stroke="#ff4d5e" stroke-width="4" stroke-linecap="round"/></svg></div>
+          <h3>We can't pierce that</h3>
+          <p>??? · ???</p>
+          <p class="muted">Looks selectable. It is not. Try it and see what Bud says.</p>
+          <p><button class="hm-btn" data-heavy-metal-fake type="button">We can't pierce that</button></p>
+        </article>
+      </div>`;
     } else {
       const stock = itemsForShop(shop.id);
       body = `
@@ -2743,6 +2821,21 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.closest('[data-trade-price], [data-trade-currency]')) updateTradeFeePreview();
+  // Avatar custom hair color (Dec 6, 2026): the picker fires 'change'
+  // when the user confirms a color — set it on the draft and re-render
+  // the mirror. (Deliberately NOT on 'input': re-rendering mid-drag
+  // would close the picker.)
+  const colorInput = e.target.closest('[data-avatar-color]');
+  if (colorInput && avatarUi.open && avatarUi.draft) {
+    const field = colorInput.dataset.avatarColor;
+    const v = colorInput.value;
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+      avatarUi.draft[field] = v;
+      countAvatarEdit();
+      renderAvatar();
+    }
+    return;
+  }
   // Wager number input (Dec 6, 2026): type any amount; it clamps to what
   // the player holds (0 to Lucre balance) and re-renders the stepper.
   const wagerInput = e.target.closest('[data-pvp-wager-input]');
@@ -3296,6 +3389,10 @@ document.addEventListener('click', (e) => {
   }
   // --- Mall ---
   if (t.dataset.mallShop !== undefined) {
+    // Leaving the Heavy Metal kiosk (or stepping into another shop) resets
+    // Bud — clear his scold→confused timer and put him back on the greeting.
+    if (heavyMetalUi.timer) { clearTimeout(heavyMetalUi.timer); heavyMetalUi.timer = null; }
+    heavyMetalUi.stage = 'greet';
     mallUi.shop = t.dataset.mallShop || null;
     mallMessage = '';
     render(); return;
@@ -3327,7 +3424,16 @@ document.addEventListener('click', (e) => {
       const res = buyTrainerClothing(state.avatar, state.lucre, t.dataset.mallBuy);
       if (res.ok) {
         state.avatar = res.avatar; state.lucre = res.lucre;
-        mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your wardrobe now. Pick it in the avatar editor (Options or My Oracles).`;
+        // A piercing is bought AND worn in one go (Dec 6, 2026) — the metal
+        // goes straight on your avatar; take it off any time in the editor.
+        if (item.slot === 'trainer-piercing') {
+          const worn = new Set(state.avatar.piercings || []);
+          worn.add(item.id);
+          state.avatar.piercings = [...worn];
+          mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is on your avatar now. Take it off any time in the avatar editor.`;
+        } else {
+          mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your wardrobe now. Pick it in the avatar editor (Options or My Oracles).`;
+        }
       } else if (res.reason === 'not-enough-lucre') {
         mallMessage = `Not enough Lucre for ${item.name} — it costs ${item.priceLucre} Lucre and you hold ${state.lucre}. Check in daily to build your stash.`;
       } else if (res.reason === 'already-owned') {
@@ -3521,13 +3627,132 @@ document.addEventListener('click', (e) => {
     return;
   }
   // --- Trainer avatar designer (Dec 6, 2026) ---
+  // Avatar parts whose styles live in the wardrobe (Mall-gated). Hair,
+  // body, tattoos, scars, and colors are always pickable; piercings are
+  // gated by ownership too, checked separately (ownsPiercing).
+  const WARDROBE_GATED = ['shirt', 'pants', 'shoes', 'hat', 'undershirt', 'overshirt', 'skirt', 'dress', 'accessory', 'backItem'];
+  // Option list for one avatar part (for the ◀ ▶ arrows + enlarge picker).
+  const avatarPartOptions = (part) => {
+    switch (part) {
+      case 'body': return AVATAR_PARTS.body;
+      case 'eyeStyle': return AVATAR_PARTS.eyeStyles;
+      case 'hairStyle': return AVATAR_PARTS.hairStyles;
+      case 'hairLength': return AVATAR_PARTS.hairLengths;
+      case 'hairColor': return HAIR_COLORS;
+      case 'hairColor2': return [{ id: 'none', name: 'None' }, ...HAIR_COLORS];
+      case 'hairAccent': return AVATAR_PARTS.hairAccents;
+      case 'skin': return SKIN_TONES;
+      case 'eyeColor': return EYE_COLORS;
+      case 'tattooArms': return AVATAR_PARTS.tattoos.arms;
+      case 'tattooLegs': return AVATAR_PARTS.tattoos.legs;
+      case 'tattooFace': return AVATAR_PARTS.tattoos.face;
+      case 'scarFace': return AVATAR_PARTS.scars.face;
+      case 'scarArm': return AVATAR_PARTS.scars.arms;
+      case 'undershirt': return AVATAR_PARTS.undershirts;
+      case 'shirt': return AVATAR_PARTS.shirts;
+      case 'overshirt': return AVATAR_PARTS.overshirts;
+      case 'skirt': return AVATAR_PARTS.skirts;
+      case 'dress': return AVATAR_PARTS.dresses;
+      case 'pants': return AVATAR_PARTS.pants;
+      case 'shoes': return AVATAR_PARTS.shoes;
+      case 'hat': return AVATAR_PARTS.hats;
+      case 'accessory': return AVATAR_PARTS.accessories;
+      case 'backItem': return AVATAR_PARTS.backItems;
+      case 'bustSize': return AVATAR_PARTS.bustSizes;
+      case 'piercings': return AVATAR_PARTS.piercings;
+      default: return null;
+    }
+  };
   // Presets: tap a preset to apply the whole look to the draft (free —
-  // presets only use styles a new player already owns).
+  // presets only use styles a new player already owns). Personal touches
+  // (tattoos, scars, piercings, accessories, hair accent…) are KEPT, never
+  // wiped by a preset.
   if (t.dataset.avatarPreset) {
     if (!avatarUi.open || !avatarUi.draft) return;
     const preset = AVATAR_PRESETS.find((p) => p.id === t.dataset.avatarPreset);
     if (!preset) return;
-    avatarUi.draft = { ...createAvatarState(), ...preset.avatar, wardrobe: avatarUi.draft.wardrobe || [], done: avatarUi.draft.done };
+    const keep = {};
+    for (const f of PRESET_KEEP_FIELDS) keep[f] = avatarUi.draft[f];
+    avatarUi.draft = { ...createAvatarState(), ...preset.avatar, ...keep, wardrobe: avatarUi.draft.wardrobe || [], done: avatarUi.draft.done };
+    countAvatarEdit();
+    renderAvatar();
+    return;
+  }
+  // Iconic Looks: tap a set to wear the pieces you already own; locked
+  // pieces are skipped (the set row shows how many are in the Mall).
+  if (t.dataset.avatarIconic) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    const set = ICONIC_SETS.find((s) => s.id === t.dataset.avatarIconic);
+    if (!set) return;
+    for (const [part, value] of Object.entries(set.pieces)) {
+      if (WARDROBE_GATED.includes(part) && !ownsStyle(avatarUi.draft, value)) continue;
+      avatarUi.draft[part] = value;
+    }
+    countAvatarEdit();
+    renderAvatar();
+    return;
+  }
+  // Left/right arrows: cycle one part's options (owned only for
+  // wardrobe-gated parts), wrapping around.
+  if (t.dataset.avatarCycle) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    const part = t.dataset.avatarCycle;
+    const dir = Number(t.dataset.avatarDir) || 1;
+    const list = avatarPartOptions(part);
+    if (!list || !list.length) return;
+    const pool = WARDROBE_GATED.includes(part) ? list.filter((o) => ownsStyle(avatarUi.draft, o.id)) : list;
+    if (!pool.length) return;
+    const current = avatarUi.draft[part];
+    const currentId = (current && typeof current === 'object') ? current.id : current;
+    const idx = pool.findIndex((o) => o.id === currentId);
+    const next = pool[(idx + dir + pool.length) % pool.length];
+    if (!next) return;
+    avatarUi.draft[part] = next.id;
+    countAvatarEdit();
+    renderAvatar();
+    return;
+  }
+  // Click-to-enlarge: open the picker grid for one part (mini previews).
+  if (t.dataset.avatarEnlarge) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    avatarUi.enlarge = t.dataset.avatarEnlarge;
+    renderAvatar();
+    return;
+  }
+  if (t.hasAttribute('data-avatar-enlarge-back')) {
+    if (!avatarUi.open) return;
+    avatarUi.enlarge = null;
+    renderAvatar();
+    return;
+  }
+  // Enlarge pick: choose one option from the grid, back to the editor.
+  if (t.dataset.avatarEnlargePick) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    const part = t.dataset.avatarEnlargePick;
+    const value = t.dataset.avatarValue;
+    if (part === 'piercings') {
+      if (!ownsPiercing(avatarUi.draft, value)) return;
+      const worn = new Set(avatarUi.draft.piercings || []);
+      if (worn.has(value)) worn.delete(value); else worn.add(value);
+      avatarUi.draft.piercings = [...worn];
+    } else {
+      if (WARDROBE_GATED.includes(part) && !ownsStyle(avatarUi.draft, value)) return;
+      avatarUi.draft[part] = value;
+    }
+    avatarUi.enlarge = null;
+    countAvatarEdit();
+    renderAvatar();
+    return;
+  }
+  // Piercing toggle (multi-select): wear / take off one owned piercing.
+  if (t.dataset.avatarPiercing) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    const id = t.dataset.avatarPiercing;
+    if (!ownsPiercing(avatarUi.draft, id)) return;
+    const worn = new Set(avatarUi.draft.piercings || []);
+    if (worn.has(id)) worn.delete(id); else worn.add(id);
+    avatarUi.draft.piercings = [...worn];
+    countAvatarEdit();
     renderAvatar();
     return;
   }
@@ -3537,9 +3762,33 @@ document.addEventListener('click', (e) => {
     const value = t.dataset.avatarValue;
     // Locked styles are disabled in the editor, but guard anyway — a
     // style you don't own can't be picked.
-    if (['shirt', 'pants', 'shoes', 'hat'].includes(part) && !ownsStyle(avatarUi.draft, value)) return;
+    if (WARDROBE_GATED.includes(part) && !ownsStyle(avatarUi.draft, value)) return;
     avatarUi.draft[part] = value;
+    countAvatarEdit();
     renderAvatar();
+    return;
+  }
+  // Clear a custom hair color (back to the preset swatch).
+  if (t.dataset.avatarColorClear) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    avatarUi.draft[t.dataset.avatarColorClear] = null;
+    countAvatarEdit();
+    renderAvatar();
+    return;
+  }
+  // --- Heavy Metal kiosk (Dec 6, 2026) ---
+  // The fake option: "We can't pierce that" LOOKS selectable, but Bud is
+  // not having it. Scold line, then a 2-second pause (Bud scratching his
+  // chin, looking confused), then the confused line. His words, verbatim.
+  if (t.hasAttribute('data-heavy-metal-fake')) {
+    if (heavyMetalUi.timer) clearTimeout(heavyMetalUi.timer);
+    heavyMetalUi.stage = 'scold';
+    render();
+    heavyMetalUi.timer = setTimeout(() => {
+      heavyMetalUi.stage = 'confused';
+      heavyMetalUi.timer = null;
+      render();
+    }, 2000);
     return;
   }
   if (t.hasAttribute('data-avatar-save')) {

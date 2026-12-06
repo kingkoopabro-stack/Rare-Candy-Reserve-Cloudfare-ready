@@ -501,13 +501,13 @@ check('reduce flashing: shiny sparkles become still star badge', (() => {
 check('full mode: shiny sparkles on', shinyPresentation(DEFAULT_OPTIONS).sparkles === true);
 
 console.log('== Mall (v8 §12) ==');
-check('11 shops: 9 open, 2 locked', MALL_SHOPS.length === 11 && OPEN_SHOPS.length === 9 && LOCKED_SHOPS.length === 2);
+check('15 shops: 13 open, 2 locked', MALL_SHOPS.length === 15 && OPEN_SHOPS.length === 13 && LOCKED_SHOPS.length === 2);
 check('locked shops are Plate Expectations + Axe Me Anything', LOCKED_SHOPS.map((s) => s.id).sort().join(',') === 'axe-me-anything,plate-expectations');
-check('open shops are the 9 open shops', OPEN_SHOPS.every((s) => ['wearwolves', 'charm-offensive', 'frame-of-reference', 'scene-it-all', 'sweet-roll', 'yeast-of-burden', 'daily-grind', 'alchemist', 'trainers-trunk'].includes(s.id)));
+check('open shops are the 13 open shops', OPEN_SHOPS.every((s) => ['gear-heads', 'charm-offensive', 'frame-of-reference', 'scene-it-all', 'sweet-roll', 'yeast-of-burden', 'daily-grind', 'alchemist', 'trainers-trunk', 'forever-23', 'pac-buns', 'common-thread', 'heavy-metal'].includes(s.id)));
 check('every open shop has real stock (5-6 items)', OPEN_SHOPS.every((s) => itemsForShop(s.id).length >= 5));
 check('locked shops have NO stock rows', LOCKED_SHOPS.every((s) => itemsForShop(s.id).length === 0));
-check('all Mall items have a shop, slot, rarity, and a PROPOSED price', MALL_ITEMS.every((i) => getShop(i.shopId) && ['outfit', 'accessory', 'treat', 'frame', 'background', 'consumable', 'held', 'trainer-shirt', 'trainer-pants', 'trainer-shoes', 'trainer-hat'].includes(i.slot) && i.priceLucre > 0));
-check('common items cost a few Lucre (3-6), rare cost weeks of saving (30-45)', MALL_ITEMS.filter((i) => i.rarity === 'common').every((i) => i.priceLucre >= 3 && i.priceLucre <= 6) && MALL_ITEMS.filter((i) => i.rarity === 'rare').every((i) => i.priceLucre >= 30 && i.priceLucre <= 45));
+check('all Mall items have a shop, slot, rarity, and a PROPOSED price', MALL_ITEMS.every((i) => getShop(i.shopId) && ['outfit', 'accessory', 'treat', 'frame', 'background', 'consumable', 'held', 'trainer-shirt', 'trainer-pants', 'trainer-shoes', 'trainer-hat', 'trainer-undershirt', 'trainer-overshirt', 'trainer-skirt', 'trainer-dress', 'trainer-accessory', 'trainer-backitem', 'trainer-piercing'].includes(i.slot) && i.priceLucre > 0));
+check('common items cost a few Lucre (3-14), rare cost weeks of saving (25-45)', MALL_ITEMS.filter((i) => i.rarity === 'common').every((i) => i.priceLucre >= 3 && i.priceLucre <= 14) && MALL_ITEMS.filter((i) => i.rarity === 'rare').every((i) => i.priceLucre >= 25 && i.priceLucre <= 45));
 {
   let mall = createMallState();
   let lucre = 10;
@@ -523,7 +523,7 @@ check('common items cost a few Lucre (3-6), rare cost weeks of saving (30-45)', 
   check('unknown item refused', unknown.ok === false && unknown.reason === 'unknown-item');
   const locked = buyCosmetic(mall, 100, 'plate-armor');
   check('locked-shop item cannot be bought (no such stock)', locked.ok === false);
-  check('isShopLocked: armor + weapons locked, clothing open', isShopLocked('plate-expectations') && isShopLocked('axe-me-anything') && !isShopLocked('wearwolves'));
+  check('isShopLocked: armor + weapons locked, clothing open', isShopLocked('plate-expectations') && isShopLocked('axe-me-anything') && !isShopLocked('gear-heads'));
   // Equip: per-Oracle, one outfit at a time; equipping is free.
   const e1 = equipCosmetic(mall, 'ember-cape', 'oracle-1');
   check('equip owned outfit on an Oracle', e1.ok);

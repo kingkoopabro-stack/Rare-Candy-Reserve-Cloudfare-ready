@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RCR Filter Mode — Rare Candy Reserve</title>
+<meta name="description" content="Snap a photo, tap a filter, and make a wild picture — power-up auras, ghost buddies, dino spikes, mini-gun hordes, and retro pixel trainer frames. "
+<link rel="canonical" href="https://rarecandyreserve.org/filters.html">
+<meta property="og:title" content="RCR Filter Mode — Rare Candy Reserve">
+<meta property="og:description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rarecandyreserve.org/filters.html">
+<meta property="og:image" content="https://rarecandyreserve.org/images/profile-preview.png">
+<meta property="og:site_name" content="Rare Candy Reserve">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RCR Filter Mode — Rare Candy Reserve">
+<meta name="twitter:description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card.">
+<meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
+<link rel="stylesheet" href="assets/css/style.css?v=editor23">
+</head>
+<body data-page="filters">
+
+<header class="site">
+  <div class="wrap navrow">
+    <a class="logo" href="index.html"><img class="logo-mark" src="images/steady-heart.svg" alt="">Rare Candy <b>Reserve</b></a>
+    <nav class="main" id="mainNav">
+      <a href="index.html" data-page="home">Home</a>
+      <a href="shop.html" data-page="shop">Shop</a>
+      <a href="about.html" data-page="about">About</a>
+      <a href="music.html" data-page="music">Music</a>
+      <a href="create.html" data-page="create">Create</a>
+      <a href="radio.html" data-page="radio">Radio</a>
+      <a href="community.html" data-page="community">Heart Rise</a>
+    </nav>
+    <div class="head-actions">
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
+      <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap dwc-chart-page">
+  <div class="kicker">RCR Filter Mode</div>
+  <h1>Make a wild picture, <span class="grad-text">right from your camera.</span></h1>
+  <p style="color:var(--muted)">Tap a filter, then the big round button to capture. Everything is drawn with code — no trademarked characters, just fun generic looks. Save it, share it, or set it as your profile picture.</p>
+
+  <div class="rcr-tool-card">
+    <div class="rcr-field"><label for="trainerName">Your name (for the trainer filters)</label><input id="trainerName" type="text" placeholder="Trainer" autocomplete="off" maxlength="24"></div>
+    <p style="margin:0 0 12px">
+      <button class="btn" type="button" id="filterCameraBtn" onclick="filterUseCamera()">Use camera</button>
+      <label class="btn ghost" for="filterUpload" style="cursor:pointer">Upload a photo</label>
+      <input id="filterUpload" type="file" accept="image/*" hidden onchange="filterUploadPhoto(this)">
+    </p>
+    <p class="rcr-note" id="filterNote">Use your camera or upload a photo to start.</p>
+
+    <div class="rcr-filter-stage" id="filterStage">
+      <video id="filterVideo" autoplay playsinline muted style="display:none"></video>
+      <canvas id="filterCanvas" style="display:none"></canvas>
+      <div id="filterStageEmpty" style="padding:60px 20px;text-align:center;color:#888">📷 Your camera or photo shows up here</div>
+    </div>
+
+    <div class="rcr-lens-row" role="tablist" aria-label="Filters">
+      <button type="button" class="rcr-lens active" onclick="filterPick('none', this)"><span class="rcr-lens-emoji">✨</span><span class="rcr-lens-name">No filter</span></button>
+      <button type="button" class="rcr-lens" onclick="filterPick('powerup', this)"><span class="rcr-lens-emoji">⚡</span><span class="rcr-lens-name">Power Up</span></button>
+      <button type="button" class="rcr-lens" onclick="filterPick('ghost', this)"><span class="rcr-lens-emoji">👻</span><span class="rcr-lens-name">Ghost Buddy</span></button>
+      <button type="button" class="rcr-lens" onclick="filterPick('dino', this)"><span class="rcr-lens-emoji">🦕</span><span class="rcr-lens-name">Dino Buddy</span></button>
+      <button type="button" class="rcr-lens" onclick="filterPick('horde', this)"><span class="rcr-lens-emoji">🔫</span><span class="rcr-lens-name">Mini-Gun Horde</span></button>
+      <button type="button" class="rcr-lens" onclick="filterPick('bit8', this)"><span class="rcr-lens-emoji">🕹️</span><span class="rcr-lens-name">8-Bit Trainer</span></button>
+      <button type="button" class="rcr-lens" onclick="filterPick('bit16', this)"><span class="rcr-lens-emoji">🎮</span><span class="rcr-lens-name">16-Bit Trainer</span></button>
+    </div>
+
+    <div class="rcr-capture-row">
+      <button type="button" class="rcr-round-btn" id="filterFlipBtn" onclick="filterFlipCamera()" title="Flip camera" aria-label="Flip camera">🔄</button>
+      <button type="button" class="rcr-capture-btn" onclick="filterCapture()" title="Capture" aria-label="Capture photo"></button>
+      <button type="button" class="rcr-round-btn" onclick="filterPick('none', document.querySelector('.rcr-lens'))" title="Clear filter" aria-label="Clear filter">✕</button>
+    </div>
+    <p class="rcr-note" style="text-align:center">Power Up — a golden aura and spiky hair. Ghost Buddy — a cute ghost that says Boo! Dino Buddy — green spikes and a tail. Mini-Gun Horde — you, holding the line. 8-Bit / 16-Bit Trainer — pixel you, capture orb, "Go, [name]!"</p>
+  </div>
+
+  <div class="rcr-filter-result" id="filterResult"></div>
+  <div id="filterShareMount"></div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="follow-label">Listen &amp; follow — a steady heart</div>
+    <div class="follow-row" id="followRow"></div>
+    <div class="foot-bottom">
+      <div class="foot-links">
+        <a class="fb-like" href="https://www.facebook.com/RareCandyReserve" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg> Like us on Facebook</a>
+        <a href="businesses-we-support.html">🤝 Businesses we support</a>
+        <a href="merch.html">Merch</a>
+        <a href="podcast.html">Podcast</a>
+        <a href="nerd.html">Nerd Hub</a>
+        <a href="chart-prices.html">Chart Prices $</a>
+      </div>
+    <p><img class="logo-mark" src="images/steady-heart.svg" alt=""> <b>Rare Candy Reserve</b> — a Vita Nova Records property · <span class="grad-text">Level up your collection.</span></p>
+    <p>PayPal · Cash App</p>
+    <p style="font-size:12px">🌱 <a href="https://climate.stripe.com/w4kjw7" target="_blank" rel="noopener">Thank you for committing 0.5% of your revenue to carbon removal</a></p>
+    <p style="font-size:12px">© 2026 Rare Candy Reserve. All Rights Reserved.</p>
+    </div>
+  </div>
+    <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
+</footer>
+
+<script src="assets/js/site.js?v=polish30"></script>
+<script src="assets/js/rcr-tools.js?v=1"></script>
+</body>
+</html>

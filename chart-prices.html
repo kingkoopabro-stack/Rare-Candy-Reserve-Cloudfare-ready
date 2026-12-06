@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Chart Prices — Rare Candy Reserve">
 <meta name="twitter:description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=editor22">
+<link rel="stylesheet" href="assets/css/style.css?v=editor23">
 </head>
 <body data-page="chart">
 
@@ -47,6 +47,9 @@
   <h1>Check what a card is <span class="grad-text">actually worth.</span></h1>
   <p style="color:var(--muted)">Type the card name and number for a quick lookup. Add the grade and grader for a specific graded price — raw prices are always real market prices, and a graded price is only shown when real sold data comes back for it.</p>
 
+  <div class="rcr-tool-card">
+  <h2>Look up a card</h2>
+  <p class="rcr-sub">Type the card name and number for a quick lookup. Add the grade and grader for a specific graded price — raw prices are always real market prices, and a graded price is only shown when real sold data comes back for it.</p>
   <form id="chartPricesForm" onsubmit="return chartPricesSubmit(event)">
     <div class="dwc-chart-grid">
       <div><label for="cpName">Card name</label><input id="cpName" type="text" placeholder="Charizard" autocomplete="off"></div>
@@ -90,7 +93,82 @@
     <p style="margin-top:16px"><button class="btn" type="submit" id="cpSubmit">Chart Prices <span class="dwc-chart-dollar" aria-hidden="true">$</span></button></p>
   </form>
   <div id="cpResult" aria-live="polite"></div>
-  <p style="color:var(--muted);font-size:13px">Prices are a guide, not a promise — condition matters, and expensive cards are worth checking against recent sold listings. Graded prices come from real eBay sold averages; if none come back for a grade, the tool says so instead of guessing.</p>
+  <p class="rcr-note">Prices are a guide, not a promise — condition matters, and expensive cards are worth checking against recent sold listings. Graded prices come from real eBay sold averages; if none come back for a grade, the tool says so instead of guessing.</p>
+  </div>
+
+  <!-- Snap & Grade (Dec 6, 2026) — photo + condition -> estimated raw
+       price, a THEORETICAL grade, and a Real-or-Fake checklist.
+       5 free uses per device, then $3.00/month via PayPal. -->
+  <section class="rcr-tool-card" id="snapGrade" aria-label="Snap and Grade">
+    <h2>📸 Snap &amp; Grade</h2>
+    <p class="rcr-sub">Snap a picture of your card, tell us the card and its condition, and get an estimated raw price, an approximate grade, and a real-or-fake check. The grade is <b>theoretical only</b> — never a real PSA, CGC, or BGS grade.</p>
+    <p class="rcr-uses" id="snapUsesLabel"><b>5 of 5 free uses left</b> on this device.</p>
+    <form onsubmit="return snapGradeSubmit(event)">
+      <div class="rcr-grid-2">
+        <div class="rcr-field"><label>Card photo</label>
+          <p style="margin:0 0 8px"><label class="btn" for="snapPhotoUpload" style="cursor:pointer">Upload a photo</label>
+          <input id="snapPhotoUpload" type="file" accept="image/*" hidden onchange="snapPhotoPicked(this)"></p>
+          <p style="margin:0"><label class="btn ghost" for="snapPhotoCamera" style="cursor:pointer">Take a photo</label>
+          <input id="snapPhotoCamera" type="file" accept="image/*" capture="environment" hidden onchange="snapPhotoPicked(this)"></p>
+          <img id="snapPreview" class="rcr-photo-preview" alt="Your card photo" style="display:none">
+          <p class="rcr-note" id="snapPhotoNote">Your photo is a visual reference only — the grade comes from the condition you pick below, not from the photo.</p>
+        </div>
+        <div>
+          <div class="rcr-field"><label for="snapName">Card name</label><input id="snapName" type="text" placeholder="Charizard" autocomplete="off"></div>
+          <div class="rcr-grid-2">
+            <div class="rcr-field"><label for="snapNumber">Card number</label><input id="snapNumber" type="text" placeholder="4" autocomplete="off"></div>
+            <div class="rcr-field"><label for="snapSet">Set</label><input id="snapSet" type="text" placeholder="Base Set" autocomplete="off"></div>
+          </div>
+          <div class="rcr-field"><label for="snapGame">Game</label><select id="snapGame">
+            <option value="pokemon">Pokémon</option>
+            <option value="pokemon-jp">Pokémon Japan</option>
+            <option value="mtg">Magic: The Gathering</option>
+            <option value="yugioh">Yu-Gi-Oh!</option>
+            <option value="onepiece">One Piece</option>
+            <option value="lorcana">Disney Lorcana</option>
+            <option value="swu">Star Wars: Unlimited</option>
+            <option value="fab">Flesh and Blood</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="rcr-grid-2">
+        <div class="rcr-field"><label for="snapCorners">Corners</label><select id="snapCorners">
+          <option value="mint">Mint — sharp, no wear</option>
+          <option value="light">Light wear — tiny nicks</option>
+          <option value="moderate">Moderate wear — visible whitening</option>
+          <option value="heavy">Heavy wear — bent or dinged</option>
+        </select></div>
+        <div class="rcr-field"><label for="snapEdges">Edges</label><select id="snapEdges">
+          <option value="mint">Mint — clean, no wear</option>
+          <option value="light">Light wear — faint whitening</option>
+          <option value="moderate">Moderate wear — clear whitening</option>
+          <option value="heavy">Heavy wear — chipped or rough</option>
+        </select></div>
+        <div class="rcr-field"><label for="snapSurface">Surface</label><select id="snapSurface">
+          <option value="mint">Mint — no scratches or marks</option>
+          <option value="light">Light wear — faint scratches</option>
+          <option value="moderate">Moderate wear — visible scratches</option>
+          <option value="heavy">Heavy wear — deep scratches or creases</option>
+        </select></div>
+        <div class="rcr-field"><label for="snapCentering">Centering</label><select id="snapCentering">
+          <option value="mint">Mint — well centered</option>
+          <option value="light">Light wear — slightly off-center</option>
+          <option value="moderate">Moderate wear — clearly off-center</option>
+          <option value="heavy">Heavy wear — badly off-center</option>
+        </select></div>
+      </div>
+      <h3 style="margin:14px 0 6px">Real-or-Fake check</h3>
+      <p class="rcr-note">Tap Pass or Fail for each check. This is a guide only — only a professional grading service can definitively authenticate a card.</p>
+      <div id="snapFakeChecks"></div>
+      <p style="margin-top:16px"><button class="btn" type="submit">Price &amp; grade it</button></p>
+    </form>
+    <div id="snapResult" aria-live="polite"></div>
+    <div class="rcr-subscribe" id="snapSubscribe" style="display:none">
+      <h3 style="margin:0 0 6px">Out of free uses — go unlimited</h3>
+      <p style="margin:0 0 10px"><b>$3.00/month for unlimited Snap &amp; Grade.</b> First month $3.00, paid with PayPal. Recurring billing is set up by the shop — if the subscribe button ever fails, message the shop and we'll sort it.</p>
+      <button class="btn" type="button" onclick="snapSubscribe()">Subscribe — $3.00/month</button>
+    </div>
+  </section>
 
   <section id="chartTips">
     <div class="kicker">Spot a fake</div>
@@ -152,5 +230,6 @@
 </footer>
 
 <script src="assets/js/site.js?v=polish30"></script>
+<script src="assets/js/rcr-tools.js?v=1"></script>
 </body>
 </html>

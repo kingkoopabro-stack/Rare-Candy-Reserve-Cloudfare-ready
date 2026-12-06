@@ -1623,22 +1623,31 @@ function renderShopGrids(){
   const homeCount = document.getElementById("homeListingCount");
   if(homeCount) homeCount.textContent = (PRODUCTS.filter(isBuyable).length + catVis.filter(isBuyable).length) + " live listings";
   // (2026-12-05) Category banners — one at a time, above the grids.
-  // Cards / sports (any of the three sports chips) / deck-boxes. The
-  // deck-boxes banner has no dedicated sold area yet, so it shows above
-  // the TCG Accessories grid when that category is active — FLAG: Chris
-  // to confirm that home. The static shop-entry banner in shop.html hides
-  // while a category banner shows, so the two never stack.
+  // (2026-12-06) Compact design: full picture shown smaller with a
+  // neon border, category name UNDER the image in small 16-bit pixel
+  // font (Press Start 2P, loaded in shop.html). Each area gets its own
+  // banner where a photo exists; categories without a photo get no
+  // banner (see list below). The static shop-entry banner in shop.html
+  // hides while a category banner shows, so the two never stack.
   document.querySelectorAll(".dwc-cat-banner").forEach(function (el) { el.remove(); });
   var catBanner = null;
-  if(shopFilter.cat === "cards") catBanner = {src:"images/banner-cards.jpg", alt:"Cards — every card type we can get for you", caption:"Every card type we can get for YOU!"};
-  else if(["football","basketball","baseball"].indexOf(shopFilter.cat) !== -1) catBanner = {src:"images/banner-sports.jpg", alt:"Best sports cards we can find", caption:""};
-  else if(shopFilter.cat === "accessories") catBanner = {src:"images/banner-deck-boxes.jpg", alt:"Deck boxes — sold area", caption:""};
+  if(shopFilter.cat === "cards") catBanner = {src:"images/banner-cards.jpg", alt:"Cards — every card type we can get for you", label:"CARDS", caption:"Every card type we can get for YOU!"};
+  else if(shopFilter.cat === "ungraded") catBanner = {src:"images/banner-ungraded-cards.jpg", alt:"Ungraded cards — a pile of raw cards in top loaders", label:"UNGRADED CARDS", caption:""};
+  else if(["football","basketball","baseball"].indexOf(shopFilter.cat) !== -1) catBanner = {src:"images/banner-sports.jpg", alt:"Best sports cards we can find", label:"SPORTS", caption:""};
+  else if(shopFilter.cat === "accessories") catBanner = {src:"images/banner-deck-boxes.jpg", alt:"Deck boxes — green, honeycomb and drip deck boxes", label:"TCG ACCESSORIES", caption:""};
+  else if(shopFilter.cat === "prints") catBanner = {src:"images/banner-prints.jpg", alt:"3D prints — graded cards in Umbrella Corp display stands", label:"3D PRINTS", caption:""};
+  else if(shopFilter.cat === "pokemon") catBanner = {src:"images/banner-pokemon.jpg", alt:"Pokemon TCG — Gengar ex CGC 9 with matching figure", label:"POKEMON TCG", caption:""};
+  // No banner image yet for: graded, yugioh, magic, l5r,
+  // deadlands, onepiece, shadowfist, handhelds, comics, sealed,
+  // games, collectibles, christmas, unopened — Chris to send
+  // photos for those areas.
   var gridEl = document.getElementById("productGrid");
   if(catBanner && gridEl){
     gridEl.insertAdjacentHTML("beforebegin",
-      '<figure class="dwc-cat-banner" style="max-width:900px;margin:18px auto 0;text-align:center">' +
+      '<figure class="dwc-cat-banner" style="max-width:min(560px,92%);margin:16px auto 0;text-align:center">' +
       '<img src="' + catBanner.src + '" alt="' + catBanner.alt + '" style="width:100%;height:auto;display:block;border-radius:12px">' +
-      (catBanner.caption ? '<figcaption style="margin-top:10px">' + catBanner.caption + '</figcaption>' : "") +
+      '<div class="dwc-cat-banner-label" style="font-family:\'Press Start 2P\',\'Courier New\',ui-monospace,monospace">' + catBanner.label + '</div>' +
+      (catBanner.caption ? '<figcaption style="margin-top:8px">' + catBanner.caption + '</figcaption>' : "") +
       '</figure>');
   }
   var entryImg = document.querySelector('img[src="images/dec5-29-magic-johnson-pikachu-display.jpg"]');

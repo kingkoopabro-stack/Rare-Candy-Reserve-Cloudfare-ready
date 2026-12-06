@@ -1262,6 +1262,20 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .tp-icon-badges{background:linear-gradient(135deg,#ffd700,#ff9a00)}
 .dwc-banner{margin:0 0 12px;text-align:center}
 .dwc-banner img{max-width:100%;max-height:260px;border-radius:14px;object-fit:cover;display:block;margin:0 auto}
+/* (2026-12-06) Shop category banners — compact: full picture shown
+   smaller with a neon border, category name UNDER it in small 16-bit
+   pixel font (Press Start 2P, loaded in shop.html). Mobile is a slim
+   strip with the label still readable. */
+.dwc-cat-banner{max-width:560px;margin:16px auto 0;text-align:center}
+.dwc-cat-banner img{width:100%;height:auto;display:block;box-sizing:border-box;border-radius:12px;border:3px solid #00e5ff;box-shadow:0 0 18px rgba(0,229,255,.35),0 0 30px rgba(255,45,149,.25)}
+.dwc-cat-banner-label{margin-top:10px;font-family:"Press Start 2P","Courier New",ui-monospace,monospace;font-size:13px;line-height:1.6;letter-spacing:.08em;text-transform:uppercase;color:#ffe600;text-shadow:2px 2px 0 #000,0 0 12px rgba(255,230,0,.45)}
+.dwc-cat-banner figcaption{margin-top:8px;font-size:14px;color:var(--muted)}
+@media (max-width:640px){
+  /* (inline max-width:min(560px,92%) already caps the figure on small
+     screens — the media query only tightens spacing + label size.) */
+  .dwc-cat-banner{margin-top:12px}
+  .dwc-cat-banner-label{font-size:10px;margin-top:8px}
+}
 /* GIF block (2026-11-22) — one placeable GIF on the page, like a
    video block: a real <img> in normal flow at the member's chosen
    spot, never a container background, never stretched. Actual size

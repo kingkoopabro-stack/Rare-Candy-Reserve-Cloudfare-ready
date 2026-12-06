@@ -80,6 +80,15 @@ nav.main a.active{background:var(--grad);color:#0b0b14}
 .notif-list{padding:6px}
 .notif-item{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;text-decoration:none;color:var(--ink)}
 .notif-item:hover{background:#ffffff14}
+/* Oracle Sanctuary runes (v7) — inserted by initOracleRunes() in site.js,
+   just before the header sign-out/profile button. Faint glow, slow pulse.
+   Rune-styled letters in the RCR style (stylized letterforms, not a claim
+   of an authentic historical rune alphabet). */
+.oracle-runes{display:inline-flex;gap:3px;align-items:center;margin-right:8px;flex-wrap:wrap}
+.oracle-rune{width:22px;height:26px;padding:0;background:transparent;border:1px solid var(--line);border-radius:4px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:0;cursor:pointer;text-shadow:0 0 6px rgba(124,77,255,.55);animation:oracle-rune-pulse 3.5s ease-in-out infinite}
+.oracle-rune:hover,.oracle-rune:focus-visible{color:var(--ink);border-color:var(--violet);text-shadow:0 0 10px rgba(124,77,255,.9);outline:none}
+@keyframes oracle-rune-pulse{0%,100%{opacity:.55}50%{opacity:.95}}
+@media (prefers-reduced-motion:reduce){.oracle-rune{animation:none;opacity:.8}}
 .notif-item.unread{background:#7c4dff22;font-weight:700}
 .notif-item.team{border-left:3px solid #ffd700;background:#ffd70014}
 .notif-item.team.unread{background:#ffd70026}

@@ -50,7 +50,7 @@ const MUSIC_LINKS = {
   facebook: "https://facebook.com/ASteadyheartmusic",
   vote:     "https://distrokid.com/spotlight/asteadyheart/vote/",
   hyperfollow: "https://distrokid.com/hyperfollow/asteadyheart/grew-in-the-wrong-direction",
-  donate:   "https://buy.stripe.com/6oU14p4MW7MFeBy57c6sw00"
+  donate:   "https://cash.app/$Rarecandyreserve" // (2026-12-05) was a Stripe payment link — Stripe is down, Cash App is the working donate path
 };
 
 /* ---------- Steady Wave banner ----------
@@ -934,7 +934,8 @@ function varSel(id){
   return all[0] || null;
 }
 function addProductVarToCart(id){
-  const p = PRODUCTS.find(x => x.id === id); if(!p) return;
+  const p = PRODUCTS.find(x => x.id === id);
+  if(!p){ console.warn("[RCR cart] addProductVarToCart: no PRODUCTS item with id", id, "— nothing was added."); return; }
   let varLabel = null, varPrice = null;
   if(p.options){
     const o = optPrice(p);
@@ -949,7 +950,9 @@ function addProductVarToCart(id){
   saveCart(); openCart();
 }
 function addCatalogToCart(catId){
-  const c = CATALOG.find(x => x.id === catId); if(!c || c.outOfStock || c.comingSoon || c.draft) return;
+  const c = CATALOG.find(x => x.id === catId);
+  if(!c){ console.warn("[RCR cart] addCatalogToCart: no CATALOG item with id", catId, "— nothing was added. (PRODUCTS items must use addProductVarToCart.)"); return; }
+  if(c.outOfStock || c.comingSoon || c.draft) return;
   let varLabel = null, varPrice = null;
   if(c.options){
     const o = optPrice(c);
@@ -1530,6 +1533,28 @@ function renderShopGrids(){
   const set = (id, html) => { const el = document.getElementById(id); if(el) el.innerHTML = html; };
   const catVis = shopDedupedCatalog();
   const total = PRODUCTS.length + catVis.length;
+  // (2026-12-05) Hide category chips with zero matching items — chips
+  // that returned "No items match your search" (Magic: The Gathering,
+  // Legend of the Five Rings, One Piece, Shadowfist — and Yu-Gi-Oh!
+  // before the Konami sealed item arrived). Counts use the same
+  // name+tag keyword matching as shopMatches, over PRODUCTS + the
+  // deduped catalog, so a chip reappears automatically when matching
+  // inventory is added. "All" always stays.
+  const chipsHost = document.getElementById("shopSearchChips");
+  if(chipsHost){
+    const allItems = PRODUCTS.concat(catVis);
+    chipsHost.querySelectorAll(".dwc-shop-chip[data-cat]").forEach(function(chip){
+      const key = chip.getAttribute("data-cat");
+      if(key === "all") return;
+      const cat = SHOP_CATEGORIES[key];
+      if(!cat || !cat.kws) return;
+      const n = allItems.filter(function(it){
+        const hay = ((it.name || "") + " " + (it.tag || "")).toLowerCase();
+        return cat.kws.some(function(k){ return hay.includes(k); });
+      }).length;
+      chip.style.display = n ? "" : "none";
+    });
+  }
   const feat = PRODUCTS.filter(p => !p.draft && shopMatches(p));
   const cat = catVis.filter(shopMatches);
   // (2026-12-05) With a text search, best matches first: whole-word /
@@ -1584,7 +1609,7 @@ function renderShopGrids(){
       (catBanner.caption ? '<figcaption style="margin-top:10px">' + catBanner.caption + '</figcaption>' : "") +
       '</figure>');
   }
-  var entryImg = document.querySelector('img[src="images/banner-shop-entry.jpg"]');
+  var entryImg = document.querySelector('img[src="images/dec5-29-magic-johnson-pikachu-display.jpg"]');
   var entryFig = entryImg ? entryImg.closest("figure") : null;
   if(entryFig) entryFig.style.display = catBanner ? "none" : "";
   const active = shopFilter.q || shopFilter.cat !== "all" || shopFilter.price !== "any";
@@ -1706,16 +1731,24 @@ function showDetail(id){
       <button class="btn" disabled>Price coming soon</button>`;
   } else if(c.options){
     const initTotal = optDefaultTotal(c);
-    const addFn = CATALOG.includes(c) ? "addCatalogToCart" : "addToCart";
+    // (2026-12-05) The add function must match the item's home array:
+    // CATALOG items go through addCatalogToCart (which early-returns
+    // for non-CATALOG ids), PRODUCTS items through addProductVarToCart
+    // (which reads the selected variation/option price). The old code
+    // hardcoded addCatalogToCart in the variations branch below, so a
+    // PRODUCTS handheld detail (TSP, Amby, ...) clicked Add to cart and
+    // nothing happened at all.
+    const addFn = CATALOG.includes(c) ? "addCatalogToCart" : "addProductVarToCart";
     buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>
       ${optGroupsHTML(c)}
       <p style="margin-top:12px"><button class="btn" onclick="${addFn}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   } else if(c.variations){
     const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...c.variations.map(v=>v.price)), hi = Math.max(...c.variations.map(v=>v.price));
-    buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${saleSpansHTML(c, c.variations[0])}${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+    const addFn = CATALOG.includes(c) ? "addCatalogToCart" : "addProductVarToCart";
+    buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${c.id}">${money(c.variations[0].price)}</span>${saleSpansHTML(c, c.variations[0])}${lo!==hi ? ` <span style="font-size:13px;color:var(--muted)">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
       <label>Choose:</label><select id="var-${c.id}" onchange="updateVarPrice('${c.id}')">${opts}</select>
-      <p style="margin-top:12px"><button class="btn" onclick="addCatalogToCart('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
+      <p style="margin-top:12px"><button class="btn" onclick="${addFn}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   } else if(c.price != null){
     buyHtml = `<p><span class="price">${money(c.price)}</span>${saleSpansHTML(c, null)}${c.ship ? ` <span class="ship">${c.ship}</span>` : ""}</p>
       <p><button class="btn" onclick="${CATALOG.includes(c) ? "addCatalogToCart" : "addToCart"}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
@@ -1868,8 +1901,28 @@ function forgeRequest(){
   if(el) el.textContent = "✓ Noted — this sends the sheet with the custom-mini request. (Character Forge mini starts from $12.)";
 }
 
-/* ---------- forms: validate, then open a pre-addressed email draft ---------- */
+/* ---------- forms: post to /api/contact, mailto only as fallback ----------
+   (2026-12-05) The forms used to be mailto-only: on a phone or a
+   machine without a mail client configured, the draft never opened
+   and the message silently vanished. Now they post to /api/contact,
+   which stores the message in D1 and emails it when Resend is
+   configured. A stored message is never lost even if email is down —
+   the visitor is told honestly which happened. The mailto draft is
+   kept as a last-resort fallback when the endpoint can't be reached. */
 function validEmail(s){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+// Returns "sent" (emailed), "stored" (saved but email delivery down),
+// "invalid" (the server rejected it; the error is already shown) or
+// null (couldn't reach the endpoint at all — caller falls back to a
+// mailto draft instead of failing silently).
+async function postFormMessage(kind, name, email, subject, body){
+  try{
+    const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind, name: name, email: email, subject: subject, body: body }) });
+    const d = await r.json().catch(function(){ return {}; });
+    if(r.ok && d.ok) return d.emailed ? "sent" : "stored";
+    if(d && d.error) { alert(d.error); return "invalid"; }
+    return null;
+  }catch(err){ return null; }
+}
 function fieldErr(id, msgId, bad){
   const f = document.getElementById(id), m = document.getElementById(msgId);
   if(f) f.classList.toggle("err", bad);
@@ -1896,11 +1949,17 @@ function submitContact(e){
   ok = !emailBad && ok;
   ok = fieldErr("cMsg","cMsgMsg", !msg) && ok;
   if(!ok) return false;
-  openMailDraft(SHOP_CONTACT_EMAIL, "Website contact — " + name,
-    "Name: " + name + "\nEmail: " + email + "\n\n" + msg +
-    "\n\n— Sent from the Rare Candy Reserve contact form");
-  document.getElementById("contactMsg").textContent =
-    "✓ Your email app should have opened with a draft addressed to the shop (" + SHOP_CONTACT_EMAIL + "). Hit send there to finish. (Recipient address still needs Ash's confirmation.)";
+  const body = "Name: " + name + "\nEmail: " + email + "\n\n" + msg +
+    "\n\n— Sent from the Rare Candy Reserve contact form";
+  postFormMessage("contact", name, email, "Website contact — " + name, body).then(function(r){
+    const el = document.getElementById("contactMsg");
+    if(r === "sent") el.textContent = "✓ Thanks — your message was sent to the shop. Chris will get back to you at " + email + ".";
+    else if(r === "stored") el.textContent = "✓ Thanks — your message was saved for the shop (email delivery is down right now, but nothing is lost). Chris will see it as soon as he checks messages.";
+    else if(r === null){
+      openMailDraft(SHOP_CONTACT_EMAIL, "Website contact — " + name, body);
+      el.textContent = "✓ The site couldn't send your message, so your email app should have opened with a draft addressed to the shop (" + SHOP_CONTACT_EMAIL + "). Hit send there to finish. (Recipient address still needs Ash's confirmation.)";
+    }
+  });
   return false;
 }
 function submitQuote(e){
@@ -1919,12 +1978,18 @@ function submitQuote(e){
   ok = !emailBad && ok;
   ok = fieldErr("qDetails","qDetailsMsg", !details) && ok;
   if(!ok) return false;
-  openMailDraft(SHOP_CONTACT_EMAIL, "Custom print quote request — " + name,
-    "Name: " + name + "\nEmail: " + email + "\nMini type: " + miniType + "\nProject details: " + details +
+  const body = "Name: " + name + "\nEmail: " + email + "\nMini type: " + miniType + "\nProject details: " + details +
     (photos ? "\nReference pictures: " + photos : "") +
-    "\n\n— Sent from the Rare Candy Reserve custom-order form");
-  document.getElementById("quoteMsg").textContent =
-    "✓ Your email app should have opened with a draft addressed to the shop (" + SHOP_CONTACT_EMAIL + "). Hit send there to finish. (Recipient address still needs Ash's confirmation.)";
+    "\n\n— Sent from the Rare Candy Reserve custom-order form";
+  postFormMessage("quote", name, email, "Custom print quote request — " + name, body).then(function(r){
+    const el = document.getElementById("quoteMsg");
+    if(r === "sent") el.textContent = "✓ Thanks — your quote request was sent to the shop. Chris will get back to you at " + email + ".";
+    else if(r === "stored") el.textContent = "✓ Thanks — your quote request was saved for the shop (email delivery is down right now, but nothing is lost). Chris will see it as soon as he checks messages.";
+    else if(r === null){
+      openMailDraft(SHOP_CONTACT_EMAIL, "Custom print quote request — " + name, body);
+      el.textContent = "✓ The site couldn't send your request, so your email app should have opened with a draft addressed to the shop (" + SHOP_CONTACT_EMAIL + "). Hit send there to finish. (Recipient address still needs Ash's confirmation.)";
+    }
+  });
   return false;
 }
 
@@ -1949,10 +2014,26 @@ function submitSiteForm(e, subject){
     if(el.type === "checkbox") lines.push(el.name + ": " + (el.checked ? "Yes" : "No"));
     else if(el.value.trim()) lines.push(el.name + ": " + el.value.trim());
   });
-  openMailDraft(SHOP_CONTACT_EMAIL, subject,
-    lines.join("\n") + "\n\n— Sent from the Rare Candy Reserve website");
-  const msg = f.querySelector(".form-msg");
-  if(msg) msg.textContent = "✓ Your email app should have opened with a draft addressed to the shop (" + SHOP_CONTACT_EMAIL + "). Hit send there to finish.";
+  // The endpoint wants a name + (when the form asks for one) an email.
+  // Forms that don't ask for an email (music submission) still post —
+  // the endpoint stores them with no reply address.
+  const fieldVal = function(want){
+    const el = f.querySelector("[name=\"" + want + "\"]");
+    return el ? el.value.trim() : "";
+  };
+  const who = fieldVal("Name") || fieldVal("Name / business") || fieldVal("Band name") || "Website visitor";
+  const mail = fieldVal("Email");
+  const body = lines.join("\n") + "\n\n— Sent from the Rare Candy Reserve website";
+  postFormMessage("site", who, mail, subject, body).then(function(r){
+    const msg = f.querySelector(".form-msg");
+    if(!msg) return;
+    if(r === "sent") msg.textContent = "✓ Thanks — your submission was sent to the shop.";
+    else if(r === "stored") msg.textContent = "✓ Thanks — your submission was saved for the shop (email delivery is down right now, but nothing is lost).";
+    else if(r === null){
+      openMailDraft(SHOP_CONTACT_EMAIL, subject, body);
+      msg.textContent = "✓ The site couldn't send your submission, so your email app should have opened with a draft addressed to the shop (" + SHOP_CONTACT_EMAIL + "). Hit send there to finish.";
+    }
+  });
   return false;
 }
 
@@ -1987,6 +2068,7 @@ async function boot(){
   injectChrome();
   setupMobileNav();
   syncProfileButton();
+  initOracleRunes();
   await loadShopOverrides();
   const page = document.body.dataset.page || "";
   document.querySelectorAll("#mainNav a").forEach(a => a.classList.toggle("active", a.dataset.page === page));
@@ -2077,6 +2159,38 @@ function syncProfileButton() {
       setHeaderSignedIn(btn, data.profile.username);
     })
     .catch(function () { /* offline — leave the button as-is (cached name already applied) */ });
+}
+
+/* ---------- Oracle Sanctuary runes (v7) ----------
+   Eight small rune buttons spelling CREATURE, inserted just before
+   the header sign-out/profile button ([data-dwc-header-btn]) inside
+   .head-actions — so they sit above the sign-out button. Faint glow,
+   slow pulse; clicking any rune opens the Oracle Sanctuary.
+   Hovering/tapping shows the letter + "Oracle Sanctuary" label;
+   screen readers get the real label. Mirrors initNotifBell() (same
+   insert-before pattern, same no-op when .head-actions or the header
+   button is missing — e.g. pixel-art.html has neither). */
+function initOracleRunes() {
+  if (document.getElementById("oracleRunes")) return;
+  var headerBtn = document.querySelector(".head-actions [data-dwc-header-btn]");
+  if (!headerBtn || !headerBtn.parentNode) return;
+  var letters = "CREATURE".split("");
+  var wrap = document.createElement("div");
+  wrap.className = "oracle-runes";
+  wrap.id = "oracleRunes";
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", "Oracle Sanctuary");
+  letters.forEach(function (ch) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "oracle-rune";
+    b.textContent = ch;
+    b.title = ch + " — Oracle Sanctuary";
+    b.setAttribute("aria-label", "Oracle Sanctuary");
+    b.addEventListener("click", function () { location.href = "oracle.html"; });
+    wrap.appendChild(b);
+  });
+  headerBtn.parentNode.insertBefore(wrap, headerBtn);
 }
 
 /* ---------- notifications bell (v3.8) ----------

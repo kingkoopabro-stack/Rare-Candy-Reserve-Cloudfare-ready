@@ -25,6 +25,8 @@ import { TIER_SYMBOLS, TIER_LABELS } from './data/compatibility.js';
 import { MALL_SHOPS, itemsForShop, getMallItem, SLOT_LABELS } from './data/mall.js';
 import { createMallState, buyCosmetic, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
+import { MALL_WALKIN_DEFS_SVG, MALL_WALKIN_SCENES, MALL_SHOP_SIGNS, MALL_LOCKED_NOTES, mallFacadeSvg } from './mall-walkin-scenes.js';
+import { shouldPlayIntro, playFirstHatchIntro, hasSeenIntro, reducedMotionActive, INTRO_PLAYER_CSS, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
 import {
   DAILY_CHR_BUDGET_HOURS, RANCH_CHR_CAP, FAMILIARITY_LEARN_AT, chrGain, familiarityGain,
   ranchExpPerHour, rollVibeSkillPickup, learnSkill, vibeCheck, formatElapsed, fullHours,
@@ -102,6 +104,16 @@ function ensureFirstEgg() {
 }
 ensureFirstEgg();
 
+// Reduced motion (Dec 6, 2026): EITHER the Options REDUCED setting OR the
+// OS prefers-reduced-motion setting counts — the brief says respect both.
+// Every animation gate in this file goes through animationsReduced().
+function prefersReducedMotion() {
+  try { return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+}
+function animationsReduced() {
+  return isReducedAnimations(state.options) || prefersReducedMotion();
+}
+
 // ---------------------------------------------------------------- helpers
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -142,6 +154,244 @@ let tradeMessage = '';
 let ranchTimer = null;
 let ranchSettleTimer = null;
 let lastRanchNote = null; // summary of the last Ranch settle, shown on the board
+
+// ================================================================ Dec 6, 2026 — Sanctuary overhaul (Chris's feedback).
+// Menu buttons NAVIGATE: each area opens as a full overlay with its own
+// scenery and a "Leave" button back to the Sanctuary greeting. The overlay
+// WRAPS the existing route rendering — it does not replace it.
+let overlayOpen = false; // an area overlay is open (currentRoute is the area shown)
+let overlayFirstSeen = {}; // route -> true once its longer first-entry animation played
+try { overlayFirstSeen = JSON.parse(localStorage.getItem('rcr-oracles-areas-seen') || '{}') || {}; } catch { overlayFirstSeen = {}; }
+function markAreaSeen(route) {
+  if (overlayFirstSeen[route]) return false;
+  overlayFirstSeen[route] = true;
+  try { localStorage.setItem('rcr-oracles-areas-seen', JSON.stringify(overlayFirstSeen)); } catch {}
+  return true;
+}
+
+// Per-area scenery (Dec 6, 2026): the hero background, tint, and dressing
+// change per area. The area music already changes per area (syncAreaMusic) —
+// the scenery matches it. Ranch reuses the Ranch background, re-framed.
+const AREA_SCENERY = {
+  hatchery: { label: 'Hatchery', blurb: 'Warm nests, rocking eggs, new friends hatching.', dressing: '🥚', cls: 'scenery--hatchery', arrival: 'You step through the gate and the smell of warm hay hits you — eggs rock gently in their nests.' },
+  oracles: { label: 'My Oracles', blurb: 'Your party of three, and the collection box.', dressing: '✨', cls: 'scenery--oracles', arrival: 'Your Oracles are here, hopping and showing off — your party up top, the rest in the box below.' },
+  bag: { label: 'Bag', blurb: 'Pots, eggs, and the mystery Common Candy.', dressing: '🎒', cls: 'scenery--bag', arrival: 'You unsling your Bag — pots, eggs, and one mystery candy rattle around inside.' },
+  pvp: { label: 'PvP', blurb: 'The firewall arena — captured spirits test each other.', dressing: '⚔️', cls: 'scenery--pvp', arrival: 'The arena hums under your feet. Somewhere across the firewall, an opponent is waiting.' },
+  dex: { label: 'Dex', blurb: 'The Digital Grimoire — every species you have seen.', dressing: '📖', cls: 'scenery--dex', arrival: 'Dusty pages, glowing runes — every species you have ever seen, written down.' },
+  ranch: { label: 'Ranch', blurb: 'Open fields where Oracles play, socialize, and learn.', dressing: '🌾', cls: 'scenery--ranch', arrival: 'Open fields, a wooden fence, and Oracles playing in the sun — Wren’s Ranch, down below the Sanctuary.' },
+  mall: { label: 'The Cosmetics Mall', blurb: 'A rain-slicked neon alley of little shops — cosmetics only.', dressing: '🏬', cls: 'scenery--mall', arrival: 'Rain on the cobbles, neon in the puddles — you have walked into the alley, and every shop is lit up.' },
+  trade: { label: 'Trade & Sell', blurb: 'Pass a captured spirit to another user.', dressing: '🤝', cls: 'scenery--trade', arrival: 'A busy little market corner — Oracles change hands here, for Lucre or for real money.' },
+  options: { label: 'Options', blurb: 'Music, animations, notifications — tune it all here.', dressing: '⚙️', cls: 'scenery--options', arrival: 'A quiet side room with all the dials — music, motion, and how your Oracle follows you.' },
+};
+
+// Wren first-visit talk bubble (Dec 6, 2026): shows once per user, replayable
+// with the "Hear Wren's intro again" button under her box.
+const WREN_INTRO_KEY = 'rcr-oracles-wren-intro-seen';
+let wrenBubbleDismissed = false;
+let wrenBubbleForced = false; // replayed via the button — stays up until dismissed
+function wrenIntroSeen() {
+  try { return localStorage.getItem(WREN_INTRO_KEY) === '1'; } catch { return true; }
+}
+function renderWrenBubble() {
+  const bubble = $('#wrenBubble');
+  if (!bubble) return;
+  bubble.hidden = !(wrenBubbleForced || (!wrenIntroSeen() && !wrenBubbleDismissed));
+}
+
+// Guest prompt (Dec 6, 2026) — Chris's exact words, used whenever a
+// not-logged-in user tries to buy or interact in the Mall. Signed-in =
+// a device id is stored (the same mechanism the site header uses).
+const GUEST_PROMPT = 'create an account silly if you want to join the fun, its free!';
+function guestGuard() {
+  if (deviceId()) return false;
+  mallMessage = GUEST_PROMPT;
+  return true;
+}
+
+// 16-bit Bag opening animation (Dec 6, 2026): plays when the Bag overlay
+// opens, under ~1.2s, skippable, skipped under reduced-motion.
+let bagUi = { anim: undefined }; // 'playing' | 'done'
+let bagAnimTimer = null;
+function stopBagAnimTimer() { if (bagAnimTimer) { clearTimeout(bagAnimTimer); bagAnimTimer = null; } }
+function syncBagAnim() {
+  if (bagUi.anim === undefined) {
+    if (animationsReduced()) { bagUi.anim = 'done'; return; }
+    bagUi.anim = 'playing';
+  }
+  if (bagUi.anim === 'playing' && !bagAnimTimer) {
+    bagAnimTimer = setTimeout(() => { bagAnimTimer = null; bagUi.anim = 'done'; render(); }, 1200);
+  }
+}
+function bagAnimHtml() {
+  return `<h2>Bag</h2>
+  <div class="bag-anim" role="status" aria-label="Opening your Bag">
+    <div class="bag-anim__bag" aria-hidden="true">🎒</div>
+    <div class="bag-anim__sparks" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
+    <p><strong>Opening your Bag…</strong></p>
+    <p><button class="btn ghost" data-bag-anim-skip type="button">Skip</button></p>
+  </div>`;
+}
+
+// Mall walk-in (Dec 6, 2026) — Hawkins's alley storyboard, integrated: the 9
+// SVG shots + storefront facades from the accepted walk-in draft
+// (mall-walkin-scenes.js, extracted verbatim from
+// hawkins-drafts/drafts/mall-walkin-alley.html — Decision #19). The draft's
+// placeholder stock/prices and hardcoded Lucre 42 were NOT carried over —
+// the frozen frame and shop panels use the live shop data (data/mall.js) and
+// real Lucre. First visit plays the walk-in (~2s a shot, skippable,
+// click-to-advance); repeat visits go straight to the frozen frame.
+const MALL_WALKIN_SHOT_MS = 2000;
+let mallWalkinTimer = null;
+let mallWalkinShot = 0;
+function stopMallWalkinTimers() { if (mallWalkinTimer) { clearTimeout(mallWalkinTimer); mallWalkinTimer = null; } }
+function scheduleMallWalkinShot() {
+  stopMallWalkinTimers();
+  mallWalkinTimer = setTimeout(() => {
+    mallWalkinTimer = null;
+    mallWalkinShot += 1;
+    if (mallWalkinShot >= MALL_WALKIN_SCENES.length) { finishMallWalkin(); return; }
+    render();
+  }, MALL_WALKIN_SHOT_MS);
+}
+function startMallWalkin() {
+  stopMallWalkinTimers();
+  mallUi.walkin = 'playing';
+  mallWalkinShot = 0;
+  scheduleMallWalkinShot();
+}
+function finishMallWalkin() {
+  stopMallWalkinTimers();
+  mallUi.walkin = 'done';
+  if (!state.mallFirstVisitSeen) { state.mallFirstVisitSeen = true; save(); }
+  render();
+}
+function syncMallWalkin() {
+  // Called from render() while the Mall overlay is open.
+  if (mallUi.walkin === undefined) {
+    if (animationsReduced() || state.mallFirstVisitSeen) { mallUi.walkin = 'done'; return; }
+    mallUi.walkin = 'playing';
+    mallWalkinShot = 0;
+  }
+  if (mallUi.walkin === 'playing' && !mallWalkinTimer) scheduleMallWalkinShot();
+}
+// The shared SVG defs (glow filter, alley gradients, lantern/ivy/tower
+// symbols) must exist once in the document for the walk-in shots and the
+// storefront facades to render.
+function ensureMallDefs() {
+  if (document.getElementById('mallWalkinDefs')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = MALL_WALKIN_DEFS_SVG;
+  document.body.appendChild(wrap);
+}
+function mallWalkinHtml() {
+  return `
+  <h2>The Cosmetics Mall</h2>
+  <div class="mall-walkin">
+    <div class="mall-walkin__stage" data-mall-walkin-stage role="button" tabindex="0" aria-label="Mall walk-in — click to walk faster" title="Click to walk faster">
+      <div class="mall-walkin__rain" aria-hidden="true"></div>
+      ${MALL_WALKIN_SCENES.map((s, i) => `<div class="shot ${i === mallWalkinShot ? 'active' : ''}" ${i === mallWalkinShot ? '' : 'aria-hidden="true"'}>
+        <div class="dolly">${s.svg}</div>
+        <span class="shot-num">${esc(s.label)}</span>
+        <p class="caption">${s.caption}</p>
+      </div>`).join('')}
+    </div>
+    <div class="mall-walkin__dots">${MALL_WALKIN_SCENES.map((s, i) => `<span class="${i === mallWalkinShot ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="mall-walkin__foot">
+      <p class="muted">Walking into the Mall… shot ${mallWalkinShot + 1} of ${MALL_WALKIN_SCENES.length} — click the scene to walk faster.</p>
+      <p><button class="btn ghost" data-mall-walkin-skip type="button">Skip the walk-in</button></p>
+    </div>
+  </div>`;
+}
+
+// ORACLE NET first-hatch intro (Dec 6, 2026, doc §16) — the intro player
+// (intro-player.js) wired to the first hatch. The 77 MB video file is
+// uploaded separately (see the report); when it is NOT on the server yet the
+// intro is skipped silently and the seen flag is NOT set, so nothing errors
+// and nothing is lost. Fire-and-forget: the hatch UI is never blocked.
+let introCssInjected = false;
+async function maybePlayIntro(isFirstHatch) {
+  if (!shouldPlayIntro({ introSeen: hasSeenIntro(), isFirstHatch, reducedMotion: reducedMotionActive(state.options) })) return;
+  try {
+    const res = await fetch(INTRO_VIDEO_DEFAULT_URL, { method: 'HEAD' });
+    if (!res.ok) return; // video not uploaded yet — skip silently, don't mark seen
+  } catch { return; }
+  if (!introCssInjected) {
+    const style = document.createElement('style');
+    style.textContent = INTRO_PLAYER_CSS;
+    document.head.appendChild(style);
+    introCssInjected = true;
+  }
+  playFirstHatchIntro(); // not awaited — the hatch result shows underneath
+}
+
+// Ranch field mood (Dec 6, 2026) — derived from EXISTING fields only:
+// happiness (0–100), HP, hours at the Ranch, time since last feed (the care
+// log), and the levels of the other Oracles sharing the field. No new stats.
+function ranchMood(oracle, drop, others) {
+  const now = Date.now();
+  const hoursHere = Math.floor((now - (drop?.droppedAtMs || now)) / 3600000);
+  const lastFeed = state.care[oracle.id]?.feed || 0;
+  const hoursSinceFeed = lastFeed ? Math.floor((now - lastFeed) / 3600000) : 99;
+  const hpPctVal = oracle.maxHp ? oracle.hp / oracle.maxHp : 1;
+  const bigNeighbor = (others || []).find((o) => o && o.id !== oracle.id && o.level >= oracle.level + 5);
+  if (bigNeighbor) return { key: 'scared', icon: '😨', label: `scared of ${bigNeighbor.nickname || bigNeighbor.name} — it is much bigger` };
+  if (hpPctVal < 0.5) return { key: 'hurt', icon: '🤕', label: 'hurt — low HP, needs a Health Pot or some rest' };
+  if (hoursSinceFeed >= 3 && (oracle.happiness || 0) < 50) return { key: 'hungry', icon: '🍗', label: 'hungry — it has not been fed in a while' };
+  if (hoursHere >= 12) return { key: 'sleepy', icon: '😴', label: 'sleepy — it has been at the Ranch a long time' };
+  if (hoursHere >= 8) return { key: 'bored', icon: '🥱', label: 'bored — it has been here a while without being picked up' };
+  if ((oracle.happiness || 0) >= 60) {
+    let playful = false;
+    if (drop?.partner) {
+      const ps = getSpecies(drop.partner.speciesId);
+      const vibe = vibeCheck(withInterests(oracle), withInterests({ ...drop.partner, interests: ps?.interests || [], type: drop.partner.type || ps?.type }));
+      playful = vibe.vibing;
+    }
+    return playful
+      ? { key: 'playful', icon: '🎉', label: 'playful — vibing with its Ranch partner' }
+      : { key: 'happy', icon: '😊', label: 'happy' };
+  }
+  return { key: 'content', icon: '🙂', label: 'content' };
+}
+function happinessHearts(happiness) {
+  const filled = Math.max(0, Math.min(5, Math.round((happiness || 0) / 20)));
+  return '♥'.repeat(filled) + '♡'.repeat(5 - filled);
+}
+// Thought bubbles (Dec 6, 2026): every few seconds, staggered per Oracle,
+// a small floating bubble pops up above one Ranch Oracle with an emotion
+// icon for its current mood. Light and occasional, never all at once.
+// Reduced-motion: the bubble still appears, without the float animation.
+let ranchBubbleTimer = null;
+let ranchBubbleIndex = 0;
+function stopRanchBubbleTimer() { if (ranchBubbleTimer) { clearInterval(ranchBubbleTimer); ranchBubbleTimer = null; } }
+function startRanchBubbleTimer() {
+  stopRanchBubbleTimer();
+  ranchBubbleTimer = setInterval(() => {
+    const ids = state.ranch.dropoffs.map((d) => d.oracleId);
+    if (!ids.length) return;
+    const id = ids[ranchBubbleIndex % ids.length];
+    ranchBubbleIndex += 1;
+    showRanchThoughtBubble(id);
+  }, 4500);
+}
+function showRanchThoughtBubble(oracleId) {
+  const slot = document.querySelector(`[data-ranch-thought-slot="${oracleId}"]`);
+  const oracle = state.oracles.find((o) => o.id === oracleId);
+  const drop = ranchDropoffFor(oracleId);
+  if (!slot || !oracle) return;
+  const others = [
+    ...state.ranch.dropoffs.map((d) => state.oracles.find((o) => o.id === d.oracleId)).filter(Boolean),
+    ...ranchSampleOracles(),
+  ];
+  const mood = ranchMood(oracle, drop, others);
+  slot.innerHTML = '';
+  const bubble = document.createElement('div');
+  bubble.className = 'ranch-thought';
+  bubble.setAttribute('role', 'status');
+  bubble.title = mood.label;
+  bubble.textContent = mood.icon;
+  slot.appendChild(bubble);
+  setTimeout(() => { bubble.remove(); }, 2600);
+}
 
 // Sample Ranch residents — placeholder stand-ins for other users' Oracles,
 // built from the species data so the board can be verified locally. They are
@@ -186,6 +436,8 @@ function recordAction(source) {
 function triggerHatch() {
   const egg = state.eggs.shift();
   if (!egg) return;
+  // First hatch ever? (doc §16: the intro plays on the FIRST hatch only.)
+  const isFirstHatch = state.oracles.length === 0 && !state.waitingOracle;
   const result = hatchEgg(egg);
   const oracle = createOracleInstance(result.speciesId, {
     attitude: result.attitude, palette: result.palette, isShiny: result.isShiny,
@@ -195,6 +447,9 @@ function triggerHatch() {
   const removed = removeItem(state.bag, 'egg', 1);
   if (removed.ok) state.bag = removed.bag;
   save();
+  // ORACLE NET intro (Dec 6, 2026): plays on the first hatch, if the video
+  // file is on the server — skipped silently until it is uploaded.
+  maybePlayIntro(isFirstHatch);
 }
 
 function introFor(oracle) {
@@ -237,17 +492,28 @@ const SPECIES_SPRITES = {
   murmlet: 'images/oracle-murmlet-nox.webp',
 };
 
+// SNES-style movement (Dec 6, 2026): each species gets ONE repeatable move
+// pattern, picked deterministically from its id — hop in place, hop
+// side-to-side, or a little bounce-spin. Glyph fallbacks keep the gentle bob.
+const SPRITE_MOVES = ['hop', 'side', 'spin'];
+function spriteMoveFor(speciesId) {
+  let h = 0;
+  for (const c of String(speciesId)) h = (h * 17 + c.charCodeAt(0)) % 997;
+  return SPRITE_MOVES[h % SPRITE_MOVES.length];
+}
+
 function spriteHtml(oracle, size = 'md') {
   const species = oracle ? getSpecies(oracle.speciesId) : null;
   const shiny = oracle && oracle.isShiny;
   const pres = shinyPresentation(state.options);
-  const reduced = isReducedAnimations(state.options);
+  const reduced = animationsReduced();
   const letter = oracle ? esc((oracle.nickname || oracle.name || '?')[0]) : '🥚';
   const img = species && SPECIES_SPRITES[species.id];
+  const move = img && !reduced ? spriteMoveFor(species.id) : null;
   const glyphHtml = img
     ? `<img class="oracle-sprite__img" src="${img}" alt="${esc(oracle.name)}" />`
     : `<span class="oracle-sprite__glyph" aria-hidden="true">${letter}</span>`;
-  return `<div class="oracle-sprite oracle-sprite--${size} ${reduced ? 'oracle-sprite--still' : 'oracle-idle'}" data-sprite="${oracle ? esc(oracle.speciesId) : 'egg'}" title="${oracle ? esc(oracle.name) : 'Oracle egg'}">
+  return `<div class="oracle-sprite oracle-sprite--${size} ${reduced ? 'oracle-sprite--still' : move ? 'oracle-move--' + move : 'oracle-idle'}" data-sprite="${oracle ? esc(oracle.speciesId) : 'egg'}" title="${oracle ? esc(oracle.name) : 'Oracle egg'}">
     ${glyphHtml}
     ${shiny ? `<span class="oracle-sprite__shiny ${pres.sparkles && !reduced ? 'oracle-sparkle' : 'oracle-sparkle--still'}" title="Shiny Oracle">★ SHINY</span>` : ''}
     ${oracle ? `<span class="oracle-sprite__type">${esc(oracle.type)}</span>` : ''}
@@ -298,7 +564,7 @@ function renderCompanion() {
     const p = hatchProgress(egg.actionsDone || 0);
     el.innerHTML = `<div class="companion-card">
       <div class="companion-head">Your companion</div>
-      <div class="oracle-sprite oracle-sprite--sm ${isReducedAnimations(state.options) ? 'oracle-sprite--still' : 'oracle-idle'}" title="Oracle egg"><span class="oracle-sprite__glyph" aria-hidden="true">🥚</span></div>
+      <div class="oracle-sprite oracle-sprite--sm ${animationsReduced() ? 'oracle-sprite--still' : 'oracle-idle'}" title="Oracle egg"><span class="oracle-sprite__glyph" aria-hidden="true">🥚</span></div>
       <p><strong>Your egg</strong> is still in its nest.</p>
       <p class="companion-note">${p.actionsDone}/${p.needed} actions — ${p.ready ? 'ready to hatch!' : 'keep using the site and it will hatch.'}</p>
       <p><a href="#/hatchery">Hatchery →</a></p>
@@ -331,16 +597,16 @@ function renderWren() {
   el.textContent = lines[wrenLineIndex % lines.length];
 }
 
-function renderTour() {
-  const el = $('#tourPanel');
-  if (!el) return;
-  if (!state.tutorialActive) { el.innerHTML = ''; el.hidden = true; return; }
+// The tour card HTML (Dec 6, 2026: the card rides inside the area overlay
+// too, so the tour still shows while an area is open — the main-page panel
+// is cleared while the overlay is up, so the buttons never duplicate).
+function tourCardHtml() {
+  if (!state.tutorialActive) return '';
   const step = state.tutorialStep || 0;
   const stop = TOUR_STOPS[Math.min(step, TOUR_STOPS.length - 1)];
   const partner = partnerOracle();
   const last = step >= TOUR_STOPS.length - 1;
-  el.hidden = false;
-  el.innerHTML = `
+  return `
     <div class="tour-card">
       <div class="kicker">Tutorial tour · stop ${step + 1} of ${TOUR_STOPS.length}</div>
       <h3>${esc(stop.title)}</h3>
@@ -353,9 +619,45 @@ function renderTour() {
         <button class="btn ghost" data-tour-skip type="button">Skip tour</button>
       </p>
     </div>`;
-  document.querySelectorAll('.wood-sign').forEach((b) => {
-    b.classList.toggle('tour-highlight', b.dataset.route === stop.route);
-  });
+}
+
+function renderTour() {
+  const el = $('#tourPanel');
+  if (!el) return;
+  // While an area overlay is open the tour card lives inside the overlay
+  // (renderRouteContent prepends it) — the main-page panel stays empty.
+  if (overlayOpen) { el.innerHTML = ''; el.hidden = true; }
+  else {
+    const html = tourCardHtml();
+    el.innerHTML = html;
+    el.hidden = !html;
+  }
+  if (state.tutorialActive) {
+    const step = state.tutorialStep || 0;
+    const stop = TOUR_STOPS[Math.min(step, TOUR_STOPS.length - 1)];
+    document.querySelectorAll('.wood-sign').forEach((b) => {
+      b.classList.toggle('tour-highlight', b.dataset.route === stop.route);
+    });
+  } else {
+    document.querySelectorAll('.wood-sign').forEach((b) => b.classList.remove('tour-highlight'));
+  }
+}
+
+// Sanctuary home (Dec 6, 2026): the main page behind the overlays — the
+// greeting Wren tends, with a quick status line. Menu buttons navigate into
+// areas from here; "Leave" brings the user back.
+function renderSanctuaryHome() {
+  const egg = firstEgg();
+  const p = egg ? hatchProgress(egg.actionsDone || 0) : null;
+  return `
+  <div class="neon-card sanctuary-home">
+    <h2>Welcome to the Sanctuary</h2>
+    <p>Wren keeps the captured spirits here — Oracles of the digital realm, caught by the firewall. Pick a sign above to walk into an area.</p>
+    <p><strong>${state.oracles.length}</strong> Oracle${state.oracles.length === 1 ? '' : 's'} in your collection · <strong>${state.party.length}/${MAX_PARTY}</strong> in your party · <strong>${state.lucre}</strong> Lucre · <strong>${state.ranch.dropoffs.length}</strong> at the Ranch</p>
+    ${egg ? `<p>🥚 Your egg is in its nest — ${p.actionsDone}/${p.needed} actions${p.ready ? ' — ready to hatch!' : ''}. <a href="#/hatchery">Visit the Hatchery →</a></p>` : ''}
+    ${state.pendingHatch ? `<p>🥚 Your egg hatched! <a href="#/hatchery">Go meet your baby Oracle →</a></p>` : ''}
+    <p class="muted">Areas: Hatchery · My Oracles · Bag · PvP · Dex · Ranch · Mall · Trade &amp; Sell · Options. Each one opens as its own place — hit “← Leave” to come back here.</p>
+  </div>`;
 }
 
 // --- Hatchery
@@ -364,7 +666,7 @@ function renderHatchery() {
   // Pending hatch: notification + intro + join dialogue.
   if (state.pendingHatch) {
     const { oracle, hatched } = state.pendingHatch;
-    const reduced = isReducedAnimations(state.options);
+    const reduced = animationsReduced();
     const pres = shinyPresentation(state.options);
     return `
     <h2>Hatchery</h2>
@@ -403,7 +705,7 @@ function renderHatchery() {
     if (!nestEgg) { nests.push(`<div class="nest nest--empty"><div class="nest-hay" aria-hidden="true">🌾</div><p>Empty nest</p><p class="muted">Extra eggs come from the market.</p></div>`); continue; }
     const p = hatchProgress(nestEgg.actionsDone || 0);
     const speed = rockingSpeed(nestEgg.actionsDone || 0);
-    const reduced = isReducedAnimations(state.options);
+    const reduced = animationsReduced();
     const almost = p.actionsDone >= 7 && !p.ready;
     nests.push(`<div class="nest">
       <div class="nest-hay" aria-hidden="true">🌾</div>
@@ -479,7 +781,7 @@ function renderInspect(o) {
   const later = known.filter((m) => !o.equippedMoves.includes(m.id));
   const allSpeciesMoves = getMovesForSpecies(o.speciesId);
   const locked = allSpeciesMoves.filter((m) => m.levelLearned > o.level);
-  const reduced = isReducedAnimations(state.options);
+  const reduced = animationsReduced();
   return `
   <div class="neon-card inspect-card" id="oracleInspect">
     <h3>Inspect — ${esc(o.nickname || o.name)} ${o.isShiny ? '★ SHINY' : ''}</h3>
@@ -1107,13 +1409,51 @@ function renderRanch() {
       <p>${vibeText}</p>
       <p>CHR from the Ranch: +${oracle.ranchChrGained || 0}/${RANCH_CHR_CAP} total cap · CHR now ${oracle.stats.chr}</p>
       ${expertSkill ? `<p>Familiarity in <strong>${esc(expertSkill.name)}</strong> (Expert): ${fam}/${FAMILIARITY_LEARN_AT} — learns at ${FAMILIARITY_LEARN_AT}${oracle.learnedSkills?.length ? ` · Learned skills: ${esc(oracle.learnedSkills.join(', '))}` : ''}</p>` : ''}
+      ${(() => {
+        const others = [...state.ranch.dropoffs.map((d) => state.oracles.find((o) => o.id === d.oracleId)).filter(Boolean), ...ranchSampleOracles()];
+        const mood = ranchMood(oracle, drop, others);
+        return `<p><strong>Happiness ${oracle.happiness || 0}/100</strong> <span class="ranch-field__hearts" title="Happiness ${oracle.happiness || 0} of 100">${happinessHearts(oracle.happiness || 0)}</span> <span title="${esc(mood.label)}">${mood.icon} ${esc(mood.label)}</span></p>`;
+      })()}
+      <p class="ranch-actions">
+        <button class="btn ghost" data-ranch-feed="${esc(oracle.id)}" type="button">Feed</button>
+        <button class="btn ghost" data-ranch-play="${esc(oracle.id)}" type="button">Play with Oracle</button>
+        <button class="btn ghost" data-ranch-add type="button">Add another Oracle</button>
+        <button class="btn ghost" data-ranch-giveaway="${esc(oracle.id)}" type="button">Give away Oracle</button>
+      </p>
+      <p class="muted">Feed uses the usual care for now (+5 Happiness, 3-hour cooldown) — there is no feed item in the Bag yet; Chris to confirm what Oracles eat.</p>
       <p><button class="btn" data-ranch-pickup="${esc(oracle.id)}" type="button">Pick up</button></p>
     </article>`;
   };
 
+  // The Ranch field (Dec 6, 2026) — its OWN section, not the hero: the same
+  // Ranch background re-framed (lower crop, warm morning tint, fence strip),
+  // with the Oracles actually in it, hopping and drifting toward each other.
+  const fieldOracles = dropoffs.map((d) => state.oracles.find((o) => o.id === d.oracleId)).filter(Boolean);
+  const FIELD_SPOTS = [{ left: 12, bottom: 30 }, { left: 36, bottom: 48 }, { left: 60, bottom: 30 }, { left: 82, bottom: 50 }];
+  const fieldHtml = `
+  <div class="ranch-field" aria-label="The Ranch field">
+    <img class="ranch-field__bg" src="images/oracle-ranch-background.webp" alt="">
+    <div class="ranch-field__tint" aria-hidden="true"></div>
+    <div class="ranch-field__fence" aria-hidden="true"></div>
+    ${fieldOracles.length ? fieldOracles.map((o, i) => {
+      const drop = dropoffs.find((d) => d.oracleId === o.id);
+      const others = [...fieldOracles, ...samples];
+      const mood = ranchMood(o, drop, others);
+      const spot = FIELD_SPOTS[i % FIELD_SPOTS.length];
+      return `<div class="ranch-field__oracle" style="left:${spot.left}%;bottom:${spot.bottom}px" data-ranch-field-oracle="${esc(o.id)}">
+        <div class="ranch-field__drifter" style="animation-delay:${(-i * 1.7).toFixed(1)}s">
+          <div class="ranch-field__thought-slot" data-ranch-thought-slot="${esc(o.id)}"></div>
+          ${spriteHtml(o, 'sm')}
+          <div class="ranch-field__label"><strong>${esc(o.nickname || o.name)}</strong> <span title="${esc(mood.label)}">${mood.icon}</span><br><span class="ranch-field__hearts" title="Happiness ${o.happiness || 0} of 100">${happinessHearts(o.happiness || 0)}</span> <span class="muted">${o.happiness || 0}</span></div>
+        </div>
+      </div>`;
+    }).join('') : `<p class="ranch-field__empty">Nobody is playing in the field right now — drop an Oracle off below and it will show up here, hopping around with the others.</p>`}
+  </div>`;
+
   return `
   <h2>Oracle Ranch</h2>
   <p class="muted">The bottom part of the Sanctuary — where captured spirits play, socialize, and learn from each other. Drop an Oracle off, pick a Ranch Oracle to spend time with, and pick it back up whenever you like. While it's here it's out of your party — it can't battle until you pick it up.</p>
+  ${fieldHtml}
   <div class="neon-card ranch-budget">
     <p><strong>Daily CHR budget: ${state.ranch.dailyBudgetUsedHours}h used of ${DAILY_CHR_BUDGET_HOURS}h</strong> (${budgetLeft}h left today — resets tomorrow). The 5 hours are shared across ALL of your Oracles: 2 hours on one + 3 hours on another = the day's budget used. When the budget is used up, Oracles can still visit and socialize, but they earn no more CHR until tomorrow — Familiarity and Happiness still accrue.</p>
     <p class="muted">CHR grows by time at the Ranch — <strong>Kindred signs +1 per 45 minutes, Good and Neutral +1 per hour, Clash +1 per 2 hours</strong> (but Clash pairs learn Familiarity 10% faster). Up to +${RANCH_CHR_CAP} total per Oracle. A shared interest or attitudes that get along lifts a pair one tier — a Clash pair with something in common softens to Neutral. CHR is social-only — it makes an Oracle warmer, more precise, and more helpful when it talks to you, and faster at learning here. It never adds battle power.</p>
@@ -1123,8 +1463,8 @@ function renderRanch() {
   <h3>Your Oracles at the Ranch (${dropoffs.length})</h3>
   <div class="oracle-grid">${dropoffs.length ? dropoffs.map(dropoffCard).join('') : '<p class="muted">Nobody is at the Ranch right now. Drop an Oracle off below.</p>'}</div>
 
-  <h3>Drop an Oracle off</h3>
-  <div class="oracle-grid">
+  <h3 id="ranchDropoffPicker">Drop an Oracle off</h3>
+  <div class="oracle-grid" id="ranchDropoffGrid">
     ${myOracles.filter((o) => !isAtRanch(o.id)).map((o) => `
     <article class="neon-card oracle-card">
       ${spriteHtml(o, 'sm')}
@@ -1241,51 +1581,65 @@ function mallItemControls(item) {
 }
 
 function renderMall() {
-  // First-visit hook for the Phase 4 walk-in animation: record the visit.
-  // The animation itself is not built in this phase — the Mall opens
-  // straight to the shops, and a "Replay the walk-in" button arrives with it.
-  if (!state.mallFirstVisitSeen) { state.mallFirstVisitSeen = true; save(); }
+  // The first-visit walk-in is driven by syncMallWalkin() (render()): it
+  // plays on first visit, then finishMallWalkin() records mallFirstVisitSeen.
+  // Repeat visits open straight to the frozen frame below.
   const shop = mallUi.shop ? MALL_SHOPS.find((s) => s.id === mallUi.shop) : null;
   const ownedCount = state.mall.owned.length;
   const wardrobe = state.mall.owned.map((id) => getMallItem(id)).filter(Boolean);
 
   let body = '';
   if (shop) {
-    const stock = itemsForShop(shop.id);
-    body = `
-    <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
-    <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
-    <p class="muted">${esc(shop.blurb)}</p>
-    <div class="oracle-grid">
-      ${stock.map((item) => `<article class="neon-card oracle-card">
-        <h3>${esc(item.name)}</h3>
-        <p>${esc(SLOT_LABELS[item.slot])} · ${esc(item.rarity)}</p>
-        <p class="muted">${esc(item.blurb)}</p>
-        ${mallItemControls(item)}
-      </article>`).join('')}
-    </div>`;
+    if (shop.locked) {
+      // Locked shops (Dec 6, 2026): the frozen frame lets you tap the
+      // storefront, but the doors are shut — a "Coming soon" note, nothing
+      // buyable, equippable, or previewable before the later patch.
+      body = `
+      <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
+      <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
+      <div class="locked-note">${esc(MALL_LOCKED_NOTES[shop.id] || 'This shop opens in a later patch.')}</div>`;
+    } else {
+      const stock = itemsForShop(shop.id);
+      body = `
+      <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
+      <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
+      <p class="muted">${esc(shop.blurb)}</p>
+      <div class="oracle-grid">
+        ${stock.map((item) => `<article class="neon-card oracle-card">
+          <h3>${esc(item.name)}</h3>
+          <p>${esc(SLOT_LABELS[item.slot])} · ${esc(item.rarity)}</p>
+          <p class="muted">${esc(item.blurb)}</p>
+          ${mallItemControls(item)}
+        </article>`).join('')}
+      </div>`;
+    }
   } else {
+    // The frozen frame IS the navigation (Dec 6, 2026): the draft's
+    // storefront buttons, with live shop data — tap one to step inside.
     body = `
     <h3>Shops</h3>
-    <p class="muted">Tap a storefront to browse it. The menu is the mall itself — you shop from inside it.</p>
-    <div class="oracle-grid">
-      ${MALL_SHOPS.map((s) => `<article class="neon-card oracle-card">
-        <h3>🏬 ${esc(s.name)}</h3>
-        <p>${esc(s.tagline)}</p>
-        <p class="muted">${esc(s.blurb)}</p>
-        ${s.locked
-          ? '<p><span class="pill"><b>🔒 Coming soon</b></span></p><p class="muted">Doors shut — nothing from this shop can be bought, equipped, or previewed before the later weapons/armor patch.</p>'
-          : `<p><button class="btn" data-mall-shop="${esc(s.id)}" type="button">Browse ${esc(s.name)}</button></p>`}
-      </article>`).join('')}
+    <p class="muted">Tap a storefront to step inside. The menu is the mall itself — you shop from inside it.</p>
+    <div class="mall-grid">
+      ${MALL_SHOPS.map((s) => {
+        const meta = MALL_SHOP_SIGNS[s.id] || { sign: '#00e5ff', cat: '' };
+        return `<button type="button" class="store${s.locked ? ' locked' : ''}" data-mall-shop="${esc(s.id)}" aria-label="${esc(s.name)}, ${esc(meta.cat)} — ${s.locked ? 'locked, coming soon' : 'open, tap to enter'}">
+          <span class="store-art">${mallFacadeSvg(s)}${s.locked ? '<span class="coming-soon">COMING SOON</span>' : ''}</span>
+          <span class="store-meta"><span><span class="store-name">${esc(s.name)}</span><br><span class="store-cat">${esc(meta.cat)}</span></span>${s.locked ? '<span class="locked-badge">LOCKED</span>' : '<span class="open-badge">OPEN</span>'}</span>
+        </button>`;
+      }).join('')}
     </div>`;
   }
 
   return `
   <h2>The Cosmetics Mall</h2>
-  <p class="muted">A warm magical market town inside the Sanctuary — lit-up signs, coffee brewing in the far background, clothing front and center. <strong>Cosmetics only, visual only:</strong> nothing here changes a stat, a move, or a battle outcome. A dressed-up Oracle fights exactly like a plain one.</p>
+  <p class="muted">A rain-slicked neon alley of little shops — ivy over old shopfronts, warm lanterns, wet cobblestones reflecting cyan and gold, a glowing city behind. <strong>Cosmetics only, visual only:</strong> nothing here changes a stat, a move, or a battle outcome. A dressed-up Oracle fights exactly like a plain one.</p>
+  <div class="mall-frozen">
+    <div class="mall-frozen__sign">📍 YOU ARE HERE<small>THE COSMETICS MALL · TAP A STOREFRONT TO STEP INSIDE</small></div>
+    <p class="muted">The frozen frame IS the menu — you shop from inside the mall. ${state.mallFirstVisitSeen ? 'Welcome back — straight to the shops.' : ''}</p>
+    <p><button class="btn ghost" data-mall-walkin-replay type="button">↻ Replay the walk-in</button></p>
+  </div>
   <p><strong>Your Lucre: ${state.lucre}</strong> · Wardrobe: ${ownedCount} item${ownedCount === 1 ? '' : 's'} owned · ${state.mall.frame ? `Frame: ${esc(getMallItem(state.mall.frame)?.name || '')}` : 'No frame equipped'} · ${state.mall.background ? `Background: ${esc(getMallItem(state.mall.background)?.name || '')}` : 'No battle background equipped'}</p>
   <p class="muted">All prices below are <strong>PROPOSED placeholders</strong> — the design doc sets no prices (common = a few Lucre / a few days of check-ins; rare / limited = weeks of saving or a lucky streak). Chris corrects them.</p>
-  <p class="muted">First visit? The walk-in animation — walking through the entrance into the mall, freezing at the “YOU ARE HERE” sign — arrives with Phase 4. For now you walk straight in; a “Replay the walk-in” button arrives with the animation.</p>
   ${mallMessage ? `<p class="note">${esc(mallMessage)}</p>` : ''}
   ${body}
   ${wardrobe.length ? `<h3>My wardrobe (${wardrobe.length})</h3>
@@ -1375,7 +1729,7 @@ function renderTrade() {
     ${listable.length ? `
     <p><label>Oracle
       <select data-trade-oracle>
-        ${listable.map((o) => `<option value="${esc(o.id)}">${esc(o.nickname || o.name)} — ${esc(o.type)} · Lv ${o.level}${o.isShiny ? ' ★ SHINY' : ''}</option>`).join('')}
+        ${listable.map((o) => `<option value="${esc(o.id)}"${tradeUi.listingOracleId === o.id ? ' selected' : ''}>${esc(o.nickname || o.name)} — ${esc(o.type)} · Lv ${o.level}${o.isShiny ? ' ★ SHINY' : ''}</option>`).join('')}
       </select></label></p>
     <p><label>Price <input type="number" data-trade-price min="0.01" step="0.01" placeholder="20.00" style="width:7em"></label>
     <label>Paid by
@@ -1444,19 +1798,23 @@ const ROUTES = {
   options: { label: 'Options', render: renderOptions },
 };
 
+// Route the overlay was last opened for — the longer first-entry animation
+// is decided on open, not on every re-render.
+let lastOverlayRoute = null;
+
 function routeFromHash() {
   const raw = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/')[0];
-  return ROUTES[raw] ? raw : 'hatchery';
+  return ROUTES[raw] ? raw : null; // null = the Sanctuary greeting, no overlay
 }
 
 function applyOptionsToPage() {
-  document.body.classList.toggle('oracle-anim-reduced', isReducedAnimations(state.options));
+  document.body.classList.toggle('oracle-anim-reduced', animationsReduced());
   document.body.classList.toggle('oracle-reduce-flashing', reduceFlashing(state.options));
 }
 
 function startMoveCycle() {
   stopMoveCycle();
-  if (isReducedAnimations(state.options)) return;
+  if (animationsReduced()) return;
   const nowEl = document.querySelector('[data-move-cycle-now]');
   const cycleEl = document.querySelector('[data-move-cycle]');
   if (!nowEl || !cycleEl) return;
@@ -1499,24 +1857,71 @@ function startRanchTimers() {
   ranchSettleTimer = setInterval(() => { settleRanch(); render(); }, 30000);
 }
 
+// Route content inside the overlay (Dec 6, 2026). The Bag animation and
+// the Mall walk-in play first; everything else renders the existing route.
+function renderRouteContent(route) {
+  if (route === 'bag' && bagUi.anim === 'playing') return bagAnimHtml();
+  if (route === 'mall' && mallUi.walkin === 'playing') return mallWalkinHtml();
+  let html = ROUTES[route].render();
+  if (state.tutorialActive) html = tourCardHtml() + html; // the tour rides along inside the overlay
+  return html;
+}
+
 function render() {
   applyOptionsToPage();
   renderCompanion();
   renderNotice();
   renderWren();
   renderTour();
+  renderWrenBubble();
   const el = sectionEl();
   if (!el) return;
   stopMoveCycle();
   stopRanchTimers();
-  el.innerHTML = ROUTES[currentRoute].render();
-  if (currentRoute === 'ranch') startRanchTimers();
+  stopRanchBubbleTimer();
+  // Bag / Mall entry animations keep their own timers across re-renders
+  // while their area is open; leaving the area resets them.
+  if (currentRoute !== 'bag') { stopBagAnimTimer(); bagUi.anim = undefined; }
+  if (currentRoute !== 'mall') { stopMallWalkinTimers(); mallUi.walkin = undefined; }
+  if (overlayOpen && currentRoute) {
+    const overlay = $('#areaOverlay');
+    const panel = $('#areaOverlayPanel');
+    const scenery = AREA_SCENERY[currentRoute] || AREA_SCENERY.hatchery;
+    // Longer entry animation the first time an area is entered — decided
+    // when the overlay OPENS for a route, not on every re-render, so the
+    // class doesn't flicker off while the area is open.
+    let first = panel.classList.contains('area-overlay--first');
+    if (currentRoute !== lastOverlayRoute) {
+      first = markAreaSeen(currentRoute);
+      lastOverlayRoute = currentRoute;
+    }
+    panel.classList.toggle('area-overlay--first', first);
+    $('#areaOverlayTitle').textContent = scenery.label;
+    $('#areaOverlayBlurb').textContent = scenery.blurb;
+    $('#areaOverlayArrival').textContent = scenery.arrival || '';
+    $('#areaOverlayDressing').textContent = scenery.dressing;
+    $('#areaOverlayScenery').className = 'area-overlay__scenery ' + scenery.cls;
+    overlay.hidden = false;
+    document.body.classList.add('area-overlay-open');
+    if (currentRoute === 'bag') syncBagAnim();
+    if (currentRoute === 'mall') { ensureMallDefs(); syncMallWalkin(); }
+    $('#areaOverlayContent').innerHTML = renderRouteContent(currentRoute);
+    // The main page behind the overlay stays the Sanctuary greeting.
+    el.innerHTML = renderSanctuaryHome();
+    if (currentRoute === 'ranch') { startRanchTimers(); startRanchBubbleTimer(); }
+  } else {
+    const overlay = $('#areaOverlay');
+    overlay.hidden = true;
+    document.body.classList.remove('area-overlay-open');
+    lastOverlayRoute = null;
+    el.innerHTML = renderSanctuaryHome();
+  }
   // Keep the battle log scrolled to the latest lines.
-  const logEl = el.querySelector('[data-battle-log]');
+  const logEl = document.querySelector('#areaOverlayContent [data-battle-log]');
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
   document.querySelectorAll('.wood-sign').forEach((b) => {
-    b.classList.toggle('active', b.dataset.route === currentRoute);
-    b.setAttribute('aria-current', b.dataset.route === currentRoute ? 'page' : 'false');
+    b.classList.toggle('active', overlayOpen && b.dataset.route === currentRoute);
+    b.setAttribute('aria-current', overlayOpen && b.dataset.route === currentRoute ? 'page' : 'false');
   });
   startMoveCycle();
   syncAreaMusic();
@@ -1524,7 +1929,7 @@ function render() {
 
 // ---------------------------------------------------------------- events
 function onRouteChange(countAsAction) {
-  const next = routeFromHash();
+  const next = routeFromHash(); // null = back to the Sanctuary greeting
   const changed = next !== currentRoute;
   // Leaving PvP mid-battle abandons the in-memory battle (results only land
   // when a battle finishes; nothing is half-saved).
@@ -1534,7 +1939,8 @@ function onRouteChange(countAsAction) {
     battleChoices = {};
   }
   currentRoute = next;
-  if (changed && countAsAction) { recordAction('menu:' + next); return; }
+  overlayOpen = !!next;
+  if (changed && countAsAction) { recordAction('menu:' + (next || 'sanctuary')); return; }
   render();
 }
 
@@ -1566,6 +1972,30 @@ document.addEventListener('change', (e) => {
   if (e.target.closest('[data-trade-price], [data-trade-currency]')) updateTradeFeePreview();
 });
 
+// One care tap (feed / play / rest): +5 Happiness, 3-hour cooldown per
+// Oracle per kind (the server enforces the same 3 hours). Shared by the
+// Inspect buttons and the Ranch field buttons (Dec 6, 2026). Returns the
+// one-line message for the caller to display; the caller renders.
+function doCare(oracleId, kind) {
+  const o = state.oracles.find((x) => x.id === oracleId);
+  if (!o) return null;
+  const last = state.care[o.id]?.[kind] || 0;
+  const now = Date.now();
+  const remaining = CARE_COOLDOWN_MS - (now - last);
+  if (last && remaining > 0) {
+    const mins = Math.ceil(remaining / 60000);
+    const hrs = Math.floor(mins / 60);
+    const rest = hrs > 0 ? `${hrs}h ${mins % 60}m` : `${mins}m`;
+    return `${o.nickname || o.name} needs a little rest before ${kind} again — try again in about ${rest}. The server enforces the same 3-hour cooldown.`;
+  }
+  if (!state.care[o.id]) state.care[o.id] = {};
+  state.care[o.id][kind] = now;
+  o.happiness = Math.min(100, (o.happiness || 0) + CARE_HAPPINESS_GAIN);
+  save();
+  recordAction('care:' + kind); // renders
+  return `${o.nickname || o.name} enjoyed that ${kind}! +${CARE_HAPPINESS_GAIN} Happiness (now ${o.happiness}). Next ${kind} in 3 hours.`;
+}
+
 document.addEventListener('click', (e) => {
   // Wren line rotation — Wren's box is a div, not a button, so check first.
   // The big Wren in the Ranch hero (#wrenHero) cycles lines too.
@@ -1574,8 +2004,52 @@ document.addEventListener('click', (e) => {
     renderWren();
     return;
   }
+  // Mall walk-in: click the scene to walk faster (Dec 6, 2026).
+  if (e.target.closest('[data-mall-walkin-stage]')) {
+    if (mallUi.walkin !== 'playing') return;
+    stopMallWalkinTimers();
+    mallWalkinShot += 1;
+    if (mallWalkinShot >= MALL_WALKIN_SCENES.length) { finishMallWalkin(); return; }
+    render(); // syncMallWalkin re-arms the timer
+    return;
+  }
   const t = e.target.closest('button, a');
   if (!t) return;
+  // Leave the area overlay — back to the Sanctuary greeting (Dec 6, 2026).
+  // pushState (not a hash set) so leaving doesn't count as a menu action.
+  if (t.id === 'areaLeave') {
+    if (activeBattle && !battleResult) { activeBattle = null; battleMeta = null; battleChoices = {}; }
+    history.pushState(null, '', '#/');
+    currentRoute = null;
+    overlayOpen = false;
+    render();
+    return;
+  }
+  // Wren's first-visit bubble: "Got it!" dismisses it (marks it seen);
+  // "Hear Wren's intro again" brings it back until dismissed.
+  if (t.id === 'wrenBubbleGotIt') {
+    wrenBubbleDismissed = true;
+    wrenBubbleForced = false;
+    try { localStorage.setItem(WREN_INTRO_KEY, '1'); } catch {}
+    renderWrenBubble();
+    return;
+  }
+  if (t.id === 'wrenReplay') {
+    wrenBubbleDismissed = false;
+    wrenBubbleForced = true;
+    renderWrenBubble();
+    return;
+  }
+  // Bag animation skip (Dec 6, 2026).
+  if (t.hasAttribute('data-bag-anim-skip')) {
+    stopBagAnimTimer();
+    bagUi.anim = 'done';
+    render();
+    return;
+  }
+  // Mall walk-in: skip it, or replay it from the frozen frame (Dec 6, 2026).
+  if (t.hasAttribute('data-mall-walkin-skip')) { finishMallWalkin(); return; }
+  if (t.hasAttribute('data-mall-walkin-replay')) { startMallWalkin(); render(); return; }
   const join = t.dataset.join;
   if (join && state.pendingHatch) {
     const { oracle } = state.pendingHatch;
@@ -1630,27 +2104,8 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.care && t.dataset.oracle) {
-    const o = state.oracles.find((x) => x.id === t.dataset.oracle);
-    if (o) {
-      const kind = t.dataset.care;
-      const last = state.care[o.id]?.[kind] || 0;
-      const now = Date.now();
-      const remaining = CARE_COOLDOWN_MS - (now - last);
-      if (last && remaining > 0) {
-        const mins = Math.ceil(remaining / 60000);
-        const hrs = Math.floor(mins / 60);
-        const rest = hrs > 0 ? `${hrs}h ${mins % 60}m` : `${mins}m`;
-        careMessage = `${o.nickname || o.name} needs a little rest before ${kind} again — try again in about ${rest}. The server enforces the same 3-hour cooldown.`;
-      } else {
-        if (!state.care[o.id]) state.care[o.id] = {};
-        state.care[o.id][kind] = now;
-        o.happiness = Math.min(100, (o.happiness || 0) + CARE_HAPPINESS_GAIN);
-        careMessage = `${o.nickname || o.name} enjoyed that ${kind}! +${CARE_HAPPINESS_GAIN} Happiness (now ${o.happiness}). Next ${kind} in 3 hours.`;
-        save();
-        recordAction('care:' + kind);
-      }
-      render();
-    }
+    const msg = doCare(t.dataset.oracle, t.dataset.care);
+    if (msg) { careMessage = msg; render(); }
     return;
   }
   if (t.dataset.deleteMove && t.dataset.oracle) {
@@ -1850,6 +2305,60 @@ document.addEventListener('click', (e) => {
     }
     save(); render(); return;
   }
+  // Ranch field actions (Dec 6, 2026). Feed and Play use the same care
+  // system as Inspect (+5 Happiness, 3-hour cooldown). There is no feed
+  // item in the Bag yet — Feed is wired to that care path and the card says
+  // so plainly; Chris to confirm what Oracles eat.
+  if (t.dataset.ranchFeed) {
+    const msg = doCare(t.dataset.ranchFeed, 'feed');
+    if (msg) { lastRanchNote = msg; render(); }
+    return;
+  }
+  if (t.dataset.ranchPlay) {
+    const msg = doCare(t.dataset.ranchPlay, 'play');
+    if (msg) {
+      lastRanchNote = msg;
+      render();
+      // A little play bounce on the field sprite.
+      const img = document.querySelector(`[data-ranch-field-oracle="${t.dataset.ranchPlay}"] .oracle-sprite__img`);
+      if (img && !animationsReduced()) {
+        img.classList.add('ranch-play-bounce');
+        setTimeout(() => img.classList.remove('ranch-play-bounce'), 950);
+      }
+    }
+    return;
+  }
+  if (t.hasAttribute('data-ranch-add')) {
+    lastRanchNote = 'Pick an Oracle below to drop off at the Ranch — choose who it spends time with.';
+    render();
+    const picker = document.getElementById('ranchDropoffPicker');
+    const grid = document.getElementById('ranchDropoffGrid');
+    if (picker) picker.scrollIntoView({ behavior: animationsReduced() ? 'auto' : 'smooth', block: 'start' });
+    if (grid) {
+      grid.classList.add('ranch-picker--flash');
+      setTimeout(() => grid.classList.remove('ranch-picker--flash'), 2000);
+    }
+    return;
+  }
+  if (t.dataset.ranchGiveaway) {
+    const o = state.oracles.find((x) => x.id === t.dataset.ranchGiveaway);
+    if (!o) return;
+    const name = o.nickname || o.name;
+    if (!confirm(`Give away ${name}? This picks it up from the Ranch and takes you to Trade & Sell, where you list it for sale or offer it in a swap. Nothing is final until you confirm the listing there.`)) return;
+    // Give away = pick up from the Ranch, then list it (the existing
+    // Trade & Sell path — Ranch'd Oracles can't be listed while dropped off).
+    const drop = ranchDropoffFor(o.id);
+    if (drop) {
+      settleRanch();
+      state.ranch.dropoffs = state.ranch.dropoffs.filter((d) => d.oracleId !== o.id);
+      if (state.party.length < MAX_PARTY && !state.party.includes(o.id)) state.party.push(o.id);
+    }
+    tradeUi.listingOracleId = o.id;
+    tradeMessage = `${name} is picked up from the Ranch and ready to give away — list it for sale below, or offer it in a swap.`;
+    save();
+    location.hash = '#/trade'; // hashchange opens the Trade overlay
+    return;
+  }
   // --- Mall ---
   if (t.dataset.mallShop !== undefined) {
     mallUi.shop = t.dataset.mallShop || null;
@@ -1857,6 +2366,9 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (t.dataset.mallBuy) {
+    // Guests can look around the Mall but cannot buy (Dec 6, 2026) — Chris's
+    // exact words, no paraphrase.
+    if (guestGuard()) { save(); render(); return; }
     const item = getMallItem(t.dataset.mallBuy);
     const res = buyCosmetic(state.mall, state.lucre, t.dataset.mallBuy);
     if (res.ok) {
@@ -1875,6 +2387,7 @@ document.addEventListener('click', (e) => {
     save(); render(); return;
   }
   if (t.dataset.mallEquip) {
+    if (guestGuard()) { save(); render(); return; }
     const item = getMallItem(t.dataset.mallEquip);
     const select = document.querySelector(`[data-mall-equip-select="${t.dataset.mallEquip}"]`);
     const oracleId = select?.value || null;
@@ -1897,6 +2410,7 @@ document.addEventListener('click', (e) => {
     save(); render(); return;
   }
   if (t.dataset.mallUnequip) {
+    if (guestGuard()) { save(); render(); return; }
     const item = getMallItem(t.dataset.mallUnequip);
     const oracleId = t.dataset.mallOracle || null;
     const res = unequipCosmetic(state.mall, item ? item.slot : '', oracleId);
@@ -1909,7 +2423,10 @@ document.addEventListener('click', (e) => {
     save(); render(); return;
   }
   // --- Trade & Sell ---
+  // Guests can look at the market, but listing or offering a swap is
+  // selling/claiming — it needs an account (Dec 6, 2026, Chris's exact words).
   if (t.hasAttribute('data-trade-create-listing')) {
+    if (!deviceId()) { tradeMessage = GUEST_PROMPT; render(); return; }
     const oracleSel = document.querySelector('[data-trade-oracle]');
     const priceInput = document.querySelector('[data-trade-price]');
     const currencySel = document.querySelector('[data-trade-currency]');
@@ -1920,6 +2437,7 @@ document.addEventListener('click', (e) => {
     });
     if (res.ok) {
       state.trade.listings = res.listings;
+      tradeUi.listingOracleId = ''; // the give-away pick is spent once listed
       const o = state.oracles.find((x) => x.id === res.listing.oracleId);
       const name = o ? (o.nickname || o.name) : 'Oracle';
       tradeMessage = res.listing.currency === 'Lucre'
@@ -1951,6 +2469,7 @@ document.addEventListener('click', (e) => {
     save(); render(); return;
   }
   if (t.dataset.tradeOfferSwap) {
+    if (!deviceId()) { tradeMessage = GUEST_PROMPT; render(); return; }
     const traderName = t.dataset.tradeOfferSwap;
     const select = document.querySelector(`[data-trade-swap-oracle="${traderName}"]`);
     const myOracleId = select?.value || '';
@@ -1975,6 +2494,7 @@ document.addEventListener('click', (e) => {
     save(); render(); return;
   }
   if (t.dataset.tradeAcceptSwap) {
+    if (!deviceId()) { tradeMessage = GUEST_PROMPT; render(); return; }
     const offer = state.trade.swaps.find((s) => s.id === t.dataset.tradeAcceptSwap);
     if (!offer) return;
     const guard = validateSwap(offer.myOracleId, offer.counterpartyOracleId, tradeGuards());
@@ -2039,9 +2559,17 @@ document.addEventListener('click', (e) => {
       state.tutorialActive = false;
       state.tutorialSeen = true;
       save();
+      // Tour finished — back to the Sanctuary greeting.
+      history.pushState(null, '', '#/');
+      currentRoute = null;
+      overlayOpen = false;
     } else {
       state.tutorialStep = step + 1;
       save();
+      // The tour walks into each area's overlay in turn (Dec 6, 2026).
+      const nextStop = TOUR_STOPS[state.tutorialStep];
+      const target = '#/' + nextStop.route;
+      if (location.hash !== target) { location.hash = target; return; } // hashchange renders
     }
     render();
     return;
@@ -2049,7 +2577,11 @@ document.addEventListener('click', (e) => {
   if (t.hasAttribute('data-tour-skip')) {
     state.tutorialActive = false;
     state.tutorialSeen = true;
-    save(); render();
+    save();
+    history.pushState(null, '', '#/');
+    currentRoute = null;
+    overlayOpen = false;
+    render();
     return;
   }
 });
@@ -2135,8 +2667,9 @@ document.addEventListener('pointerdown', function areaMusicFirstTouch() {
   syncAreaMusic();
 }, { once: true });
 
-// Boot: default to the Hatchery when no hash is present.
-if (!location.hash) history.replaceState(null, '', '#/hatchery');
+// Boot: no hash = the Sanctuary greeting, no overlay. A route hash (a link
+// like oracle.html#/ranch) opens that area's overlay straight away.
 currentRoute = routeFromHash();
+overlayOpen = !!currentRoute;
 render();
 syncAreaMusic();

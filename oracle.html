@@ -151,6 +151,185 @@ select[data-mall-equip-select],select[data-trade-oracle],select[data-trade-curre
 input[type="number"]{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px}
 @media (max-width:640px){.oracle-companion{flex:1 1 100%}.wood-sign{padding:10px 14px;font-size:15px}}
 @media (prefers-reduced-motion:reduce){.oracle-idle .oracle-sprite__glyph,.nest-egg--rock{animation:none}}
+
+/* ================================================================ Dec 6, 2026 — Sanctuary overhaul (Chris's feedback).
+   Harvest Moon / Story of Seasons-style buttons (STYLE ONLY — no trademarked
+   art, logos, or assets): warm cream/parchment, soft brown border, rounded,
+   chunky, friendly. Replaces the wooden-sign look on this page only.
+   Scoped to .oracle-page so the rest of the site keeps its neon buttons. */
+.wood-sign{background:linear-gradient(180deg,#fff9e6,#ffefc4 55%,#ffe9a8);border:3px solid #8b6f47;border-radius:16px;color:#5b4636;text-decoration:none;font-weight:900;font-size:16px;padding:12px 20px;box-shadow:0 4px 0 #a68b5f,0 6px 14px rgba(91,70,54,.25);text-shadow:none}
+.wood-sign:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.wood-sign:active{transform:translateY(2px);box-shadow:0 2px 0 #a68b5f,0 3px 8px rgba(91,70,54,.2)}
+.wood-sign.active{background:linear-gradient(180deg,#ffe9a8,#ffd97a);border-color:#6b4f2a;box-shadow:inset 0 2px 8px rgba(91,70,54,.35),0 2px 0 #a68b5f;outline:3px solid var(--amber);outline-offset:1px}
+.wood-sign.tour-highlight{outline:3px solid var(--amber);outline-offset:2px;animation:oracle-tour-pulse 1s ease-in-out infinite}
+@keyframes oracle-tour-pulse{0%,100%{box-shadow:0 4px 0 #a68b5f}50%{box-shadow:0 4px 0 #a68b5f,0 0 18px var(--amber)}}
+.oracle-page .btn{background:linear-gradient(180deg,#fff9e6,#ffefc4 60%,#ffe9a8);border:2px solid #8b6f47;border-radius:14px;color:#5b4636;box-shadow:0 3px 0 #a68b5f,0 4px 10px rgba(91,70,54,.2);padding:11px 18px}
+.oracle-page .btn:hover{filter:brightness(1.03)}
+.oracle-page .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a68b5f}
+.oracle-page .btn.ghost{background:#fffdf4;border:2px solid #a68b5f;color:#6b543a;box-shadow:0 2px 0 #cbb}
+.oracle-page .btn.ghost:hover{background:#fff3d0;color:#5b4636}
+.oracle-page .btn:disabled{opacity:.5;box-shadow:0 2px 0 #a68b5f}
+.oracle-page .toggle-switch{border:2px solid #8b6f47;color:#5b4636;background:#fffdf4}
+.oracle-page .toggle-switch[aria-checked="true"]{background:#ffd97a;color:#5b4636}
+
+/* SNES-style sprite movement (Dec 6, 2026). Varied per species — assigned in
+   ui.js spriteHtml(): hop in place, hop side-to-side, bounce-spin. Pixelated,
+   repeatable, simple. The gentle bob stays for glyph fallbacks only. */
+.oracle-move--hop .oracle-sprite__img{animation:oracle-hop .9s steps(2,end) infinite}
+@keyframes oracle-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.oracle-move--side .oracle-sprite__img{animation:oracle-hop-side 1.8s ease-in-out infinite}
+@keyframes oracle-hop-side{0%,100%{transform:translate(0,0)}25%{transform:translate(-10px,-12px)}50%{transform:translate(0,0)}75%{transform:translate(10px,-12px)}}
+.oracle-move--spin .oracle-sprite__img{animation:oracle-hop-spin 2.4s ease-in-out infinite}
+@keyframes oracle-hop-spin{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-12px) rotate(-8deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-12px) rotate(8deg)}}
+
+/* Wren first-visit talk bubble (Dec 6, 2026) — a speech bubble near her
+   sprite in the Ranch hero. Shows once per user; replayable. */
+.wren-bubble{position:absolute;left:24%;bottom:64%;max-width:min(430px,74%);background:#fffdf4;border:3px solid #8b6f47;border-radius:18px;padding:12px 16px;color:#5b4636;box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:3;font-size:15px;line-height:1.45}
+.wren-bubble::after{content:"";position:absolute;left:22px;bottom:-11px;border:11px solid transparent;border-top-color:#fffdf4;border-bottom:0}
+.wren-bubble p{margin:4px 0}
+.wren-bubble__actions{margin-top:8px;display:flex;gap:8px}
+.wren-replay{margin-top:8px;font-size:13px;padding:6px 12px}
+
+/* Area overlays (Dec 6, 2026) — menu buttons NAVIGATE: each area opens as a
+   full overlay (full-screen sheet on mobile, centered panel on desktop) with
+   its own scenery and a "Leave" button back to the Sanctuary greeting. */
+body.area-overlay-open{overflow:hidden}
+.area-overlay{position:fixed;inset:0;z-index:60;overflow-y:auto;background:rgba(10,8,18,.72)}
+.area-overlay[hidden]{display:none}
+.area-overlay__panel{max-width:980px;margin:0 auto;width:100%;min-height:100%;background:var(--panel);box-shadow:0 0 40px rgba(0,0,0,.5)}
+.area-overlay__panel{animation:area-enter .25s ease-out}
+.area-overlay--first .area-overlay__panel{animation:area-enter-long .5s ease-out}
+@keyframes area-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes area-enter-long{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.area-overlay__scenery{position:relative;min-height:clamp(190px,34vw,280px);padding:22px 22px 34px;color:#fff;overflow:hidden;display:flex;align-items:flex-end}
+.area-overlay__scenery-text{position:relative;z-index:2;max-width:640px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.area-overlay__scenery h2{color:#fff;margin:2px 0 4px;font-size:30px}
+.area-overlay__scenery p{margin:0;color:#f5e9c8}
+.area-overlay__scenery .kicker{color:#ffd97a}
+.area-overlay__arrival{margin-top:6px!important;font-style:italic;color:#ffe9c4!important;max-width:560px}
+.area-overlay__dressing{position:absolute;right:18px;bottom:6px;font-size:84px;line-height:1;z-index:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.area-overlay__bar{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;background:var(--panel2);border-bottom:1px solid var(--line);padding:10px 16px}
+.area-overlay__leave{flex:none}
+.area-overlay__crumb{font-weight:800;color:var(--muted)}
+.area-overlay__content{padding:16px 20px 28px}
+/* Per-area scenery — CSS gradients + the existing images only, no new art.
+   Ranch reuses the Ranch background (different crop/tint from the hero);
+   Mall is the rain-slicked neon alley, drawn with gradients. */
+.scenery--hatchery{background:linear-gradient(180deg,#f7c873,#c98f2e 70%,#a06a1d)}
+.scenery--oracles{background:linear-gradient(160deg,#3b2a6b,#1a1033 60%,#241a4d)}
+.scenery--bag{background:linear-gradient(180deg,#8a5a2b,#5d3d20 70%,#3d2410)}
+.scenery--pvp{background:linear-gradient(160deg,#5b1a2e,#1a1033 60%,#2e0d1b)}
+.scenery--dex{background:linear-gradient(180deg,#2e5d3a,#1d3d27 70%,#122a18)}
+.scenery--ranch{background:linear-gradient(180deg,rgba(255,214,130,.28),rgba(255,214,130,0) 45%,rgba(46,90,40,.35)),url(images/oracle-ranch-background.webp) center 78%/cover;image-rendering:pixelated}
+.scenery--mall{background:radial-gradient(420px 180px at 78% -10%,rgba(0,229,255,.5),transparent 70%),radial-gradient(360px 200px at 12% 0%,rgba(255,45,149,.4),transparent 70%),linear-gradient(180deg,#0d2137,#0a1424 55%,#120e26)}
+.scenery--mall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:repeating-linear-gradient(90deg,rgba(0,229,255,.35) 0 3px,transparent 3px 26px),linear-gradient(180deg,rgba(255,215,122,.25),rgba(255,215,122,0));z-index:1}
+.scenery--trade{background:linear-gradient(160deg,#0f766e,#134e4a 60%,#0b2e2a)}
+.scenery--options{background:linear-gradient(180deg,#475569,#1e293b 70%,#0f172a)}
+.area-overlay__scenery::before{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.28));z-index:1}
+
+/* Mall walk-in (Dec 6, 2026) — Hawkins's alley storyboard, integrated:
+   the 9 SVG shots + storefront facades from the accepted walk-in draft
+   (assets/js/oracles/mall-walkin-scenes.js). First visit plays it, repeat
+   visits go straight to the frozen frame, and a Replay button replays it.
+   Reduced-motion skips straight to the menu. Stage CSS adapted from the
+   draft's .stage/.shot/.rain rules. */
+.mall-walkin__stage{position:relative;aspect-ratio:16/9;min-height:300px;background:#0b1a20;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mall-walkin__rain{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:.35;background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(174,226,255,.22) 14px 15px,transparent 15px 32px);animation:mall-rainfall 1s linear infinite}
+@keyframes mall-rainfall{from{background-position:0 -24px}to{background-position:-12px 0}}
+.mall-walkin__stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;z-index:4;pointer-events:none;background:linear-gradient(transparent,rgba(140,220,230,.10))}
+.mall-walkin__stage .shot{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s ease}
+.mall-walkin__stage .shot.active{opacity:1;pointer-events:auto}
+.mall-walkin__stage .shot svg{width:100%;height:100%;display:block}
+.mall-walkin__stage .shot .dolly{width:100%;height:100%}
+.mall-walkin__stage .shot.active .dolly{animation:mall-dolly 3.6s ease-out forwards}
+@keyframes mall-dolly{from{transform:scale(1)}to{transform:scale(1.07)}}
+.mall-walkin__stage .caption{position:absolute;left:0;right:0;bottom:0;padding:34px 18px 14px;background:linear-gradient(transparent,rgba(5,5,12,.88));font-size:clamp(1rem,2.4vw,1.2rem);margin:0;color:#f2f2f8}
+.mall-walkin__stage .caption b{color:#ffb347}
+.mall-walkin__stage .shot-num{position:absolute;top:12px;left:14px;background:rgba(5,5,12,.65);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.8rem;color:#a9a9c0}
+.mall-walkin__stage .neon,.mall-grid .neon{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:800;letter-spacing:.06em}
+.mall-walkin__stage .glow-pink{fill:#ff7ac0;filter:url(#glow)}
+.mall-walkin__stage .glow-cyan{fill:#8ef4ff;filter:url(#glow)}
+.mall-walkin__stage .glow-amber{fill:#ffd28a;filter:url(#glow)}
+.mall-walkin__stage .glow-green{fill:#8dffb0;filter:url(#glow)}
+.mall-walkin__stage .glow-violet{fill:#c9a6ff;filter:url(#glow)}
+.mall-walkin__stage .steam{opacity:0;animation:mall-steam 3s ease-in-out infinite}
+.mall-walkin__stage .steam.s2{animation-delay:1s}.mall-walkin__stage .steam.s3{animation-delay:2s}
+@keyframes mall-steam{0%{opacity:0;transform:translateY(6px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-14px)}}
+.mall-walkin__stage .twinkle{animation:mall-twinkle 2.2s ease-in-out infinite}
+.mall-walkin__stage .twinkle.t2{animation-delay:.7s}.mall-walkin__stage .twinkle.t3{animation-delay:1.4s}
+@keyframes mall-twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+.mall-walkin__stage .sign-flicker{animation:mall-flicker 4s linear infinite}
+@keyframes mall-flicker{0%,92%,96%,100%{opacity:1}94%{opacity:.55}}
+.mall-walkin__dots{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}
+.mall-walkin__dots span{width:10px;height:10px;border-radius:999px;background:var(--line)}
+.mall-walkin__dots span.on{background:var(--amber)}
+.mall-walkin__foot{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+/* The frozen frame IS the navigation — the YOU ARE HERE sign anchors it,
+   and the storefronts are the menu (draft's .mall-grid/.store rules). */
+.mall-frozen{margin:6px 0 14px}
+.mall-frozen__sign{display:inline-block;background:linear-gradient(180deg,#fff9e6,#ffe9a8);border:3px solid #8b6f47;border-radius:14px;color:#5b4636;font-weight:900;font-size:18px;padding:10px 18px;box-shadow:0 3px 0 #a68b5f}
+.mall-frozen__sign small{display:block;font-size:11px;letter-spacing:.12em;color:#8a6d3b;margin-top:2px}
+.mall-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:760px){.mall-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.mall-grid{grid-template-columns:1fr}}
+.mall-grid .store{position:relative;text-align:left;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:#0b1a20;color:var(--ink);font:inherit;display:block;width:100%}
+.mall-grid .store:hover,.mall-grid .store:focus-visible{border-color:var(--cyan);outline:none;box-shadow:0 0 0 2px var(--cyan)}
+.mall-grid .store svg{display:block;width:100%;height:auto}
+.mall-grid .store .store-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--panel)}
+.mall-grid .store .store-name{font-weight:800}
+.mall-grid .store .store-cat{color:var(--muted);font-size:.85rem}
+.mall-grid .store .open-badge{font-size:.75rem;font-weight:700;color:var(--green)}
+.mall-grid .store.locked{cursor:not-allowed}
+.mall-grid .store.locked:hover,.mall-grid .store.locked:focus-visible{border-color:var(--line);box-shadow:none}
+.mall-grid .store.locked .store-meta{background:#1a1426}
+.mall-grid .store .locked-badge{font-size:.75rem;font-weight:700;color:var(--amber)}
+.mall-grid .store-art{position:relative;display:block}
+.mall-grid .coming-soon{position:absolute;bottom:12px;left:12px;background:#2a1a0c;color:#ffd28a;border:2px solid #3d2712;border-radius:8px;padding:4px 10px;font-weight:800;font-size:.8rem;letter-spacing:.05em;transform:rotate(3deg);box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.locked-note{border:1px dashed var(--amber);border-radius:8px;padding:12px 14px;background:rgba(255,154,0,.08);color:var(--ink)}
+
+/* 16-bit Bag opening animation (Dec 6, 2026) — code-drawn pixel bag, under
+   ~1.2s, skippable, skipped entirely under reduced-motion. */
+.bag-anim{text-align:center;padding:36px 12px 20px}
+.bag-anim__bag{font-size:96px;line-height:1;image-rendering:pixelated;animation:bag-bounce 1.15s steps(4,end) 1}
+@keyframes bag-bounce{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-18px) scale(.96,1.06)}55%{transform:translateY(0) scale(1.08,.92)}75%{transform:translateY(-8px) scale(1,1)}100%{transform:translateY(0) scale(1,1)}}
+.bag-anim__sparks span{display:inline-block;font-size:22px;color:var(--amber);margin:0 8px;opacity:0;animation:bag-spark .5s ease-out .45s 1 forwards}
+.bag-anim__sparks span:nth-child(2){animation-delay:.55s}
+.bag-anim__sparks span:nth-child(3){animation-delay:.65s}
+.bag-anim__sparks span:nth-child(4){animation-delay:.75s}
+@keyframes bag-spark{from{opacity:0;transform:scale(.4) translateY(6px)}to{opacity:1;transform:scale(1.15) translateY(-4px)}}
+
+/* Ranch field (Dec 6, 2026) — its OWN section, not the hero: the same Ranch
+   background re-framed (lower crop, warm morning tint, fence strip), with the
+   Oracles actually in it, hopping and drifting toward each other. */
+.ranch-field{position:relative;border-radius:16px;overflow:hidden;min-height:280px;border:1px solid var(--line);margin:12px 0}
+.ranch-field__bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 82%;image-rendering:pixelated;filter:saturate(1.15) brightness(1.06)}
+.ranch-field__tint{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,214,130,.22),rgba(255,214,130,0) 45%,rgba(46,90,40,.3))}
+.ranch-field__fence{position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(180deg,transparent 4px,#8a5a2b 4px 9px,transparent 9px 19px,#8a5a2b 19px 24px,transparent 24px),repeating-linear-gradient(90deg,transparent 0 44px,#6b4423 44px 50px,transparent 50px 94px)}
+.ranch-field__oracle{position:absolute;bottom:26px;width:118px;margin-left:-59px;text-align:center;z-index:2}
+.ranch-field__drifter{animation:ranch-drift 9s ease-in-out infinite alternate}
+@keyframes ranch-drift{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
+.ranch-field .oracle-sprite{background:transparent;padding:0;min-height:0;box-shadow:none}
+.ranch-field .oracle-sprite__img{width:84px;height:84px}
+.ranch-field__thought-slot{position:relative;height:30px}
+.ranch-field__label{display:inline-block;background:rgba(20,16,31,.78);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;line-height:1.5}
+.ranch-field__label .muted{color:#d8cfae}
+.ranch-field__hearts{color:#ff7aa2;letter-spacing:1px}
+.ranch-field__empty{position:relative;z-index:2;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);padding:90px 22px;text-align:center}
+.ranch-thought{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#fffdf4;border:2px solid #8b6f47;border-radius:999px;padding:2px 10px;font-size:18px;line-height:1.2;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3);animation:thought-float 2.6s ease-out forwards;z-index:3}
+@keyframes thought-float{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-24px) scale(1)}}
+.ranch-play-bounce{animation:ranch-play-bounce .9s ease-in-out 1}
+@keyframes ranch-play-bounce{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-20px) rotate(-10deg)}60%{transform:translateY(0) rotate(8deg)}80%{transform:translateY(-8px) rotate(0)}}
+.ranch-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.ranch-picker--flash{outline:3px solid var(--amber);outline-offset:4px;border-radius:12px}
+
+/* Reduced motion (Dec 6, 2026): every new animation above goes static —
+   no hops, no drift, no walk-in crossfades, no bag bounce, no floating
+   thought bubbles (they still appear, just without the float). */
+body.oracle-anim-reduced .oracle-move--hop .oracle-sprite__img,body.oracle-anim-reduced .oracle-move--side .oracle-sprite__img,body.oracle-anim-reduced .oracle-move--spin .oracle-sprite__img,body.oracle-anim-reduced .ranch-field__drifter,body.oracle-anim-reduced .bag-anim__bag,body.oracle-anim-reduced .bag-anim__sparks span,body.oracle-anim-reduced .ranch-play-bounce,body.oracle-anim-reduced .area-overlay__panel{animation:none}
+body.oracle-anim-reduced .ranch-thought{animation:none}
+body.oracle-anim-reduced .mall-walkin__stage .shot,body.oracle-anim-reduced .mall-walkin__rain{transition:none;animation:none}
+body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-anim-reduced .mall-walkin__stage .steam,body.oracle-anim-reduced .mall-walkin__stage .twinkle,body.oracle-anim-reduced .mall-walkin__stage .sign-flicker{animation:none}
+@media (prefers-reduced-motion:reduce){.oracle-move--hop .oracle-sprite__img,.oracle-move--side .oracle-sprite__img,.oracle-move--spin .oracle-sprite__img,.ranch-field__drifter,.bag-anim__bag,.bag-anim__sparks span,.ranch-play-bounce,.area-overlay__panel{animation:none}.ranch-thought{animation:none}.mall-walkin__stage .shot,.mall-walkin__rain{transition:none;animation:none}.mall-walkin__stage .shot.active .dolly,.mall-walkin__stage .steam,.mall-walkin__stage .twinkle,.mall-walkin__stage .sign-flicker{animation:none}}
 </style>
 </head>
 <body data-page="oracle">
@@ -189,6 +368,12 @@ input[type="number"]{background:var(--panel);color:var(--ink);border:1px solid v
       <div class="ranch-hero">
         <img class="ranch-hero__bg" src="images/oracle-ranch-background.webp" alt="The Oracle Ranch — trees in the distance, a wooden fence, and Oracles playing in the field">
         <img class="ranch-hero__wren" id="wrenHero" src="images/wren-keeper-sprite-transparent.webp" alt="Wren, keeper of the Sanctuary" title="Wren the keeper — click for another line">
+        <div class="wren-bubble" id="wrenBubble" hidden>
+          <p><strong>Hi! I'm Wren, keeper of the Sanctuary.</strong></p>
+          <p>Oracles are spirits of the digital realm — the firewall caught them when they tried to hack in, and now they live here with me.</p>
+          <p>Collect them, train them, battle them, trade or sell them — and they'll learn from you along the way. Your first egg is waiting in the Hatchery!</p>
+          <p class="wren-bubble__actions"><button class="btn" id="wrenBubbleGotIt" type="button">Got it!</button></p>
+        </div>
         <div class="ranch-hero__text">
           <div class="kicker">Rare Candy Reserve</div>
           <h1>Oracle <span class="grad-text">Sanctuary</span></h1>
@@ -199,6 +384,7 @@ input[type="number"]{background:var(--panel);color:var(--ink);border:1px solid v
         <img class="wren-sprite" src="images/wren-keeper-portrait.webp" alt="Wren, keeper of the Sanctuary">
         <div class="wren-text"><strong>Wren, keeper of the Sanctuary</strong><p id="wrenLine">Welcome to the Oracle Sanctuary!</p><p class="muted">Click Wren for another line.</p></div>
       </div>
+      <p><button class="btn ghost wren-replay" id="wrenReplay" type="button">💬 Hear Wren's intro again</button></p>
     </div>
     <aside id="oracleCompanion" class="oracle-companion" aria-label="Your Oracle companion"></aside>
   </div>
@@ -214,6 +400,27 @@ input[type="number"]{background:var(--panel);color:var(--ink);border:1px solid v
     <a class="wood-sign" data-route="trade" href="#/trade">Trade &amp; Sell</a>
     <a class="wood-sign" data-route="options" href="#/options">Options</a>
   </nav>
+  <!-- Dec 6, 2026 — area overlay: menu buttons NAVIGATE here. Each area opens
+       as its own place (full-screen sheet on mobile, centered panel on
+       desktop) with its own scenery and a "Leave" button back to the greeting. -->
+  <div class="area-overlay" id="areaOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="areaOverlayTitle">
+    <div class="area-overlay__panel" id="areaOverlayPanel">
+      <div class="area-overlay__scenery scenery--hatchery" id="areaOverlayScenery">
+        <div class="area-overlay__scenery-text">
+          <div class="kicker">Oracle Sanctuary</div>
+          <h2 id="areaOverlayTitle">Hatchery</h2>
+          <p id="areaOverlayBlurb"></p>
+          <p id="areaOverlayArrival" class="area-overlay__arrival"></p>
+        </div>
+        <div class="area-overlay__dressing" id="areaOverlayDressing" aria-hidden="true">🥚</div>
+      </div>
+      <div class="area-overlay__bar">
+        <button class="btn area-overlay__leave" id="areaLeave" type="button">← Leave</button>
+        <span class="area-overlay__crumb">Sanctuary</span>
+      </div>
+      <div class="area-overlay__content" id="areaOverlayContent"></div>
+    </div>
+  </div>
   <div id="tourPanel" hidden></div>
   <section id="oracleSection" aria-live="polite"></section>
   <p class="muted" style="margin-top:24px">Oracles are spirits of the digital realm that escaped and were captured by the firewall — a firewall programmed to take prisoners from anyone who tries to hack the computer. That is how the Sanctuary ended up with them. Every new signup gets an egg — a spirit still hatching.</p>
@@ -238,6 +445,6 @@ input[type="number"]{background:var(--panel);color:var(--ink);border:1px solid v
 </footer>
 
 <script src="assets/js/site.js?v=polish30"></script>
-<script type="module" src="assets/js/oracles/ui.js"></script>
+<script type="module" src="assets/js/oracles/ui.js?v=1"></script>
 </body>
 </html>

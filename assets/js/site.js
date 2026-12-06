@@ -149,8 +149,7 @@ const CATALOG = [
    imgs:["images/copperajah-ex-front.jpg"],
    desc:"Draft listing — approved price $15.00, not posted to eBay yet. CGC GEM MINT 10, cert 6102490197, 300 HP, Snow Hazard 088/071 Super Rare Holo."},
   /* New slabs — photographed, not priced yet. comingSoon: show photo + assessment, no price, not buyable. */
-  {id:"cat-spearow", slug:"spearow-psa10", ebay:null, icon:"🐦", tag:"Graded Card · PSA 10 · Pokemon TCG", name:"Spearow — Art Rare, PSA 10 GEM MT", price:36.80, img:null,
-   imgs:["images/spearow-psa10-front.jpg"],
+  {id:"cat-spearow", slug:"spearow-psa10", ebay:null, icon:"🐦", tag:"Graded Card · PSA 10 · Pokemon TCG · SOLD OUT", name:"Spearow — Art Rare, PSA 10 GEM MT", price:null, img:null, outOfStock:true,
    desc:"Spearow, 2025 Pokémon M1L JP #074, Art Rare, Japanese. PSA GEM MT 10, cert 127913713."},
   {id:"cat-grovyle", slug:"grovyle-cgc9", ebay:null, icon:"🦎", tag:"Graded Card · CGC 9 · Pokemon TCG · SOLD OUT", name:"Grovyle — Reverse Holo, CGC 9 MINT", price:null, img:null, outOfStock:true,
    imgs:["images/grovyle-cgc9-front.jpg"],
@@ -338,9 +337,9 @@ const CATALOG = [
    imgs:["images/dec5-25-zekrom-060-185.jpg"],
    variations:[{label:"Card alone (penny sleeve + top loader)", price:1.00},{label:"With toploader display stand (your color choice)", price:4.00}],
    desc:"Zekrom, Vivid Voltage 060/185. HP 130. Attacks Slash 30 and Wild Shock 130. Illustrated by hatachu. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
-  {id:"cat-poltchageist", slug:"poltchageist-021-167", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Poltchageist — Twilight Masquerade 021/167", price:0.20, img:null,
+  {id:"cat-poltchageist", slug:"poltchageist-021-167", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Poltchageist — Trick or Trade 2024 (Twilight Masquerade 021/167)", price:1.00, originalPrice:1.09, img:null,
    imgs:["images/poltchageist-021-167-display-frame-1.jpg","images/poltchageist-021-167-display-frame-2.jpg"],
-   desc:"Poltchageist, Twilight Masquerade 021/167. HP 40. Attack Tea Server. Looks like a regional form of Sinistea, but it was recently discovered that the two Pokémon are entirely unrelated. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
+   desc:"Poltchageist — Trick or Trade 2024, the Halloween spook-or-treat edition! This is the stamped Halloween printing of the Twilight Masquerade 021/167 card — look for the pumpkin Pikachu stamp on the art. HP 40. Attacks: Tea Server (put a Basic Energy card from your discard pile into your hand) and Surprise Attack 30 (flip a coin — if tails, this attack does nothing). Poltchageist looks like a regional form of Sinistea, but it was recently discovered that the two Pokémon are entirely unrelated. We carry entire lines of Halloween cards and other promo cards — check the shop for the full set! ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify! Photo note: only the Poltchageist card is for sale — the Mewtwo ex in the black frame behind it and the pink Jigglypuff figure in front are NOT included."},
   {id:"cat-mega-chandelure-ex", slug:"mega-chandelure-ex-038-084", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Mega Chandelure ex — Pitch Black 038/084, Double Rare", price:0.63, img:null,
    imgs:["images/dec5-26-chandelure-front.jpg","images/mega-chandelure-ex-038-084-front.jpg","images/display-table-01.jpg"],
    desc:"Mega Chandelure ex, Pitch Black 038/084, Double Rare. HP 350. Attacks Binding Flame and Phantom Maze 130+. Art by 5ban Graphics. They are all mint and 100% authentic and in toploaders and sleeves and come shipped that way in a protector to ensure safe handling if they want to grade them. You can opt out when placing the order in notes or email me specifically or leave a message here on the site!"},
@@ -520,21 +519,17 @@ const CATALOG = [
      filenames / Dec 5 decisions, or researched comps with the math in the
      comment (all under $200, so the 8% Christmas sale is already in the
      listed price where a comp anchor exists — see originalPrice). */
-  /* Yanma evolutionary combo — ONE listing, 4 cards in order. Market sum of
-     the 3 known cards is $1.04 (Yanma $0.31 + Yanmega $0.12 + Flygon ex
-     $0.61, TCGplayer Dec 4) — below viable, so the WORKING PRICE is $5.00
-     (curation + mint + sleeve/top loader markup). Chris's call to confirm
-     or change. Slot 4 (Mega Evolution full art) is UNIDENTIFIED — no Mega
-     Yanmega ex exists; candidates Yanmega ex 206/182 ($0.92) / SIR 228/182
-     ($13.53) / JP MEGA Dream ex 003/193 ($0.26). The 8% Christmas sale
-     DOES apply: the strikethrough is the PRE-SALE price (price / 0.92),
-     NOT the $1.04 market sum — $5.00 → $5.43 pre-sale, and the +$3
-     holder add-on $8.00 → $8.70 pre-sale. Flygon ex does NOT evolve
+  /* Yanma evolutionary combo — 3 cards (filenames: "three cards total",
+     "card 1 of 3"). The 4th photo is the Yanma+Yanmega binder pair, not a
+     4th card — no Mega Yanmega ex exists, so there is no 4th card. Priced
+     per Chris Dec 5: sum of the individual card prices (Yanma $0.31 +
+     Yanmega $0.12 + Flygon ex $0.61 = $1.04 TCGplayer Dec 4), 8% off =
+     $0.96 display. Holder add-on +$3.00. Flygon ex does NOT evolve
      from Yanma — it is the full-art anchor of the set. */
-  {id:"cat-yanma-combo", slug:"yanma-evolutionary-combo", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Yanma Evolutionary Combo — 4-Card Set (Yanma, Yanmega, Flygon ex + Mega Full Art)", price:5.00, originalPrice:5.43, img:null,
+  {id:"cat-yanma-combo", slug:"yanma-evolutionary-combo", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Yanma Evolutionary Combo — 3-Card Set (Yanma, Yanmega, Flygon ex)", price:0.96, originalPrice:1.04, img:null,
    imgs:["images/dec5-23-yanma-card.jpg","images/dec5-24-yanmega-card.jpg","images/dec5-20-flygon-ex-yanma-combo.jpg","images/dec5-22-yanma-yanmega-binder-pair.jpg"],
-   variations:[{label:"Cards only", price:5.00, originalPrice:5.43},{label:"Cards + toploader display stand (your color choice)", price:8.00, originalPrice:8.70}],
-   desc:"A 4-card evolutionary combo, in order: (1) Yanma — Vivid Voltage 006/185, reverse holo, 80 HP; (2) Yanmega — Astral Radiance 007/189, Stage 1, 120 HP; (3) Flygon ex — Surging Sparks 106/191, Tera, 310 HP, the full-art anchor of the set; (4) the Mega Evolution full art that completes the set — details to be confirmed. Flygon ex is the set's full-art anchor, not a Yanma evolution. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
+   variations:[{label:"Cards only", price:0.96, originalPrice:1.04},{label:"Cards + toploader display stand (your color choice)", price:3.96, originalPrice:4.30}],
+   desc:"A 3-card evolutionary combo, in order: (1) Yanma — Vivid Voltage 006/185, reverse holo, 80 HP; (2) Yanmega — Astral Radiance 007/189, Stage 1, 120 HP; (3) Flygon ex — Surging Sparks 106/191, Tera, 310 HP, the full-art anchor of the set. Flygon ex is the set's full-art anchor, not a Yanma evolution. ALL loose cards come in a FREE penny sleeve AND top loader. Every card is mint condition or it is not sold — top loader + penny sleeve brand new and transparent on both sides, 9.5-grade worthy or not sold. Bundles receive a FREE 3D printed display for your favorite top loader card or cards — stand, display, or mount — or a slab holder display stand with a Pokeball featured in any color you choose. Just buy more than one item and you qualify!"},
   /* Jordan A — 1991-92 NBA Hoops #30 Michael Jordan MVP, $4.25 (loose $3.50,
      8% off $3.22 + $1.00 toploader bump; PSA 10 $400–425, the expensive one
      when graded). No dedicated front photo exists on the site — the display
@@ -577,12 +572,6 @@ const CATALOG = [
    variations:[{label:"Small", price:5.00},{label:"Large", price:8.00},{label:"Small + Large + keycard keychain (all three)", price:15.00}],
    imgs:["images/dec5-45-umbrella-pill-case.jpg","images/dec5-50-umbrella-extra.jpg"],
    desc:"Umbrella 7-day pill case with sliding top, 3D printed in-house at Rare Candy Reserve (Resident Evil Umbrella style). Buy two (big $8.00 and small $5.00) and you get a FREE keycard keychain with optional NFC included, to open doors or unlock whatever. All three for $15.00 even. Every order comes with a surprise clearance card — never the same. Made to order."},
-  /* TPU slides — $18.00 for the more intricate designs, per filename. Plain
-     slides are available — message the shop for plain pricing (base price
-     for plain is still Chris's call — FLAG). */
-  {id:"cat-tpu-slides", slug:"tpu-slides", ebay:null, icon:"🩴", tag:"3D Print · Footwear", name:"TPU Slides — 3D Printed (Many Colors + Types)", price:18.00, img:null,
-   imgs:["images/dec5-41-tpu-slides.jpg"],
-   desc:"TPU slides, 3D printed in-house at Rare Candy Reserve. Available in many colors and types, and comfortable! $18.00 for the more intricate designs shown. Plain slides are available too — message the shop for plain pricing. Made to order."},
 ];
 const SOON = [
   {icon:"🃏", tag:"Graded Card", name:"PSA 9–10 slab, rotating stock", price:"Priced per card", note:"Listings loading soon"},

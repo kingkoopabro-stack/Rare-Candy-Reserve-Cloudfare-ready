@@ -14,7 +14,7 @@ import {
   LEVEL_CAP, createBattle, takeTurn, streakBonusFor, isPowerfulOracle, tempMovesFor, applyExp,
 } from './engine.js';
 import { BAG_MAX_SLOTS, ITEM_DEFS, slotsUsed, useItem, removeItem, addItem } from './bag.js';
-import { DEFAULT_OPTIONS, isReducedAnimations, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
+import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
 import { WREN_LINES, wrenLine } from './data/wren.js';
 import { SPECIES, SKILL_STAT, getSpecies } from './data/species.js';
 import { getAttitude } from './data/attitudes.js';
@@ -120,6 +120,7 @@ let cycleTimer = null;
 const CARE_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const CARE_HAPPINESS_GAIN = 5; // matches the API's CARE_HAPPINESS_GAIN (Phase 1 gave +1 — aligned in Phase 2)
 let careMessage = '';
+let eggCareNote = ''; // one-line response shown after an egg care tap (rock/sing/warm)
 
 // Practice-bot roster (placeholder, build log): the 5 species the bot draws
 // from. Chris picks the final 5. Difficulty level offsets are placeholder
@@ -220,14 +221,34 @@ const sectionEl = () => $('#oracleSection');
 const noticeEl = () => $('#oracleNotice');
 const companionEl = () => $('#oracleCompanion');
 
+// Species art: a real pixel-art sprite per species when one exists. The
+// letter glyph is the fallback until a species has its own sprite —
+// no Oracle should ever be just a floating letter.
+const SPECIES_SPRITES = {
+  boulderbit: 'images/oracle-boulderbit.webp',
+  bloopfin: 'images/oracle-bloopfin.webp',
+  sparkit: 'images/oracle-sparkit.webp',
+  lunamoth: 'images/oracle-lunamoth.webp',
+  cindercub: 'images/oracle-cindercub.webp',
+  lumenpup: 'images/oracle-lumenpup.webp',
+  dawnlet: 'images/oracle-dawnlet.webp',
+  wisplet: 'images/oracle-wisplet.webp',
+  ironkit: 'images/oracle-ironkit.webp',
+  murmlet: 'images/oracle-murmlet-nox.webp',
+};
+
 function spriteHtml(oracle, size = 'md') {
   const species = oracle ? getSpecies(oracle.speciesId) : null;
   const shiny = oracle && oracle.isShiny;
   const pres = shinyPresentation(state.options);
   const reduced = isReducedAnimations(state.options);
   const letter = oracle ? esc((oracle.nickname || oracle.name || '?')[0]) : '🥚';
+  const img = species && SPECIES_SPRITES[species.id];
+  const glyphHtml = img
+    ? `<img class="oracle-sprite__img" src="${img}" alt="${esc(oracle.name)}" />`
+    : `<span class="oracle-sprite__glyph" aria-hidden="true">${letter}</span>`;
   return `<div class="oracle-sprite oracle-sprite--${size} ${reduced ? 'oracle-sprite--still' : 'oracle-idle'}" data-sprite="${oracle ? esc(oracle.speciesId) : 'egg'}" title="${oracle ? esc(oracle.name) : 'Oracle egg'}">
-    <span class="oracle-sprite__glyph" aria-hidden="true">${letter}</span>
+    ${glyphHtml}
     ${shiny ? `<span class="oracle-sprite__shiny ${pres.sparkles && !reduced ? 'oracle-sparkle' : 'oracle-sparkle--still'}" title="Shiny Oracle">★ SHINY</span>` : ''}
     ${oracle ? `<span class="oracle-sprite__type">${esc(oracle.type)}</span>` : ''}
   </div>`;
@@ -395,6 +416,7 @@ function renderHatchery() {
         <button class="btn ghost" data-care-egg="sing" type="button">Sing to the egg</button>
         <button class="btn ghost" data-care-egg="warm" type="button">Warm the nest</button>
       </p>
+      ${eggCareNote ? `<p class="care-note">${esc(eggCareNote)}</p>` : ''}
       <p class="muted">Rocking speed: ${speed.toFixed(1)} rocks a second — the closer to hatching, the faster it rocks.</p>
     </div>`);
   }
@@ -1545,7 +1567,8 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('click', (e) => {
   // Wren line rotation — Wren's box is a div, not a button, so check first.
-  if (e.target.closest('#wrenBox')) {
+  // The big Wren in the Ranch hero (#wrenHero) cycles lines too.
+  if (e.target.closest('#wrenBox') || e.target.closest('#wrenHero')) {
     wrenLineIndex += 1;
     renderWren();
     return;
@@ -1593,7 +1616,16 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.careEgg) {
-    recordAction('hatchery:' + t.dataset.careEgg);
+    // (2026-12-05) Egg care taps (rock/sing/warm) do NOT count toward the
+    // 10-action hatch — they are for bonding, not for hatching. Only real
+    // site actions (menu visits, posting, shopping, listening to music,
+    // browsing) count, so tapping care buttons back and forth can no longer
+    // hatch the egg on the spot. The egg still answers the tap.
+    const careKind = t.dataset.careEgg;
+    eggCareNote = careKind === 'rock' ? 'The egg wiggles happily in its nest.'
+      : careKind === 'sing' ? 'The egg rocks a little faster, like it likes the song.'
+      : 'The egg feels warmer and settles deeper into the hay.';
+    render();
     return;
   }
   if (t.dataset.care && t.dataset.oracle) {
@@ -1981,7 +2013,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.optionToggle) {
     const key = t.dataset.optionToggle;
     state.options[key] = !state.options[key];
-    save(); render(); return;
+    save(); render(); syncRanchMusic(); return;
   }
   if (t.dataset.optionAnimations) {
     state.options.animations = t.dataset.optionAnimations;
@@ -2071,7 +2103,28 @@ window.RCROracles = {
   },
 };
 
+// Ranch music (Dec 6, 2026): Chris's "Ranch of Discovery" loop, cleaned +
+// looped for the Sanctuary. Plays only here, only when the Options music
+// toggle is ON. Browsers block sound until the user interacts, so the first
+// tap/click on the page starts it; the toggle pauses/resumes it after that.
+function syncRanchMusic() {
+  const el = document.getElementById('ranchMusic');
+  if (!el) return;
+  if (shouldPlayMusic(state.options)) {
+    if (el.paused) {
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+  } else if (!el.paused) {
+    el.pause();
+  }
+}
+document.addEventListener('pointerdown', function ranchMusicFirstTouch() {
+  syncRanchMusic();
+}, { once: true });
+
 // Boot: default to the Hatchery when no hash is present.
 if (!location.hash) history.replaceState(null, '', '#/hatchery');
 currentRoute = routeFromHash();
 render();
+syncRanchMusic();

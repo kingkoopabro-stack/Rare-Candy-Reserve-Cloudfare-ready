@@ -19,6 +19,9 @@
 <meta name="twitter:description" content="The Oracle Sanctuary — collect them, train them, battle them, trade them, or just sell them.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
 <link rel="stylesheet" href="assets/css/style.css?v=editor24">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 /* Oracle Sanctuary — Phase 1. Wooden signs for navigation; RGB neon-gradient
    futuristic style for backgrounds/objects/areas only. Uses the site's
@@ -423,10 +426,29 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
 .battle-status-badge--confused{background:#7c3aed}
 .battle-status-badge--paralyzed{background:#ca8a04}
 .battle-status-badge--poisoned{background:#7e22ce}
+/* Trainer avatar area, My Oracles (Dec 6, 2026): SIMPLE background, small
+   by far — the avatar stays tiny and cute (48×72) — with the Gym Pins
+   badge case on the right. 8 slots, empty until pins are earned. */
+.av-mini{display:inline-block;width:48px;height:72px;vertical-align:middle;flex:none}
+.av-mini svg{width:100%;height:100%;display:block}
+.av-area{display:flex;gap:14px;align-items:stretch;background:linear-gradient(180deg,#3f7a3a,#2c5a2a);border:3px solid #c9a227;border-radius:14px;padding:10px 12px;box-shadow:inset 0 0 0 2px #5a3a1e;margin:8px 0;max-width:520px}
+.av-area__trainer{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.av-area__label{font-size:12px;font-weight:900;color:#ffe9a8;letter-spacing:.04em}
+.av-area__edit{font-family:"Press Start 2P","Courier New",ui-monospace,monospace;font-size:10px;line-height:1.5;background:linear-gradient(180deg,#8a5a2b,#6b4423);color:#ffe9a8;border:3px solid #3d2410;border-radius:10px;padding:8px 10px;cursor:pointer;box-shadow:0 3px 0 #2a1808}
+.av-area__badges{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.av-area__badges-title{font-family:"Press Start 2P","Courier New",ui-monospace,monospace;font-size:11px;line-height:1.6;color:#f2c230;letter-spacing:.06em}
+.av-badge-case{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.av-badge-slot{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px solid #c9a227;background:rgba(0,0,0,.25);color:#f2c230;font-size:15px;font-weight:900}
+.av-badge-slot--earned{background:radial-gradient(circle at 35% 35%,#fff3b0,#f2c230 60%,#a67c00);color:#5b4636;border-color:#ffe9a8}
+.av-area__badges-note{font-size:11px;color:#bfe3b0}
+@media (max-width:480px){.av-area{flex-direction:column}.av-badge-case{grid-template-columns:repeat(8,1fr)}.av-badge-slot{width:30px;height:30px}}
 /* Trainers (both sides): same chibi size, same subtle CSS bob — transform
    only, so it costs nothing in the WebView. */
 .battle-trainer{text-align:center;flex:none}
 .battle-trainer__art{width:64px;height:96px;animation:battle-trainer-bob 2.4s ease-in-out infinite}
+/* The player's trainer is shown FROM THE BACK, up close, Pokemon-style
+   (Dec 6, 2026) — bigger and closer on the field than the foe's trainer. */
+.battle-trainer--you .battle-trainer__art{width:96px;height:144px}
 .battle-trainer__art svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
 @keyframes battle-trainer-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .battle-trainer__name{margin:2px 0 0;font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:.06em}
@@ -514,6 +536,7 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
   .battle-field .oracle-sprite--lg .oracle-sprite__img{width:110px;height:110px}
   .battle-field .oracle-sprite--md .oracle-sprite__img{width:80px;height:80px}
   .battle-trainer__art{width:52px;height:78px}
+  .battle-trainer--you .battle-trainer__art{width:72px;height:108px}
   .battle-plate{min-width:0;padding:8px 10px}
   .battle-bar__nums{min-width:52px;font-size:11px}
 }
@@ -522,6 +545,7 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
   .battle-field .oracle-sprite--lg .oracle-sprite__img{width:92px;height:92px}
   .battle-field .oracle-sprite--md .oracle-sprite__img{width:68px;height:68px}
   .battle-trainer__art{width:44px;height:66px}
+  .battle-trainer--you .battle-trainer__art{width:56px;height:84px}
   .battle-plate__type{display:none}
 }
 /* Reduced motion: every battle animation goes static — sprites stand
@@ -678,6 +702,6 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 </footer>
 
 <script src="assets/js/site.js?v=polish30"></script>
-<script type="module" src="assets/js/oracles/ui.js?v=5"></script>
+<script type="module" src="assets/js/oracles/ui.js?v=6"></script>
 </body>
 </html>

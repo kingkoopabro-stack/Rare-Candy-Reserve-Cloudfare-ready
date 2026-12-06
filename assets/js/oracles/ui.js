@@ -26,7 +26,7 @@ import { TIER_SYMBOLS, TIER_LABELS } from './data/compatibility.js';
 import { MALL_SHOPS, itemsForShop, getMallItem, SLOT_LABELS } from './data/mall.js';
 import { createMallState, buyCosmetic, buyBagItem, buyTrainerClothing, ownsTrainerStyle, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
 import { mallItemIcon, mallShopSceneSvg } from './mall-icons.js';
-import { createAvatarState, avatarSvg, avatarEditorHtml, ownsStyle, isAvatarDone, DEFAULT_AVATAR } from './avatar.js';
+import { createAvatarState, avatarSvg, avatarEditorHtml, ownsStyle, isAvatarDone, DEFAULT_AVATAR, AVATAR_PRESETS } from './avatar.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
 import { MALL_WALKIN_DEFS_SVG, MALL_WALKIN_SCENES, MALL_SHOP_SIGNS, MALL_LOCKED_NOTES, mallFacadeSvg } from './mall-walkin-scenes.js';
 import { shouldPlayIntro, playFirstHatchIntro, hasSeenIntro, reducedMotionActive, INTRO_PLAYER_CSS, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
@@ -180,8 +180,9 @@ let avatarModule = null;
 try {
   import('./avatar.js').then((m) => { avatarModule = m; }).catch(() => { avatarModule = null; });
 } catch { avatarModule = null; }
-// Simple chibi silhouette stand-in (same 64×96 viewBox as the real avatar).
-const PLAYER_AVATAR_FALLBACK_SVG = `<svg viewBox="0 0 64 96" aria-hidden="true"><circle cx="32" cy="26" r="14" fill="#e8c9a0"/><path d="M18 26 a14 14 0 0 1 28 0 v4 h-6 c -2 -6 -6 -8 -8 -8 s -6 2 -8 8 h-6 z" fill="#6b4f2a"/><path d="M14 96 v-20 a18 18 0 0 1 36 0 v20 z" fill="#5b7a3a"/><rect x="28" y="50" width="8" height="12" fill="#3d2b1a"/><rect x="24" y="84" width="16" height="4" fill="#ffd97a"/></svg>`;
+// Simple chibi silhouette stand-ins (same 64×96 viewBox as the real avatar).
+const PLAYER_AVATAR_FALLBACK_SVG = `<svg viewBox="0 0 64 96" aria-hidden="true"><circle cx="32" cy="29" r="16.5" fill="#e8c9a0"/><path d="M16 28 Q15 12 32 11 Q49 12 48 28 Q48 19 32 18 Q16 19 16 28 Z" fill="#6b4f2a"/><circle cx="25" cy="31" r="2" fill="#20203a"/><circle cx="39" cy="31" r="2" fill="#20203a"/><rect x="19" y="50" width="26" height="19" rx="5" fill="#5b7a3a"/><rect x="22" y="69" width="8" height="16" fill="#3a4a6b"/><rect x="34" y="69" width="8" height="16" fill="#3a4a6b"/><ellipse cx="26" cy="87" rx="7" ry="3.5" fill="#7a2e1d"/><ellipse cx="38" cy="87" rx="7" ry="3.5" fill="#7a2e1d"/></svg>`;
+const PLAYER_AVATAR_BACK_FALLBACK_SVG = `<svg viewBox="0 0 64 96" aria-hidden="true"><circle cx="32" cy="29" r="16.5" fill="#6b4f2a"/><rect x="19" y="50" width="26" height="19" rx="5" fill="#5b7a3a"/><rect x="22" y="69" width="8" height="16" fill="#3a4a6b"/><rect x="34" y="69" width="8" height="16" fill="#3a4a6b"/><ellipse cx="26" cy="87" rx="7" ry="3.5" fill="#7a2e1d"/><ellipse cx="38" cy="87" rx="7" ry="3.5" fill="#7a2e1d"/></svg>`;
 function playerAvatarSvg() {
   try {
     if (avatarModule?.avatarSvg) {
@@ -190,6 +191,18 @@ function playerAvatarSvg() {
     }
   } catch { /* fall through to the silhouette */ }
   return PLAYER_AVATAR_FALLBACK_SVG;
+}
+// Back view for the battle screen (Dec 6, 2026): Pokemon-style, the
+// player's trainer is seen from behind, up close, like the 8/16-bit
+// trainer back sprites. Opponent trainers keep the front view.
+function playerAvatarBackSvg() {
+  try {
+    if (avatarModule?.avatarBackSvg) {
+      const avatar = state.avatar || avatarModule.DEFAULT_AVATAR;
+      return avatarModule.avatarBackSvg(avatar);
+    }
+  } catch { /* fall through to the silhouette */ }
+  return PLAYER_AVATAR_BACK_FALLBACK_SVG;
 }
 let mallUi = { shop: null }; // null = shop list, otherwise a shop id
 let mallMessage = '';
@@ -849,10 +862,32 @@ function renderMyOracles() {
     const o = state.oracles.find((x) => x.id === inspectId);
     if (o) inspectHtml = renderInspect(o);
   }
+  // Trainer avatar area (Dec 6, 2026): a SIMPLE background, small by far
+  // — the avatar stays tiny and cute — with a Gym Pins badge case on the
+  // right. No badge system exists yet, so the case starts as 8 labeled
+  // empty slots; state.badges (pin1..pin8) fills them as pins are earned.
+  const BADGE_SLOTS = ['pin1', 'pin2', 'pin3', 'pin4', 'pin5', 'pin6', 'pin7', 'pin8'];
+  const earnedBadges = Array.isArray(state.badges) ? state.badges : [];
+  const badgeCaseHtml = BADGE_SLOTS.map((id, i) => {
+    const earned = earnedBadges.includes(id);
+    return `<span class="av-badge-slot${earned ? ' av-badge-slot--earned' : ''}" title="Gym Pin ${i + 1}${earned ? ' — earned!' : ' — not earned yet'}">${earned ? '★' : '?'}</span>`;
+  }).join('');
+  const avatarAreaHtml = `<div class="av-area">
+    <div class="av-area__trainer">
+      <span class="av-mini">${avatarSvg(state.avatar || DEFAULT_AVATAR)}</span>
+      <span class="av-area__label">Your trainer</span>
+      <button class="av-area__edit" data-avatar-edit type="button">✏️ Edit avatar</button>
+    </div>
+    <div class="av-area__badges">
+      <div class="av-area__badges-title">🏅 Gym Pins</div>
+      <div class="av-badge-case">${badgeCaseHtml}</div>
+      <div class="av-area__badges-note">Pins you earn in battle will fill this case.</div>
+    </div>
+  </div>`;
   return `
     <h2>My Oracles</h2>
     <p class="muted">Your party of up to ${MAX_PARTY}, pinned at the top — your collection box is below. Tap an Oracle to inspect it.</p>
-    <p>${avatarSvg(state.avatar || DEFAULT_AVATAR)} <button class="btn ghost" data-avatar-edit type="button">✏️ Edit avatar</button></p>
+    ${avatarAreaHtml}
     ${displayed ? `<p><strong>${esc(displayed.nickname || displayed.name)}</strong> is showing on your profile. (Change it from its Inspect card.)</p>` : ''}
     ${heldItemNote ? `<p class="note">${esc(heldItemNote)}</p>` : ''}
     <h3>Party (${party.length}/${MAX_PARTY})</h3>
@@ -989,7 +1024,7 @@ function renderOptions() {
     <div class="neon-card">
       <h3>Your trainer</h3>
       <p class="muted">Your avatar — what opponents see standing next to your Oracle in battle.</p>
-      <p>${avatarSvg(state.avatar || DEFAULT_AVATAR)}</p>
+      <p><span class="av-mini">${avatarSvg(state.avatar || DEFAULT_AVATAR)}</span></p>
       <p><button class="btn" data-avatar-edit type="button">✏️ Edit avatar</button></p>
       <p class="muted">New shirts, pants, shoes, and hats are sold in the Mall (The Trainer's Trunk) — buy them there, then pick them here.</p>
     </div>`;
@@ -2052,7 +2087,7 @@ function renderBattle() {
           <div class="battle-field__cell battle-field__foe-plate">${foeSide.active.map((pi) => battleFighterHtml(battle, 1, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
           <div class="battle-field__cell battle-field__foe-sprites">${trainerHtml}${foeSide.active.map((pi) => battleFighterSpriteHtml(battle, 1, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
           <div class="battle-field__cell battle-field__you-sprites"><div class="battle-trainer battle-trainer--you" title="You — your trainer avatar">
-    <div class="battle-trainer__art">${playerAvatarSvg()}</div>
+    <div class="battle-trainer__art">${playerAvatarBackSvg()}</div>
     <p class="battle-trainer__name">You</p>
   </div>${mySide.active.map((pi) => battleFighterSpriteHtml(battle, 0, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
           <div class="battle-field__cell battle-field__you-plate">${mySide.active.map((pi) => battleFighterHtml(battle, 0, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
@@ -3486,6 +3521,16 @@ document.addEventListener('click', (e) => {
     return;
   }
   // --- Trainer avatar designer (Dec 6, 2026) ---
+  // Presets: tap a preset to apply the whole look to the draft (free —
+  // presets only use styles a new player already owns).
+  if (t.dataset.avatarPreset) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    const preset = AVATAR_PRESETS.find((p) => p.id === t.dataset.avatarPreset);
+    if (!preset) return;
+    avatarUi.draft = { ...createAvatarState(), ...preset.avatar, wardrobe: avatarUi.draft.wardrobe || [], done: avatarUi.draft.done };
+    renderAvatar();
+    return;
+  }
   if (t.dataset.avatarPart && t.dataset.avatarValue) {
     if (!avatarUi.open || !avatarUi.draft) return;
     const part = t.dataset.avatarPart;

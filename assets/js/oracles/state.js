@@ -71,6 +71,10 @@ export function createDefaultState() {
     // Display Oracle id for the profile page (Dec 6, 2026): the Oracle
     // the player chooses to show off on their profile, or null.
     displayOracleId: null,
+    // Gym Pins earned in battle (Dec 6, 2026): pin1..pin8, shown in the
+    // badge case on My Oracles. No badge system exists yet — empty until
+    // pins are earned; the case renders 8 labeled empty slots meanwhile.
+    badges: [],
     // Options area (doc v7 §8) — saved per user, apply immediately, no restart.
     options: { ...DEFAULT_OPTIONS },
   };
@@ -129,6 +133,7 @@ export function loadOrCreate(adapter) {
     if (!stored.avatar) stored.avatar = createAvatarState();
     if (!('displayOracleId' in stored)) stored.displayOracleId = null;
     if (!Array.isArray(stored.challenges)) stored.challenges = [];
+    if (!Array.isArray(stored.badges)) stored.badges = [];
     return stored;
   }
   const fresh = createDefaultState();

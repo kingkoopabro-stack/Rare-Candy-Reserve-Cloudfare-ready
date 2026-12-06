@@ -1,6 +1,6 @@
 // Oracles — move system (pure data, no DOM).
 // Source: oracles-battle-system-design.md v6 §6.
-// Move fields, the 10 effect tags, the blank 6-move table structure, and
+// Move fields, the 13 effect tags, the blank 6-move table structure, and
 // PLACEHOLDER 6-move lists per TYPE (1 species per type at launch, so
 // per-type = per-species). Chris + Priscilla replace the placeholder lists
 // with their own — the blank structure below is the menu they fill in.
@@ -18,6 +18,9 @@ export const EFFECT_TAGS = [
   'raise own Sp DEF',
   'priority',
   'flinch chance',
+  'confuse',
+  'paralyze',
+  'poison',
 ];
 
 export const ANIMATION_KEYS = ['lunge', 'spin', 'burst', 'glow', 'flash'];
@@ -52,7 +55,7 @@ export const NUDGE = {
 export const PLACEHOLDER_MOVES_BY_TYPE = {
   Terra: [
     { id: 'terra-pebble-toss', name: 'Pebble Toss', type: 'Terra', category: 'Physical', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'lunge' },
-    { id: 'terra-mud-slap', name: 'Mud Slap', type: 'Terra', category: 'Physical', power: 40, accuracy: 90, effect: 'lower foe ATK', levelLearned: 1, spCost: 1, animation: 'burst' },
+    { id: 'terra-mud-slap', name: 'Mud Slap', type: 'Terra', category: 'Status', power: 0, accuracy: 90, effect: 'poison', levelLearned: 1, spCost: 1, animation: 'burst' },
     { id: 'terra-stone-guard', name: 'Stone Guard', type: 'Terra', category: 'Status', power: 0, accuracy: 100, effect: 'raise own DEF', levelLearned: 1, spCost: 1, animation: 'glow' },
     { id: 'terra-rock-slide', name: 'Rock Slide', type: 'Terra', category: 'Physical', power: 55, accuracy: 90, effect: 'flinch chance', levelLearned: 5, spCost: 1, animation: 'burst' },
     { id: 'terra-quake-stomp', name: 'Quake Stomp', type: 'Terra', category: 'Physical', power: 65, accuracy: 90, effect: 'none', levelLearned: 10, spCost: 2, animation: 'spin' },
@@ -69,14 +72,14 @@ export const PLACEHOLDER_MOVES_BY_TYPE = {
   Jupitar: [
     { id: 'jupitar-static-zap', name: 'Static Zap', type: 'Jupitar', category: 'Special', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'flash' },
     { id: 'jupitar-quick-jolt', name: 'Quick Jolt', type: 'Jupitar', category: 'Special', power: 30, accuracy: 100, effect: 'priority', levelLearned: 1, spCost: 1, animation: 'flash' },
-    { id: 'jupitar-spark-dust', name: 'Spark Dust', type: 'Jupitar', category: 'Status', power: 0, accuracy: 90, effect: 'lower foe ATK', levelLearned: 1, spCost: 1, animation: 'glow' },
+    { id: 'jupitar-spark-dust', name: 'Spark Dust', type: 'Jupitar', category: 'Status', power: 0, accuracy: 90, effect: 'paralyze', levelLearned: 1, spCost: 1, animation: 'glow' },
     { id: 'jupitar-bolt-strike', name: 'Bolt Strike', type: 'Jupitar', category: 'Special', power: 55, accuracy: 90, effect: 'flinch chance', levelLearned: 5, spCost: 1, animation: 'flash' },
     { id: 'jupitar-storm-surge', name: 'Storm Surge', type: 'Jupitar', category: 'Special', power: 65, accuracy: 90, effect: 'none', levelLearned: 10, spCost: 2, animation: 'burst' },
     { id: 'jupitar-thunder-crash', name: 'Thunder Crash', type: 'Jupitar', category: 'Special', power: 85, accuracy: 85, effect: 'none', levelLearned: 15, spCost: 2, animation: 'flash' },
   ],
   Trivia: [
     { id: 'trivia-moon-glint', name: 'Moon Glint', type: 'Trivia', category: 'Special', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'glow' },
-    { id: 'trivia-dream-drift', name: 'Dream Drift', type: 'Trivia', category: 'Special', power: 40, accuracy: 90, effect: 'lower foe Sp ATK', levelLearned: 1, spCost: 1, animation: 'spin' },
+    { id: 'trivia-dream-drift', name: 'Dream Drift', type: 'Trivia', category: 'Status', power: 0, accuracy: 90, effect: 'confuse', levelLearned: 1, spCost: 1, animation: 'spin' },
     { id: 'trivia-lullaby', name: 'Lullaby', type: 'Trivia', category: 'Status', power: 0, accuracy: 100, effect: 'heal', levelLearned: 1, spCost: 1, animation: 'glow' },
     { id: 'trivia-crescent-cut', name: 'Crescent Cut', type: 'Trivia', category: 'Physical', power: 55, accuracy: 95, effect: 'none', levelLearned: 5, spCost: 1, animation: 'lunge' },
     { id: 'trivia-moonbeam', name: 'Moonbeam', type: 'Trivia', category: 'Special', power: 65, accuracy: 90, effect: 'none', levelLearned: 10, spCost: 2, animation: 'flash' },
@@ -93,7 +96,7 @@ export const PLACEHOLDER_MOVES_BY_TYPE = {
   Aether: [
     { id: 'aether-light-tap', name: 'Light Tap', type: 'Aether', category: 'Physical', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'lunge' },
     { id: 'aether-glow-up', name: 'Glow Up', type: 'Aether', category: 'Status', power: 0, accuracy: 100, effect: 'raise own DEF', levelLearned: 1, spCost: 1, animation: 'glow' },
-    { id: 'aether-ray-beam', name: 'Ray Beam', type: 'Aether', category: 'Special', power: 40, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'flash' },
+    { id: 'aether-ray-beam', name: 'Ray Beam', type: 'Aether', category: 'Status', power: 0, accuracy: 95, effect: 'paralyze', levelLearned: 1, spCost: 1, animation: 'flash' },
     { id: 'aether-pure-light', name: 'Pure Light', type: 'Aether', category: 'Special', power: 55, accuracy: 90, effect: 'lower foe Sp DEF', levelLearned: 5, spCost: 1, animation: 'flash' },
     { id: 'aether-radiance', name: 'Radiance', type: 'Aether', category: 'Special', power: 65, accuracy: 90, effect: 'none', levelLearned: 10, spCost: 2, animation: 'flash' },
     { id: 'aether-holy-flare', name: 'Holy Flare', type: 'Aether', category: 'Special', power: 85, accuracy: 85, effect: 'none', levelLearned: 15, spCost: 2, animation: 'flash' },
@@ -108,7 +111,7 @@ export const PLACEHOLDER_MOVES_BY_TYPE = {
   ],
   Minerva: [
     { id: 'minerva-mind-prod', name: 'Mind Prod', type: 'Minerva', category: 'Special', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'glow' },
-    { id: 'minerva-riddle', name: 'Riddle', type: 'Minerva', category: 'Status', power: 0, accuracy: 90, effect: 'lower foe ATK', levelLearned: 1, spCost: 1, animation: 'glow' },
+    { id: 'minerva-riddle', name: 'Riddle', type: 'Minerva', category: 'Status', power: 0, accuracy: 90, effect: 'confuse', levelLearned: 1, spCost: 1, animation: 'glow' },
     { id: 'minerva-owl-hoot', name: 'Owl Hoot', type: 'Minerva', category: 'Special', power: 40, accuracy: 95, effect: 'lower foe DEF', levelLearned: 1, spCost: 1, animation: 'spin' },
     { id: 'minerva-psy-wave', name: 'Psy Wave', type: 'Minerva', category: 'Special', power: 55, accuracy: 90, effect: 'none', levelLearned: 5, spCost: 1, animation: 'flash' },
     { id: 'minerva-mind-maze', name: 'Mind Maze', type: 'Minerva', category: 'Special', power: 65, accuracy: 90, effect: 'lower foe Sp DEF', levelLearned: 10, spCost: 2, animation: 'spin' },
@@ -125,7 +128,7 @@ export const PLACEHOLDER_MOVES_BY_TYPE = {
   Nox: [
     { id: 'nox-shadow-poke', name: 'Shadow Poke', type: 'Nox', category: 'Physical', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'lunge' },
     { id: 'nox-whisper', name: 'Whisper', type: 'Nox', category: 'Status', power: 0, accuracy: 90, effect: 'lower foe Sp ATK', levelLearned: 1, spCost: 1, animation: 'glow' },
-    { id: 'nox-night-nip', name: 'Night Nip', type: 'Nox', category: 'Special', power: 40, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'spin' },
+    { id: 'nox-night-nip', name: 'Night Nip', type: 'Nox', category: 'Status', power: 0, accuracy: 95, effect: 'poison', levelLearned: 1, spCost: 1, animation: 'spin' },
     { id: 'nox-dark-swirl', name: 'Dark Swirl', type: 'Nox', category: 'Special', power: 55, accuracy: 90, effect: 'lower foe Sp DEF', levelLearned: 5, spCost: 1, animation: 'burst' },
     { id: 'nox-shadow-claw', name: 'Shadow Claw', type: 'Nox', category: 'Physical', power: 65, accuracy: 90, effect: 'flinch chance', levelLearned: 10, spCost: 2, animation: 'lunge' },
     { id: 'nox-abyss', name: 'Abyss', type: 'Nox', category: 'Special', power: 85, accuracy: 85, effect: 'none', levelLearned: 15, spCost: 2, animation: 'flash' },

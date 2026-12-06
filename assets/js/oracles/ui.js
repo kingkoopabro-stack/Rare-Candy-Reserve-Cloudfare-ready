@@ -12,6 +12,7 @@ import { createEgg, hatchProgress, rockingSpeed, hatchEgg, ACTIONS_TO_HATCH } fr
 import {
   createOracleInstance, maxHpFor, spPoolFor, expForLevel, availableMoves, affordableMoves,
   LEVEL_CAP, createBattle, takeTurn, streakBonusFor, isPowerfulOracle, tempMovesFor, applyExp,
+  applyInfatuation,
 } from './engine.js';
 import { BAG_MAX_SLOTS, ITEM_DEFS, slotsUsed, useItem, removeItem, addItem } from './bag.js';
 import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
@@ -23,7 +24,9 @@ import { weaknessesOf, perfectOppositeOf } from './data/types.js';
 import { setOwned, registerSight, recordBattle, entryTier, entrySymbol } from './dex.js';
 import { TIER_SYMBOLS, TIER_LABELS } from './data/compatibility.js';
 import { MALL_SHOPS, itemsForShop, getMallItem, SLOT_LABELS } from './data/mall.js';
-import { createMallState, buyCosmetic, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
+import { createMallState, buyCosmetic, buyBagItem, buyTrainerClothing, ownsTrainerStyle, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
+import { mallItemIcon, mallShopSceneSvg } from './mall-icons.js';
+import { createAvatarState, avatarSvg, avatarEditorHtml, ownsStyle, isAvatarDone, DEFAULT_AVATAR } from './avatar.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
 import { MALL_WALKIN_DEFS_SVG, MALL_WALKIN_SCENES, MALL_SHOP_SIGNS, MALL_LOCKED_NOTES, mallFacadeSvg } from './mall-walkin-scenes.js';
 import { shouldPlayIntro, playFirstHatchIntro, hasSeenIntro, reducedMotionActive, INTRO_PLAYER_CSS, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
@@ -55,6 +58,8 @@ if (typeof state.lucre !== 'number') state.lucre = 0;
 if (typeof state.winStreak !== 'number') state.winStreak = 0;
 if (typeof state.totalPvpWins !== 'number') state.totalPvpWins = 0;
 if (typeof state.totalPvpLosses !== 'number') state.totalPvpLosses = 0;
+if (typeof state.displayOracleId !== 'string') state.displayOracleId = null; // Oracle shown on the profile page (chosen in My Oracles)
+if (state.avatar === undefined) state.avatar = null; // player trainer avatar (avatar.js) — null = default
 if (!state.dex) state.dex = {};
 if (!state.care) state.care = {}; // { [oracleId]: { feed: ms, play: ms, rest: ms } }
 
@@ -146,6 +151,46 @@ let battleMeta = null; // { kind: 'bot'|'challenge'|'quick', format, wager, foeN
 let battleChoices = {}; // { [playerActiveSlot]: moveId }
 let battleResult = null; // finished-battle summary for the win/loss screen
 let pvpUi = { format: '1v1', picks: [], wager: WAGER_DEFAULT, difficulty: 'normal', quickState: null, challengeName: '', matchmakingNote: false };
+let battleUi = { panel: 'moves' }; // 'moves' | 'bag' | 'switch' — which sub-panel the wooden battle menu shows
+let heldItemNote = ''; // one-line confirmation after an equip/unequip (My Oracles)
+let bagNote = ''; // one-line confirmation after equipping from the Bag
+let battleNotice = ''; // one-line note inside the battle view (e.g. item-use result, "no usable items")
+let battleAnim = null; // { oracleId, anim } — one-shot attack animation for the current round
+let battleHit = null; // { oracleId, damage } — defender reaction + damage number for the current round
+let battleTypeFx = null; // { oracleId, type } — the move's type effect on the defender (Ruby rule, Dec 6, 2026)
+let battleNumsPrev = {}; // oracleId -> { hp, sp } — previous displayed values, so the numbers tick down in sync with the bars (Ruby rule)
+let battleHeal = null; // { oracleId, healed } — heal number for the current round
+let battleThrowIn = new Set(); // oracle ids that were just sent out (throw-in animation)
+let battleThrowInAt = 0;
+let fanfarePlayedFor = null; // battleResult object the win fanfare already played for (play once)
+
+// Trainers (bot battles) — trainers.js is built by a parallel subagent, so
+// load it dynamically and fall back to no trainer if it hasn't landed yet
+// (a missing module must never break the page).
+let trainersModule = null;
+try {
+  import('./trainers.js').then((m) => { trainersModule = m; }).catch(() => { trainersModule = null; });
+} catch { trainersModule = null; }
+
+// Player avatar — avatar.js is built in parallel by another agent, so load
+// it dynamically too. If it hasn't landed yet, the player side shows a
+// simple default silhouette in that spot (same size, same bob) instead of
+// breaking the page.
+let avatarModule = null;
+try {
+  import('./avatar.js').then((m) => { avatarModule = m; }).catch(() => { avatarModule = null; });
+} catch { avatarModule = null; }
+// Simple chibi silhouette stand-in (same 64×96 viewBox as the real avatar).
+const PLAYER_AVATAR_FALLBACK_SVG = `<svg viewBox="0 0 64 96" aria-hidden="true"><circle cx="32" cy="26" r="14" fill="#e8c9a0"/><path d="M18 26 a14 14 0 0 1 28 0 v4 h-6 c -2 -6 -6 -8 -8 -8 s -6 2 -8 8 h-6 z" fill="#6b4f2a"/><path d="M14 96 v-20 a18 18 0 0 1 36 0 v20 z" fill="#5b7a3a"/><rect x="28" y="50" width="8" height="12" fill="#3d2b1a"/><rect x="24" y="84" width="16" height="4" fill="#ffd97a"/></svg>`;
+function playerAvatarSvg() {
+  try {
+    if (avatarModule?.avatarSvg) {
+      const avatar = state.avatar || avatarModule.DEFAULT_AVATAR;
+      return avatarModule.avatarSvg(avatar);
+    }
+  } catch { /* fall through to the silhouette */ }
+  return PLAYER_AVATAR_FALLBACK_SVG;
+}
 let mallUi = { shop: null }; // null = shop list, otherwise a shop id
 let mallMessage = '';
 let tradeUi = { listingOracleId: '', listingPrice: '', listingCurrency: 'PayPal' };
@@ -516,11 +561,13 @@ function spriteMoveFor(speciesId) {
   return SPRITE_MOVES[h % SPRITE_MOVES.length];
 }
 
-function spriteHtml(oracle, size = 'md') {
+// opts.still: render the sprite with NO idle/move animation (battle field —
+// Chris's rule: battle Oracles stand still except the throw-in and the attack).
+function spriteHtml(oracle, size = 'md', opts = {}) {
   const species = oracle ? getSpecies(oracle.speciesId) : null;
   const shiny = oracle && oracle.isShiny;
   const pres = shinyPresentation(state.options);
-  const reduced = animationsReduced();
+  const reduced = animationsReduced() || opts.still;
   const letter = oracle ? esc((oracle.nickname || oracle.name || '?')[0]) : '🥚';
   const img = species && SPECIES_SPRITES[species.id];
   const move = img && !reduced ? spriteMoveFor(species.id) : null;
@@ -635,6 +682,34 @@ function tourCardHtml() {
     </div>`;
 }
 
+// --- Trainer avatar designer (Dec 6, 2026)
+// The creator opens on first Oracle-area entry, BEFORE the tutorial tour
+// starts, and is skippable (a default avatar is given). It reopens any time
+// from Options or My Oracles ("Edit avatar"). `draft` is the in-progress
+// avatar; it only lands in state.avatar on Save. `fromTour` marks the
+// first-entry flow — on Save/Skip the tour starts after the creator closes.
+let avatarUi = { open: false, fromTour: false, draft: null };
+function openAvatarCreator(fromTour) {
+  if (!state.avatar) state.avatar = createAvatarState();
+  avatarUi = { open: true, fromTour: !!fromTour, draft: { ...state.avatar, wardrobe: [...(state.avatar.wardrobe || [])] } };
+  render();
+}
+function closeAvatarCreator(startTour) {
+  avatarUi = { open: false, fromTour: false, draft: null };
+  if (startTour && !state.tutorialSeen) {
+    state.tutorialActive = true;
+    state.tutorialStep = 0;
+  }
+  save();
+  render();
+}
+function renderAvatar() {
+  const el = $('#avatarPanel');
+  if (!el) return;
+  if (!avatarUi.open) { el.innerHTML = ''; el.hidden = true; return; }
+  el.innerHTML = avatarEditorHtml(avatarUi.draft || state.avatar);
+  el.hidden = false;
+}
 function renderTour() {
   const el = $('#tourPanel');
   if (!el) return;
@@ -752,9 +827,10 @@ function oracleCard(o) {
   const species = getSpecies(o.speciesId);
   return `<article class="neon-card oracle-card" data-oracle-id="${esc(o.id)}">
     ${spriteHtml(o, 'md')}
-    <h3>${esc(o.nickname || o.name)} ${o.isShiny ? '<span title="Shiny">★</span>' : ''}</h3>
+    <h3>${esc(o.nickname || o.name)}${genderMarkerHtml(o)} ${o.isShiny ? '<span title="Shiny">★</span>' : ''}</h3>
     <p>${esc(o.type)} · Lv ${o.level} · ${esc(o.attitude)}</p>
     ${cosmeticBadgesHtml(o)}
+    ${heldItemRowHtml(o)}
     <p class="muted">${esc(species ? species.flavor : '')}</p>
     <p>
       ${isPartner ? '<span class="pill"><b>Partner</b></span>' : `<button class="btn ghost" data-set-partner="${esc(o.id)}" type="button">Set as partner</button>`}
@@ -767,6 +843,7 @@ function oracleCard(o) {
 function renderMyOracles() {
   const party = state.party.map((id) => state.oracles.find((o) => o.id === id)).filter(Boolean);
   const box = state.oracles.filter((o) => !state.party.includes(o.id));
+  const displayed = state.displayOracleId ? state.oracles.find((o) => o.id === state.displayOracleId) : null;
   let inspectHtml = '';
   if (inspectId) {
     const o = state.oracles.find((x) => x.id === inspectId);
@@ -775,6 +852,9 @@ function renderMyOracles() {
   return `
     <h2>My Oracles</h2>
     <p class="muted">Your party of up to ${MAX_PARTY}, pinned at the top — your collection box is below. Tap an Oracle to inspect it.</p>
+    <p>${avatarSvg(state.avatar || DEFAULT_AVATAR)} <button class="btn ghost" data-avatar-edit type="button">✏️ Edit avatar</button></p>
+    ${displayed ? `<p><strong>${esc(displayed.nickname || displayed.name)}</strong> is showing on your profile. (Change it from its Inspect card.)</p>` : ''}
+    ${heldItemNote ? `<p class="note">${esc(heldItemNote)}</p>` : ''}
     <h3>Party (${party.length}/${MAX_PARTY})</h3>
     <div class="oracle-grid">${party.length ? party.map(oracleCard).join('') : '<p class="muted">No Oracles in your party yet — hatch your egg in the Hatchery first.</p>'}</div>
     <h3>Collection box (${box.length})</h3>
@@ -798,7 +878,7 @@ function renderInspect(o) {
   const reduced = animationsReduced();
   return `
   <div class="neon-card inspect-card" id="oracleInspect">
-    <h3>Inspect — ${esc(o.nickname || o.name)} ${o.isShiny ? '★ SHINY' : ''}</h3>
+    <h3>Inspect — ${esc(o.nickname || o.name)}${genderMarkerHtml(o)} ${o.isShiny ? '★ SHINY' : ''}</h3>
     <div class="inspect-top">
       <div class="move-cycle ${reduced ? 'move-cycle--still' : ''}" data-move-cycle="${esc(o.id)}" aria-live="polite">
         ${spriteHtml(o, 'lg')}
@@ -824,6 +904,8 @@ function renderInspect(o) {
           <button class="btn ghost" data-care="play" data-oracle="${esc(o.id)}" type="button">Play</button>
           <button class="btn ghost" data-care="rest" data-oracle="${esc(o.id)}" type="button">Rest</button>
         </p>
+        <p><button class="btn ghost" data-display-oracle="${esc(o.id)}" type="button">${state.displayOracleId === o.id ? '✓ Shown on profile' : 'Display on profile'}</button>
+        <span class="muted">${state.displayOracleId === o.id ? 'This Oracle shows on your profile page.' : 'Show this Oracle off on your profile page.'}</span></p>
         <p>${careMessage ? `<span class="care-note">${esc(careMessage)}</span><br>` : ''}Feed, Play, and Rest each have a 3-hour cooldown per Oracle — the server enforces the same 3 hours, so the timer is real, not just this page. Each care is +${CARE_HAPPINESS_GAIN} Happiness.</p>
       </div>
     </div>
@@ -845,17 +927,20 @@ function renderBag() {
   const candy = state.bag.items.find((i) => i.id === 'common-candy');
   const rows = state.bag.items.map((item) => {
     const def = ITEM_DEFS[item.id] || { name: item.id, description: '' };
-    const usable = item.id === 'health-pot' || item.id === 'sp-pot';
-    return `<li><strong>${esc(def.name)}</strong> × ${item.qty} <span class="muted">— ${esc(def.description)}</span>
+    const usable = item.id === 'health-pot' || item.id === 'sp-pot' || item.id === 'mighty-health-pot' || item.id === 'mighty-sp-pot' || item.id === 'grand-elixir';
+    const isHeld = item.id === 'divers-suit' || item.id === 'spiked-armor';
+    return `<li class="bag-item-row">${itemIconHtml(item.id)}<strong>${esc(def.name)}</strong> <span class="bag-item-row__qty">× ${item.qty}</span> <span class="muted">— ${esc(def.description)}</span>
       ${usable ? `<button class="btn ghost" data-use-item="${esc(item.id)}" type="button">Use</button>` : ''}
+      ${isHeld && state.oracles.length ? `<label class="held-equip">Equip on <select data-held-equip-for="${esc(item.id)}">${state.oracles.map((oo) => `<option value="${esc(oo.id)}">${esc(oo.nickname || oo.name)}${oo.heldItem ? ` (holds ${esc((ITEM_DEFS[oo.heldItem] || {}).name || oo.heldItem)})` : ''}</option>`).join('')}</select> <button class="btn ghost" data-held-equip-btn="${esc(item.id)}" type="button">Equip</button></label>` : ''}
       ${item.id === 'egg' ? '<span class="muted">Eggs hatch on their own after 10 site actions — they are not used from the Bag.</span>' : ''}</li>`;
   }).join('');
   return `
     <h2>Bag</h2>
+    ${bagNote ? `<p class="note">${esc(bagNote)}</p>` : ''}
     <p><strong>${used}/${BAG_MAX_SLOTS} slots used.</strong></p>
     <ul class="move-list">${rows || '<li class="muted">Your Bag is empty.</li>'}</ul>
     <h3>Common Candy</h3>
-    ${candy ? `<p><strong>Common Candy</strong> × ${candy.qty} — <em>“${esc(ITEM_DEFS['common-candy'].description)}”</em></p>`
+    ${candy ? `<p class="bag-item-row">${itemIconHtml('common-candy')}<strong>Common Candy</strong> <span class="bag-item-row__qty">× ${candy.qty}</span> — <em>“${esc(ITEM_DEFS['common-candy'].description)}”</em></p>`
       : `<p class="muted">Common Candy slot — empty until earned. Win 10 PvP battles and one appears here. <em>“${esc(ITEM_DEFS['common-candy'].description)}”</em></p>`}
     <p class="muted">A new user starts with an egg, 4 health pots, and 4 SP pots. Note: the design doc says a new user “starts at 1/20 — the one slot is the egg”, while the starting loadout is egg + 4 health pots + 4 SP pots — one slot per item stack, so that loadout shows as 3/20 here. That discrepancy is logged in the build log for Chris to confirm.</p>`;
 }
@@ -900,6 +985,13 @@ function renderOptions() {
       <p><button class="btn ghost" data-helper-toggle type="button">${state.helperOptIn ? 'Turn the helper off' : 'Turn the helper on'}</button>
       <button class="btn" data-helper-ask type="button">Ask my Oracle to arrange my profile</button></p>
       <p id="helperNote" class="muted">${state.helperOptIn ? 'Helper is on, but the helper itself is not built in this phase — it will arrange your profile when it lands in a later phase. No AI runs yet.' : 'The helper is off by default. Turn it on and your Oracle will arrange your profile for you when the helper lands — it only ever learns from what you do and what you train it for.'}</p>
+    </div>
+    <div class="neon-card">
+      <h3>Your trainer</h3>
+      <p class="muted">Your avatar — what opponents see standing next to your Oracle in battle.</p>
+      <p>${avatarSvg(state.avatar || DEFAULT_AVATAR)}</p>
+      <p><button class="btn" data-avatar-edit type="button">✏️ Edit avatar</button></p>
+      <p class="muted">New shirts, pants, shoes, and hats are sold in the Mall (The Trainer's Trunk) — buy them there, then pick them here.</p>
     </div>`;
 }
 
@@ -940,6 +1032,7 @@ function logLineText(ev) {
       if (ev.crit && ev.perfectPairing) s += ' ✨ PERFECT CRIT! (perfect pairing — the move hit its perfect opposite)';
       else if (ev.crit) s += ' A critical hit!';
       if (ev.withstood) s += ' (The defender withstood the crit.)';
+      if (ev.diversSuit) s += ' (The Divers Suit halved the damage.)';
       return s;
     }
     case 'miss': { const move = getMoveById(ev.moveId); return `${who(ev.side, ev.oracleId)} used ${move ? move.name : ev.moveId} — but it missed!`; }
@@ -963,6 +1056,34 @@ function logLineText(ev) {
     case 'move-unlocked': { const move = getMoveById(ev.moveId); return `${who(0, ev.oracleId)} learned ${move ? move.name : ev.moveId}!`; }
     case 'level-up': return `${who(0, ev.oracleId)} leveled up to level ${ev.level}!`;
     case 'exp': return `${who(ev.side, ev.oracleId)} gained ${ev.amount} EXP${ev.levelsGained ? ` and leveled up ${ev.levelsGained} time${ev.levelsGained > 1 ? 's' : ''}` : ''}.`;
+    // Status-effect events (engine contract — the engine sets oracle.status
+    // on the battle-state Oracle and emits these; if they never arrive the
+    // lines simply never render).
+    case 'status-inflicted': {
+      const o = activeBattle ? battleOracleById(activeBattle, ev.targetId) : null;
+      const word = ev.status === 'confused' ? 'dizzy and confused' : ev.status === 'paralyzed' ? 'shocked and paralyzed' : ev.status === 'poisoned' ? 'poisoned' : ev.status === 'infatuated' ? 'infatuated — hearts in its eyes!' : ev.status;
+      return o ? `${oracleDisplayName(o)} is ${word}!` : `A status was inflicted (${ev.status}).`;
+    }
+    case 'confused-self-hit': return `${who(ev.side, ev.oracleId)} is dizzy and hurt itself! (${ev.damage} damage)`;
+    case 'paralyzed': return `${who(ev.side, ev.oracleId)} is shocked and couldn't move!`;
+    case 'poison-tick': return `${who(ev.side, ev.oracleId)} is hurt by poison! (${ev.damage} damage)`;
+    case 'infatuated': return `${who(ev.side, ev.oracleId)} is infatuated and can't attack — hearts in its eyes!`;
+    case 'infatuation-end': return `${who(ev.side, ev.oracleId)} snapped out of it — the infatuation wore off.`;
+    case 'thorns': {
+      const attacker = activeBattle ? battleOracleById(activeBattle, ev.oracleId) : null;
+      const defender = activeBattle ? battleOracleById(activeBattle, ev.targetId) : null;
+      return `${attacker ? oracleDisplayName(attacker) : 'The attacker'} is hurt by ${defender ? oracleDisplayName(defender) : 'the defender'}'s Spiked Armor! (${ev.damage} damage)`;
+    }
+    case 'item-used': {
+      const def = ITEM_DEFS[ev.itemId] || { name: ev.itemId };
+      const what = ev.kind === 'heal-hp' ? 'HP' : ev.kind === 'restore-sp' ? 'SP' : '';
+      return `${who(0, ev.oracleId)} used a ${def.name} and recovered ${ev.amount} ${what}.`;
+    }
+    case 'switch': {
+      const inO = activeBattle ? battleOracleById(activeBattle, ev.oracleId) : null;
+      const outO = activeBattle ? battleOracleById(activeBattle, ev.outId) : null;
+      return `You withdrew ${outO ? oracleDisplayName(outO) : 'your Oracle'} and sent out ${inO ? oracleDisplayName(inO) : 'another Oracle'}!`;
+    }
     case 'battle-end': return ev.winner === null ? 'The battle ended in a draw.' : ev.winner === 0 ? 'You won the battle!' : `${battleMeta?.foeName || 'The foe'} won the battle.`;
     default: return ev.type;
   }
@@ -986,6 +1107,307 @@ function botChooseMoves(battle, difficulty) {
   });
 }
 
+// --- Chiptune battle music + win fanfare (Web Audio, no audio files) ---
+// A short square/triangle loop (A-minor, 132 BPM) that starts with a battle
+// and stops when it ends; the win fanfare is a few ascending notes on the
+// same shared AudioContext. Both respect the Options music toggle —
+// syncAreaMusic() stops the loop when music is OFF or no battle is active,
+// and the fanfare checks shouldPlayMusic before playing. The context is
+// created inside the battle-start click (a user gesture), so autoplay
+// blocking doesn't apply.
+let battleAudioCtx = null;
+let battleMusicTimer = null;
+let battleMusicMaster = null;
+let battleMusicStep = 0;
+let battleMusicNextTime = 0;
+const BATTLE_MUSIC_BPM = 132;
+const BATTLE_STEP_DUR = 60 / BATTLE_MUSIC_BPM / 4; // one 16th note
+// 32 steps = 2 bars. 0 = rest. Melody (square) + bass (triangle).
+const BATTLE_MELODY = [69, 0, 72, 0, 76, 0, 81, 0, 79, 0, 76, 0, 72, 0, 76, 0, 74, 0, 77, 0, 81, 0, 77, 0, 76, 0, 72, 0, 69, 0, 72, 0];
+const BATTLE_BASS = [45, 0, 45, 0, 41, 0, 41, 0, 48, 0, 48, 0, 43, 0, 43, 0, 45, 0, 45, 0, 41, 0, 41, 0, 43, 0, 43, 0, 40, 0, 40, 0];
+function battleNoteFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+function ensureBattleAudioCtx() {
+  if (!battleAudioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    battleAudioCtx = new AC();
+  }
+  if (battleAudioCtx.state === 'suspended') {
+    const p = battleAudioCtx.resume();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  }
+  return battleAudioCtx;
+}
+function battlePlayTone(ctx, dest, when, midi, dur, type, vol) {
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = battleNoteFreq(midi);
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.linearRampToValueAtTime(vol, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.001, when + dur);
+  osc.connect(g); g.connect(dest);
+  osc.start(when); osc.stop(when + dur + 0.05);
+}
+function startBattleMusic() {
+  if (!shouldPlayMusic(state.options)) return;
+  const ctx = ensureBattleAudioCtx();
+  if (!ctx) return;
+  stopBattleMusic(); // never stack loops — stop the old one first
+  battleMusicMaster = ctx.createGain();
+  battleMusicMaster.gain.value = 0.5;
+  battleMusicMaster.connect(ctx.destination);
+  battleMusicStep = 0;
+  battleMusicNextTime = ctx.currentTime + 0.06;
+  battleMusicTimer = setInterval(() => {
+    if (!battleMusicMaster) return;
+    while (battleMusicNextTime < ctx.currentTime + 0.25) {
+      const i = battleMusicStep % 32;
+      const mel = BATTLE_MELODY[i];
+      const bass = BATTLE_BASS[i];
+      if (mel) battlePlayTone(ctx, battleMusicMaster, battleMusicNextTime, mel, BATTLE_STEP_DUR * 1.8, 'square', 0.10);
+      if (bass) battlePlayTone(ctx, battleMusicMaster, battleMusicNextTime, bass, BATTLE_STEP_DUR * 1.8, 'triangle', 0.16);
+      battleMusicNextTime += BATTLE_STEP_DUR;
+      battleMusicStep += 1;
+    }
+  }, 90);
+}
+function stopBattleMusic() {
+  if (battleMusicTimer) { clearInterval(battleMusicTimer); battleMusicTimer = null; }
+  if (battleMusicMaster && battleAudioCtx) {
+    try {
+      const m = battleMusicMaster; battleMusicMaster = null;
+      m.gain.setTargetAtTime(0, battleAudioCtx.currentTime, 0.03);
+      setTimeout(() => { try { m.disconnect(); } catch {} }, 300);
+    } catch { battleMusicMaster = null; }
+  } else { battleMusicMaster = null; }
+}
+function playWinFanfare() {
+  if (!shouldPlayMusic(state.options)) return;
+  const ctx = ensureBattleAudioCtx();
+  if (!ctx) return;
+  const master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+  // Ascending jingle: C E G C(high), then a held chord — square wave, an
+  // original little melody (no copyrighted music, no audio file), like the
+  // Ghost Buddy boo in filters.html.
+  const notes = [72, 76, 79, 84];
+  const t0 = ctx.currentTime + 0.05;
+  notes.forEach((midi, i) => battlePlayTone(ctx, master, t0 + i * 0.13, midi, 0.22, 'square', 0.12));
+  [72, 76, 79, 84].forEach((midi, i) => battlePlayTone(ctx, master, t0 + 4 * 0.13, midi, 0.5, i === 3 ? 'square' : 'triangle', i === 3 ? 0.10 : 0.14));
+  setTimeout(() => { try { master.disconnect(); } catch {} }, 1600);
+}
+
+// One-shot battle animations live in the DOM only: clear the markers and
+// strip the classes (no re-render) so a later render can't replay them.
+function clearBattleAnims() {
+  battleAnim = null;
+  battleHit = null;
+  battleHeal = null;
+  battleTypeFx = null;
+  battleThrowIn.clear();
+  battleThrowInAt = 0;
+  document.querySelectorAll('.battle-atk--lunge, .battle-atk--spin, .battle-atk--burst, .battle-atk--glow, .battle-atk--flash, .battle-throw-in--you, .battle-throw-in--foe, .battle-hit, .battle-plate--hit').forEach((el) => el.classList.remove('battle-atk--lunge', 'battle-atk--spin', 'battle-atk--burst', 'battle-atk--glow', 'battle-atk--flash', 'battle-throw-in--you', 'battle-throw-in--foe', 'battle-hit', 'battle-plate--hit'));
+  document.querySelectorAll('.battle-dmg-num').forEach((el) => el.remove());
+  document.querySelectorAll('.battle-type-fx').forEach((el) => el.remove());
+}
+
+// HP/SP numbers tick down in sync with the bars (Dec 6, 2026 — Ruby rule):
+// the bar's CSS transition drops the fill over 0.5s, and the number beside
+// it counts down at the same rate, smoothly, until it reaches the new
+// value — the number and the bar move together, like the game. The plates
+// are re-created on every render (innerHTML), so a fresh fill would jump
+// straight to its new width with no transition — the fill is first set
+// back to its previous percentage, then to the target in the next frame,
+// so the CSS transition has something to animate from. Called after every
+// render while a battle is on screen; the previous displayed value per
+// Oracle lives in battleNumsPrev (reset when a battle starts).
+function animateBattleNums() {
+  if (animationsReduced()) { battleNumsPrev = {}; return; }
+  // Bar fills: set back to the previous percentage, then to the target —
+  // the CSS transition animates the drop.
+  for (const fill of document.querySelectorAll('[data-battle-fill]')) {
+    const kind = fill.dataset.battleFill; // 'hp' | 'sp'
+    const id = fill.dataset.oracleId;
+    const targetPct = Number(fill.dataset.value);
+    const prev = battleNumsPrev[id]?.[kind];
+    battleNumsPrev[id] = { ...(battleNumsPrev[id] || {}), [kind]: { ...(battleNumsPrev[id]?.[kind] || {}), pct: targetPct } };
+    if (prev && prev.pct !== undefined && prev.pct !== targetPct) {
+      fill.style.width = `${prev.pct}%`;
+      // Force a reflow so the transition starts from the old width.
+      void fill.offsetWidth;
+      requestAnimationFrame(() => { fill.style.width = `${targetPct}%`; });
+    }
+  }
+  // Numbers: count from the previous value to the target over 600ms.
+  const els = document.querySelectorAll('[data-battle-nums]');
+  if (!els.length) return;
+  for (const el of els) {
+    const kind = el.dataset.battleNums; // 'hp' | 'sp'
+    const id = el.dataset.oracleId;
+    const target = Number(el.dataset.value);
+    const max = Number(el.dataset.max);
+    const prev = battleNumsPrev[id]?.[kind]?.value;
+    battleNumsPrev[id] = { ...(battleNumsPrev[id] || {}), [kind]: { ...(battleNumsPrev[id]?.[kind] || {}), value: target } };
+    if (prev === undefined || prev === target) continue;
+    const start = performance.now();
+    const dur = 600;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      // Ease-out: fast at first, settling into the final number.
+      const eased = 1 - (1 - t) * (1 - t);
+      const val = Math.round(prev + (target - prev) * eased);
+      el.textContent = `${val}/${max}`;
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = `${target}/${max}`;
+    };
+    el.textContent = `${prev}/${max}`;
+    requestAnimationFrame(step);
+  }
+}
+
+// Status badges on the HP plate (engine contract: oracle.status is null |
+// 'confused' | 'paralyzed' | 'poisoned' | 'infatuated' on the battle-state Oracle).
+const STATUS_LABELS = {
+  confused: ['💫', 'Dizzy'],
+  paralyzed: ['⚡', 'Shocked'],
+  poisoned: ['☠️', 'Poisoned'],
+  infatuated: ['💕', 'Infatuated'],
+};
+
+// Gender marker (Dec 6, 2026): read oracle.gender, never guess — missing
+// gender shows nothing. Oracles hatched before gender existed get a stable
+// one from their id (engine ensureGender, applied at load).
+function genderMarkerHtml(oracle) {
+  if (!oracle) return '';
+  if (oracle.gender === 'male') return ' <span class="gender-marker gender-marker--male" title="Male">♂</span>';
+  if (oracle.gender === 'female') return ' <span class="gender-marker gender-marker--female" title="Female">♀</span>';
+  return '';
+}
+
+// Held-item pill for the battle plate (engine contract: oracle.heldItem is
+// null | 'divers-suit' | 'spiked-armor'). No held item = no pill.
+function heldItemPillHtml(heldItem) {
+  if (!heldItem) return '';
+  const def = ITEM_DEFS[heldItem] || { name: heldItem };
+  const icon = heldItem === 'divers-suit' ? '🛡' : heldItem === 'spiked-armor' ? '🗡' : '🎒';
+  return ` <span class="held-item-pill" title="${esc(def.description || '')}">${icon} ${esc(def.name)}</span>`;
+}
+
+// Held items (Dec 6, 2026): one per Oracle. Equipping swaps the old one
+// back into the Bag; unequipping returns it. Both persist with save().
+const HELD_ITEM_IDS = ['divers-suit', 'spiked-armor'];
+function equipHeldItem(oracleId, itemId) {
+  const o = state.oracles.find((x) => x.id === oracleId);
+  if (!o || !HELD_ITEM_IDS.includes(itemId)) return 'That item cannot be held.';
+  if (!((state.bag.items.find((i) => i.id === itemId) || {}).qty > 0)) return `No ${ITEM_DEFS[itemId].name} in your Bag.`;
+  const taken = removeItem(state.bag, itemId, 1);
+  if (!taken.ok) return `No ${ITEM_DEFS[itemId].name} in your Bag.`;
+  state.bag = taken.bag;
+  if (o.heldItem) {
+    const back = addItem(state.bag, o.heldItem, 1);
+    if (!back.ok) { // Bag full — put the new item back and stop
+      const refund = addItem(state.bag, itemId, 1);
+      if (refund.ok) state.bag = refund.bag;
+      return 'Your Bag is full — the old held item has nowhere to go.';
+    }
+    state.bag = back.bag;
+  }
+  o.heldItem = itemId;
+  save();
+  return `${o.nickname || o.name} is now holding ${ITEM_DEFS[itemId].name}.`;
+}
+function unequipHeldItem(oracleId) {
+  const o = state.oracles.find((x) => x.id === oracleId);
+  if (!o || !o.heldItem) return 'Nothing to unequip.';
+  const back = addItem(state.bag, o.heldItem, 1);
+  if (!back.ok) return 'Your Bag is full — no free slot for the held item.';
+  state.bag = back.bag;
+  const name = ITEM_DEFS[o.heldItem].name;
+  o.heldItem = null;
+  save();
+  return `${o.nickname || o.name} put the ${name} back in the Bag.`;
+}
+// Held-item row on an Oracle card: current held item (or None) + Equip
+// buttons for the held items in the Bag + Unequip.
+function heldItemRowHtml(o) {
+  const held = o.heldItem || null;
+  const heldDef = held ? ITEM_DEFS[held] : null;
+  const available = HELD_ITEM_IDS.filter((id) => id !== held && ((state.bag.items.find((i) => i.id === id) || {}).qty || 0) > 0);
+  return `<p class="held-item-row">${held ? itemIconHtml(held) : ''}<strong>Held item:</strong> ${held ? esc(heldDef.name) : '<span class="muted">None</span>'}
+    ${available.map((id) => `<button class="btn ghost" data-held-equip="${esc(o.id)}" data-held-item="${esc(id)}" type="button">Equip ${esc(ITEM_DEFS[id].name)}</button>`).join(' ')}
+    ${held ? `<button class="btn ghost" data-held-unequip="${esc(o.id)}" type="button">Unequip</button>` : ''}
+  </p>`;
+}
+
+// Move-type dot colors (feel pass: the move buttons read as game UI, not a
+// form — one colored dot per move type).
+const TYPE_COLORS = {
+  Terra: '#8a5a2b', Neptune: '#3b82f6', Jupitar: '#eab308', Trivia: '#a855f7',
+  Vulcan: '#ef4444', Aether: '#7dd3fc', Apollo: '#f59e0b', Minerva: '#22c55e',
+  Bellona: '#f97316', Nox: '#64748b',
+};
+
+// Transient status FX: the matching event among the last few log entries
+// puts a little swirl / zap / bubbles above the sprite.
+function battleStatusFxFor(battle, oracleId) {
+  const recent = battle.log.slice(-6);
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const ev = recent[i];
+    if (ev.type === 'status-inflicted' && ev.targetId === oracleId) return ev.status;
+    if ((ev.type === 'confused-self-hit' || ev.type === 'paralyzed' || ev.type === 'poison-tick') && ev.oracleId === oracleId) {
+      return ev.type === 'confused-self-hit' ? 'confused' : ev.type === 'paralyzed' ? 'paralyzed' : 'poisoned';
+    }
+  }
+  return null;
+}
+
+// Tiny inline-SVG item icons (no images): red potion bottle, blue potion
+// bottle, wrapped candy, egg. Used wherever items are picked — the
+// in-battle Bag menu and the main Bag area — always as icon + name +
+// quantity, never a bare button with just a name.
+const ITEM_ICON_SVG = {
+  'health-pot': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="2" width="4" height="4" fill="#8a5a2b"/><rect x="9" y="6" width="6" height="3" fill="#c98f2e"/><path d="M7 9 h10 l2 4 v7 a2 2 0 0 1 -2 2 H7 a2 2 0 0 1 -2 -2 v-7 z" fill="#e5484d"/><rect x="9" y="12" width="3" height="6" fill="#ffb3b3"/><rect x="14" y="12" width="2" height="4" fill="#b91c1c"/></svg>`,
+  'sp-pot': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="2" width="4" height="4" fill="#8a5a2b"/><rect x="9" y="6" width="6" height="3" fill="#c98f2e"/><path d="M7 9 h10 l2 4 v7 a2 2 0 0 1 -2 2 H7 a2 2 0 0 1 -2 -2 v-7 z" fill="#3b82f6"/><rect x="9" y="12" width="3" height="6" fill="#bfdbfe"/><rect x="14" y="12" width="2" height="4" fill="#1d4ed8"/></svg>`,
+  'common-candy': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 L7 8 v8 z" fill="#f472b6"/><path d="M22 12 L17 8 v8 z" fill="#f472b6"/><circle cx="12" cy="12" r="6" fill="#a855f7"/><circle cx="10" cy="10" r="2" fill="#e9d5ff"/><path d="M8 14 q4 3 8 0" stroke="#e9d5ff" stroke-width="1.5" fill="none"/></svg>`,
+  'love-potion': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="2" width="4" height="4" fill="#be185d"/><rect x="9" y="6" width="6" height="3" fill="#f472b6"/><path d="M7 9 h10 l2 4 v7 a2 2 0 0 1 -2 2 H7 a2 2 0 0 1 -2 -2 v-7 z" fill="#ec4899"/><path d="M12 13 c -2 -1.5 -3 -3 -1.5 -4.5 c 1 -1 2.5 0 1.5 1 c 0.5 -0.5 1.5 -0.5 2 0.5 c 0.5 1 -0.5 2.5 -2 3 z" fill="#fff1f2"/><rect x="9" y="12" width="2" height="5" fill="#fbcfe8"/></svg>`,
+  'mighty-health-pot': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="2" width="4" height="4" fill="#7f1d1d"/><rect x="9" y="6" width="6" height="3" fill="#dc2626"/><path d="M7 9 h10 l2 4 v7 a2 2 0 0 1 -2 2 H7 a2 2 0 0 1 -2 -2 v-7 z" fill="#991b1b"/><rect x="11" y="12" width="2" height="6" fill="#fff"/><rect x="9" y="14" width="6" height="2" fill="#fff"/></svg>`,
+  'mighty-sp-pot': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="2" width="4" height="4" fill="#4c1d95"/><rect x="9" y="6" width="6" height="3" fill="#8b5cf6"/><path d="M7 9 h10 l2 4 v7 a2 2 0 0 1 -2 2 H7 a2 2 0 0 1 -2 -2 v-7 z" fill="#7c3aed"/><path d="M13 11 l-3 4 h2 l-1 3 3 -4 h-2 z" fill="#ede9fe"/></svg>`,
+  'grand-elixir': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="2" width="4" height="4" fill="#92400e"/><rect x="9" y="6" width="6" height="3" fill="#f59e0b"/><path d="M7 9 h10 l2 4 v7 a2 2 0 0 1 -2 2 H7 a2 2 0 0 1 -2 -2 v-7 z" fill="#fbbf24"/><path d="M12 12 l1 2 2 0 -1.5 1.5 0.5 2 -2 -1 -2 1 0.5 -2 -1.5 -1.5 2 0 z" fill="#fffbeb"/><rect x="9" y="12" width="2" height="5" fill="#fde68a"/></svg>`,
+  'divers-suit': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 5 v6 c0 5 -3.5 8.5 -8 11 c-4.5 -2.5 -8 -6 -8 -11 V5 z" fill="#0ea5e9"/><path d="M12 2 L20 5 v6 c0 5 -3.5 8.5 -8 11 z" fill="#0284c7"/><path d="M7 12 q5 -2 10 0" stroke="#e0f2fe" stroke-width="1.5" fill="none"/></svg>`,
+  'spiked-armor': `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 h12 v16 H6 z" fill="#94a3b8"/><path d="M6 4 h12 v16 H6 z" fill="none" stroke="#475569" stroke-width="1.5"/><path d="M12 1 v4 M7 2 l2 4 M17 2 l-2 4 M4 8 l4 2 M20 8 l-4 2" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><rect x="10" y="10" width="4" height="4" fill="#475569"/></svg>`,
+  egg: `<svg class="battle-item-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#fff7e0" stroke="#c98f2e" stroke-width="1.5"/><path d="M7 12 q5 -3 10 0" stroke="#f0c040" stroke-width="1.5" fill="none"/></svg>`,
+};
+function itemIconHtml(itemId) { return ITEM_ICON_SVG[itemId] || ''; }
+
+// Wooden-menu vines: a curling stem with leaves, drawn as inline SVG
+// (no images). One instance goes top-left, one rotated bottom-right.
+const BATTLE_VINE_SVG = `<svg class="battle-menu__vine battle-menu__vine--tl" viewBox="0 0 60 60" aria-hidden="true"><path d="M4 56 C 18 40, 10 28, 26 20 C 38 14, 40 6, 56 4" fill="none" stroke="#3f7a2e" stroke-width="3" stroke-linecap="round"/><path d="M18 38 q -12 -2 -14 -14 q 12 0 14 14" fill="#5da244"/><path d="M30 22 q -2 -12 8 -16 q 4 10 -8 16" fill="#6fb457"/><path d="M44 12 q 10 -4 12 6 q -10 4 -12 -6" fill="#5da244"/></svg><svg class="battle-menu__vine battle-menu__vine--br" viewBox="0 0 60 60" aria-hidden="true"><path d="M4 56 C 18 40, 10 28, 26 20 C 38 14, 40 6, 56 4" fill="none" stroke="#3f7a2e" stroke-width="3" stroke-linecap="round"/><path d="M18 38 q -12 -2 -14 -14 q 12 0 14 14" fill="#5da244"/><path d="M30 22 q -2 -12 8 -16 q 4 10 -8 16" fill="#6fb457"/><path d="M44 12 q 10 -4 12 6 q -10 4 -12 -6" fill="#5da244"/></svg>`;
+
+// Two CSS/SVG arenas, no images, no trademarked art. Same structure,
+// different palette. Arena rule: grassy field for practice-bot battles,
+// rocky ember field for real PvP.
+function battleArenaSceneHtml(arena) {
+  if (arena === 'rock') {
+    return `<div class="battle-scene__sky" aria-hidden="true">
+      <svg class="battle-scene__moon" viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#f5e9c8"/><circle cx="22" cy="24" r="5" fill="#d8cfae"/><circle cx="38" cy="36" r="4" fill="#d8cfae"/></svg>
+      <span class="battle-scene__ember"></span><span class="battle-scene__ember battle-scene__ember--2"></span>
+      <span class="battle-scene__ember battle-scene__ember--3"></span>
+    </div>
+    <div class="battle-scene__ground battle-scene__ground--rock" aria-hidden="true"></div>
+    <svg class="battle-scene__rock" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 40 L14 12 L28 4 L44 14 L56 40 Z" fill="#5d4030"/><path d="M14 12 L28 4 L34 18 Z" fill="#7a5a44"/></svg>`;
+  }
+  return `<div class="battle-scene__sky" aria-hidden="true">
+    <svg class="battle-scene__sun" viewBox="0 0 60 60"><circle cx="30" cy="30" r="20" fill="#ffd94d"/><circle cx="30" cy="30" r="26" fill="none" stroke="#ffd94d" stroke-width="3" opacity=".5"/></svg>
+    <svg class="battle-scene__cloud battle-scene__cloud--1" viewBox="0 0 120 40"><ellipse cx="40" cy="24" rx="34" ry="14" fill="#fff"/><ellipse cx="80" cy="20" rx="26" ry="12" fill="#fff"/></svg>
+    <svg class="battle-scene__cloud battle-scene__cloud--2" viewBox="0 0 120 40"><ellipse cx="40" cy="24" rx="30" ry="12" fill="#fff"/><ellipse cx="78" cy="22" rx="22" ry="10" fill="#fff"/></svg>
+  </div>
+  <div class="battle-scene__ground battle-scene__ground--grass" aria-hidden="true"></div>
+  <svg class="battle-scene__tuft" viewBox="0 0 40 24" aria-hidden="true"><path d="M4 24 L10 6 L14 24 M16 24 L20 4 L26 24 M28 24 L34 8 L38 24" stroke="#2e7d32" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+  <svg class="battle-scene__flower" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#ffd94d"/><circle cx="12" cy="4" r="4" fill="#ff8fb3"/><circle cx="12" cy="20" r="4" fill="#ff8fb3"/><circle cx="4" cy="12" r="4" fill="#ff8fb3"/><circle cx="20" cy="12" r="4" fill="#ff8fb3"/></svg>`;
+}
+
 function startBattle(myPicks, foeParty, meta) {
   const myParty = myPicks.map((id) => state.oracles.find((o) => o.id === id)).filter(Boolean);
   if (myParty.length === 0) return false;
@@ -1006,6 +1428,27 @@ function startBattle(myPicks, foeParty, meta) {
   battleMeta = meta;
   battleChoices = {};
   battleResult = null;
+  battleUi.panel = 'moves';
+  battleNotice = '';
+  battleAnim = null;
+  battleTypeFx = null;
+  battleNumsPrev = {};
+  // The actives get thrown onto the field (one-shot throw-in animation).
+  battleThrowIn = new Set([
+    ...activeBattle.sides[0].active.map((i) => activeBattle.sides[0].party[i].id),
+    ...activeBattle.sides[1].active.map((i) => activeBattle.sides[1].party[i].id),
+  ]);
+  battleThrowInAt = Date.now();
+  // Bot battles get a random trainer standing beside the foe's Oracle.
+  // trainers.js is built in parallel — if it hasn't landed yet, no trainer
+  // shows rather than breaking the page. The bot pairing stays RANDOM.
+  if (meta.kind === 'bot') {
+    try { meta.trainer = trainersModule?.randomTrainer ? trainersModule.randomTrainer(Math.random) : null; }
+    catch { meta.trainer = null; }
+  } else { meta.trainer = null; }
+  // Chiptune battle music starts with the fight (created inside this click,
+  // a user gesture, so autoplay blocking doesn't apply).
+  startBattleMusic();
   return true;
 }
 
@@ -1031,6 +1474,12 @@ function botPartyFor(leadLevel, format) {
 // the doc never says battles leave Oracles hurt between fights, and a hurt
 // party would make the next bot fight unwinnable without pots.
 function copyBattleBack(battle) {
+  // Post-battle refill (Dec 6, 2026 — Ruby rule): a regular battle leaves
+  // the Oracle ready for the next fight — HP + SP both back to full.
+  // Tournaments (future, Chris will make them) do NOT auto-heal between
+  // rounds, so the refill is a per-battle-type rule, not a hard-coded
+  // "always refill" — a tournament battle opts out by kind.
+  const refill = shouldRefillAfterBattle(battleMeta);
   for (const oracle of battle.sides[0].party) {
     const real = state.oracles.find((o) => o.id === oracle.id);
     if (!real) continue;
@@ -1039,17 +1488,26 @@ function copyBattleBack(battle) {
     real.stats = { ...oracle.stats };
     real.maxHp = oracle.maxHp;
     real.maxSp = oracle.maxSp;
-    real.sp = oracle.sp;
+    real.sp = refill ? real.maxSp : oracle.sp;
     real.knownMoves = [...oracle.knownMoves];
     real.equippedMoves = [...oracle.equippedMoves];
     real.learnedSkills = [...(oracle.learnedSkills || [])];
     real.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 };
     real.flinched = false;
-    real.hp = real.maxHp; // restored after the battle (see above)
+    real.hp = refill ? real.maxHp : oracle.hp; // restored after a regular battle; tournaments heal up themselves
   }
+}
+// Post-battle refill rule (Dec 6, 2026): regular battles (bot, PvP
+// challenge, quick match) refill HP + SP to full after the fight.
+// Tournaments do NOT — the player must heal up (HP and SP) before the
+// next round. `kind` is the battleMeta kind; anything that isn't a
+// tournament refills.
+function shouldRefillAfterBattle(meta) {
+  return (meta?.kind || 'bot') !== 'tournament';
 }
 
 function finishBattle() {
+  stopBattleMusic(); // the fight is over — the chiptune loop stops here
   const battle = activeBattle;
   const meta = battleMeta;
   const winner = battle.winner; // 0 = you, 1 = foe, null = draw
@@ -1059,6 +1517,28 @@ function finishBattle() {
   const expLines = expEvents.map((e) => {
     const o = battleOracleById(battle, e.oracleId);
     return `${oracleDisplayName(o)} +${e.amount} EXP${e.levelsGained ? ` (leveled up ×${e.levelsGained})` : ''}`;
+  });
+  // EXP bars for the win screen: per-Oracle fill from the progress it had
+  // before the award to the progress it has after (100% when it leveled up).
+  // EXP uses the existing formula — this only surfaces it.
+  const pctInLevel = (exp, lv) => {
+    if (lv >= LEVEL_CAP) return 100;
+    const lo = expForLevel(lv), hi = expForLevel(lv + 1);
+    return Math.max(0, Math.min(100, Math.round(((exp - lo) / (hi - lo)) * 100)));
+  };
+  const expBars = expEvents.map((e) => {
+    const o = battleOracleById(battle, e.oracleId);
+    const levelAfter = o.level;
+    const levelsGained = e.levelsGained || 0;
+    const levelBefore = Math.max(1, levelAfter - levelsGained);
+    const expAfter = o.exp;
+    const expBefore = Math.max(expForLevel(levelBefore), expAfter - e.amount);
+    return {
+      name: oracleDisplayName(o), amount: e.amount, levelsGained,
+      levelBefore, levelAfter,
+      fromPct: pctInLevel(expBefore, levelBefore),
+      toPct: levelsGained > 0 ? 100 : pctInLevel(expAfter, levelAfter),
+    };
   });
 
   copyBattleBack(battle);
@@ -1097,7 +1577,7 @@ function finishBattle() {
   }
 
   battleResult = {
-    winner, isBot, expGained, expLines, lucreDelta, streakBonus, streakAfter,
+    winner, isBot, expGained, expLines, expBars, lucreDelta, streakBonus, streakAfter,
     candyAwarded, totalPvpWins: state.totalPvpWins, wager: meta.wager,
     foeName: meta.foeName, format: meta.format,
   };
@@ -1116,8 +1596,49 @@ function resolveRound() {
   const beforeLog = activeBattle.log.length;
   activeBattle = takeTurn(activeBattle, [playerChoices, botChoices]);
   battleChoices = {};
+  // One-shot animations from this round's new log events: the attacker's
+  // move animation (from the move data's ANIMATION_KEYS), any send-outs,
+  // and the defender's hit reaction + damage number (the action must be
+  // visible in the scene itself — the log is secondary).
+  const newEvents = activeBattle.log.slice(beforeLog);
+  battleAnim = null;
+  battleHit = null;
+  battleHeal = null;
+  battleTypeFx = null;
+  for (let i = newEvents.length - 1; i >= 0; i--) {
+    const ev = newEvents[i];
+    if ((ev.type === 'damage' || ev.type === 'miss' || ev.type === 'heal' || ev.type === 'stat-stage' || ev.type === 'status') && ev.oracleId && ev.moveId) {
+      const move = getMoveById(ev.moveId);
+      if (move?.animation) { battleAnim = { oracleId: ev.oracleId, anim: move.animation }; break; }
+    }
+  }
+  for (let i = newEvents.length - 1; i >= 0; i--) {
+    const ev = newEvents[i];
+    if (ev.type === 'damage' && ev.targetId && ev.damage > 0) {
+      battleHit = { oracleId: ev.targetId, damage: ev.damage };
+      // Ruby rule: the move's type effect plays on the defender (a
+      // lightning bolt for a shock move, flames for fire…) — the effect
+      // shows the move happening, then the damage number lands.
+      const move = ev.moveId ? getMoveById(ev.moveId) : null;
+      if (move?.type) battleTypeFx = { oracleId: ev.targetId, type: move.type };
+      break;
+    }
+    if (ev.type === 'thorns' && ev.oracleId && ev.damage > 0) { battleHit = { oracleId: ev.oracleId, damage: ev.damage }; break; }
+    if (ev.type === 'heal' && ev.oracleId && ev.healed > 0) { battleHeal = { oracleId: ev.oracleId, healed: ev.healed }; break; }
+  }
+  for (const ev of newEvents) {
+    if (ev.type === 'send-out') battleThrowIn.add(ev.oracleId);
+  }
+  if (battleThrowIn.size) battleThrowInAt = Date.now();
+  battleNotice = '';
   if (activeBattle.status === 'finished') finishBattle();
   render();
+  // Clear the one-shot markers after they play (no re-render — the
+  // keyframes are one-shot, so stripping the classes stops later renders
+  // from replaying them).
+  if (battleAnim || battleHit || battleHeal || battleThrowIn.size) {
+    setTimeout(clearBattleAnims, 1100);
+  }
 }
 
 // --- Ranch settle ---
@@ -1324,19 +1845,100 @@ function renderPvp() {
   </div>`;
 }
 
+// Pokemon-style status plate: name + level + status badge above chunky
+// HP (green → yellow → red) and SP (blue) bars with the numbers beside.
+// Visual rework only — the HP/SP values and logic are unchanged.
 function battleFighterHtml(battle, sideIdx, partyIdx) {
   const oracle = battle.sides[sideIdx].party[partyIdx];
   const powerful = isPowerfulOracle(oracle);
   const movesUsed = oracle.powerfulMovesUsed || 0;
   const limit = oracle.move_limit || 2;
-  return `<div class="battle-fighter ${oracle.hp <= 0 ? 'battle-fighter--fainted' : ''}">
-    ${spriteHtml(oracle, 'sm')}
-    <p><strong>${esc(oracleDisplayName(oracle))}</strong> ${oracle.isShiny ? '★' : ''} · Lv ${oracle.level} · ${esc(oracle.type)}</p>
-    <p class="muted">Perfect opposite: <strong>${esc(perfectOppositeOf(oracle.type) || '—')}</strong> — ${esc(oracle.type)} moves crit hardest against it (15% crit, ×2.0 damage).</p>
-    ${cosmeticBadgesHtml(oracle)}
-    <div class="hp-bar" role="img" aria-label="HP ${oracle.hp} of ${oracle.maxHp}"><div class="hp-bar__fill" style="width:${hpPct(oracle)}%"></div></div>
-    <p class="hp-text">HP ${oracle.hp}/${oracle.maxHp} · SP ${oracle.sp}/${oracle.maxSp}</p>
+  const hpP = hpPct(oracle);
+  const hpClass = hpP > 50 ? 'battle-bar__fill--hp-high' : hpP > 25 ? 'battle-bar__fill--hp-mid' : 'battle-bar__fill--hp-low';
+  const spP = Math.max(0, Math.round((oracle.sp / Math.max(1, oracle.maxSp)) * 100));
+  const status = oracle.status || null; // engine contract: null | confused | paralyzed | poisoned | infatuated
+  const statusLabel = status ? STATUS_LABELS[status] : null;
+  const hit = battleHit && battleHit.oracleId === oracle.id;
+  return `<div class="battle-plate ${oracle.hp <= 0 ? 'battle-plate--fainted' : ''} ${hit && !animationsReduced() ? 'battle-plate--hit' : ''}">
+    <p class="battle-plate__name"><strong>${esc(oracleDisplayName(oracle))}</strong>${genderMarkerHtml(oracle)} ${oracle.isShiny ? '★' : ''} <span class="battle-plate__level">Lv ${oracle.level}</span>${statusLabel ? ` <span class="battle-status-badge battle-status-badge--${esc(status)}">${esc(statusLabel[0])} ${esc(statusLabel[1])}</span>` : ''}${heldItemPillHtml(oracle.heldItem)}</p>
+    <p class="battle-plate__type muted">${esc(oracle.type)} · Perfect opposite: <strong>${esc(perfectOppositeOf(oracle.type) || '—')}</strong></p>
+    <div class="battle-bar-row"><span class="battle-bar__label">HP</span><div class="battle-bar battle-bar--hp" role="img" aria-label="HP ${oracle.hp} of ${oracle.maxHp}"><div class="battle-bar__fill ${hpClass}" data-battle-fill="hp" data-oracle-id="${esc(oracle.id)}" data-value="${hpP}" style="width:${hpP}%"></div></div><span class="battle-bar__nums" data-battle-nums="hp" data-oracle-id="${esc(oracle.id)}" data-value="${oracle.hp}" data-max="${oracle.maxHp}">${oracle.hp}/${oracle.maxHp}</span></div>
+    <div class="battle-bar-row"><span class="battle-bar__label">SP</span><div class="battle-bar battle-bar--sp" role="img" aria-label="SP ${oracle.sp} of ${oracle.maxSp}"><div class="battle-bar__fill battle-bar__fill--sp" data-battle-fill="sp" data-oracle-id="${esc(oracle.id)}" data-value="${spP}" style="width:${spP}%"></div></div><span class="battle-bar__nums" data-battle-nums="sp" data-oracle-id="${esc(oracle.id)}" data-value="${oracle.sp}" data-max="${oracle.maxSp}">${oracle.sp}/${oracle.maxSp}</span></div>
     ${powerful ? `<p class="powerful-note">⚡ Powerful Oracle — ${movesUsed}/${limit} moves used${(oracle.timeout_turns || 2) === 1 ? ' · 1 turn to move or it times out' : ''}. Recalled Oracles cannot return in this battle.</p>` : ''}
+  </div>`;
+}
+
+// Type move effects (Dec 6, 2026 — Ruby rule): a small inline-SVG effect
+// per type, shown on the defender when a move lands — the move happening,
+// not just a number. Jupitar = a lightning bolt striking down; Vulcan =
+// flames; Neptune = a water splash; Terra = rock shards; Trivia = a
+// moonbeam; Aether = light rays; Apollo = a sun flare; Minerva = a psychic
+// swirl; Bellona = a steel slash; Nox = a shadow burst.
+function battleTypeFxSvg(type) {
+  const S = {
+    Jupitar: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M40 4 L18 40 h12 L26 68 L52 30 h-12 z" fill="#facc15" stroke="#a16207" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    Vulcan: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M36 6 C44 20 56 26 56 42 a20 20 0 1 1 -40 0 C16 30 26 24 28 14 c4 6 6 8 8 8 c0 -6 -2 -10 0 -16z" fill="#f97316" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/><path d="M36 34 c6 6 10 10 10 16 a10 10 0 1 1 -20 0 c0 -6 4 -10 10 -16z" fill="#fde047"/></svg>`,
+    Neptune: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M36 8 C48 24 56 32 56 44 a20 20 0 1 1 -40 0 C16 32 24 24 36 8z" fill="#38bdf8" stroke="#075985" stroke-width="2" stroke-linejoin="round"/><circle cx="28" cy="46" r="3" fill="#e0f2fe"/><circle cx="44" cy="50" r="2.5" fill="#e0f2fe"/><circle cx="36" cy="56" r="2" fill="#e0f2fe"/></svg>`,
+    Terra: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M20 52 L32 28 L44 44 L52 34 L60 52 z" fill="#a16207" stroke="#451a03" stroke-width="2" stroke-linejoin="round"/><path d="M12 56 L22 40 L30 52 z" fill="#92400e"/><path d="M46 58 L54 46 L62 58 z" fill="#78350f"/></svg>`,
+    Trivia: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M46 6 a26 26 0 1 0 6 50 a21 21 0 1 1 -6 -50z" fill="#c4b5fd" stroke="#5b21b6" stroke-width="2" stroke-linejoin="round"/><circle cx="52" cy="20" r="2.5" fill="#ede9fe"/><circle cx="58" cy="34" r="2" fill="#ede9fe"/></svg>`,
+    Aether: `<svg viewBox="0 0 72 72" aria-hidden="true"><g stroke="#fde047" stroke-width="3" stroke-linecap="round"><path d="M36 6 v12 M36 54 v12 M6 36 h12 M54 36 h12 M15 15 l8 8 M49 49 l8 8 M57 15 l-8 8 M23 49 l-8 8"/></g><circle cx="36" cy="36" r="10" fill="#fef9c3" stroke="#a16207" stroke-width="2"/></svg>`,
+    Apollo: `<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="16" fill="#facc15" stroke="#b45309" stroke-width="2"/><g stroke="#f59e0b" stroke-width="3" stroke-linecap="round"><path d="M36 8 v8 M36 56 v8 M8 36 h8 M56 36 h8 M16 16 l6 6 M50 50 l6 6 M56 16 l-6 6 M22 50 l-6 6"/></g></svg>`,
+    Minerva: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M36 10 a26 26 0 1 1 -26 26" fill="none" stroke="#a855f7" stroke-width="4" stroke-linecap="round"/><path d="M36 22 a14 14 0 1 1 -14 14" fill="none" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/><circle cx="36" cy="36" r="5" fill="#e9d5ff" stroke="#7e22ce" stroke-width="2"/></svg>`,
+    Bellona: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M14 58 L52 20 L58 14 L60 22 L22 60 z" fill="#cbd5e1" stroke="#475569" stroke-width="2" stroke-linejoin="round"/><path d="M52 20 L58 14 L64 20 L58 26 z" fill="#94a3b8"/><path d="M10 62 L18 54" stroke="#64748b" stroke-width="4" stroke-linecap="round"/></svg>`,
+    Nox: `<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M36 8 C50 20 58 28 58 42 a22 22 0 1 1 -44 0 C14 28 22 20 36 8z" fill="#4c1d95" stroke="#1e1b4b" stroke-width="2" stroke-linejoin="round"/><circle cx="28" cy="38" r="3" fill="#a78bfa"/><circle cx="44" cy="44" r="2.5" fill="#a78bfa"/><circle cx="36" cy="52" r="2" fill="#a78bfa"/></svg>`,
+  };
+  return S[type] || S.Nox;
+}
+
+// The field sprite: STILL by default (no idle hop/bob/drift on the battle
+// field — Chris's rule, and it costs no bandwidth). Only the throw-in and
+// the attack lunge/spin/burst/glow/flash animate, once each.
+// The player's Oracle is shown FROM BEHIND: the existing front sprite
+// flipped horizontally + scaled up — a placeholder until true back-view
+// sprites exist.
+function battleFighterSpriteHtml(battle, sideIdx, partyIdx) {
+  const oracle = battle.sides[sideIdx].party[partyIdx];
+  const isYou = sideIdx === 0;
+  const size = isYou ? 'lg' : 'md';
+  const reduced = animationsReduced();
+  const anim = battleAnim && battleAnim.oracleId === oracle.id ? battleAnim.anim : null;
+  const throwIn = battleThrowIn.has(oracle.id) && Date.now() - battleThrowInAt < 1500;
+  // Status FX: the persistent status shows while it lasts (hearts for
+  // infatuation), falling back to the most recent matching log event.
+  const fx = oracle.status || battleStatusFxFor(battle, oracle.id);
+  const hit = battleHit && battleHit.oracleId === oracle.id;
+  const heal = battleHeal && battleHeal.oracleId === oracle.id;
+  const typeFx = battleTypeFx && battleTypeFx.oracleId === oracle.id ? battleTypeFx.type : null;
+  const classes = [
+    'battle-fighter__sprite',
+    isYou ? 'battle-fighter__sprite--you' : 'battle-fighter__sprite--foe',
+    isYou ? 'battle-back' : '',
+    anim && !reduced ? `battle-atk--${anim}` : '',
+    throwIn && !reduced ? (isYou ? 'battle-throw-in--you' : 'battle-throw-in--foe') : '',
+    hit && !reduced ? 'battle-hit' : '',
+    oracle.hp <= 0 ? 'battle-fighter__sprite--fainted' : '',
+  ].filter(Boolean).join(' ');
+  const fxText = fx === 'confused' ? '✦ ✦' : fx === 'paralyzed' ? '⚡' : fx === 'poisoned' ? '● ●' : fx === 'infatuated' ? '💕' : '';
+  return `<div class="${classes}">
+    ${fx ? `<span class="battle-status-fx battle-status-fx--${fx}" aria-hidden="true">${fxText}</span>` : ''}
+    ${typeFx && !reduced ? `<span class="battle-type-fx" aria-hidden="true">${battleTypeFxSvg(typeFx)}</span>` : ''}
+    ${hit ? `<span class="battle-dmg-num" aria-hidden="true">-${battleHit.damage}</span>` : ''}
+    ${heal ? `<span class="battle-dmg-num battle-dmg-num--heal" aria-hidden="true">+${battleHeal.healed}</span>` : ''}
+    ${spriteHtml(oracle, size, { still: true })}
+  </div>`;
+}
+
+// One green EXP bar per Oracle on the win screen, filling from the progress
+// it had before the award to the progress it has after (100% + "Leveled
+// up!" when it crossed a level). Most Oracles start at level 1, so the
+// first win fills from 0% — visible and satisfying by design.
+function expBarHtml(bar) {
+  return `<div class="battle-exp-bar">
+    <p><strong>${esc(bar.name)}</strong> +${bar.amount} EXP${bar.levelsGained ? ` — <span class="battle-exp-bar__levelup">Leveled up! Lv ${bar.levelAfter}</span>` : ''}</p>
+    <div class="battle-exp-bar__track" role="img" aria-label="Experience ${bar.toPct} percent to next level">
+      <div class="battle-exp-bar__fill" style="--exp-from:${bar.fromPct}%;--exp-to:${bar.toPct}%;width:${bar.toPct}%"></div>
+    </div>
+    <p class="muted">Lv ${bar.levelBefore} → Lv ${bar.levelAfter}</p>
   </div>`;
 }
 
@@ -1349,10 +1951,21 @@ function renderBattle() {
     const r = battleResult;
     const won = r.winner === 0;
     const draw = r.winner === null;
+    // Win fanfare — once per result, only when sound is on.
+    if (won && shouldPlayMusic(state.options) && fanfarePlayedFor !== r) {
+      fanfarePlayedFor = r;
+      playWinFanfare();
+    }
+    // The result is a game screen, not a receipt: a big VICTORY / DEFEAT
+    // banner and the player's surviving Oracles standing in it.
+    const survivors = activeBattle ? activeBattle.sides[0].party.filter((o) => o.hp > 0) : [];
     return `<h2>PvP — ${draw ? 'Draw' : won ? 'You won!' : 'You lost'}</h2>
     <div class="neon-card battle-result">
+      <div class="battle-result__banner battle-result__banner--${won ? 'win' : draw ? 'draw' : 'loss'}" role="status">${won ? '★ VICTORY! ★' : draw ? 'DRAW' : 'DEFEAT'}</div>
+      ${survivors.length ? `<div class="battle-result__party">${survivors.map((o) => spriteHtml(o, 'sm', { still: true })).join('')}</div>` : ''}
       <p><strong>${draw ? 'A draw — nobody wins, nobody loses.' : won ? `Victory over ${esc(r.foeName)}!` : `${esc(r.foeName)} won this one.`}</strong></p>
       <h3>EXP gained</h3>
+      ${won && r.expBars?.length ? `<div class="battle-exp-bars">${r.expBars.map(expBarHtml).join('')}</div>` : ''}
       <ul class="move-list">${r.expLines.length ? r.expLines.map((l) => `<li>${esc(l)}</li>`).join('') : '<li class="muted">No EXP this time.</li>'}</ul>
       ${r.isBot ? `<p class="muted">Practice battle — a little EXP only. No Lucre, no wager, no streak, no Dex entries from bot battles.</p>` : `
       <h3>Lucre</h3>
@@ -1371,14 +1984,26 @@ function renderBattle() {
   const mySide = battle.sides[0];
   const foeSide = battle.sides[1];
   const logEvents = battle.log.slice(-40);
-  const moveArea = mySide.active.map((partyIdx, slot) => {
+  const isBot = meta.kind === 'bot';
+  // Arena rule: grassy field for practice-bot battles, rocky ember field
+  // for real PvP.
+  const arena = isBot ? 'grass' : 'rock';
+  const trainer = meta.trainer || null;
+  const bench = mySide.bench.map((pi) => mySide.party[pi]);
+  const usableItems = (state.bag.items || []).filter((i) => (i.id === 'health-pot' || i.id === 'sp-pot' || i.id === 'love-potion' || i.id === 'mighty-health-pot' || i.id === 'mighty-sp-pot' || i.id === 'grand-elixir') && i.qty > 0);
+  const trainerHtml = trainer ? `<div class="battle-trainer" title="${esc(trainer.name)} — the practice bot's trainer">
+    <div class="battle-trainer__art">${trainer.svg}</div>
+    <p class="battle-trainer__name">${esc(trainer.name)}</p>
+  </div>` : '';
+  const movePanel = `<div class="battle-panel">${mySide.active.map((partyIdx, slot) => {
     const oracle = mySide.party[partyIdx];
     const moves = availableMoves(oracle, { powerfulActive: true });
     const affordable = affordableMoves(oracle, { powerfulActive: true });
     const chosen = battleChoices[slot];
     const buttons = moves.map((m) => {
       const canAfford = m.spCost <= oracle.sp;
-      return `<button class="btn move-btn ${chosen === m.id ? 'move-btn--chosen' : ''} ${canAfford ? '' : 'move-btn--grey'}" data-battle-move="${esc(m.id)}" data-battle-slot="${slot}" type="button" ${canAfford ? '' : 'disabled'}>${esc(m.name)} · ${esc(m.type)} · ${m.power ? `${m.power} pow` : 'Status'} · ${m.spCost} SP${canAfford ? '' : ' — not enough SP'}</button>`;
+      const dotColor = TYPE_COLORS[m.type] || '#8a6d3b';
+      return `<button class="btn move-btn ${chosen === m.id ? 'move-btn--chosen' : ''} ${canAfford ? '' : 'move-btn--grey'}" data-battle-move="${esc(m.id)}" data-battle-slot="${slot}" type="button" ${canAfford ? '' : 'disabled'}><span class="move-type-dot" style="background:${dotColor}" aria-hidden="true"></span>${esc(m.name)} · ${esc(m.type)} · ${m.power ? `${m.power} pow` : 'Status'} · ${m.spCost} SP${canAfford ? '' : ' — not enough SP'}</button>`;
     }).join('');
     const nudgeBtn = affordable.length === 0
       ? `<button class="btn move-btn move-btn--nudge" data-battle-move="${esc(NUDGE.id)}" data-battle-slot="${slot}" type="button">${esc(NUDGE.name)} — free fallback (all SP spent, ${NUDGE.power} power, ${NUDGE.accuracy}% accuracy)</button>` : '';
@@ -1387,17 +2012,56 @@ function renderBattle() {
       <div class="move-grid">${buttons}${nudgeBtn}</div>
       ${chosen ? `<p class="muted">Chosen: ${esc((getMoveById(chosen) || {}).name || chosen)} — waiting for your other Oracle…</p>` : ''}
     </div>`;
-  }).join('');
+  }).join('')}</div>`;
+  const bagPanel = usableItems.length ? `<div class="battle-panel">
+    <p><strong>Use an item — it takes the turn.</strong> Your Oracle doesn't attack this round; the foe still does.</p>
+    ${usableItems.map((item) => {
+      const def = ITEM_DEFS[item.id];
+      const effect = item.id === 'health-pot' ? 'restores 20 HP' : item.id === 'sp-pot' ? 'restores 10 SP' : item.id === 'mighty-health-pot' ? 'restores 50 HP' : item.id === 'mighty-sp-pot' ? 'restores 25 SP' : item.id === 'grand-elixir' ? 'restores all HP and all SP' : 'infatuates the foe for 3 turns — opposite genders only';
+      return `<p><button class="btn battle-item-btn" data-battle-use-item="${esc(item.id)}" type="button">${itemIconHtml(item.id)}<span class="battle-item-btn__name">${esc(def.name)}</span><span class="battle-item-btn__qty">×${item.qty}</span><span class="battle-item-btn__effect">— ${effect}</span></button></p>`;
+    }).join('')}
+  </div>` : `<div class="battle-panel"><p class="muted">No usable items in your Bag — health pots, SP pots, and Love Potions show up here when you have them.</p></div>`;
+  const switchPanel = bench.length ? `<div class="battle-panel">
+    <p><strong>Switching takes the turn.</strong> Your Oracle doesn't attack this round; the foe still does. The new Oracle comes in with a throw-in.</p>
+    ${bench.map((o) => {
+      const benchIdx = mySide.party.indexOf(o);
+      return mySide.active.map((pi, slot) => {
+        const out = mySide.party[pi];
+        return `<p><button class="btn" data-battle-switch="${benchIdx}" data-battle-slot="${slot}" type="button">Send in ${esc(oracleDisplayName(o))} (Lv ${o.level}) — swap out ${esc(oracleDisplayName(out))}</button></p>`;
+      }).join('');
+    }).join('')}
+  </div>` : `<div class="battle-panel"><p class="muted">No bench Oracle to switch in — in 1v1 your party fights with just the one Oracle out; in 2v2 the third party member waits on the bench.</p></div>`;
+  const menuHtml = `<div class="battle-menu" role="group" aria-label="Battle menu">
+    ${BATTLE_VINE_SVG}
+    <div class="battle-menu__grid">
+      <button class="battle-menu__btn ${battleUi.panel === 'moves' ? 'battle-menu__btn--active' : ''}" data-battle-menu="moves" type="button">⚔️ Attack</button>
+      <button class="battle-menu__btn" data-battle-escape type="button">💨 Escape${isBot ? '' : '<small>(forfeit in PvP)</small>'}</button>
+      <button class="battle-menu__btn ${battleUi.panel === 'bag' ? 'battle-menu__btn--active' : ''}" data-battle-menu="bag" type="button">🎒 Bag</button>
+      <button class="battle-menu__btn ${battleUi.panel === 'switch' ? 'battle-menu__btn--active' : ''}" data-battle-menu="switch" type="button" ${bench.length ? '' : 'disabled'}>🔄 Switch</button>
+    </div>
+    ${bench.length ? '' : '<p class="battle-menu__note">Switch is off — no bench Oracle in this battle.</p>'}
+  </div>`;
 
   return `<h2>PvP — ${esc(meta.format)} vs ${esc(meta.foeName)}</h2>
   <div class="neon-card battle-arena">
-    <p class="muted">Round ${battle.round + 1} · ${esc(meta.kind === 'bot' ? `Practice bot (${BOT_DIFFICULTIES[meta.difficulty]?.label || meta.difficulty})` : 'Real PvP')} · Wager: ${meta.wager ? `${meta.wager} Lucre` : 'friendly (0 Lucre)'}${meta.kind === 'bot' ? ' · Bot battles pay a little EXP only — no Lucre, no Dex, no streak.' : ''}</p>
-    <div class="battle-sides">
-      <div class="battle-side"><h3>Your side</h3>${mySide.active.map((pi) => battleFighterHtml(battle, 0, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
-      <div class="battle-side"><h3>${esc(meta.foeName)}</h3>${foeSide.active.map((pi) => battleFighterHtml(battle, 1, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
+    <p class="muted">Round ${battle.round + 1} · ${esc(isBot ? `Practice bot (${BOT_DIFFICULTIES[meta.difficulty]?.label || meta.difficulty})` : 'Real PvP')} · Wager: ${meta.wager ? `${meta.wager} Lucre` : 'friendly (0 Lucre)'}${isBot ? ' · Bot battles pay a little EXP only — no Lucre, no Dex, no streak.' : ''}</p>
+    <div class="battle-layout">
+      <div class="battle-scene battle-scene--${arena}">
+        ${battleArenaSceneHtml(arena)}
+        <div class="battle-field">
+          <div class="battle-field__cell battle-field__foe-plate">${foeSide.active.map((pi) => battleFighterHtml(battle, 1, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
+          <div class="battle-field__cell battle-field__foe-sprites">${trainerHtml}${foeSide.active.map((pi) => battleFighterSpriteHtml(battle, 1, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
+          <div class="battle-field__cell battle-field__you-sprites"><div class="battle-trainer battle-trainer--you" title="You — your trainer avatar">
+    <div class="battle-trainer__art">${playerAvatarSvg()}</div>
+    <p class="battle-trainer__name">You</p>
+  </div>${mySide.active.map((pi) => battleFighterSpriteHtml(battle, 0, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
+          <div class="battle-field__cell battle-field__you-plate">${mySide.active.map((pi) => battleFighterHtml(battle, 0, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
+        </div>
+      </div>
+      ${menuHtml}
     </div>
-    ${moveArea}
-    <p><button class="btn ghost" data-pvp-forfeit type="button">Forfeit this battle</button></p>
+    ${battleNotice ? `<p class="note">${esc(battleNotice)}</p>` : ''}
+    ${battleUi.panel === 'moves' ? movePanel : battleUi.panel === 'bag' ? bagPanel : switchPanel}
     <h3>Battle log</h3>
     <ol class="battle-log" data-battle-log>${logEvents.map((e) => `<li>${esc(logLineText(e))}</li>`).join('')}</ol>
   </div>`;
@@ -1550,12 +2214,13 @@ function renderDex() {
     }
     const { tier, reveals } = entryTier(state.dex, species.id);
     const owned = entry.owned || entry.previouslyOwned;
+    const ownedOracle = state.oracles.find((x) => x.speciesId === species.id);
     const symbol = entrySymbol(state.dex, species.id);
     const show = (key) => reveals.includes(key);
     const okaySkills = species.skills.filter((s) => s.rating === 'Okay').map((s) => s.name);
     return `<article class="neon-card dex-card">
       ${spriteHtml({ speciesId: species.id, name: species.name, type: species.type, isShiny: false }, 'sm')}
-      <h3>${esc(species.name)}</h3>
+      <h3>${esc(species.name)}${ownedOracle ? genderMarkerHtml(ownedOracle) : ''}</h3>
       <p><span class="dex-symbol ${symbol === 'filled' ? 'dex-symbol--filled' : 'dex-symbol--empty'}" title="${owned ? 'Owned now or in the past' : 'Never owned'}">${symbol === 'filled' ? '● owned' : '○ never owned'}</span></p>
       <p class="muted">${tierLabel(tier, entry.battles, entry.owned)} · Seen via ${esc(entry.seenVia || 'battle')} · ${entry.battles} battle${entry.battles === 1 ? '' : 's'} vs this species</p>
       ${show('element') ? `<p>Element: <strong>${esc(species.type)}</strong></p>` : ''}
@@ -1586,9 +2251,32 @@ function renderDex() {
 // There is deliberately NO "Replay the walk-in" button yet — it arrives
 // with the Phase 4 animation.
 function mallItemControls(item) {
-  const owned = ownsItem(state.mall, item.id);
   const shop = MALL_SHOPS.find((s) => s.id === item.shopId);
   const accountWide = ['frame', 'background'].includes(item.slot);
+  // Consumables + held items live in the Bag (stackable) — always buyable
+  // while affordable and the Bag has room; "owned" doesn't apply.
+  if (item.slot === 'consumable' || item.slot === 'held') {
+    const inBag = state.bag.items.find((i) => i.id === item.id);
+    const afford = state.lucre >= item.priceLucre;
+    return `<p><strong>${item.priceLucre} Lucre</strong> <span class="muted">(PROPOSED price — Chris to confirm)</span>${inBag ? ` · In your Bag ×${inBag.qty}` : ''}</p>
+      <p><button class="btn" data-mall-buy="${esc(item.id)}" type="button" ${afford ? '' : 'disabled'}>Buy for ${item.priceLucre} Lucre</button>
+      ${afford ? '' : `<span class="muted">Not enough Lucre — you hold ${state.lucre}.</span>`}</p>
+      <p class="muted">${item.slot === 'held' ? 'Held item — equip it on an Oracle from My Oracles or the Bag.' : 'Goes straight into your Bag, ready for battle.'}</p>`;
+  }
+  // Trainer clothes live in the avatar wardrobe — owned means the style is
+  // unlocked in the avatar editor, not in state.mall.owned.
+  if (item.slot.startsWith('trainer-')) {
+    const owned = ownsTrainerStyle(state.avatar, item.id);
+    if (!owned) {
+      const afford = state.lucre >= item.priceLucre;
+      return `<p><strong>${item.priceLucre} Lucre</strong> <span class="muted">(PROPOSED price — Chris to confirm)</span></p>
+        <p><button class="btn" data-mall-buy="${esc(item.id)}" type="button" ${afford ? '' : 'disabled'}>Buy for ${item.priceLucre} Lucre</button>
+        ${afford ? '' : `<span class="muted">Not enough Lucre — you hold ${state.lucre}.</span>`}</p>
+        <p class="muted">Unlocks this style in the avatar editor.</p>`;
+    }
+    return `<p><span class="pill"><b>Owned</b></span> <span class="muted">In your wardrobe — pick it in the avatar editor (Options or My Oracles).</span></p>`;
+  }
+  const owned = ownsItem(state.mall, item.id);
   if (!owned) {
     const afford = state.lucre >= item.priceLucre;
     return `<p><strong>${item.priceLucre} Lucre</strong> <span class="muted">(PROPOSED price — Chris to confirm)</span></p>
@@ -1640,8 +2328,10 @@ function renderMall() {
       <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
       <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
       <p class="muted">${esc(shop.blurb)}</p>
+      <div class="mall-shop-scene">${mallShopSceneSvg(shop.id)}</div>
       <div class="oracle-grid">
         ${stock.map((item) => `<article class="neon-card oracle-card">
+          <div class="mall-item-pic">${mallItemIcon(item)}</div>
           <h3>${esc(item.name)}</h3>
           <p>${esc(SLOT_LABELS[item.slot])} · ${esc(item.rarity)}</p>
           <p class="muted">${esc(item.blurb)}</p>
@@ -1909,6 +2599,7 @@ function render() {
   renderNotice();
   renderWren();
   renderTour();
+  renderAvatar();
   renderWrenBubble();
   const el = sectionEl();
   if (!el) return;
@@ -1917,7 +2608,7 @@ function render() {
   stopRanchBubbleTimer();
   // Bag / Mall entry animations keep their own timers across re-renders
   // while their area is open; leaving the area resets them.
-  if (currentRoute !== 'bag') { stopBagAnimTimer(); bagUi.anim = undefined; }
+  if (currentRoute !== 'bag') { stopBagAnimTimer(); bagUi.anim = undefined; bagNote = ''; }
   if (currentRoute !== 'mall') { stopMallWalkinTimers(); mallUi.walkin = undefined; }
   if (overlayOpen && currentRoute) {
     const overlay = $('#areaOverlay');
@@ -1955,6 +2646,9 @@ function render() {
   // Keep the battle log scrolled to the latest lines.
   const logEl = document.querySelector('#areaOverlayContent [data-battle-log]');
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  // Ruby rule (Dec 6, 2026): the HP/SP numbers tick down in sync with the
+  // bars — animate them after the battle scene is in the DOM.
+  if (activeBattle || battleResult) animateBattleNums();
   document.querySelectorAll('.wood-sign').forEach((b) => {
     b.classList.toggle('active', overlayOpen && b.dataset.route === currentRoute);
     b.setAttribute('aria-current', overlayOpen && b.dataset.route === currentRoute ? 'page' : 'false');
@@ -1973,6 +2667,7 @@ function onRouteChange(countAsAction) {
     activeBattle = null;
     battleMeta = null;
     battleChoices = {};
+    stopBattleMusic();
   }
   currentRoute = next;
   overlayOpen = !!next;
@@ -2071,6 +2766,7 @@ document.addEventListener('click', (e) => {
   // pushState (not a hash set) so leaving doesn't count as a menu action.
   if (t.id === 'areaLeave') {
     if (activeBattle && !battleResult) { activeBattle = null; battleMeta = null; battleChoices = {}; }
+    stopBattleMusic(); // leaving mid-battle abandons it — the loop stops
     history.pushState(null, '', '#/');
     currentRoute = null;
     overlayOpen = false;
@@ -2113,9 +2809,11 @@ document.addEventListener('click', (e) => {
       state.pendingHatch = null;
       state.optedOut = false;
       state.tutorialSeen = false;
-      state.tutorialActive = true;
-      state.tutorialStep = 0;
       save();
+      // First entry (Dec 6, 2026): design your trainer BEFORE the tour
+      // starts. Skippable — the tour begins after Save/Skip.
+      if (!isAvatarDone(state.avatar)) openAvatarCreator(true);
+      else { state.tutorialActive = true; state.tutorialStep = 0; save(); }
       render();
     } else {
       // Opting out: the Oracle is NOT deleted — it waits in the Sanctuary
@@ -2136,9 +2834,11 @@ document.addEventListener('click', (e) => {
     state.dex = setOwned(state.dex, oracle.speciesId, true);
     state.waitingOracle = null;
     state.optedOut = false;
-    state.tutorialActive = true;
-    state.tutorialStep = 0;
     save();
+    // First entry (Dec 6, 2026): design your trainer BEFORE the tour
+    // starts. Skippable — the tour begins after Save/Skip.
+    if (!isAvatarDone(state.avatar)) openAvatarCreator(true);
+    else { state.tutorialActive = true; state.tutorialStep = 0; save(); }
     render();
     return;
   }
@@ -2193,6 +2893,7 @@ document.addEventListener('click', (e) => {
       const target = partnerOracle() || state.oracles.find((o) => state.party.includes(o.id));
       if (target && res.effect?.kind === 'heal-hp') target.hp = Math.min(target.maxHp, target.hp + res.effect.amount);
       if (target && res.effect?.kind === 'restore-sp') target.sp = Math.min(target.maxSp, target.sp + res.effect.amount);
+      if (target && res.effect?.kind === 'heal-all') { target.hp = target.maxHp; target.sp = target.maxSp; }
       save(); render();
     }
     return;
@@ -2298,6 +2999,7 @@ document.addEventListener('click', (e) => {
   }
   if (t.hasAttribute('data-pvp-back')) {
     activeBattle = null; battleMeta = null; battleChoices = {}; battleResult = null;
+    stopBattleMusic();
     render(); return;
   }
   if (t.hasAttribute('data-pvp-rematch-bot')) {
@@ -2326,8 +3028,148 @@ document.addEventListener('click', (e) => {
     const mySide = activeBattle.sides[0];
     const allChosen = mySide.active.every((_, s) => battleChoices[s]);
     if (allChosen) resolveRound();
-    else render();
+    else { clearBattleAnims(); render(); }
     return;
+  }
+  // --- Battle menu (wooden SNES menu, right of the arena) ---
+  if (t.dataset.battleMenu) {
+    battleUi.panel = t.dataset.battleMenu; // 'moves' | 'bag' | 'switch'
+    battleNotice = '';
+    clearBattleAnims();
+    render();
+    return;
+  }
+  if (t.hasAttribute('data-battle-escape')) {
+    if (!activeBattle) return;
+    if (battleMeta?.kind === 'bot') {
+      // Practice escape: a clean exit — no winner, no rewards, no result
+      // screen, just back to PvP.
+      activeBattle = null; battleMeta = null; battleChoices = {}; battleResult = null;
+      battleUi.panel = 'moves'; battleNotice = '';
+      stopBattleMusic();
+      render();
+    } else {
+      // Real PvP: escape counts as a forfeit/loss (same path as Forfeit).
+      if (activeBattle.status === 'active') {
+        activeBattle.winner = 1;
+        activeBattle.status = 'finished';
+        activeBattle.log.push({ type: 'battle-end', winner: 1 });
+        finishBattle();
+        render();
+      }
+    }
+    return;
+  }
+  if (t.dataset.battleUseItem) {
+    if (!activeBattle || activeBattle.status !== 'active') return;
+    const itemId = t.dataset.battleUseItem;
+    const mySide = activeBattle.sides[0];
+    // Love Potion: only works on the OPPOSITE gender. Check the two active
+    // Oracles first — same gender (or a missing gender) means no effect and
+    // the potion is NOT consumed.
+    if (itemId === 'love-potion') {
+      const foeSide = activeBattle.sides[1];
+      const myOracle = mySide.party[mySide.active[0]];
+      const foeOracle = foeSide.party[foeSide.active[0]];
+      const g1 = myOracle?.gender;
+      const g2 = foeOracle?.gender;
+      if (!g1 || !g2 || g1 === g2) {
+        battleNotice = "It didn't work — both Oracles are the same gender, so the Love Potion has no effect.";
+        render();
+        return;
+      }
+      const res = useItem(state.bag, 'love-potion');
+      if (!res.ok) return;
+      state.bag = res.bag;
+      // The engine's canonical helper sets status + statusTurns (3) and
+      // logs the infliction; the engine enforces "cannot act" from there.
+      applyInfatuation(activeBattle, 1, foeSide.active[0], 3);
+      save();
+      battleUi.panel = 'moves';
+      // The potion TAKES THE TURN — same pattern as a health pot.
+      battleChoices = {};
+      resolveRound();
+      return;
+    }
+    const isElixir = itemId === 'grand-elixir';
+    const wantHp = itemId === 'health-pot' || itemId === 'mighty-health-pot';
+    // Apply to the first active Oracle that actually needs it — don't
+    // consume the item when nothing needs healing. The Grand Elixir
+    // counts if the Oracle needs HP or SP (it restores both).
+    const targetIdx = mySide.active.find((pi) => {
+      const o = mySide.party[pi];
+      if (isElixir) return o.hp < o.maxHp || o.sp < o.maxSp;
+      return wantHp ? o.hp < o.maxHp : o.sp < o.maxSp;
+    });
+    if (targetIdx === undefined) {
+      battleNotice = isElixir ? 'Your Oracles are already at full HP and SP — nothing to restore.' : wantHp ? 'Your Oracles are already at full HP — nothing to heal.' : 'Your Oracles are already at full SP.';
+      render();
+      return;
+    }
+    const res = useItem(state.bag, itemId);
+    if (!res.ok || !res.effect) return;
+    state.bag = res.bag;
+    const target = mySide.party[targetIdx];
+    if (res.effect.kind === 'heal-hp') target.hp = Math.min(target.maxHp, target.hp + res.effect.amount);
+    else if (res.effect.kind === 'restore-sp') target.sp = Math.min(target.maxSp, target.sp + res.effect.amount);
+    else if (res.effect.kind === 'heal-all') { target.hp = target.maxHp; target.sp = target.maxSp; }
+    activeBattle.log.push({ type: 'item-used', side: 0, oracleId: target.id, itemId, kind: res.effect.kind, amount: res.effect.amount });
+    save();
+    battleUi.panel = 'moves';
+    // Using an item TAKES THE TURN — the Oracle doesn't attack this round,
+    // so the round resolves with the player's slots as passes (the bot
+    // still attacks).
+    // HOOK (future ability exception): if the Oracle has an ability that
+    // says using an item does NOT take the turn, resolve with its move
+    // instead — no such ability exists yet, so the item always takes the
+    // turn for now.
+    battleChoices = {};
+    resolveRound();
+    return;
+  }
+  if (t.dataset.battleSwitch) {
+    if (!activeBattle || activeBattle.status !== 'active') return;
+    const benchIdx = Number(t.dataset.battleSwitch);
+    const slot = Number(t.dataset.battleSlot || 0);
+    const mySide = activeBattle.sides[0];
+    if (!mySide.bench.includes(benchIdx) || !mySide.active.includes(mySide.active[slot])) return;
+    const oldIdx = mySide.active[slot];
+    mySide.active[slot] = benchIdx;
+    mySide.bench = mySide.bench.filter((i) => i !== benchIdx);
+    mySide.bench.push(oldIdx);
+    const inOracle = mySide.party[benchIdx];
+    battleThrowIn.add(inOracle.id);
+    battleThrowInAt = Date.now();
+    activeBattle.log.push({ type: 'switch', side: 0, oracleId: inOracle.id, outId: mySide.party[oldIdx].id });
+    battleUi.panel = 'moves';
+    // Switching TAKES THE TURN — the round resolves with the player's
+    // slots as passes (the bot still attacks).
+    battleChoices = {};
+    resolveRound();
+    if (battleThrowIn.size) setTimeout(clearBattleAnims, 1100);
+    return;
+  }
+  // --- Profile display (My Oracles → Inspect) ---
+  if (t.dataset.displayOracle) {
+    const id = t.dataset.displayOracle;
+    state.displayOracleId = state.displayOracleId === id ? null : id;
+    save(); render(); return;
+  }
+  // --- Held items: equip / unequip (My Oracles cards + Bag rows) ---
+  if (t.dataset.heldEquip && t.dataset.heldItem) {
+    heldItemNote = equipHeldItem(t.dataset.heldEquip, t.dataset.heldItem) || '';
+    render(); return;
+  }
+  if (t.dataset.heldUnequip) {
+    heldItemNote = unequipHeldItem(t.dataset.heldUnequip) || '';
+    render(); return;
+  }
+  if (t.dataset.heldEquipBtn) {
+    const itemId = t.dataset.heldEquipBtn;
+    const sel = document.querySelector(`[data-held-equip-for="${itemId}"]`);
+    const oracleId = sel?.value;
+    bagNote = oracleId ? (equipHeldItem(oracleId, itemId) || '') : 'Pick an Oracle first.';
+    render(); return;
   }
   // --- Ranch ---
   if (t.dataset.ranchDrop && t.dataset.ranchPartner) {
@@ -2428,6 +3270,38 @@ document.addEventListener('click', (e) => {
     // exact words, no paraphrase.
     if (guestGuard()) { save(); render(); return; }
     const item = getMallItem(t.dataset.mallBuy);
+    if (!item) { mallMessage = 'That item is not on sale here.'; save(); render(); return; }
+    // Route by slot (Dec 6, 2026): consumables + held items go to the Bag,
+    // trainer clothes go to the avatar wardrobe, cosmetics go to mall.owned.
+    if (item.slot === 'consumable' || item.slot === 'held') {
+      const res = buyBagItem(state.bag, state.mall, state.lucre, t.dataset.mallBuy);
+      if (res.ok) {
+        state.bag = res.bag; state.lucre = res.lucre;
+        mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your Bag now${item.slot === 'held' ? ', ready to equip on an Oracle from My Oracles or the Bag' : ', ready for battle'}.`;
+      } else if (res.reason === 'not-enough-lucre') {
+        mallMessage = `Not enough Lucre for ${item.name} — it costs ${item.priceLucre} Lucre and you hold ${state.lucre}. Check in daily to build your stash.`;
+      } else if (res.reason === 'bag-full') {
+        mallMessage = `Your Bag is full — ${item.name} needs a free slot. Use something first.`;
+      } else {
+        mallMessage = 'That item is not on sale here.';
+      }
+      save(); render(); return;
+    }
+    if (item.slot.startsWith('trainer-')) {
+      if (!state.avatar) state.avatar = createAvatarState();
+      const res = buyTrainerClothing(state.avatar, state.lucre, t.dataset.mallBuy);
+      if (res.ok) {
+        state.avatar = res.avatar; state.lucre = res.lucre;
+        mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your wardrobe now. Pick it in the avatar editor (Options or My Oracles).`;
+      } else if (res.reason === 'not-enough-lucre') {
+        mallMessage = `Not enough Lucre for ${item.name} — it costs ${item.priceLucre} Lucre and you hold ${state.lucre}. Check in daily to build your stash.`;
+      } else if (res.reason === 'already-owned') {
+        mallMessage = `You already own ${item.name} — it is in your wardrobe.`;
+      } else {
+        mallMessage = 'That item is not on sale here.';
+      }
+      save(); render(); return;
+    }
     const res = buyCosmetic(state.mall, state.lucre, t.dataset.mallBuy);
     if (res.ok) {
       state.mall = res.mall;
@@ -2611,6 +3485,36 @@ document.addEventListener('click', (e) => {
     }
     return;
   }
+  // --- Trainer avatar designer (Dec 6, 2026) ---
+  if (t.dataset.avatarPart && t.dataset.avatarValue) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    const part = t.dataset.avatarPart;
+    const value = t.dataset.avatarValue;
+    // Locked styles are disabled in the editor, but guard anyway — a
+    // style you don't own can't be picked.
+    if (['shirt', 'pants', 'shoes', 'hat'].includes(part) && !ownsStyle(avatarUi.draft, value)) return;
+    avatarUi.draft[part] = value;
+    renderAvatar();
+    return;
+  }
+  if (t.hasAttribute('data-avatar-save')) {
+    if (!avatarUi.open || !avatarUi.draft) return;
+    state.avatar = { ...avatarUi.draft, done: true };
+    closeAvatarCreator(avatarUi.fromTour);
+    return;
+  }
+  if (t.hasAttribute('data-avatar-skip')) {
+    if (!avatarUi.open) return;
+    // Skip = the default avatar, marked done so the creator doesn't pop
+    // up again on first entry. Changeable any time from Options.
+    state.avatar = { ...createAvatarState(), done: true };
+    closeAvatarCreator(avatarUi.fromTour);
+    return;
+  }
+  if (t.hasAttribute('data-avatar-edit')) {
+    openAvatarCreator(false);
+    return;
+  }
   if (t.hasAttribute('data-tour-next')) {
     const step = state.tutorialStep || 0;
     if (step >= TOUR_STOPS.length - 1) {
@@ -2704,11 +3608,27 @@ window.RCROracles = {
 // Browsers block sound until the user interacts, so the first tap/click on
 // the page starts it; the toggle pauses/resumes it after that.
 function syncAreaMusic() {
+  const battleActive = activeBattle && !battleResult;
+  const wantPlay = shouldPlayMusic(state.options);
+  // The chiptune loop only lives while a battle is active — any render
+  // outside a battle (result screen, back to PvP, route change) stops it.
+  if (!battleActive) stopBattleMusic();
+  const ids = ['ranchMusic', 'mallMusic', 'lobbyMusic'];
+  if (!wantPlay || battleActive) {
+    // Music OFF, or a battle is running: the chiptune loop owns the audio
+    // while a battle runs — pause every area track so the two never
+    // overlap. The area music resumes when the battle ends (render calls
+    // this again with battleResult set).
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && !el.paused) el.pause();
+    });
+    return;
+  }
   const targetId = currentRoute === 'ranch' ? 'ranchMusic'
     : currentRoute === 'mall' ? 'mallMusic'
     : 'lobbyMusic';
-  const wantPlay = shouldPlayMusic(state.options);
-  ['ranchMusic', 'mallMusic', 'lobbyMusic'].forEach((id) => {
+  ids.forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     if (id === targetId && wantPlay) {

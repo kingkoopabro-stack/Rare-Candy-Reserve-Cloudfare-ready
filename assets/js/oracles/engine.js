@@ -12,6 +12,17 @@
 // RNG is injectable (default Math.random) so tests are deterministic.
 // PLACEHOLDER (doc silent): heal restores 25% Max HP; flinch chance is 30%.
 // Stat stages: each stage = +/-20% of the stat, clamped -3..+3.
+// Status effects (Dec 6, 2026): confusion — 1-in-3 chance to hurt itself for
+// max(1, floor(maxHp/8)) instead of acting; paralysis — 25% chance the Oracle
+// cannot move that turn; poison — 1/8 max HP damage at end of turn. One status
+// at a time (a new status replaces the old); statuses last until the battle
+// ends and are cleared then, so nothing leaks to the real owned Oracle.
+// Gender, infatuation + held items (Dec 6, 2026): gender is random at
+// hatching ('male' | 'female', see ensureGender for the stable backfill of
+// older Oracles); infatuation (Love Potion) blocks the Oracle from acting
+// for INFATUATION_TURNS (3) turns, then wears off; held items — Divers Suit
+// halves Neptune damage, Spiked Armor deals THORNS_FRACTION (1/8 max HP)
+// back to physical attackers.
 
 import { getSpecies, isPowerfulSpecies } from './data/species.js';
 import { effectiveness, stabMultiplier, isPerfectOpposite } from './data/types.js';
@@ -27,6 +38,12 @@ export const PERFECT_CRIT_MULTIPLIER = 2.0;
 export const POWERFUL_STAT_BOOST = 1.2; // +20% ATK / Sp ATK / SPD while out
 export const HEAL_FRACTION = 0.25; // PLACEHOLDER: heal restores 25% Max HP
 export const FLINCH_CHANCE = 0.3; // PLACEHOLDER: flinch-chance moves flinch 30% of the time
+export const CONFUSION_CHANCE = 1 / 3; // confused Oracle hurts itself 1 time in 3
+export const CONFUSION_SELF_HIT_FRACTION = 0.125; // self-hit = max(1, floor(maxHp / 8))
+export const PARALYSIS_CHANCE = 0.25; // paralyzed Oracle cannot move 25% of the time
+export const POISON_FRACTION = 0.125; // poison tick = max(1, floor(maxHp / 8)) per turn
+export const THORNS_FRACTION = 0.125; // Spiked Armor thorns = max(1, floor(attacker maxHp / 8)) — same 1/8 rule as poison/confusion (Dec 6, 2026)
+export const INFATUATION_TURNS = 3; // Love Potion infatuation lasts 3 turns (Dec 6, 2026)
 export const STAGE_STEP = 0.2; // each stat stage is +/-20%
 export const MAX_STAGE = 3;
 
@@ -52,7 +69,7 @@ function clone(value) {
 }
 
 // Build a level-1 (or higher) Oracle instance from a species id.
-// opts: { id, level, attitude, isShiny, palette, nickname, rng }
+// opts: { id, level, attitude, isShiny, palette, nickname, gender, heldItem, rng }
 export function createOracleInstance(speciesId, opts = {}) {
   const species = getSpecies(speciesId);
   if (!species) throw new Error(`Unknown species: ${speciesId}`);
@@ -67,6 +84,10 @@ export function createOracleInstance(speciesId, opts = {}) {
     speciesId,
     name: species.name,
     nickname: opts.nickname || null,
+    // Gender (Dec 6, 2026): random at hatching, 50/50 via the injectable rng.
+    // Explicit opts.gender wins (e.g. tests / restores); older Oracles without
+    // one get a stable gender from ensureGender() at load time.
+    gender: opts.gender || (rng() < 0.5 ? 'male' : 'female'),
     type: species.type,
     level,
     exp: expForLevel(level),
@@ -86,6 +107,13 @@ export function createOracleInstance(speciesId, opts = {}) {
     ranchChrGained: 0,
     happiness: 0,
     flinched: false,
+    status: null, // battle-only status: null | 'confused' | 'paralyzed' | 'poisoned' | 'infatuated' (Dec 6, 2026)
+    statusTurns: 0, // turns left on a timed status (infatuation); 0 = no timed status
+    // Held item (Dec 6, 2026): null = nothing held, else an item id from
+    // bag.js ITEM_DEFS (e.g. 'divers-suit', 'spiked-armor'). Battles clone
+    // the party, so battle snapshots carry it; it never changes mid-battle
+    // and is not copied back — the UI equips/unequips it outside battle.
+    heldItem: opts.heldItem || null,
     // Powerful-Oracle per-instance fields (doc §5).
     move_limit: species.move_limit ?? null,
     timeout_turns: species.timeout_turns ?? null,
@@ -102,6 +130,36 @@ function applyLevelUpGains(oracle) {
   oracle.maxHp += 3;
   for (const stat of oracle.growthStats) oracle.stats[stat] += 1;
   oracle.maxSp = spPoolFor(oracle.level);
+}
+
+// Stable gender backfill for Oracles hatched before gender existed (Dec 6, 2026).
+// Derives gender from the Oracle's id: sum the char codes, even -> 'male',
+// odd -> 'female'. Deterministic, so the same id always gets the same gender
+// across loads — it is assigned ONCE and never changes. Oracles that already
+// have a gender are left untouched. Returns the Oracle.
+export function ensureGender(oracle) {
+  if (!oracle) return oracle;
+  if (oracle.gender === 'male' || oracle.gender === 'female') return oracle;
+  let sum = 0;
+  for (const ch of String(oracle.id || '')) sum += ch.charCodeAt(0);
+  oracle.gender = sum % 2 === 0 ? 'male' : 'female';
+  return oracle;
+}
+
+// Canonical way to apply infatuation (Love Potion) in battle (Dec 6, 2026).
+// Sets status = 'infatuated' + statusTurns on the Oracle at
+// battle.sides[sideIdx].party[partyIdx] and logs the infliction. The UI does
+// the gender check (opposite genders only) and consumes the potion, then
+// calls this. Inflicting it replaces any existing status (one status at a
+// time); a later status move replaces infatuation. Returns the Oracle (null
+// if the slot does not exist).
+export function applyInfatuation(battle, sideIdx, partyIdx, turns = INFATUATION_TURNS) {
+  const oracle = battle?.sides?.[sideIdx]?.party?.[partyIdx];
+  if (!oracle) return null;
+  oracle.status = 'infatuated';
+  oracle.statusTurns = turns;
+  battle.log.push({ type: 'status-inflicted', side: sideIdx, oracleId: oracle.id, moveId: 'love-potion', status: 'infatuated', targetId: oracle.id });
+  return oracle;
 }
 
 // Apply EXP; returns { oracle, levelsGained, events }. Mutates the passed oracle.
@@ -171,7 +229,7 @@ export function affordableMoves(oracle, opts) {
 }
 
 export function damageCalc(attacker, defender, move, rng = Math.random, { powerfulActive = false } = {}) {
-  if (move.category === 'Status' || move.power === 0) return { damage: 0, crit: false, withstood: false, typeMult: 1, perfectPairing: false };
+  if (move.category === 'Status' || move.power === 0) return { damage: 0, crit: false, withstood: false, typeMult: 1, perfectPairing: false, diversSuit: false };
   const isPhysical = move.category === 'Physical';
   const atkStat = effectiveStat(attacker, isPhysical ? 'atk' : 'spAtk', powerfulActive);
   const defStat = effectiveStat(defender, isPhysical ? 'def' : 'spDef', false);
@@ -196,7 +254,15 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
   }
   const randomFactor = 0.9 + rng() * 0.1;
   const raw = move.power * (atkStat / Math.max(1, defStat)) * typeMult * stab * (crit ? critMult : 1) * randomFactor;
-  return { damage: Math.max(0, Math.floor(raw)), crit, withstood, typeMult, perfectPairing };
+  let damage = Math.max(0, Math.floor(raw));
+  // Divers Suit (Dec 6, 2026): the holder takes half damage from WATER
+  // (Neptune) moves. Halves the final damage, floored, minimum 0.
+  let diversSuit = false;
+  if (defender.heldItem === 'divers-suit' && move.type === 'Neptune') {
+    damage = Math.max(0, Math.floor(damage / 2));
+    diversSuit = true;
+  }
+  return { damage, crit, withstood, typeMult, perfectPairing, diversSuit };
 }
 
 // --- Battle state ---
@@ -338,6 +404,29 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
       continue;
     }
 
+    // Status effects that can stop the Oracle acting (Dec 6, 2026). Checked
+    // after flinch, before the move is used: no move spent, no SP spent, the
+    // turn is consumed, and a powerful Oracle counts it as an idle turn.
+    if (oracle.status === 'confused' && rng() < CONFUSION_CHANCE) {
+      const damage = Math.max(1, Math.floor(oracle.maxHp * CONFUSION_SELF_HIT_FRACTION));
+      oracle.hp = Math.max(0, oracle.hp - damage);
+      log.push({ type: 'confused-self-hit', side, oracleId: oracle.id, damage, hp: oracle.hp });
+      if (powerful) oracle.powerfulIdleTurns = (oracle.powerfulIdleTurns || 0) + 1;
+      continue;
+    }
+    if (oracle.status === 'paralyzed' && rng() < PARALYSIS_CHANCE) {
+      log.push({ type: 'paralyzed', side, oracleId: oracle.id });
+      if (powerful) oracle.powerfulIdleTurns = (oracle.powerfulIdleTurns || 0) + 1;
+      continue;
+    }
+    // Infatuation (Dec 6, 2026): the Oracle WILL NOT attack — no move, no SP
+    // spent. Counts as an idle turn for the powerful timeout, same as a pass.
+    if (oracle.status === 'infatuated') {
+      log.push({ type: 'infatuated', side, oracleId: oracle.id });
+      if (powerful) oracle.powerfulIdleTurns = (oracle.powerfulIdleTurns || 0) + 1;
+      continue;
+    }
+
     // SP: unaffordable move is greyed out. If ANY equipped move is affordable,
     // the Oracle does nothing this turn; if NONE are, it uses free Nudge.
     if (move.spCost > oracle.sp) {
@@ -376,7 +465,7 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
       log.push({
         type: 'damage', side, oracleId: oracle.id, moveId: move.id, targetId: defender.id,
         damage: result.damage, crit: result.crit, withstood: result.withstood,
-        typeMult: result.typeMult, perfectPairing: result.perfectPairing, targetHp: defender.hp,
+        typeMult: result.typeMult, perfectPairing: result.perfectPairing, diversSuit: result.diversSuit, targetHp: defender.hp,
       });
       // Damage-move side effects (lower foe stat / flinch).
       applyDamageSideEffect(state, side, oracle, foeSide, defender, move, log, rng);
@@ -396,6 +485,40 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
     }
   }
 
+  // 5b. Poison ticks at end of turn (Dec 6, 2026): after the action loop and
+  // KO handling, before win detection. Every still-standing poisoned Oracle
+  // on both sides takes 1/8 max HP. A tick KO faints normally (bench slides
+  // in) and win detection below still runs.
+  for (let s = 0; s < 2; s++) {
+    for (const partyIdx of [...state.sides[s].active]) {
+      const oracle = sideOracle(state, s, partyIdx);
+      if (oracle.status !== 'poisoned' || oracle.hp <= 0) continue;
+      const damage = Math.max(1, Math.floor(oracle.maxHp * POISON_FRACTION));
+      oracle.hp = Math.max(0, oracle.hp - damage);
+      log.push({ type: 'poison-tick', side: s, oracleId: oracle.id, damage, hp: oracle.hp });
+      if (oracle.hp <= 0) faintOracle(state, s, partyIdx, log);
+    }
+  }
+
+  // 5c. Infatuation countdown at end of turn (Dec 6, 2026): same step as the
+  // poison tick. Every still-standing infatuated Oracle loses one turn of
+  // the effect; at 0 the status clears. An Oracle has only one status at a
+  // time, so this never runs on the same Oracle as the poison tick above.
+  // Count: applied with 3 turns, the Oracle fails to act on its next 3
+  // turns (one decrement per turn), then the effect wears off.
+  for (let s = 0; s < 2; s++) {
+    for (const partyIdx of [...state.sides[s].active]) {
+      const oracle = sideOracle(state, s, partyIdx);
+      if (oracle.status !== 'infatuated' || oracle.hp <= 0) continue;
+      oracle.statusTurns = (oracle.statusTurns ?? INFATUATION_TURNS) - 1;
+      if (oracle.statusTurns <= 0) {
+        oracle.status = null;
+        oracle.statusTurns = 0;
+        log.push({ type: 'infatuation-end', side: s, oracleId: oracle.id });
+      }
+    }
+  }
+
   // 6. Win / loss / draw detection.
   const sideOut = (s) => state.sides[s].active.length === 0 && state.sides[s].bench.length === 0;
   const out0 = sideOut(0);
@@ -403,6 +526,11 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
   if (out0 || out1) {
     state.status = 'finished';
     state.winner = out0 && out1 ? null : out0 ? 1 : 0;
+    // Statuses end with the battle: clear them so nothing leaks back to the
+    // real owned Oracle if the UI copies battle state back.
+    for (const side of state.sides) {
+      for (const oracle of side.party) { oracle.status = null; oracle.statusTurns = 0; }
+    }
     log.push({ type: 'battle-end', winner: state.winner });
     awardExp(state, log);
   }
@@ -423,6 +551,18 @@ function applyStatusEffect(state, side, oracle, foeSide, defender, move, log, rn
     const healed = Math.min(oracle.maxHp - oracle.hp, Math.floor(oracle.maxHp * HEAL_FRACTION));
     oracle.hp += healed;
     log.push({ type: 'heal', side, oracleId: oracle.id, moveId: move.id, healed, hp: oracle.hp });
+    return;
+  }
+  // Status infliction (Dec 6, 2026): one status at a time — a new status
+  // replaces any existing one on the defender. Lasts until the battle ends.
+  // Clear statusTurns so a replaced timed status (infatuation) leaves no
+  // stale counter behind.
+  const STATUS_FOR_EFFECT = { confuse: 'confused', paralyze: 'paralyzed', poison: 'poisoned' };
+  const status = STATUS_FOR_EFFECT[move.effect];
+  if (status) {
+    defender.status = status;
+    defender.statusTurns = 0;
+    log.push({ type: 'status-inflicted', side, oracleId: oracle.id, moveId: move.id, status, targetId: defender.id });
     return;
   }
   const stage = stageOf(move.effect);
@@ -446,6 +586,18 @@ function applyDamageSideEffect(state, side, oracle, foeSide, defender, move, log
   if (move.effect === 'flinch chance' && defender.hp > 0 && rng() < FLINCH_CHANCE) {
     defender.flinched = true;
     log.push({ type: 'flinch', side, oracleId: oracle.id, moveId: move.id, targetId: defender.id });
+  }
+  // Spiked Armor thorns (Dec 6, 2026): if the defender holds Spiked Armor
+  // and was hit by a PHYSICAL move, the attacker takes damage back equal to
+  // max(1, floor(attacker maxHp / 8)) — the same 1/8 fraction as the
+  // poison tick and the confusion self-hit (THORNS_FRACTION). Only when the
+  // defender is still standing (hp > 0) and the attacker is still standing.
+  // A thorns KO is caught by the normal KO check in takeTurn (step 5) —
+  // no second KO pass here.
+  if (defender.heldItem === 'spiked-armor' && move.category === 'Physical' && defender.hp > 0 && oracle.hp > 0) {
+    const damage = Math.max(1, Math.floor(oracle.maxHp * THORNS_FRACTION));
+    oracle.hp = Math.max(0, oracle.hp - damage);
+    log.push({ type: 'thorns', side, oracleId: oracle.id, moveId: move.id, targetId: defender.id, damage, hp: oracle.hp });
   }
 }
 

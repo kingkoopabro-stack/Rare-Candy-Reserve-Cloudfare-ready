@@ -1,0 +1,671 @@
+// Oracles — Phase 1 node test harness (no DOM).
+// Run: node assets/js/oracles/test-oracles.mjs
+// Deterministic: fixed RNGs / seeded RNGs only. Exits non-zero on any failure.
+
+import { SPECIES, getSpecies } from './data/species.js';
+import { effectiveness, isStrongAgainst, weaknessesOf, strengthsOf, STAB_MULTIPLIER, PERFECT_OPPOSITE, perfectOppositeOf, isPerfectOpposite } from './data/types.js';
+import { compatibilityTier, liftTier, tierEffects } from './data/compatibility.js';
+import { ATTITUDES, tiltedChr } from './data/attitudes.js';
+import { BLANK_MOVE_TABLE, NUDGE, getMovesForSpecies, getMoveById, knownMovesForLevel, EFFECT_TAGS } from './data/moves.js';
+import { WREN_LINES } from './data/wren.js';
+import {
+  createOracleInstance, createBattle, takeTurn, applyExp, expForLevel,
+  maxHpFor, spPoolFor, critWithstandChance, LEVEL_CAP, damageCalc,
+  PERFECT_CRIT_CHANCE, PERFECT_CRIT_MULTIPLIER,
+} from './engine.js';
+import { chrGain, familiarityGain, vibeCheck, ranchExpPerHour, rollVibeSkillPickup, learnSkill, formatElapsed, fullHours } from './ranch.js';
+import { createDex, registerSight, recordBattle, setOwned, battleCount, unlockTier, ownedSymbol } from './dex.js';
+import { createBag, addItem, removeItem, useItem, slotsUsed, slotsFree, BAG_MAX_SLOTS } from './bag.js';
+import { createEgg, hatchProgress, hatchEgg, rollShiny, rollHatchType, rockingSpeed, ACTIONS_TO_HATCH, SHINY_RATE } from './hatchery.js';
+import { createDefaultState, D1Adapter, LocalStorageAdapter, STORAGE_KEY, MAX_EGG_SLOTS } from './state.js';
+import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldPlaySfx, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
+import { MALL_SHOPS, MALL_ITEMS, OPEN_SHOPS, LOCKED_SHOPS, getShop, getMallItem, itemsForShop } from './data/mall.js';
+import { createMallState, buyCosmetic, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
+import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
+import { shouldPlayIntro, reducedMotionActive, hasSeenIntro, markIntroSeen, clearIntroSeen, INTRO_SEEN_KEY, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
+
+let passed = 0;
+let failed = 0;
+const failures = [];
+
+function check(name, cond, extra = '') {
+  if (cond) { passed += 1; console.log(`  PASS ${name}`); }
+  else { failed += 1; failures.push(name); console.log(`  FAIL ${name} ${extra}`); }
+}
+
+function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+// Seeded RNG (mulberry32) for distribution tests.
+function mulberry32(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const FIXED_RNG = () => 0.5;
+
+// RNG that returns the given values in order (then repeats the last one).
+function seqRng(values) {
+  let i = 0;
+  return () => values[Math.min(i++, values.length - 1)];
+}
+
+console.log('== Species data ==');
+check('10 launch species', SPECIES.length === 10);
+check('one species per type', new Set(SPECIES.map((s) => s.type)).size === 10);
+check('all base stats in doc ranges', SPECIES.every((s) => {
+  const b = s.baseStats;
+  return b.atk >= 8 && b.atk <= 13 && b.def >= 8 && b.def <= 13
+    && b.spAtk >= 8 && b.spAtk <= 13 && b.spDef >= 8 && b.spDef <= 13
+    && b.spd >= 8 && b.spd <= 14 && b.chr >= 8 && b.chr <= 13
+    && b.end >= 8 && b.end <= 15;
+}));
+check('Apollo/Trivia carry move_limit + timeout_turns', ['dawnlet', 'lunamoth'].every((id) => {
+  const s = getSpecies(id);
+  return [1, 2].includes(s.move_limit) && [1, 2].includes(s.timeout_turns);
+}));
+check('Dawnlet is the strict 1/1', getSpecies('dawnlet').move_limit === 1 && getSpecies('dawnlet').timeout_turns === 1);
+check('Lunamoth is 2/2', getSpecies('lunamoth').move_limit === 2 && getSpecies('lunamoth').timeout_turns === 2);
+check('2 growth stats each', SPECIES.every((s) => s.growthStats.length === 2));
+check('2 interests each', SPECIES.every((s) => s.interests.length === 2));
+check('3 skills each', SPECIES.every((s) => s.skills.length === 3));
+check('3 palettes each', SPECIES.every((s) => s.palettes.length === 3));
+check('shiny palette has gold accent + deep purple outline', SPECIES.every((s) => s.shiny.accent === '#FFD700' && s.shiny.outline === '#4B0082'));
+
+console.log('== Attitudes ==');
+check('32 attitudes', ATTITUDES.length === 32);
+check('tilt range +15%..-15%', ATTITUDES.every((a) => a.chrTilt >= -0.15 && a.chrTilt <= 0.15));
+check('Sweet tilts CHR up', tiltedChr(10, 'Sweet') > 10);
+check('Feral tilts CHR down', tiltedChr(10, 'Feral') < 10);
+check('Quiet is neutral', tiltedChr(10, 'Quiet') === 10);
+
+console.log('== Type chart ==');
+check('Terra strong vs Jupitar (x1.5)', effectiveness('Terra', 'Jupitar') === 1.5);
+check('Terra weak vs Neptune (x0.5)', effectiveness('Terra', 'Neptune') === 0.5);
+check('Terra neutral vs Terra (x1.0)', effectiveness('Terra', 'Terra') === 1.0);
+check('Apollo weak only to Trivia', eq(weaknessesOf('Apollo'), ['Trivia']));
+check('Trivia weak only to Apollo', eq(weaknessesOf('Trivia'), ['Apollo']));
+check('Aether strong vs Nox', isStrongAgainst('Aether', 'Nox'));
+check('Nox strong vs Aether (mirror)', isStrongAgainst('Nox', 'Aether'));
+check('Aether has 1 strength', strengthsOf('Aether').length === 1);
+check('Bellona has 1 strength', strengthsOf('Bellona').length === 1);
+check('every mortal type has exactly 2 weaknesses', ['Terra', 'Neptune', 'Jupitar', 'Vulcan', 'Aether', 'Minerva', 'Bellona', 'Nox'].every((t) => weaknessesOf(t).length === 2));
+check('STAB is x1.25', STAB_MULTIPLIER === 1.25);
+check('Neutral move has no advantage', effectiveness('Neutral', 'Terra') === 1.0);
+
+console.log('== Type chart: perfect opposites (v8 §3) ==');
+check('every type has exactly one perfect opposite', ['Terra', 'Neptune', 'Jupitar', 'Trivia', 'Vulcan', 'Aether', 'Apollo', 'Minerva', 'Bellona', 'Nox'].every((t) => typeof PERFECT_OPPOSITE[t] === 'string') && Object.keys(PERFECT_OPPOSITE).length === 10);
+check('each perfect opposite is a strength of its sign', Object.entries(PERFECT_OPPOSITE).every(([t, opp]) => strengthsOf(t).includes(opp)));
+check('Trivia and Apollo are each other\'s perfect opposite', perfectOppositeOf('Trivia') === 'Apollo' && perfectOppositeOf('Apollo') === 'Trivia');
+check('Vulcan is the perfect prey of Terra and Neptune — and no one else', ['Terra', 'Neptune', 'Jupitar', 'Trivia', 'Vulcan', 'Aether', 'Apollo', 'Minerva', 'Bellona', 'Nox'].filter((t) => PERFECT_OPPOSITE[t] === 'Vulcan').length === 2);
+check('isPerfectOpposite: Neptune move vs Vulcan', isPerfectOpposite('Neptune', 'Vulcan') === true);
+check('isPerfectOpposite: Neptune move vs Terra is strong but NOT perfect', isPerfectOpposite('Neptune', 'Terra') === false);
+check('isPerfectOpposite: Neutral never perfect', isPerfectOpposite('Neutral', 'Vulcan') === false);
+check('perfectOppositeOf Neutral is null', perfectOppositeOf('Neutral') === null);
+
+console.log('== Engine: perfect-pairing crits (v8 §6) ==');
+check('perfect crit chance is 15%, multiplier x2.0', PERFECT_CRIT_CHANCE === 0.15 && PERFECT_CRIT_MULTIPLIER === 2.0);
+{
+  // Fixed stats so the formula is exact: Bubble Pop (Neptune, Special, 35)
+  // with SpAtk 10 vs SpDef 10 -> 35 x 1.5 (type) x 1.25 (STAB) = 65.625 base.
+  const atk = createOracleInstance('bloopfin', { id: 'pp-atk' });
+  atk.stats = { atk: 10, def: 10, spAtk: 10, spDef: 10, spd: 10, chr: 10, end: 10 };
+  atk.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 };
+  const vulcan = createOracleInstance('cindercub', { id: 'pp-def-v' });
+  vulcan.stats = { atk: 10, def: 10, spAtk: 10, spDef: 10, spd: 10, chr: 10, end: 10 };
+  vulcan.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 };
+  const terra = createOracleInstance('boulderbit', { id: 'pp-def-t' });
+  terra.stats = { atk: 10, def: 10, spAtk: 10, spDef: 10, spd: 10, chr: 10, end: 10 };
+  terra.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 };
+  const bubble = getMoveById('neptune-bubble-pop');
+  // Perfect pairing, crit roll 0.10 (< 0.15), no withstand (0.99 > 5%), random 0.9.
+  const pc = damageCalc(atk, vulcan, bubble, seqRng([0.10, 0.99, 0.0]));
+  check('perfect pairing crits at a 0.10 roll (base 5% would miss)', pc.crit === true && pc.perfectPairing === true, JSON.stringify(pc));
+  check('perfect crit deals x2.0: floor(35 x 1.5 x 1.25 x 2.0 x 0.9) = 118', pc.damage === 118, `damage=${pc.damage}`);
+  // Same hit, no crit: floor(65.625 x 0.9) = 59.
+  const nc = damageCalc(atk, vulcan, bubble, seqRng([0.5, 0.0]));
+  check('perfect pairing without a crit roll deals normal damage (59)', nc.crit === false && nc.perfectPairing === true && nc.damage === 59, `damage=${nc.damage}`);
+  // Strong-but-not-perfect (Neptune vs Terra): a 0.10 roll does NOT crit.
+  const np = damageCalc(atk, terra, bubble, seqRng([0.10, 0.0]));
+  check('strong-but-not-perfect: 0.10 roll is no crit', np.crit === false && np.perfectPairing === false && np.damage === 59, JSON.stringify(np));
+  // Base crit on the strong-but-not-perfect hit is x1.5: floor(65.625 x 1.5 x 0.9) = 88.
+  const bc = damageCalc(atk, terra, bubble, seqRng([0.04, 0.99, 0.0]));
+  check('base crit is x1.5: floor(35 x 1.5 x 1.25 x 1.5 x 0.9) = 88', bc.crit === true && bc.perfectPairing === false && bc.damage === 88, `damage=${bc.damage}`);
+  // End withstand still answers a perfect crit: damage back to normal (59).
+  const ws = damageCalc(atk, vulcan, bubble, seqRng([0.10, 0.01, 0.0]));
+  check('perfect crit withstood by End -> normal damage (59)', ws.withstood === true && ws.crit === false && ws.damage === 59, JSON.stringify(ws));
+  // Status moves never crit, even with a 0.00 roll.
+  const st = damageCalc(atk, vulcan, getMoveById('neptune-soothe'), () => 0.0);
+  check('status move never crits', st.damage === 0 && st.crit === false && st.perfectPairing === false);
+  // The bonus is about the MOVE's type, not the attacker's sign: a Terra
+  // Oracle using a Neptune move vs Vulcan still gets the perfect pairing.
+  const terraAtk = createOracleInstance('boulderbit', { id: 'pp-atk-t' });
+  terraAtk.stats = { atk: 10, def: 10, spAtk: 10, spDef: 10, spd: 10, chr: 10, end: 10 };
+  terraAtk.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 };
+  const off = damageCalc(terraAtk, vulcan, bubble, seqRng([0.10, 0.99, 0.0]));
+  check('off-type move still gets perfect pairing (move type, not sign)', off.perfectPairing === true && off.crit === true, JSON.stringify(off));
+  check('off-type perfect crit has no STAB: floor(35 x 1.5 x 2.0 x 0.9) = 94', off.damage === 94, `damage=${off.damage}`);
+  // Battle log carries the perfectPairing flag on the damage event.
+  const b = createOracleInstance('bloopfin', { id: 'pp-b1' });
+  const c = createOracleInstance('cindercub', { id: 'pp-b2' });
+  let battle = createBattle([b], [c], '1v1');
+  battle = takeTurn(battle, [
+    [{ slot: 0, moveId: 'neptune-bubble-pop' }],
+    [{ slot: 0, moveId: 'vulcan-ember-nip' }],
+  ], () => 0.10);
+  const perfectEvent = battle.log.find((e) => e.type === 'damage' && e.perfectPairing === true);
+  check('battle log marks the perfect-pairing damage event', !!perfectEvent && perfectEvent.crit === true, JSON.stringify(battle.log.filter((e) => e.type === 'damage')));
+  const plainEvent = battle.log.find((e) => e.type === 'damage' && e.perfectPairing === false);
+  check('non-perfect damage event is marked false', !!plainEvent, JSON.stringify(battle.log.filter((e) => e.type === 'damage')));
+}
+
+console.log('== Moves ==');
+check('13 effect tags', EFFECT_TAGS.length === 13);
+check('blank table has 6 rows at levels 1/1/1/5/10/15', eq(BLANK_MOVE_TABLE.map((r) => r.levelLearned), [1, 1, 1, 5, 10, 15]));
+check('every species has a 6-move placeholder list', SPECIES.every((s) => getMovesForSpecies(s.id).length === 6));
+check('placeholder powers 0-90, acc 85-100', SPECIES.every((s) => getMovesForSpecies(s.id).every((m) => m.power >= 0 && m.power <= 90 && m.accuracy >= 85 && m.accuracy <= 100)));
+check('level 1 knows 3 moves', knownMovesForLevel('boulderbit', 1).length === 3);
+check('level 15 knows all 6', knownMovesForLevel('boulderbit', 15).length === 6);
+check('Nudge: Neutral/Physical/20/100%/0 SP', NUDGE.type === 'Neutral' && NUDGE.category === 'Physical' && NUDGE.power === 20 && NUDGE.accuracy === 100 && NUDGE.spCost === 0);
+
+console.log('== Wren ==');
+check('Wren has greeting + tip + pointer lines', WREN_LINES.greetings.length > 0 && WREN_LINES.tips.length > 0 && WREN_LINES.hatchery.length > 0 && WREN_LINES.battle.length > 0 && WREN_LINES.ranch.length > 0);
+
+console.log('== Engine: instance + formulas ==');
+const boulder = createOracleInstance('boulderbit', { attitude: 'Bold' });
+check('Max HP = 20 + End*3 at level 1', boulder.maxHp === 20 + 14 * 3 && maxHpFor(1, 10) === 50);
+check('SP pool = 10 + level', boulder.sp === 11 && spPoolFor(50) === 60 && spPoolFor(100) === 110);
+check('EXP curve L^3', expForLevel(2) === 8 && expForLevel(10) === 1000 && expForLevel(25) === 15625 && expForLevel(50) === 125000 && expForLevel(100) === 1000000);
+check('crit withstand: End 10 -> 5%', critWithstandChance(10) === 0.05);
+check('crit withstand: End 15 -> 10%', critWithstandChance(15) === 0.10);
+check('crit withstand caps at 25%', critWithstandChance(40) === 0.25);
+check('crit withstand floors at 0%', critWithstandChance(0) === 0);
+
+console.log('== Engine: scripted 1v1 to KO (fixed RNG 0.5) ==');
+{
+  const a = createOracleInstance('boulderbit', { id: 'a1' });
+  const b = createOracleInstance('bloopfin', { id: 'b1' });
+  let state = createBattle([a], [b], '1v1');
+  let rounds = 0;
+  while (state.status === 'active' && rounds < 50) {
+    state = takeTurn(state, [
+      [{ slot: 0, moveId: 'terra-pebble-toss' }],
+      [{ slot: 0, moveId: 'neptune-bubble-pop' }],
+    ], FIXED_RNG);
+    rounds += 1;
+  }
+  check('battle finished', state.status === 'finished', `status=${state.status} rounds=${rounds}`);
+  check('Bloopfin (Neptune strong vs Terra) wins', state.winner === 1, `winner=${state.winner}`);
+  check('finished in few rounds', rounds <= 5, `rounds=${rounds}`);
+  check('log has damage events', state.log.some((e) => e.type === 'damage'));
+  check('log has battle-end', state.log.some((e) => e.type === 'battle-end'));
+  check('winner gained EXP', state.log.some((e) => e.type === 'exp' && e.side === 1 && e.amount === 10));
+  check('loser gained consolation EXP', state.log.some((e) => e.type === 'exp' && e.side === 0 && e.amount === 3));
+}
+
+console.log('== Engine: SP exhaustion -> Nudge ==');
+{
+  const a = createOracleInstance('boulderbit', { id: 'a2' });
+  a.sp = 0;
+  const b = createOracleInstance('ironkit', { id: 'b2' }); // Iron Paw deals 35, Boulderbit survives at 27
+  let state = createBattle([a], [b], '1v1');
+  state = takeTurn(state, [
+    [{ slot: 0, moveId: 'terra-pebble-toss' }],
+    [{ slot: 0, moveId: 'bellona-iron-paw' }],
+  ], FIXED_RNG);
+  check('Nudge used when all SP spent', state.log.some((e) => e.type === 'nudge'), JSON.stringify(state.log.map((e) => e.type)));
+  const nudgeDmg = state.log.find((e) => e.type === 'damage' && e.moveId === 'nudge');
+  check('Nudge deals its 20-power damage', !!nudgeDmg && nudgeDmg.damage > 0 && nudgeDmg.damage < 30, JSON.stringify(nudgeDmg));
+}
+
+console.log('== Engine: SP-blocked when another move is affordable ==');
+{
+  const a = createOracleInstance('boulderbit', { id: 'a3' });
+  a.sp = 1;
+  // Make the chosen move cost 2 by picking the level-10 move after forcing it known.
+  a.knownMoves.push('terra-quake-stomp');
+  a.equippedMoves = ['terra-quake-stomp', 'terra-pebble-toss'];
+  const b = createOracleInstance('ironkit', { id: 'b3' }); // Iron Paw deals 35, Boulderbit survives
+  let state = createBattle([a], [b], '1v1');
+  state = takeTurn(state, [
+    [{ slot: 0, moveId: 'terra-quake-stomp' }],
+    [{ slot: 0, moveId: 'bellona-iron-paw' }],
+  ], FIXED_RNG);
+  check('2-SP move blocked at 1 SP, no Nudge', state.log.some((e) => e.type === 'sp-blocked') && !state.log.some((e) => e.type === 'nudge'));
+}
+
+console.log('== Engine: powerful Oracle — 2-move recall (Lunamoth 2/2) ==');
+{
+  const luna = createOracleInstance('lunamoth', { id: 'luna1' });
+  const foe = createOracleInstance('boulderbit', { id: 'foe1' });
+  let state = createBattle([luna], [foe], '1v1');
+  // Lullaby (heal) twice — counts as moves used, deals no damage, so no KO.
+  state = takeTurn(state, [[{ slot: 0, moveId: 'trivia-lullaby' }], [{ slot: 0, moveId: 'terra-pebble-toss' }]], FIXED_RNG);
+  check('no recall after 1 move', !state.log.some((e) => e.type === 'powerful-recall'));
+  state = takeTurn(state, [[{ slot: 0, moveId: 'trivia-lullaby' }], [{ slot: 0, moveId: 'terra-pebble-toss' }]], FIXED_RNG);
+  const recall = state.log.find((e) => e.type === 'powerful-recall');
+  check('recalled after 2nd move (move-limit)', !!recall && recall.reason === 'move-limit', JSON.stringify(recall));
+  check('Lunamoth no longer active', !state.sides[0].active.includes(0));
+}
+
+console.log('== Engine: powerful Oracle — timeout recall (Dawnlet 1/1) ==');
+{
+  const dawn = createOracleInstance('dawnlet', { id: 'dawn1' });
+  const foe = createOracleInstance('bloopfin', { id: 'foe2' }); // Bubble Pop deals 45, Dawnlet (50 HP) survives
+  let state = createBattle([dawn], [foe], '1v1');
+  state = takeTurn(state, [[], [{ slot: 0, moveId: 'neptune-bubble-pop' }]], FIXED_RNG); // Dawnlet passes
+  check('no recall yet after 1 idle turn', !state.log.some((e) => e.type === 'powerful-recall'));
+  state = takeTurn(state, [[{ slot: 0, moveId: 'apollo-sun-peck' }], [{ slot: 0, moveId: 'neptune-bubble-pop' }]], FIXED_RNG);
+  const recall = state.log.find((e) => e.type === 'powerful-recall');
+  check('recalled at start of next round (timeout)', !!recall && recall.reason === 'timeout', JSON.stringify(recall));
+}
+
+console.log('== Engine: powerful boost applies while out ==');
+{
+  const dawn = createOracleInstance('dawnlet', { id: 'dawn2' });
+  const foe = createOracleInstance('boulderbit', { id: 'foe3' });
+  const boosted = damageCalc(dawn, foe, getMovesForSpecies('dawnlet')[0], FIXED_RNG, { powerfulActive: true });
+  const plain = damageCalc(dawn, foe, getMovesForSpecies('dawnlet')[0], FIXED_RNG, { powerfulActive: false });
+  check('boosted hit deals more than unboosted', boosted.damage > plain.damage, `boosted=${boosted.damage} plain=${plain.damage}`);
+}
+
+console.log('== Engine: EXP / level-up math ==');
+{
+  const o = createOracleInstance('bloopfin', { id: 'lvl1' });
+  const before = { ...o.stats };
+  const res = applyExp(o, 8); // exactly level 2 (2^3)
+  check('8 EXP -> level 2', o.level === 2 && res.levelsGained === 1);
+  check('level-up: +3 Max HP', o.maxHp === before.end * 3 + 20 + 3);
+  check('level-up: +1 to both growth stats', o.stats.spAtk === before.spAtk + 1 && o.stats.spDef === before.spDef + 1);
+  check('level-up: SP refills', o.sp === o.maxSp);
+  check('level-up unlocks move at 5', (() => {
+    const o2 = createOracleInstance('bloopfin', { id: 'lvl5' });
+    applyExp(o2, expForLevel(5) - o2.exp);
+    return o2.level === 5 && o2.knownMoves.length === 4;
+  })());
+  check('level cap 100 (decided v9)', (() => {
+    const o3 = createOracleInstance('bloopfin', { id: 'lvlcap' });
+    applyExp(o3, 10_000_000);
+    return o3.level === LEVEL_CAP;
+  })());
+}
+
+console.log('== Ranch ==');
+check('CHR +1/hour within budget', eq(chrGain(3, { dailyBudgetUsed: 0, ranchChrGained: 0 }), { chrGained: 3, budgetUsed: 3, hoursCounted: 3 }));
+check('shared 5h budget caps gain', eq(chrGain(3, { dailyBudgetUsed: 3, ranchChrGained: 0 }), { chrGained: 2, budgetUsed: 5, hoursCounted: 2 }));
+check('no CHR past budget', chrGain(2, { dailyBudgetUsed: 5, ranchChrGained: 0 }).chrGained === 0);
+check('+10 total CHR cap per Oracle', chrGain(5, { dailyBudgetUsed: 0, ranchChrGained: 10 }).chrGained === 0);
+check('partial hours do not count', chrGain(1.9, { dailyBudgetUsed: 0, ranchChrGained: 0 }).chrGained === 1);
+check('familiarity base 25/hour', familiarityGain(1, 10, false) === 25);
+check('familiarity +5% per CHR above 10', familiarityGain(1, 12, false) === 27.5);
+check('shiny learns 25% faster', familiarityGain(1, 10, true) === 31.25);
+check('vibe: shared interest', vibeCheck(
+  { interests: ['digging', 'stone-stacking'], attitude: 'Bold' },
+  { interests: ['digging', 'mud-baths'], attitude: 'Shy' },
+).vibing === true);
+check('vibe: compatible attitudes (Calm settles Wild)', vibeCheck(
+  { interests: ['digging'], attitude: 'Calm' },
+  { interests: ['shadow-tag'], attitude: 'Wild' },
+).reason === 'compatible-attitudes');
+check('no vibe: nothing shared', vibeCheck(
+  { interests: ['digging'], attitude: 'Bold' },
+  { interests: ['shadow-tag'], attitude: 'Shy' },
+).vibing === false);
+check('vibe EXP: base 2, vibing 4/hour', ranchExpPerHour(false) === 2 && ranchExpPerHour(true) === 4);
+
+console.log('== Ranch: birth-sign compatibility matrix (v8 §9) ==');
+check('same sign is always kindred', compatibilityTier('Terra', 'Terra') === 'kindred' && compatibilityTier('Nox', 'Nox') === 'kindred');
+check('matrix: Terra-Vulcan kindred (earth + forge)', compatibilityTier('Terra', 'Vulcan') === 'kindred');
+check('matrix: Neptune-Vulcan clash (water vs fire)', compatibilityTier('Neptune', 'Vulcan') === 'clash');
+check('matrix: Aether-Nox clash (light vs dark mirror feud)', compatibilityTier('Aether', 'Nox') === 'clash');
+check('matrix: Trivia-Apollo kindred (sun + moon, two halves of the sky)', compatibilityTier('Trivia', 'Apollo') === 'kindred' && compatibilityTier('Apollo', 'Trivia') === 'kindred');
+check('matrix: Terra-Nox neutral', compatibilityTier('Terra', 'Nox') === 'neutral');
+check('matrix: Minerva-Aether kindred (light + mind = clarity)', compatibilityTier('Minerva', 'Aether') === 'kindred');
+check('matrix: Bellona-Neptune clash (steel rusts)', compatibilityTier('Bellona', 'Neptune') === 'clash');
+check('matrix: Jupitar-Apollo kindred (storm + sun = open sky)', compatibilityTier('Jupitar', 'Apollo') === 'kindred');
+check('matrix: unknown signs read neutral', compatibilityTier('Terra', 'Bogus') === 'neutral' && compatibilityTier(null, 'Terra') === 'neutral');
+check('matrix is symmetric', ['Terra', 'Neptune', 'Jupitar', 'Trivia', 'Vulcan', 'Aether', 'Apollo', 'Minerva', 'Bellona', 'Nox'].every((a) => ['Terra', 'Neptune', 'Jupitar', 'Trivia', 'Vulcan', 'Aether', 'Apollo', 'Minerva', 'Bellona', 'Nox'].every((b) => compatibilityTier(a, b) === compatibilityTier(b, a))));
+check('liftTier steps one tier, max kindred', liftTier('clash') === 'neutral' && liftTier('neutral') === 'good' && liftTier('good') === 'kindred' && liftTier('kindred') === 'kindred');
+check('tier effects: kindred 6 EXP/h, 20% pickup, 45 min/CHR', tierEffects('kindred').expPerHour === 6 && tierEffects('kindred').skillPickupChance === 0.2 && tierEffects('kindred').chrMinutesPerPoint === 45);
+check('tier effects: good 4 EXP/h, 10% pickup, 60 min/CHR', tierEffects('good').expPerHour === 4 && tierEffects('good').skillPickupChance === 0.1 && tierEffects('good').chrMinutesPerPoint === 60);
+check('tier effects: neutral 2 EXP/h, no pickup, 60 min/CHR', tierEffects('neutral').expPerHour === 2 && tierEffects('neutral').skillPickupChance === 0 && tierEffects('neutral').chrMinutesPerPoint === 60);
+check('tier effects: clash 2 EXP/h, no pickup, 120 min/CHR, Familiarity x1.1', tierEffects('clash').expPerHour === 2 && tierEffects('clash').skillPickupChance === 0 && tierEffects('clash').chrMinutesPerPoint === 120 && tierEffects('clash').familiarityMultiplier === 1.1);
+{
+  // Matrix drives the vibe; interests/attitudes only lift one tier.
+  const terraKindred = vibeCheck(
+    { type: 'Terra', interests: ['digging'], attitude: 'Bold' },
+    { type: 'Vulcan', interests: ['ember-tending'], attitude: 'Grumpy' },
+  );
+  check('kindred base tier vibes with no lift', terraKindred.tier === 'kindred' && terraKindred.baseTier === 'kindred' && terraKindred.lifted === false && terraKindred.vibing === true);
+  const clash = vibeCheck(
+    { type: 'Neptune', interests: ['tide-singing'], attitude: 'Sweet' },
+    { type: 'Vulcan', interests: ['ember-tending'], attitude: 'Grumpy' },
+  );
+  check('clash base tier does not vibe', clash.tier === 'clash' && clash.baseTier === 'clash' && clash.vibing === false);
+  const softened = vibeCheck(
+    { type: 'Neptune', interests: ['ember-tending'], attitude: 'Sweet' },
+    { type: 'Vulcan', interests: ['ember-tending'], attitude: 'Grumpy' },
+  );
+  check('clash + shared interest softens to Neutral (still no vibe)', softened.tier === 'neutral' && softened.lifted === true && softened.reason === 'shared-interest' && softened.vibing === false);
+  const neutralLift = vibeCheck(
+    { type: 'Terra', interests: ['digging'], attitude: 'Calm' },
+    { type: 'Nox', interests: ['shadow-tag'], attitude: 'Wild' },
+  );
+  check('neutral + compatible attitudes lifts to Good (vibes)', neutralLift.tier === 'good' && neutralLift.baseTier === 'neutral' && neutralLift.reason === 'compatible-attitudes' && neutralLift.vibing === true);
+  const goodLift = vibeCheck(
+    { type: 'Terra', interests: ['moon-gazing'], attitude: 'Bold' },
+    { type: 'Trivia', interests: ['moon-gazing'], attitude: 'Shy' },
+  );
+  check('good + shared interest lifts to Kindred', goodLift.tier === 'kindred' && goodLift.baseTier === 'good' && goodLift.lifted === true);
+}
+check('CHR rate: kindred +1 per 45 min (2h = 2 CHR)', chrGain(2, { tier: 'kindred' }).chrGained === 2);
+check('CHR rate: kindred 1h = 1 CHR', chrGain(1, { tier: 'kindred' }).chrGained === 1);
+check('CHR rate: clash +1 per 2h (2h = 1, 3h = 1, 4h = 2)', chrGain(2, { tier: 'clash' }).chrGained === 1 && chrGain(3, { tier: 'clash' }).chrGained === 1 && chrGain(4, { tier: 'clash' }).chrGained === 2);
+check('CHR rate: good/neutral +1 per hour (unchanged)', chrGain(2, { tier: 'good' }).chrGained === 2 && chrGain(2, { tier: 'neutral' }).chrGained === 2);
+check('CHR rate: budget still counts hours, not points (kindred, 4h used)', chrGain(5, { dailyBudgetUsed: 4, tier: 'kindred' }).chrGained === 1 && chrGain(5, { dailyBudgetUsed: 4, tier: 'kindred' }).hoursCounted === 1);
+check('familiarity: clash pair learns +10% (25 -> 27.5)', familiarityGain(1, 10, false, 'clash') === 27.5);
+check('familiarity: kindred pair learns at the base rate', familiarityGain(1, 10, false, 'kindred') === 25);
+check('EXP trickle by tier: kindred 6, good 4, neutral 2, clash 2', ranchExpPerHour('kindred') === 6 && ranchExpPerHour('good') === 4 && ranchExpPerHour('neutral') === 2 && ranchExpPerHour('clash') === 2);
+check('skill pickup: no pickup when not vibing, even on a 0.00 roll', rollVibeSkillPickup(() => 0.0, 'clash') === false && rollVibeSkillPickup(() => 0.0, 'neutral') === false);
+check('skill pickup ~20% at Kindred (seeded)', (() => {
+  const rng = mulberry32(11);
+  let hits = 0;
+  for (let i = 0; i < 1000; i++) if (rollVibeSkillPickup(rng, 'kindred')) hits += 1;
+  console.log(`    (kindred pickup hits in 1000 seeded rolls: ${hits})`);
+  return hits >= 140 && hits <= 270;
+})());
+check('vibe skill pickup ~10% (seeded)', (() => {
+  const rng = mulberry32(7);
+  let hits = 0;
+  for (let i = 0; i < 1000; i++) if (rollVibeSkillPickup(rng)) hits += 1;
+  console.log(`    (vibe pickup hits in 1000 seeded rolls: ${hits})`);
+  return hits >= 60 && hits <= 150;
+})());
+check('learned skills cap 2, 3rd replaces oldest', eq(learnSkill(['A', 'B'], 'C'), ['B', 'C']));
+check('timer format 2h 15m', formatElapsed(2 * 3600000 + 15 * 60000) === '2h 15m');
+check('timer format minutes only', formatElapsed(45 * 60000) === '45m');
+check('full hours floors', fullHours(3599999) === 0 && fullHours(3600000) === 1);
+
+console.log('== Dex ==');
+check('tier seen at 0 battles', unlockTier(0, false).tier === 'seen');
+check('tier skillset at 5', unlockTier(5, false).tier === 'skillset');
+check('tier specialties at 10', unlockTier(10, false).tier === 'specialties');
+check('tier full at 15', unlockTier(15, false).tier === 'full');
+check('owned -> everything immediately', unlockTier(0, true).tier === 'owned' && unlockTier(0, true).reveals.includes('weakness'));
+check('15 battles reveals weakness', unlockTier(15, false).reveals.includes('weakness'));
+check('owned symbol filled when owned', ownedSymbol(true, false) === 'filled');
+check('owned symbol filled when previously owned', ownedSymbol(false, true) === 'filled');
+check('owned symbol empty when never owned', ownedSymbol(false, false) === 'empty');
+{
+  let dex = createDex();
+  dex = registerSight(dex, 'boulderbit', 'ranch');
+  check('ranch sighting registers species', dex.boulderbit && dex.boulderbit.seenVia === 'ranch');
+  for (let i = 0; i < 5; i++) dex = recordBattle(dex, 'boulderbit');
+  check('battle count tracks', battleCount(dex, 'boulderbit') === 5);
+  dex = setOwned(dex, 'boulderbit', true);
+  dex = setOwned(dex, 'boulderbit', false);
+  check('previously-owned stays true after trade-away', dex.boulderbit.previouslyOwned === true);
+}
+
+console.log('== Bag ==');
+{
+  const bag = createBag();
+  check('starting loadout: egg x1, health x4, SP x4', eq(bag.items, [{ id: 'egg', qty: 1 }, { id: 'health-pot', qty: 4 }, { id: 'sp-pot', qty: 4 }]));
+  check('starting loadout uses 3/20 slots', slotsUsed(bag) === 3 && slotsFree(bag) === 17);
+  let b = bag;
+  for (let i = 0; i < 17; i++) {
+    const r = addItem(b, `item-${i}`, 1);
+    check(`add distinct item ${i + 1}/17 fits`, r.ok);
+    b = r.bag;
+  }
+  check('bag full at 20 slots', slotsUsed(b) === BAG_MAX_SLOTS && slotsFree(b) === 0);
+  const over = addItem(b, 'one-too-many', 1);
+  check('21st distinct item rejected', over.ok === false && over.reason === 'bag-full');
+  const stacked = addItem(b, 'egg', 1);
+  check('stacking onto existing stack still works when full', stacked.ok === true);
+  const used = useItem(bag, 'health-pot');
+  check('health pot use: heal-hp effect, qty drops to 3', used.ok && used.effect.kind === 'heal-hp' && used.effect.amount === 20 && used.bag.items.find((i) => i.id === 'health-pot').qty === 3);
+  const candy = useItem(addItem(bag, 'common-candy', 1).bag, 'common-candy');
+  check('Common Candy does nothing yet', candy.ok && candy.effect.kind === 'none');
+  const missing = removeItem(bag, 'health-pot', 99);
+  check('removing more than held fails', missing.ok === false);
+}
+
+console.log('== Hatchery ==');
+check('hatch needs exactly 10 actions', hatchProgress(9).ready === false && hatchProgress(10).ready === true && ACTIONS_TO_HATCH === 10);
+check('hatch progress counts remaining', hatchProgress(7).remaining === 3);
+check('rocking speeds up near hatch', rockingSpeed(10) > rockingSpeed(5) && rockingSpeed(5) > rockingSpeed(0));
+{
+  const egg = createEgg(mulberry32(42));
+  check('egg has color/size/shape/look/shell feature', !!(egg.color && egg.size && egg.shape && egg.look && egg.shellFeature));
+  const hatched = hatchEgg(egg, mulberry32(99));
+  check('hatch yields valid species + attitude + palette', !!getSpecies(hatched.speciesId) && !!hatched.attitude && !!hatched.palette);
+  check('hatch type is one of the 10', SPECIES.some((s) => s.type === hatched.type));
+}
+check('shiny roll is 1/1024 (seeded distribution sanity, decided v9)', (() => {
+  const rng = mulberry32(1234);
+  let shinies = 0;
+  const rolls = 10240; // expect ~10
+  for (let i = 0; i < rolls; i++) if (rollShiny(rng)) shinies += 1;
+  console.log(`    (shiny rolls in ${rolls} seeded: ${shinies}, expected ~${rolls / SHINY_RATE})`);
+  return shinies >= 2 && shinies <= 25;
+})());
+check('rare types hatch ~2% each (seeded)', (() => {
+  const rng = mulberry32(555);
+  let apollo = 0, trivia = 0;
+  for (let i = 0; i < 5000; i++) {
+    const t = rollHatchType(rng);
+    if (t === 'Apollo') apollo += 1;
+    if (t === 'Trivia') trivia += 1;
+  }
+  console.log(`    (Apollo ${apollo}/5000, Trivia ${trivia}/5000, expected ~100 each)`);
+  return apollo >= 50 && apollo <= 160 && trivia >= 50 && trivia <= 160;
+})());
+
+console.log('== State + Options (v7) ==');
+{
+  const state = createDefaultState();
+  check('default state: helper opt-in OFF', state.helperOptIn === false);
+  check('default state: tutorial unseen', state.tutorialSeen === false);
+  check('default state: 3 egg slots max', MAX_EGG_SLOTS === 3);
+  check('default state: party empty, lucre 0, streak 0', state.party.length === 0 && state.lucre === 0 && state.winStreak === 0);
+  check('default state: Mall empty, walk-in not yet seen (Phase 4 hook)', state.mall && state.mall.owned.length === 0 && state.mallFirstVisitSeen === false);
+  check('default state: Trade & Sell empty (no listings, no swaps)', state.trade && state.trade.listings.length === 0 && state.trade.swaps.length === 0);
+  check('default state: options match DEFAULT_OPTIONS', eq(state.options, DEFAULT_OPTIONS));
+  check('storage key is rcr-oracles-v1', STORAGE_KEY === 'rcr-oracles-v1');
+  check('LocalStorageAdapter has load/save/clear', typeof LocalStorageAdapter.load === 'function' && typeof LocalStorageAdapter.save === 'function' && typeof LocalStorageAdapter.clear === 'function');
+  let threw = false;
+  try { D1Adapter.load(); } catch (e) { threw = /not connected locally/.test(e.message); }
+  check('D1Adapter stub throws "not connected locally"', threw);
+}
+check('options defaults: music ON, sfx ON, animations FULL', DEFAULT_OPTIONS.music === true && DEFAULT_OPTIONS.sfx === true && DEFAULT_OPTIONS.animations === 'FULL');
+check('options defaults: battle + egg/trade notifications ON', DEFAULT_OPTIONS.battleNotifications === true && DEFAULT_OPTIONS.eggTradeNotifications === true);
+check('options defaults: companion ON, reduce flashing OFF', DEFAULT_OPTIONS.showCompanion === true && DEFAULT_OPTIONS.reduceFlashing === false);
+check('isReducedAnimations true only for REDUCED', isReducedAnimations({ ...DEFAULT_OPTIONS, animations: 'REDUCED' }) === true && isReducedAnimations(DEFAULT_OPTIONS) === false);
+check('shouldPlayMusic / shouldPlaySfx follow flags', shouldPlayMusic(DEFAULT_OPTIONS) === true && shouldPlaySfx({ ...DEFAULT_OPTIONS, sfx: false }) === false);
+check('shouldShowCompanion follows flag', shouldShowCompanion({ ...DEFAULT_OPTIONS, showCompanion: false }) === false);
+check('reduceFlashing follows flag', reduceFlashing(DEFAULT_OPTIONS) === false && reduceFlashing({ ...DEFAULT_OPTIONS, reduceFlashing: true }) === true);
+check('REDUCED mode: static sprites, no shake, shorter transitions, frozen Mall, still hatch', (() => {
+  const d = describeAnimationMode({ ...DEFAULT_OPTIONS, animations: 'REDUCED' });
+  return d.mode === 'REDUCED' && d.changes.some((c) => /Static sprites/.test(c)) && d.changes.some((c) => /No screen shake/.test(c)) && d.changes.some((c) => /frozen-frame menu/.test(c)) && d.changes.some((c) => /still frame/.test(c));
+})());
+check('reduce flashing: shiny sparkles become still star badge', (() => {
+  const p = shinyPresentation({ ...DEFAULT_OPTIONS, reduceFlashing: true });
+  return p.sparkles === false && p.badge === '★';
+})());
+check('full mode: shiny sparkles on', shinyPresentation(DEFAULT_OPTIONS).sparkles === true);
+
+console.log('== Mall (v8 §12) ==');
+check('11 shops: 9 open, 2 locked', MALL_SHOPS.length === 11 && OPEN_SHOPS.length === 9 && LOCKED_SHOPS.length === 2);
+check('locked shops are Plate Expectations + Axe Me Anything', LOCKED_SHOPS.map((s) => s.id).sort().join(',') === 'axe-me-anything,plate-expectations');
+check('open shops are the 9 open shops', OPEN_SHOPS.every((s) => ['wearwolves', 'charm-offensive', 'frame-of-reference', 'scene-it-all', 'sweet-roll', 'yeast-of-burden', 'daily-grind', 'alchemist', 'trainers-trunk'].includes(s.id)));
+check('every open shop has real stock (5-6 items)', OPEN_SHOPS.every((s) => itemsForShop(s.id).length >= 5));
+check('locked shops have NO stock rows', LOCKED_SHOPS.every((s) => itemsForShop(s.id).length === 0));
+check('all Mall items have a shop, slot, rarity, and a PROPOSED price', MALL_ITEMS.every((i) => getShop(i.shopId) && ['outfit', 'accessory', 'treat', 'frame', 'background', 'consumable', 'held', 'trainer-shirt', 'trainer-pants', 'trainer-shoes', 'trainer-hat'].includes(i.slot) && i.priceLucre > 0));
+check('common items cost a few Lucre (3-6), rare cost weeks of saving (30-45)', MALL_ITEMS.filter((i) => i.rarity === 'common').every((i) => i.priceLucre >= 3 && i.priceLucre <= 6) && MALL_ITEMS.filter((i) => i.rarity === 'rare').every((i) => i.priceLucre >= 30 && i.priceLucre <= 45));
+{
+  let mall = createMallState();
+  let lucre = 10;
+  const buy = buyCosmetic(mall, lucre, 'ember-cape');
+  check('buy deducts Lucre (10 - 5 = 5)', buy.ok && buy.lucre === 5, JSON.stringify(buy));
+  mall = buy.mall; lucre = buy.lucre;
+  check('bought item is owned', ownsItem(mall, 'ember-cape'));
+  const again = buyCosmetic(mall, lucre, 'ember-cape');
+  check('buying twice is refused (already-owned)', again.ok === false && again.reason === 'already-owned');
+  const broke = buyCosmetic(mall, 4, 'royal-regalia');
+  check('insufficient Lucre blocked plainly', broke.ok === false && broke.reason === 'not-enough-lucre' && broke.lucre === 4);
+  const unknown = buyCosmetic(mall, 100, 'no-such-item');
+  check('unknown item refused', unknown.ok === false && unknown.reason === 'unknown-item');
+  const locked = buyCosmetic(mall, 100, 'plate-armor');
+  check('locked-shop item cannot be bought (no such stock)', locked.ok === false);
+  check('isShopLocked: armor + weapons locked, clothing open', isShopLocked('plate-expectations') && isShopLocked('axe-me-anything') && !isShopLocked('wearwolves'));
+  // Equip: per-Oracle, one outfit at a time; equipping is free.
+  const e1 = equipCosmetic(mall, 'ember-cape', 'oracle-1');
+  check('equip owned outfit on an Oracle', e1.ok);
+  mall = e1.mall;
+  check('equipped outfit shows for that Oracle', equippedFor(mall, 'oracle-1').outfit?.id === 'ember-cape');
+  check('isEquipped true for the worn item', isEquipped(mall, 'ember-cape', 'oracle-1'));
+  check('other Oracle wears nothing yet', equippedFor(mall, 'oracle-2').outfit === null);
+  const notOwned = equipCosmetic(mall, 'storm-boots', 'oracle-1');
+  check('cannot equip what you do not own', notOwned.ok === false && notOwned.reason === 'not-owned');
+  const noOracle = equipCosmetic(mall, 'ember-cape', null);
+  check('per-Oracle slot needs an Oracle', noOracle.ok === false && noOracle.reason === 'needs-oracle');
+  // Buy + equip a second outfit: it replaces the first (one at a time).
+  const b2 = buyCosmetic(mall, 100, 'moss-cloak');
+  mall = b2.mall;
+  const e2 = equipCosmetic(mall, 'moss-cloak', 'oracle-1');
+  mall = e2.mall;
+  check('second outfit replaces the first (one outfit at a time)', equippedFor(mall, 'oracle-1').outfit?.id === 'moss-cloak' && isEquipped(mall, 'ember-cape', 'oracle-1') === false);
+  check('replaced outfit is still owned, never lost', ownsItem(mall, 'ember-cape'));
+  // Account-wide frame: no Oracle needed, one frame for every picture.
+  const bf = buyCosmetic(mall, 100, 'neon-frame');
+  mall = bf.mall;
+  const ef = equipCosmetic(mall, 'neon-frame');
+  mall = ef.mall;
+  check('frame equips account-wide (no Oracle needed)', ef.ok && equippedFor(mall, 'oracle-1').frame?.id === 'neon-frame' && equippedFor(mall, 'oracle-2').frame?.id === 'neon-frame');
+  // Unequip keeps ownership, never refunds.
+  const u = unequipCosmetic(mall, 'outfit', 'oracle-1');
+  mall = u.mall;
+  check('unequip clears the slot but keeps ownership', equippedFor(mall, 'oracle-1').outfit === null && ownsItem(mall, 'moss-cloak'));
+  const uf = unequipCosmetic(mall, 'frame');
+  check('unequip frame account-wide', unequipCosmetic(uf.mall, 'frame').mall.frame === null);
+}
+
+console.log('== Trade & Sell (v8 §12) ==');
+check('platform fee is 6%', PLATFORM_FEE_RATE === 0.06);
+check('fee: $20 sale -> $1.20 fee, seller receives $18.80', feeFor(20) === 1.2 && sellerReceives(20) === 18.8);
+check('fee: $10 sale -> $0.60 fee, seller receives $9.40', feeFor(10) === 0.6 && sellerReceives(10) === 9.4);
+check('fee: Lucre sale takes ZERO fee (Chris, Dec 5 — Lucre is play money, not real money)', feeFor(50, 'Lucre') === 0 && sellerReceives(50, 'Lucre') === 50);
+check('fee: PayPal/Cash App keep the 6% fee, Lucre does not', feeFor(20, 'Cash App') === 1.2 && feeFor(20, 'Lucre') === 0);
+check('sale currencies are PayPal + Cash App + Lucre', SALE_CURRENCIES.join(',') === 'PayPal,Cash App,Lucre');
+check('sample traders are labelled samples (4 of them)', SAMPLE_TRADERS.length === 4 && SAMPLE_TRADERS.every((t) => t.name && t.oracle?.speciesId));
+{
+  let listings = [];
+  const bad = createListing(listings, { oracleId: 'o1', price: 0, currency: 'PayPal' });
+  check('listing with $0 price refused', bad.ok === false && bad.reason === 'bad-price');
+  const badCur = createListing(listings, { oracleId: 'o1', price: 20, currency: 'Bitcoin' });
+  check('listing in an unknown currency refused', badCur.ok === false && badCur.reason === 'bad-currency');
+  const lucre = createListing(listings, { oracleId: 'o1', price: 50, currency: 'Lucre' });
+  check('Lucre listing created with ZERO fee, seller keeps the full price', lucre.ok && lucre.listing.fee === 0 && lucre.listing.sellerReceives === 50 && lucre.listing.price === 50 && lucre.listing.status === 'active');
+  const lucreFrac = createListing(listings, { oracleId: 'o1', price: 50.5, currency: 'Lucre' });
+  check('fractional Lucre price refused (Lucre is whole numbers)', lucreFrac.ok === false && lucreFrac.reason === 'bad-price');
+  const lucreSold = markListingSold(lucre.listings, lucre.listing.id);
+  check('Lucre sale settles the full amount to the seller (fee 0)', lucreSold.ok && lucreSold.listing.fee === 0 && lucreSold.listing.sellerReceives === 50 && lucreSold.listing.status === 'sold');
+  const made = createListing(listings, { oracleId: 'o1', price: 20, currency: 'PayPal' });
+  check('listing created with fee shown', made.ok && made.listing.fee === 1.2 && made.listing.sellerReceives === 18.8 && made.listing.status === 'active');
+  listings = made.listings;
+  const cancelled = cancelListing(listings, made.listing.id);
+  check('cancel/delist works, Oracle stays listed nowhere', cancelled.ok && cancelled.listings[0].status === 'cancelled');
+  const made2 = createListing(cancelled.listings, { oracleId: 'o2', price: 15.5, currency: 'Cash App' });
+  listings = made2.listings;
+  const sold = markListingSold(listings, made2.listing.id);
+  check('mark sold works and returns the Oracle id for removal', sold.ok && sold.listing.oracleId === 'o2' && sold.listing.status === 'sold');
+  const soldAgain = markListingSold(sold.listings, made2.listing.id);
+  check('cannot sell an already-sold listing', soldAgain.ok === false);
+  // Swap guards.
+  check('swap guard: same Oracle on both sides refused', validateSwap('o1', 'o1').ok === false && validateSwap('o1', 'o1').reason === 'same-oracle-both-sides');
+  check('swap guard: Oracle at the Ranch refused', validateSwap('o1', 'o2', { ranchOracleIds: ['o1'] }).reason === 'at-ranch');
+  check('swap guard: Oracle in an active battle refused', validateSwap('o1', 'o2', { battleOracleIds: ['o1'] }).reason === 'in-battle');
+  check('swap guard: clean swap passes', validateSwap('o1', 'o2').ok === true);
+  let swaps = [];
+  const offered = createSwapOffer(swaps, { myOracleId: 'o1', counterpartyName: 'Pip', counterpartyOracleId: sampleCounterpartyId('Pip'), counterpartySpeciesId: 'bloopfin' });
+  check('swap offer created (pending, no fee)', offered.ok && offered.offer.status === 'pending');
+  swaps = offered.swaps;
+  const guarded = createSwapOffer(swaps, { myOracleId: 'o1', counterpartyName: 'Pip', counterpartyOracleId: sampleCounterpartyId('Pip'), counterpartySpeciesId: 'bloopfin' }, { ranchOracleIds: ['o1'] });
+  check('swap offer refused for a Ranch Oracle', guarded.ok === false && guarded.reason === 'at-ranch');
+  const accepted = acceptSwapOffer(swaps, offered.offer.id);
+  check('accept swaps ownership, no fee', accepted.ok && accepted.offer.status === 'accepted');
+  const declined = declineSwapOffer(accepted.swaps, offered.offer.id);
+  check('cannot decline an already-accepted offer', declined.ok === false);
+  const offered2 = createSwapOffer(accepted.swaps, { myOracleId: 'o2', counterpartyName: 'Juno', counterpartyOracleId: sampleCounterpartyId('Juno'), counterpartySpeciesId: 'lumenpup' });
+  swaps = offered2.swaps;
+  const cancelledSwap = cancelSwapOffer(swaps, offered2.offer.id);
+  check('cancel swap closes cleanly', cancelledSwap.ok && cancelledSwap.swaps.find((s) => s.id === offered2.offer.id).status === 'cancelled');
+  const offered3 = createSwapOffer(cancelledSwap.swaps, { myOracleId: 'o3', counterpartyName: 'Sable', counterpartyOracleId: sampleCounterpartyId('Sable'), counterpartySpeciesId: 'murmlet' });
+  const declined3 = declineSwapOffer(offered3.swaps, offered3.offer.id);
+  check('decline swap closes cleanly', declined3.ok && declined3.swaps.find((s) => s.id === offered3.offer.id).status === 'declined');
+}
+
+console.log('== Engine: loser EXP is 3x FOE level (doc §5 regression) ==');
+{
+  const loser = createOracleInstance('murmlet', { id: 'm-low' }); // level 1
+  const winner = createOracleInstance('ironkit', { id: 'i-high', level: 20 });
+  let state = createBattle([loser], [winner], '1v1');
+  let rounds = 0;
+  while (state.status === 'active' && rounds < 60) {
+    const aMove = state.sides[0].active.length ? state.sides[0].party[state.sides[0].active[0]].equippedMoves[0] : null;
+    const bMove = state.sides[1].active.length ? state.sides[1].party[state.sides[1].active[0]].equippedMoves[0] : null;
+    state = takeTurn(state, [[{ slot: 0, moveId: aMove }], [{ slot: 0, moveId: bMove }]], FIXED_RNG);
+    rounds += 1;
+  }
+  check('L20 Ironkit beats L1 Murmlet', state.winner === 1, `winner=${state.winner}`);
+  check('loser gained 3x FOE level (3x20=60), not 3x own level', state.log.some((e) => e.type === 'exp' && e.side === 0 && e.amount === 60), JSON.stringify(state.log.filter((e) => e.type === 'exp')));
+}
+
+console.log('== Engine: direct creation above level 1 unlocks moves (regression) ==');
+{
+  const b5 = createOracleInstance('boulderbit', { level: 5 });
+  check('L5 Boulderbit knows Rock Slide (level-5 move)', b5.knownMoves.includes('terra-rock-slide'), b5.knownMoves.join(','));
+  check('L5 Boulderbit has 4 equipped moves', b5.equippedMoves.length === 4);
+  const b15 = createOracleInstance('boulderbit', { level: 15 });
+  check('L15 Boulderbit knows all 6 moves', b15.knownMoves.length === 6, b15.knownMoves.join(','));
+}
+
+console.log('== Intro player: first-hatch cinematic (doc v11 §16) ==');
+{
+  // Pure decision: first hatch only, once ever, never under reduced motion.
+  check('intro plays on first hatch, unseen, full motion',
+    shouldPlayIntro({ introSeen: false, isFirstHatch: true, reducedMotion: false }) === true);
+  check('intro never replays once seen',
+    shouldPlayIntro({ introSeen: true, isFirstHatch: true, reducedMotion: false }) === false);
+  check('intro never plays on later hatches',
+    shouldPlayIntro({ introSeen: false, isFirstHatch: false, reducedMotion: false }) === false);
+  check('intro skipped under reduced motion',
+    shouldPlayIntro({ introSeen: false, isFirstHatch: true, reducedMotion: true }) === false);
+  // Reduced-motion resolution: Options REDUCED wins; OS setting wins; neither = full.
+  check('reducedMotionActive: Options REDUCED',
+    reducedMotionActive({ ...DEFAULT_OPTIONS, animations: 'REDUCED' }, () => ({ matches: false })) === true);
+  check('reducedMotionActive: OS prefers-reduced-motion',
+    reducedMotionActive({ ...DEFAULT_OPTIONS }, () => ({ matches: true })) === true);
+  check('reducedMotionActive: full motion when neither set',
+    reducedMotionActive({ ...DEFAULT_OPTIONS }, () => ({ matches: false })) === false);
+  // Seen flag round-trips through a fake store (localStorage shape, no DOM).
+  const fakeStore = { _v: {}, getItem(k) { return this._v[k] ?? null; }, setItem(k, v) { this._v[k] = v; }, removeItem(k) { delete this._v[k]; } };
+  check('intro unseen by default', hasSeenIntro(fakeStore) === false);
+  check('markIntroSeen persists the flag', markIntroSeen(fakeStore) === true && hasSeenIntro(fakeStore) === true);
+  check('clearIntroSeen resets for tests', clearIntroSeen(fakeStore) === true && hasSeenIntro(fakeStore) === false);
+  check('intro flag key is versioned', INTRO_SEEN_KEY === 'rcr-oracles-intro-seen-v1');
+  check('intro video default URL is the v3 file', INTRO_VIDEO_DEFAULT_URL === 'assets/media/oracle-net-intro-v3.mp4');
+}
+
+console.log(`\n${passed} passed, ${failed} failed.`);
+if (failed > 0) {
+  console.log('Failures:', failures.join(', '));
+  process.exit(1);
+}
+console.log('ALL ORACLES PHASE 1 TESTS GREEN');

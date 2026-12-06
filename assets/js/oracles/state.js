@@ -9,6 +9,8 @@ import { createBag } from './bag.js';
 import { createDex } from './dex.js';
 import { createMallState } from './mall.js';
 import { createTradeState } from './trade.js';
+import { createAvatarState } from './avatar.js';
+import { ensureGender } from './engine.js';
 
 export const STORAGE_KEY = 'rcr-oracles-v1';
 export const MAX_EGG_SLOTS = 3;
@@ -33,10 +35,16 @@ export function createDefaultState() {
     winStreak: 0,
     totalPvpWins: 0,
     totalPvpLosses: 0,
+    // PvP challenges (doc §10): [{ id, format, oracleIds, wager, status, createdAtMs }].
+    // Normalized here (Dec 6, 2026 — coordinator fix): createDefaultState
+    // never defined it, so a fresh state (reset) crashed renderPvp on
+    // state.challenges.filter — it only existed via a module-load
+    // normalization in ui.js, which reset() bypassed.
+    challenges: [],
     // Mall (doc §12): owned cosmetics + equipped slots (see mall.js).
-    // mallFirstVisitSeen is the clean hook for the Phase 4 first-visit
-    // walk-in animation — the animation + its "Replay the walk-in" button
-    // arrive with that phase, not before.
+    // mallFirstVisitSeen is the hook for the first-visit walk-in animation
+    // (built Dec 6, 2026 in ui.js — native storyboard, plays on first visit,
+    // repeat visits go straight to the frozen-frame menu, replayable).
     mall: createMallState(),
     mallFirstVisitSeen: false,
     // Trade & Sell (doc §12): sale listings + direct swap offers (see trade.js).
@@ -56,6 +64,13 @@ export function createDefaultState() {
     helperOptIn: false,
     // Tutorial tour seen (doc §8).
     tutorialSeen: false,
+    // Trainer avatar (Dec 6, 2026): the player's own character — designed
+    // in the creator on first Oracle-area entry, before the tour starts.
+    // Skippable (a default is given); changeable later from Options.
+    avatar: createAvatarState(),
+    // Display Oracle id for the profile page (Dec 6, 2026): the Oracle
+    // the player chooses to show off on their profile, or null.
+    displayOracleId: null,
     // Options area (doc v7 §8) — saved per user, apply immediately, no restart.
     options: { ...DEFAULT_OPTIONS },
   };
@@ -104,7 +119,18 @@ export const D1Adapter = {
 // Load-or-create: returns stored state, or a fresh default when none exists.
 export function loadOrCreate(adapter) {
   const stored = adapter.load();
-  if (stored) return stored;
+  if (stored) {
+    // Normalize owned Oracles hatched before gender existed (Dec 6, 2026):
+    // ensureGender() assigns a stable gender from the Oracle's id, once —
+    // Oracles that already have one are left untouched.
+    for (const oracle of stored.oracles || []) ensureGender(oracle);
+    // Normalize the avatar for saves from before it existed (Dec 6, 2026):
+    // a fresh default the player can change later from Options.
+    if (!stored.avatar) stored.avatar = createAvatarState();
+    if (!('displayOracleId' in stored)) stored.displayOracleId = null;
+    if (!Array.isArray(stored.challenges)) stored.challenges = [];
+    return stored;
+  }
   const fresh = createDefaultState();
   adapter.save(fresh);
   return fresh;

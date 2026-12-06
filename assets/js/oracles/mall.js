@@ -10,11 +10,13 @@
 // Locked shops have no stock rows (see data/mall.js), so nothing from them
 // can be bought, equipped, or previewed.
 // Mall state shape: { owned: [itemId], equipped: { [oracleId]: { outfit, accessory, treat } }, frame: itemId|null, background: itemId|null }.
-// The first-visit walk-in animation is Phase 4 (Hawkins). This module does
-// not build it; state.js carries a `mallFirstVisitSeen` flag as the clean
-// hook for it, and the "Replay the walk-in" button arrives with the animation.
+// The first-visit walk-in animation is built in ui.js (Dec 6, 2026 —
+// native storyboard in the Mall overlay, not Hawkins's static mock);
+// state.js carries a `mallFirstVisitSeen` flag as its hook, and the overlay
+// has a "Replay the walk-in" button.
 
-import { getShop, getMallItem, ACCOUNT_SLOTS, PER_ORACLE_SLOTS } from './data/mall.js';
+import { getShop, getMallItem, ACCOUNT_SLOTS, PER_ORACLE_SLOTS, TRAINER_SLOTS, DEFAULT_TRAINER_STYLES } from './data/mall.js';
+import { addItem } from './bag.js';
 
 export function createMallState() {
   return { owned: [], equipped: {}, frame: null, background: null };
@@ -100,4 +102,61 @@ export function isEquipped(mall, itemId, oracleId = null) {
   if (ACCOUNT_SLOTS.includes(item.slot)) return mall?.[item.slot] === itemId;
   if (!oracleId) return false;
   return (mall?.equipped || {})[oracleId]?.[item.slot] === itemId;
+}
+
+// --- The Alchemist + Trainer's Trunk: Bag items + trainer clothes ---
+// Bag items (potions + held items) live in the Bag, never in
+// state.mall.owned; trainer clothes live in the avatar state's `wardrobe`
+// array. All are bought with Lucre and never grant stats on their own —
+// a potion only restores HP/SP when used from the Bag, and a held item
+// only does its thing while an Oracle holds it in battle.
+
+// Buy one Bag item (consumable potion or held item) with Lucre. Adds 1 of
+// the item to the Bag via bag.js addItem; does NOT touch state.mall.owned.
+// Returns { bag, mall, lucre, ok, reason } — inputs untouched. Reasons:
+// 'not-for-sale' | 'not-enough-lucre' | 'bag-full' (from addItem).
+export function buyBagItem(prevBag, prevMall, lucre, itemId) {
+  const item = getMallItem(itemId);
+  if (!item || (item.slot !== 'consumable' && item.slot !== 'held') || isShopLocked(item.shopId)) {
+    return { bag: prevBag, mall: prevMall, lucre, ok: false, reason: 'not-for-sale' };
+  }
+  if (lucre < item.priceLucre) {
+    return { bag: prevBag, mall: prevMall, lucre, ok: false, reason: 'not-enough-lucre' };
+  }
+  const added = addItem(prevBag, itemId, 1);
+  if (!added.ok) {
+    return { bag: prevBag, mall: prevMall, lucre, ok: false, reason: added.reason };
+  }
+  return { bag: added.bag, mall: prevMall, lucre: lucre - item.priceLucre, ok: true, reason: null };
+}
+
+// Buy one trainer-clothing style with Lucre. Adds the style id to a copy of
+// the avatar state's `wardrobe` array (a clothing item's id IS the avatar
+// style id it unlocks). No duplicates. A null/undefined avatar is treated
+// as { wardrobe: [] }.
+// Returns { avatar, lucre, ok, reason } — inputs untouched. Reasons:
+// 'not-for-sale' | 'already-owned' | 'not-enough-lucre'.
+export function buyTrainerClothing(prevAvatar, lucre, itemId) {
+  const base = prevAvatar && Array.isArray(prevAvatar.wardrobe)
+    ? { ...prevAvatar, wardrobe: [...prevAvatar.wardrobe] }
+    : { ...(prevAvatar || {}), wardrobe: [] };
+  const item = getMallItem(itemId);
+  if (!item || !TRAINER_SLOTS.includes(item.slot) || isShopLocked(item.shopId)) {
+    return { avatar: base, lucre, ok: false, reason: 'not-for-sale' };
+  }
+  if (base.wardrobe.includes(itemId)) {
+    return { avatar: base, lucre, ok: false, reason: 'already-owned' };
+  }
+  if (lucre < item.priceLucre) {
+    return { avatar: base, lucre, ok: false, reason: 'not-enough-lucre' };
+  }
+  base.wardrobe.push(itemId);
+  return { avatar: base, lucre: lucre - item.priceLucre, ok: true, reason: null };
+}
+
+// Does this avatar own (or start with) a trainer style? Defaults are free
+// for every trainer, so they always count as owned.
+export function ownsTrainerStyle(avatar, styleId) {
+  if (DEFAULT_TRAINER_STYLES.includes(styleId)) return true;
+  return (avatar?.wardrobe || []).includes(styleId);
 }

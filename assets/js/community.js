@@ -348,10 +348,18 @@ function audioSectionHTML(m, th, opts) {
   var noAuto = opts && opts.noAutoplay;
   var pick = (th && th.soundscape) || ((m && m.show_vnr_player) ? "radio" : "");
   if (pick === "radio") {
+    // Steady Wave idle state (2026-12-05, ad-readiness #7) — this <audio>
+    // used to ship with the stream URL as its src and native controls, so
+    // before anyone tapped play (and whenever the station is off air) some
+    // browsers labelled the dead controls "Unable to play media." Now the
+    // audio has NO src and NO controls until play is tapped: playVNR()
+    // sets the src, reveals the controls, and only a real load failure
+    // after that shows a plain-words off-air line in the status below.
     return '<section class="card dwc-vnrcard"><h3 style="margin-top:0">📻 Steady Wave</h3><p style="color:var(--muted);font-size:13px;margin-top:0">Live from the station — tap play (browsers won’t start sound on their own until you tap something).</p>' +
       '<div class="dwc-vnr-player"><span class="dwc-vnr-label">🎙️ Steady Wave · LIVE</span>' +
       '<button type="button" class="btn" onclick="DWC.playVNR()">▶ Play Steady Wave</button> ' +
-      '<audio id="dwc-vnr-audio" controls preload="' + (m.autoplay_vnr && !noAuto ? "auto" : "none") + '"' + (m.autoplay_vnr && !noAuto ? " autoplay" : "") + ' src="' + VNR_STREAM_URL + '">Your browser can’t play the stream here — open it in a new tab: ' + VNR_STREAM_URL + "</audio></div>" +
+      '<audio id="dwc-vnr-audio" preload="none" data-src="' + VNR_STREAM_URL + '" hidden>Your browser can’t play the stream here — open it in a new tab: ' + VNR_STREAM_URL + "</audio></div>" +
+      '<p class="dwc-vnr-status" id="dwc-vnr-status" style="margin:8px 0 0;font-size:13px;color:var(--muted)">Not playing yet — tap “Play Steady Wave” to try the live stream.</p>' +
       '<p style="margin:8px 0 0;font-size:13px"><a href="' + VNR_STREAM_URL + '" target="_blank" rel="noopener">Open the stream in a new tab ↗</a></p></section>';
   }
   var sc = soundscapeById(pick);
@@ -478,6 +486,7 @@ var state = {
   searchMembers: null, // cached members for header search (lazy-loaded)
   editingProfile: false,
   signupOpen: false,
+  showFullSignin: false, // guest on a member page asked for the full sign-in form (else they get the slim prompt)
   signupStep: 0, // stepped signup flow (1–3); 0 = not in the flow
   signupFirstEditor: false, // show the full-editor orientation banner once (from Step 3)
   challenge: null, // { token, question }
@@ -1178,6 +1187,29 @@ function render() {
   state.route = parseRoute();
   var r = state.route;
   var active = r.name;
+  // Dec 5 fix #15 — navigating closes the profile editor. editingProfile
+  // used to survive hashchange renders, so the editor followed the
+  // member across pages: visiting your own page re-opened it over the
+  // live page, and Cancel-then-navigate left it open on the next page
+  // too. A route change is an explicit exit — the owner lands on the
+  // plain live page, Edit stays an explicit action. (The editor's own
+  // #dwc-* anchors never reach here: the hashchange guard skips them,
+  // so in-editor jumps don't close it. _openEditorAfterNav, set by
+  // editMyProfile, re-opens it after the navigation below — so the
+  // clear runs first, the open after.) The signup flow is NOT cleared
+  // here: its Back / Rules-link navigation relies on the step state
+  // surviving a round trip, and it has its own Cancel. An operator
+  // edit in progress is restored the same way Cancel restores it, so
+  // the account card never keeps showing the member's name.
+  var _routeKey = r.name + "/" + (r.memberId || r.slug || r.tag || r.postId || r.listingId || "");
+  if (state._lastRouteKey && state._lastRouteKey !== _routeKey) {
+    state.editingProfile = false;
+    if (state.adminEditingMemberId) {
+      if (state.adminOwnProfile) state.profile = state.adminOwnProfile;
+      state.adminEditingMemberId = null; state.adminOwnProfile = null;
+    }
+  }
+  state._lastRouteKey = _routeKey;
   // Dec 5 (spec §2.1) — member routes: the profile IS the page, so the
   // shell chrome above it (hero, stats, coin row, More pills) collapses
   // to a slim strip and the member's header lands in the first viewport
@@ -1254,6 +1286,10 @@ function render() {
   renderView();
   renderNotice();
   renderEphWin();
+  // Dec 5 fix #14 — "Edit profile" from another member's page asked
+  // to open the editor on MY page: the navigation above has rendered
+  // it now, so open the editor here (not over their page).
+  if (state._openEditorAfterNav) { state._openEditorAfterNav = false; DWC.editProfile(); }
   maybeApplyBrandDraft();
   maybeApplyPendingIM();
 }
@@ -1296,7 +1332,7 @@ function renderAccount() {
         '<section class="card dwc-profile-card" style="padding:8px 12px"><div class="dwc-profile-row" style="align-items:center">' +
         (sp.avatar_url ? '<a href="#/member/' + sp.id + '"><img class="dwc-avatar" src="' + esc(sp.avatar_url) + '" alt="" style="width:40px;height:40px"></a>' : '<a href="#/member/' + sp.id + '">' + rcrAvatarHTML() + '</a>') +
         '<div><strong style="margin:0">You’re on the street as @' + esc(sp.username) + '</strong></div>' +
-        '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
+        '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
         "</div></section>";
       return;
     }
@@ -1315,11 +1351,26 @@ function renderAccount() {
       ((p.top_friend_ids && p.top_friend_ids.length) ? ' <span style="color:var(--muted);font-size:13px">🌟 Top Friends: ' + p.top_friend_ids.length + "/10 picked" + (function () { var _tf = parseThemeClient(p.profile_theme).topfriends_count || 8; return (_tf !== p.top_friend_ids.length) ? " · showing Top " + _tf : ""; })() + "</span>" : "") +
       (p.layout_preset ? ' <span style="color:var(--muted);font-size:13px">· 🎨 layout: ' + esc(storeLayoutName(p.layout_preset)) + "</span>" : "") + "</p>" +
       "</div>" +
-      '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
+      '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
       "</div>" + lucreWalletHTML() + "</section>";
     return;
   }
   if (!state.profile && !state.signupOpen) {
+    // Dec 5 fix #5 (guest login wall) — a guest who lands on a member
+    // link came to see the PROFILE, not a sign-in form: the full card
+    // below is ~950px tall and buries the profile under the fold, so
+    // an ad visitor sees a login wall instead of the member. On member
+    // routes show a slim prompt instead — Sign in expands the full
+    // form in place, on their tap. Everywhere else (feed, etc.) the
+    // full card stays: there it IS the content, not a wall over one.
+    if (!state.showFullSignin && typeof document !== "undefined" && document.body && document.body.classList.contains("dwc-route-member")) {
+      el.innerHTML =
+        '<section class="card" id="dwc-guest-signin-prompt" style="padding:8px 12px"><div class="dwc-profile-row" style="align-items:center">' +
+        '<div><strong style="margin:0">👋 Just looking?</strong> <span style="color:var(--muted);font-size:13px">This is a member’s page — sign in to comment, post, and buy, or make a free account.</span></div>' +
+        '<div style="margin-left:auto;white-space:nowrap"><button type="button" class="btn small" onclick="DWC.showSigninForm()">Sign in →</button> <button type="button" class="btn ghost small" onclick="DWC.openSignup()">Create free account</button></div>' +
+        "</div></section>";
+      return;
+    }
     var savedId = null;
     try { savedId = localStorage.getItem(SAVED_DEVICE_KEY); } catch (e) {}
     el.innerHTML =
@@ -1371,6 +1422,14 @@ function renderAccount() {
     [_tfPromise, _menuPromise].forEach(function (p) {
       Promise.resolve(p).catch(function () {}).then(function () { DWC.mergeProfileFormSnapshot(); });
     });
+    // Dec 5 fix #4 — settle re-baseline: an async region can land
+    // after both merges (slow fetch, late re-render). Re-check once
+    // the dust has settled; merge only re-baselines while the form
+    // is still clean, so a real edit made in the first seconds is
+    // never swallowed — and if the editor already closed, merge
+    // no-ops (editingProfile is false).
+    if (state._profileSettleT) clearTimeout(state._profileSettleT);
+    state._profileSettleT = setTimeout(function () { DWC.mergeProfileFormSnapshot(); }, 2500);
   }
   // §17: re-open the groups that were open before the rebuild.
   if (_openGroups.length) {
@@ -12320,6 +12379,21 @@ window.DWC = {
       : '<p class="dwc-meta">This post has never been edited.</p>';
   },
   openSignup: function () { state.signupOpen = true; state.editingProfile = false; state.signupStep = 1; state.signupFirstEditor = false; state.challenge = null; renderAccount(); var el = $("dwc-account"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); },
+  // Guest on a member page tapped "Sign in" on the slim prompt: show
+  // the full sign-in form in place (same card, same handlers — the
+  // prompt only ever hid it, it never disabled it).
+  showSigninForm: function () { state.showFullSignin = true; renderAccount(); var el = $("dwc-account"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); },
+  // Dec 5 fix #14 — "Edit profile" from the account strip/card while
+  // viewing ANOTHER member's page: the editor edits YOUR page, so go
+  // to your page first and open it there, instead of opening your
+  // editor over their page. Already on my page: open it straight away.
+  editMyProfile: function () {
+    var me = state.profile && state.profile.id;
+    if (!me) return;
+    if (state.route && state.route.name === "member" && Number(state.route.memberId) === me) { DWC.editProfile(); return; }
+    state._openEditorAfterNav = true;
+    DWC.go("member/" + me);
+  },
   editProfile: async function () {
     // Re-fetch the profile first (v3.20) — the form must be built from
     // fresh saved settings, never from a stale in-memory copy, or a
@@ -12415,6 +12489,7 @@ window.DWC = {
     DWC.closePicViewer(); // members-only pictures: never leave the viewer open for a guest
     state.editingProfile = false;
     state.signupOpen = false;
+    state.showFullSignin = false; // next guest visit on a member page gets the slim prompt again, not the full form
     state.signupStep = 0;
     state.signupFirstEditor = false;
     setNotice("Signed out on this device.");
@@ -12570,13 +12645,18 @@ window.DWC = {
     if (btn) btn.disabled = false;
   },
   cancelProfileForm: function () {
-    // Discarding throws away every unsaved edit — ask first when the
-    // form is dirty (a visible #dwc-unsaved-note means there is
-    // something to lose — Dec 5 fix #5 makes that flag honest, so a
-    // clean Cancel closes with no confirm at all). Only an explicit
-    // "stay" (confirm returning false) aborts: a confirm that returns
-    // no boolean at all (some handheld browsers) must not trap the
-    // member in the editor with reload as the only exit.
+    // Dec 5 fix #3 — re-evaluate BEFORE deciding: the note is UI state
+    // and can go stale (an edit reverted without a re-check leaves it
+    // visible), and Cancel must ask only when the form REALLY differs
+    // from saved state right now. Root cause of the Dec 5 report: the
+    // form was falsely dirty on open (see profileFormDirty), so every
+    // Cancel raised this confirm — and the confirm's own Cancel button
+    // means "stay", so two Cancel taps left the editor open with no
+    // way out but navigating away. cancelProfileForm itself was never
+    // broken (a clean Cancel already closed with no dialog); the dirty
+    // flag lied to it. With the flag honest, a clean Cancel closes
+    // with no dialog, and a dirty one asks and honours the answer.
+    DWC.profileFormDirty();
     var note = $("dwc-unsaved-note");
     if (note && !note.hidden && window.confirm("Leave without saving? Your unsaved changes will be lost.") === false) return;
     // Build 5 — stopping an operator edit of a member's page restores
@@ -16884,12 +16964,22 @@ window.DWC = {
   _profileFormSame: function (a, b) {
     if (!a || !b) return false;
     var ka = Object.keys(a), kb = Object.keys(b);
-    if (ka.length !== kb.length) return false;
-    for (var i = 0; i < ka.length; i++) {
-      var k = ka[i];
+    // Dec 5 fix #4 — a key the live form gained after the snapshot is
+    // init, not an edit, but ONLY for the two regions that populate
+    // async after the snapshot (Top Friends picker: top_friend; menu
+    // editor: menu_*). Every other key is created by a user action
+    // (add a link / overlay row), so a new one still reads as a
+    // change. A key the snapshot has but the live form lost still
+    // reads as a change either way.
+    var asyncOwned = function (k) { return k === "top_friend" || k.indexOf("menu_") === 0; };
+    for (var i = 0; i < kb.length; i++) {
+      if (!a[kb[i]] && !asyncOwned(kb[i])) return false;
+    }
+    for (var j = 0; j < ka.length; j++) {
+      var k = ka[j];
       var va = a[k], vb = b[k];
       if (!vb || va.length !== vb.length) return false;
-      for (var j = 0; j < va.length; j++) if (va[j] !== vb[j]) return false;
+      for (var m = 0; m < va.length; m++) if (va[m] !== vb[m]) return false;
     }
     return true;
   },
@@ -16904,17 +16994,21 @@ window.DWC = {
   },
   // Fold async-loaded editor regions into the baseline (Top Friends
   // picker, menu editor — they render after the snapshot, from saved
-  // state). Only ADD keys the snapshot lacks: a key already there may
-  // hold a real user edit, and the member can't have edited a field
-  // that didn't exist yet, so the new keys are saved state by
-  // definition.
+  // state). Dec 5 fix #4 — if the member hasn't edited anything yet,
+  // the settled form IS the saved state, so re-baseline wholesale:
+  // that absorbs any VALUE an async region changed after the snapshot
+  // (not just keys it added), instead of reading as an edit. Once the
+  // member has edited anything, only add missing keys: a real edit
+  // must never be baked into "clean".
   mergeProfileFormSnapshot: function () {
+    if (!state.editingProfile) return;
     var form = document.querySelector("#dwc-account form");
     var snap = state._profileFormSnapshot;
     if (!form || !snap) return;
     var cur = DWC.serializeProfileForm(form);
     if (!cur) return;
-    Object.keys(cur).forEach(function (k) { if (!snap[k]) snap[k] = cur[k]; });
+    if (DWC._profileFormSame(snap, cur)) state._profileFormSnapshot = cur;
+    else Object.keys(cur).forEach(function (k) { if (!snap[k]) snap[k] = cur[k]; });
     DWC.profileFormDirty();
   },
   // Inverse of profileFormDirty: a successful save clears the
@@ -17979,6 +18073,35 @@ window.DWC = {
   playVNR: function () {
     var a = document.getElementById("dwc-vnr-audio");
     if (!a) return;
+    // First tap (or the first-gesture kick from armVNRAutoplay) wires the
+    // stream up: src from data-src, controls revealed. Until then the
+    // player has no src, so no browser can call it a failed load. A real
+    // load failure after this point reports as a plain-words off-air line
+    // in #dwc-vnr-status — never the browser's "Unable to play media."
+    if (!a.getAttribute("src")) {
+      a.src = a.getAttribute("data-src") || "";
+      a.removeAttribute("hidden");
+      a.setAttribute("controls", "");
+      if (!a.dataset.vnrErr) {
+        a.dataset.vnrErr = "1";
+        a.addEventListener("error", function () {
+          var s = document.getElementById("dwc-vnr-status");
+          if (s) s.textContent = "Steady Wave is off air right now — check back soon, or listen to the album on the Music page.";
+        });
+        a.addEventListener("playing", function () {
+          var s = document.getElementById("dwc-vnr-status");
+          if (s) s.textContent = "♪ Playing live — Steady Wave.";
+        });
+        a.addEventListener("pause", function () {
+          // A failed load also fires pause right after error — if the
+          // element carries a load error, the off-air line above stands
+          // and this must not overwrite it with "Paused".
+          if (a.error) return;
+          var s = document.getElementById("dwc-vnr-status");
+          if (s) s.textContent = "Paused — tap “Play Steady Wave” to resume the live stream.";
+        });
+      }
+    }
     var p = a.play();
     if (p && p.catch) p.catch(function () {});
   },

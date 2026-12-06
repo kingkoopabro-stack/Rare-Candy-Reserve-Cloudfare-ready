@@ -842,11 +842,28 @@ export function sanitizeCustomPageHtml(input) {
   return html.trim();
 }
 
-// Top Friends: stored as a comma-separated list of profile IDs, max 8.
+// Top Friends: stored as a comma-separated list of profile IDs, max 8 —
+// or as a JSON array ("[9, 8, 7, 6]") by the editor. A JSON array MUST be
+// parsed first: a comma-split turns "[9" into parseInt NaN and silently
+// drops the first Top Friend (2026-12-05: Chris's live list lost member 9).
 export function parseTopFriendIds(stored) {
   if (!stored) return [];
+  var raw = String(stored).trim();
+  if (raw.charAt(0) === "[") {
+    try {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        var parsed = [];
+        for (const n of arr) {
+          if (Number.isInteger(n) && n > 0 && !parsed.includes(n)) parsed.push(n);
+          if (parsed.length >= 10) break;
+        }
+        return parsed;
+      }
+    } catch (e) { /* fall through to comma-split */ }
+  }
   var out = [];
-  for (const part of String(stored).split(",")) {
+  for (const part of raw.split(",")) {
     const n = parseInt(part.trim(), 10);
     if (Number.isInteger(n) && n > 0 && !out.includes(n)) out.push(n);
     if (out.length >= 10) break;

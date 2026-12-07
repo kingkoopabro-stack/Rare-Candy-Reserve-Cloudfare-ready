@@ -13,6 +13,7 @@ export const DEFAULT_OPTIONS = {
   eggTradeNotifications: true, // Egg + trade notifications: ON
   showCompanion: true, // Show companion sprite: ON
   reduceFlashing: false, // Reduce flashing: OFF
+  gbOpacity: 0.55, // Explore Game Boy overlay opacity (Dec 7, 2026)
 };
 
 export function isReducedAnimations(options) {

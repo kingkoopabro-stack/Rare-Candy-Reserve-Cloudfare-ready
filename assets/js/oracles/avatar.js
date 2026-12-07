@@ -1076,9 +1076,11 @@ const EDITOR_CSS = `<style>
 .av-wrap{max-width:520px;margin:0 auto;padding:10px;font-family:inherit;color:#f5e9c8}
 .av-title{text-align:center;font-family:${PIXEL_FONT};font-size:15px;line-height:1.6;letter-spacing:1px;color:#f2c230;margin:4px 0 2px}
 .av-sub{text-align:center;font-size:12px;opacity:.85;margin:0 0 10px}
-.av-mirror{border:3px solid #c9a227;border-radius:14px;background:linear-gradient(#2a4a2a,#1d3a24);padding:14px 10px 8px;text-align:center;box-shadow:inset 0 0 0 2px #5a3a1e,0 4px 0 #5a3a1e}
+.av-mirror{border:3px solid #c9a227;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,rgba(0,229,255,.22),transparent 60%),radial-gradient(ellipse at 85% 30%,rgba(255,45,149,.18),transparent 55%),linear-gradient(180deg,#141433,#0b1a20 70%,#12082a);padding:14px 10px 8px;text-align:center;box-shadow:inset 0 0 0 2px #5a3a1e,0 4px 0 #5a3a1e,0 0 18px rgba(0,229,255,.25)}
+.av-mirror-cap{color:#8ef4ff;text-shadow:0 0 8px rgba(0,229,255,.8)}
+@media (max-width:480px){.av-wrap{padding:6px}.av-presets{grid-template-columns:repeat(5,minmax(0,1fr))}.av-preset__art svg{width:30px;height:45px}.av-mirror svg{width:104px;height:156px}.av-opt{min-width:56px}}
 .av-mirror svg{width:120px;height:180px;filter:drop-shadow(0 4px 2px rgba(0,0,0,.4))}
-.av-mirror-cap{font-size:12px;color:#bfe3b0;margin-top:4px}
+.av-mirror-cap{font-size:12px;margin-top:4px}
 .av-group{margin:12px 0}
 .av-label{font-family:${PIXEL_FONT};font-size:10px;line-height:1.6;font-weight:400;color:#f2c230;margin-bottom:6px;letter-spacing:.5px}
 .av-row{display:flex;flex-wrap:wrap;gap:6px}

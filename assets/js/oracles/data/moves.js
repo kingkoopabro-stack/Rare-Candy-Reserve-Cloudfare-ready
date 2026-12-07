@@ -21,6 +21,7 @@ export const EFFECT_TAGS = [
   'confuse',
   'paralyze',
   'poison',
+  'sleep', // Dec 7, 2026 — Minerva's Nox combo (Chris)
 ];
 
 export const ANIMATION_KEYS = ['lunge', 'spin', 'burst', 'glow', 'flash'];
@@ -128,7 +129,7 @@ export const PLACEHOLDER_MOVES_BY_TYPE = {
   Nox: [
     { id: 'nox-shadow-poke', name: 'Shadow Poke', type: 'Nox', category: 'Physical', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'lunge' },
     { id: 'nox-whisper', name: 'Whisper', type: 'Nox', category: 'Status', power: 0, accuracy: 90, effect: 'lower foe Sp ATK', levelLearned: 1, spCost: 1, animation: 'glow' },
-    { id: 'nox-night-nip', name: 'Night Nip', type: 'Nox', category: 'Status', power: 0, accuracy: 95, effect: 'poison', levelLearned: 1, spCost: 1, animation: 'spin' },
+    { id: 'nox-night-nip', name: 'Night Nip', type: 'Nox', category: 'Status', power: 0, accuracy: 85, effect: 'sleep', levelLearned: 1, spCost: 1, animation: 'spin' },
     { id: 'nox-dark-swirl', name: 'Dark Swirl', type: 'Nox', category: 'Special', power: 55, accuracy: 90, effect: 'lower foe Sp DEF', levelLearned: 5, spCost: 1, animation: 'burst' },
     { id: 'nox-shadow-claw', name: 'Shadow Claw', type: 'Nox', category: 'Physical', power: 65, accuracy: 90, effect: 'flinch chance', levelLearned: 10, spCost: 2, animation: 'lunge' },
     { id: 'nox-abyss', name: 'Abyss', type: 'Nox', category: 'Special', power: 85, accuracy: 85, effect: 'none', levelLearned: 15, spCost: 2, animation: 'flash' },

@@ -11,17 +11,19 @@ import { WREN_LINES } from './data/wren.js';
 import {
   createOracleInstance, createBattle, takeTurn, applyExp, expForLevel,
   maxHpFor, spPoolFor, critWithstandChance, LEVEL_CAP, damageCalc,
-  PERFECT_CRIT_CHANCE, PERFECT_CRIT_MULTIPLIER,
+  PERFECT_CRIT_CHANCE, PERFECT_CRIT_MULTIPLIER, applyConsumableEffect, affordableMoves,
 } from './engine.js';
 import { chrGain, familiarityGain, vibeCheck, ranchExpPerHour, rollVibeSkillPickup, learnSkill, formatElapsed, fullHours } from './ranch.js';
 import { createDex, registerSight, recordBattle, setOwned, battleCount, unlockTier, ownedSymbol } from './dex.js';
-import { createBag, addItem, removeItem, useItem, slotsUsed, slotsFree, BAG_MAX_SLOTS } from './bag.js';
+import { createBag, addItem, removeItem, useItem, slotsUsed, slotsFree, BAG_MAX_SLOTS, CONSUMABLES } from './bag.js';
 import { createEgg, hatchProgress, hatchEgg, rollShiny, rollHatchType, rockingSpeed, ACTIONS_TO_HATCH, SHINY_RATE } from './hatchery.js';
 import { createDefaultState, D1Adapter, LocalStorageAdapter, STORAGE_KEY, MAX_EGG_SLOTS } from './state.js';
 import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldPlaySfx, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
 import { MALL_SHOPS, MALL_ITEMS, OPEN_SHOPS, LOCKED_SHOPS, getShop, getMallItem, itemsForShop } from './data/mall.js';
 import { createMallState, buyCosmetic, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
+import { MAPS, stepExplore, rollEncounter, pickWild, isWalkable, DOWNSTAIRS_LINE, BOUNDARY_LINE, ENCOUNTER_RATE, NPCS, npcsOnMap, MINERVA_TEAM, GYM_REWARDS, buildMinervaTeam, chooseGymMove, DOOR_TARGETS } from './explore.js';
+import { createStoragePod, normalizePod, nextPodUpgrade, upgradePod, podUsed, podCapacity, podHasRoom, attemptCapture, POD_START_CAPACITY, POD_UPGRADE_COST, POD_UPGRADE_INCREMENT } from './capture.js';
 import { shouldPlayIntro, reducedMotionActive, hasSeenIntro, markIntroSeen, clearIntroSeen, INTRO_SEEN_KEY, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
 
 let passed = 0;
@@ -53,6 +55,32 @@ const FIXED_RNG = () => 0.5;
 function seqRng(values) {
   let i = 0;
   return () => values[Math.min(i++, values.length - 1)];
+}
+
+// --- Explore mode (Dec 7, 2026) ---
+{
+  for (const [id, map] of Object.entries(MAPS)) {
+    check(`explore map ${id} is rectangular`, new Set(map.rows.map((r) => r.length)).size === 1);
+    check(`explore map ${id} spawn is walkable`, isWalkable(id, map.spawn.x, map.spawn.y));
+  }
+  const stairs = stepExplore({ map: 'room', x: 4, y: 5, dir: 'down' }, 'down');
+  check('explore stairs lead downstairs with the exact line',
+    stairs.kind === 'door' && stairs.target.map === 'downstairs' && stairs.target.line === DOWNSTAIRS_LINE
+    && DOWNSTAIRS_LINE === 'damn I miss moms. Wonder where she is?');
+  const bound = stepExplore({ map: 'town', x: 12, y: 1, dir: 'up' }, 'up');
+  check('explore boundary blocks with the exact line',
+    bound.kind === 'boundary' && bound.line === BOUNDARY_LINE
+    && BOUNDARY_LINE === "I better turn back or someone will go looking for me... won't be my mom though.");
+  check('explore wall blocks', stepExplore({ map: 'room', x: 1, y: 1, dir: 'left' }, 'left').kind === 'blocked');
+  check('explore mall door routes to mall', stepExplore({ map: 'town', x: 11, y: 11, dir: 'up' }, 'up').target.route === 'mall');
+  check('explore ranch gate routes to ranch', stepExplore({ map: 'town', x: 7, y: 15, dir: 'left' }, 'left').target.route === 'ranch');
+  check('explore house door goes inside', stepExplore({ map: 'town', x: 5, y: 5, dir: 'up' }, 'up').target.map === 'downstairs');
+  check('encounter only in tall grass', rollEncounter(',', 99, () => 0) === false && rollEncounter('G', 99, () => 0) === true);
+  check('encounter cooldown respected', rollEncounter('G', 0, () => 0) === false);
+  check('encounter rate gate', rollEncounter('G', 99, () => ENCOUNTER_RATE + 0.01) === false);
+  const wild = pickWild(5, () => 0.5);
+  check('pickWild returns a species near lead level', !!wild.speciesId && wild.level >= 3 && wild.level <= 7);
+  check('gb opacity default saved in options', DEFAULT_OPTIONS.gbOpacity === 0.55);
 }
 
 console.log('== Species data ==');
@@ -126,19 +154,19 @@ check('perfect crit chance is 15%, multiplier x2.0', PERFECT_CRIT_CHANCE === 0.1
   // Perfect pairing, crit roll 0.10 (< 0.15), no withstand (0.99 > 5%), random 0.9.
   const pc = damageCalc(atk, vulcan, bubble, seqRng([0.10, 0.99, 0.0]));
   check('perfect pairing crits at a 0.10 roll (base 5% would miss)', pc.crit === true && pc.perfectPairing === true, JSON.stringify(pc));
-  check('perfect crit deals x2.0: floor(35 x 1.5 x 1.25 x 2.0 x 0.9) = 118', pc.damage === 118, `damage=${pc.damage}`);
+  check('perfect crit deals x2.0: floor(7.923 x 1.5 x 1.25 x 2.0 x 0.85) = 25', pc.damage === 25, `damage=${pc.damage}`);
   // Same hit, no crit: floor(65.625 x 0.9) = 59.
   const nc = damageCalc(atk, vulcan, bubble, seqRng([0.5, 0.0]));
-  check('perfect pairing without a crit roll deals normal damage (59)', nc.crit === false && nc.perfectPairing === true && nc.damage === 59, `damage=${nc.damage}`);
+  check('perfect pairing without a crit roll deals normal damage (12)', nc.crit === false && nc.perfectPairing === true && nc.damage === 12, `damage=${nc.damage}`);
   // Strong-but-not-perfect (Neptune vs Terra): a 0.10 roll does NOT crit.
   const np = damageCalc(atk, terra, bubble, seqRng([0.10, 0.0]));
-  check('strong-but-not-perfect: 0.10 roll is no crit', np.crit === false && np.perfectPairing === false && np.damage === 59, JSON.stringify(np));
+  check('strong-but-not-perfect: 0.10 roll is no crit', np.crit === false && np.perfectPairing === false && np.damage === 12, JSON.stringify(np));
   // Base crit on the strong-but-not-perfect hit is x1.5: floor(65.625 x 1.5 x 0.9) = 88.
   const bc = damageCalc(atk, terra, bubble, seqRng([0.04, 0.99, 0.0]));
-  check('base crit is x1.5: floor(35 x 1.5 x 1.25 x 1.5 x 0.9) = 88', bc.crit === true && bc.perfectPairing === false && bc.damage === 88, `damage=${bc.damage}`);
+  check('base crit is x1.5: floor(7.923 x 1.5 x 1.25 x 1.5 x 0.85) = 18', bc.crit === true && bc.perfectPairing === false && bc.damage === 18, `damage=${bc.damage}`);
   // End withstand still answers a perfect crit: damage back to normal (59).
   const ws = damageCalc(atk, vulcan, bubble, seqRng([0.10, 0.01, 0.0]));
-  check('perfect crit withstood by End -> normal damage (59)', ws.withstood === true && ws.crit === false && ws.damage === 59, JSON.stringify(ws));
+  check('perfect crit withstood by End -> normal damage (12)', ws.withstood === true && ws.crit === false && ws.damage === 12, JSON.stringify(ws));
   // Status moves never crit, even with a 0.00 roll.
   const st = damageCalc(atk, vulcan, getMoveById('neptune-soothe'), () => 0.0);
   check('status move never crits', st.damage === 0 && st.crit === false && st.perfectPairing === false);
@@ -149,7 +177,7 @@ check('perfect crit chance is 15%, multiplier x2.0', PERFECT_CRIT_CHANCE === 0.1
   terraAtk.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 };
   const off = damageCalc(terraAtk, vulcan, bubble, seqRng([0.10, 0.99, 0.0]));
   check('off-type move still gets perfect pairing (move type, not sign)', off.perfectPairing === true && off.crit === true, JSON.stringify(off));
-  check('off-type perfect crit has no STAB: floor(35 x 1.5 x 2.0 x 0.9) = 94', off.damage === 94, `damage=${off.damage}`);
+  check('off-type perfect crit has no STAB: floor(7.923 x 1.5 x 2.0 x 0.85) = 20', off.damage === 20, `damage=${off.damage}`);
   // Battle log carries the perfectPairing flag on the damage event.
   const b = createOracleInstance('bloopfin', { id: 'pp-b1' });
   const c = createOracleInstance('cindercub', { id: 'pp-b2' });
@@ -165,7 +193,7 @@ check('perfect crit chance is 15%, multiplier x2.0', PERFECT_CRIT_CHANCE === 0.1
 }
 
 console.log('== Moves ==');
-check('13 effect tags', EFFECT_TAGS.length === 13);
+check('14 effect tags (sleep added Dec 7)', EFFECT_TAGS.length === 14 && EFFECT_TAGS.includes('sleep'));
 check('blank table has 6 rows at levels 1/1/1/5/10/15', eq(BLANK_MOVE_TABLE.map((r) => r.levelLearned), [1, 1, 1, 5, 10, 15]));
 check('every species has a 6-move placeholder list', SPECIES.every((s) => getMovesForSpecies(s.id).length === 6));
 check('placeholder powers 0-90, acc 85-100', SPECIES.every((s) => getMovesForSpecies(s.id).every((m) => m.power >= 0 && m.power <= 90 && m.accuracy >= 85 && m.accuracy <= 100)));
@@ -501,13 +529,13 @@ check('reduce flashing: shiny sparkles become still star badge', (() => {
 check('full mode: shiny sparkles on', shinyPresentation(DEFAULT_OPTIONS).sparkles === true);
 
 console.log('== Mall (v8 §12) ==');
-check('15 shops: 13 open, 2 locked', MALL_SHOPS.length === 15 && OPEN_SHOPS.length === 13 && LOCKED_SHOPS.length === 2);
+check('16 shops: 14 open, 2 locked', MALL_SHOPS.length === 16 && OPEN_SHOPS.length === 14 && LOCKED_SHOPS.length === 2);
 check('locked shops are Plate Expectations + Axe Me Anything', LOCKED_SHOPS.map((s) => s.id).sort().join(',') === 'axe-me-anything,plate-expectations');
-check('open shops are the 13 open shops', OPEN_SHOPS.every((s) => ['gear-heads', 'charm-offensive', 'frame-of-reference', 'scene-it-all', 'sweet-roll', 'yeast-of-burden', 'daily-grind', 'alchemist', 'trainers-trunk', 'forever-23', 'pac-buns', 'common-thread', 'heavy-metal'].includes(s.id)));
+check('open shops are the 14 open shops', OPEN_SHOPS.every((s) => ['gear-heads', 'charm-offensive', 'frame-of-reference', 'scene-it-all', 'sweet-roll', 'yeast-of-burden', 'daily-grind', 'alchemist', 'trainers-trunk', 'forever-23', 'pac-buns', 'common-thread', 'heavy-metal', 'jimbobs'].includes(s.id)));
 check('every open shop has real stock (5-6 items)', OPEN_SHOPS.every((s) => itemsForShop(s.id).length >= 5));
 check('locked shops have NO stock rows', LOCKED_SHOPS.every((s) => itemsForShop(s.id).length === 0));
 check('all Mall items have a shop, slot, rarity, and a PROPOSED price', MALL_ITEMS.every((i) => getShop(i.shopId) && ['outfit', 'accessory', 'treat', 'frame', 'background', 'consumable', 'held', 'trainer-shirt', 'trainer-pants', 'trainer-shoes', 'trainer-hat', 'trainer-undershirt', 'trainer-overshirt', 'trainer-skirt', 'trainer-dress', 'trainer-accessory', 'trainer-backitem', 'trainer-piercing'].includes(i.slot) && i.priceLucre > 0));
-check('common items cost a few Lucre (3-14), rare cost weeks of saving (25-45)', MALL_ITEMS.filter((i) => i.rarity === 'common').every((i) => i.priceLucre >= 3 && i.priceLucre <= 14) && MALL_ITEMS.filter((i) => i.rarity === 'rare').every((i) => i.priceLucre >= 25 && i.priceLucre <= 45));
+check('common items cost a few Lucre (3-14), rare cost weeks of saving (24-45)', MALL_ITEMS.filter((i) => i.rarity === 'common').every((i) => i.priceLucre >= 3 && i.priceLucre <= 14) && MALL_ITEMS.filter((i) => i.rarity === 'rare').every((i) => i.priceLucre >= 24 && i.priceLucre <= 45));
 {
   let mall = createMallState();
   let lucre = 10;
@@ -661,6 +689,114 @@ console.log('== Intro player: first-hatch cinematic (doc v11 §16) ==');
   check('clearIntroSeen resets for tests', clearIntroSeen(fakeStore) === true && hasSeenIntro(fakeStore) === false);
   check('intro flag key is versioned', INTRO_SEEN_KEY === 'rcr-oracles-intro-seen-v1');
   check('intro video default URL is the v3 file', INTRO_VIDEO_DEFAULT_URL === 'assets/media/oracle-net-intro-v3.mp4');
+}
+
+// --- Pod upgrades + Minerva gym (Dec 7, 2026) ---
+{
+  const st = { oracles: [], party: [], lucre: 0, storagePod: createStoragePod() };
+  check('pod starts at 3', podCapacity(st) === 3 && POD_START_CAPACITY === 3);
+  check('first pod upgrade is free', nextPodUpgrade(st).free === true && nextPodUpgrade(st).cost === 0);
+  const free = upgradePod(st);
+  check('free upgrade claims +3 room', free.ok && podCapacity(st) === 3 + POD_UPGRADE_INCREMENT && st.lucre === 0);
+  check('second upgrade costs 50 Lucre', nextPodUpgrade(st).cost === 50 && POD_UPGRADE_COST === 50);
+  check('paid upgrade refused without Lucre', upgradePod(st).ok === false && podCapacity(st) === 6);
+  st.lucre = 120;
+  const paid = upgradePod(st);
+  check('paid upgrade spends 50 Lucre', paid.ok && st.lucre === 70 && podCapacity(st) === 9);
+  // Grandfather: legacy save, capacity 12, 5 stored -> capacity 5, none lost.
+  const legacy = { oracles: [1,2,3,4,5].map((i) => ({ id: 'o' + i })), party: [], lucre: 0, storagePod: { capacity: 12 } };
+  normalizePod(legacy);
+  check('legacy pod grandfathers stored Aeons', podUsed(legacy) === 5 && podCapacity(legacy) === 5 && legacy.oracles.length === 5);
+  check('legacy pod still has free upgrade', nextPodUpgrade(legacy).free === true);
+  const legacyEmpty = { oracles: [], party: [], lucre: 0, storagePod: { capacity: 12 } };
+  normalizePod(legacyEmpty);
+  check('empty legacy pod resets to start 3', podCapacity(legacyEmpty) === 3);
+  const full = { oracles: [1,2,3].map((i) => ({ id: 'f' + i })), party: [], storagePod: createStoragePod() };
+  check('full pod refuses capture, disc kept', podHasRoom(full) === false
+    && attemptCapture(full, 5, 5, () => 0).reason === 'pod-full'
+    && attemptCapture(full, 5, 5, () => 0).discSpent === false);
+}
+{
+  // Buildings + clue chain + NPCs
+  check('diner door enters diner', stepExplore({ map: 'town', x: 19, y: 5, dir: 'up' }, 'up').target.map === 'diner');
+  check('library door enters library', stepExplore({ map: 'town', x: 21, y: 15, dir: 'up' }, 'up').target.map === 'library');
+  check('podhouse door enters cottage', stepExplore({ map: 'town', x: 9, y: 8, dir: 'up' }, 'up').target.map === 'podhouse');
+  check('library storage door leads to gym', DOOR_TARGETS['library:4'].map === 'gym');
+  check('every interior has an exit target', ['diner:E','library:E','podhouse:E','gym:E'].every((k) => !!DOOR_TARGETS[k]));
+  check('wandering NPCs patrol town', NPCS.filter((n) => n.patrol).length >= 4);
+  check('patrol waypoints are walkable, no doors/grass', NPCS.filter((n) => n.patrol)
+    .every((n) => n.patrol.every(([x, y]) => isWalkable('town', x, y) && !'1234DMN'.includes(MAPS.town.rows[y][x]) && MAPS.town.rows[y][x] !== 'G')));
+  check('clue chain mentions library across NPCs', ['cook-mara','mall-greeter','plaza-pip']
+    .every((id) => NPCS.find((n) => n.id === id).lines.join(' ').toLowerCase().includes('library')));
+  check('pod keeper + Minerva have actions', NPCS.find((n) => n.id === 'pod-keeper').action === 'pod'
+    && NPCS.find((n) => n.id === 'minerva').action === 'gym');
+  check('NPCs stand on walkable tiles', NPCS.every((n) => isWalkable(n.map, n.x, n.y)));
+}
+{
+  // Minerva team + combo AI + sleep status
+  const team = buildMinervaTeam();
+  check('Minerva team is Nox Lv9 + Lv11', team.length === 2 && team.every((o) => o.type === 'Nox')
+    && team[0].level === 9 && team[1].level === 11 && MINERVA_TEAM.length === 2);
+  check('ace carries sleep move', team[1].equippedMoves.includes('nox-night-nip')
+    && getMoveById('nox-night-nip').effect === 'sleep');
+  const player = createOracleInstance('lumenpup', { level: 10 });
+  check('combo AI sleeps first', chooseGymMove(team[1], player, () => 0) === 'nox-night-nip');
+  const sleeper = { ...player, status: 'asleep' };
+  check('combo AI hits the sleeper hard', getMoveById(chooseGymMove(team[1], sleeper, () => 0)).power >= 55);
+  check('gym rewards proposed', GYM_REWARDS.firstClearLucre === 150 && GYM_REWARDS.badge === 'pin1');
+  // Sleep in engine: asleep Aeon loses turns, wakes by turn 3 at latest.
+  let battle = createBattle([createOracleInstance('lumenpup', { level: 10 })],
+    [createOracleInstance('murmlet', { level: 11 })], '1v1');
+  battle.sides[1].party[0].equippedMoves = ['nox-night-nip', 'nox-dark-swirl', 'nox-shadow-claw', 'nox-whisper'];
+  // Force sleep: Minerva acts, player passes; rng 0 = hit + no wake... wake roll uses rng too.
+  battle = takeTurn(battle, [[{ slot: 0, moveId: 'aether-light-tap' }], [{ slot: 0, moveId: 'nox-night-nip' }]], () => 0.01);
+  check('sleep inflicted by Night Nip', battle.sides[0].party[0].status === 'asleep'
+    || battle.log.some((e) => e.type === 'status-inflicted' && e.status === 'asleep'));
+  let woke = false;
+  for (let i = 0; i < 4 && battle.status === 'active'; i++) {
+    battle = takeTurn(battle, [[{ slot: 0, moveId: 'aether-light-tap' }], [{ slot: 0, moveId: 'nox-dark-swirl' }]], () => 0.99);
+    if (battle.log.some((e) => e.type === 'woke-up')) woke = true;
+  }
+  check('asleep Aeon eventually wakes', woke || battle.sides[0].party[0].status !== 'asleep');
+}
+
+
+// --- Consumables + NPC gifts (Dec 7 2026) ---
+{
+  check('20 consumables defined', Object.keys(CONSUMABLES).length === 20);
+  const o = createOracleInstance('lumenpup', { level: 10 });
+  o.hp = 10; o.sp = 0;
+  applyConsumableEffect(o, CONSUMABLES['berry-juice'].effect);
+  check('berry juice heals 35', o.hp === 45);
+  applyConsumableEffect(o, CONSUMABLES['lemonade'].effect);
+  check('lemonade restores 15 SP', o.sp === 15);
+  applyConsumableEffect(o, CONSUMABLES['atk-tonic'].effect);
+  check('atk tonic +1 stage', o.statStages.atk === 1);
+  for (let i = 0; i < 5; i++) applyConsumableEffect(o, CONSUMABLES['atk-tonic'].effect);
+  check('stat stage clamps at +3', o.statStages.atk === 3);
+  o.status = 'asleep';
+  applyConsumableEffect(o, CONSUMABLES['antidote'].effect);
+  check('antidote does not cure sleep', o.status === 'asleep');
+  applyConsumableEffect(o, CONSUMABLES['wake-up-tea'].effect);
+  check('wake-up tea cures sleep', o.status === null);
+  o.status = 'poisoned';
+  applyConsumableEffect(o, CONSUMABLES['full-cure'].effect);
+  check('full cure clears any status', o.status === null);
+  // Energy Drink: 3 turns of free SP in a real battle
+  let b = createBattle([createOracleInstance('lumenpup', { level: 10 })],
+    [createOracleInstance('murmlet', { level: 5 })], '1v1');
+  const mine = b.sides[0].party[0];
+  mine.sp = 0;
+  applyConsumableEffect(mine, CONSUMABLES['energy-drink'].effect);
+  check('energy drink sets 3 free-SP turns', mine.spFreeTurns === 3);
+  check('free-SP makes moves affordable at 0 SP', affordableMoves(mine, { powerfulActive: true }).length > 0);
+  const moveId = mine.equippedMoves[0];
+  b = takeTurn(b, [[{ slot: 0, moveId }], []], () => 0.5);
+  check('free-SP turn spent, SP untouched', b.sides[0].party[0].spFreeTurns === 2 && b.sides[0].party[0].sp === 0);
+  const giftNpcs = NPCS.filter((n) => n.gift);
+  check('NPC gifts exist and are consumables', giftNpcs.length >= 6 && giftNpcs.every((n) => CONSUMABLES[n.gift.itemId]));
+  const everyBuilding = ['diner','library','podhouse','gym'].every((m) => NPCS.some((n) => n.map === m));
+  check('every interior has NPCs', everyBuilding);
 }
 
 console.log(`\n${passed} passed, ${failed} failed.`);

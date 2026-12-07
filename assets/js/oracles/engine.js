@@ -43,7 +43,9 @@ export const CONFUSION_SELF_HIT_FRACTION = 0.125; // self-hit = max(1, floor(max
 export const PARALYSIS_CHANCE = 0.25; // paralyzed Oracle cannot move 25% of the time
 export const POISON_FRACTION = 0.125; // poison tick = max(1, floor(maxHp / 8)) per turn
 export const THORNS_FRACTION = 0.125; // Spiked Armor thorns = max(1, floor(attacker maxHp / 8)) — same 1/8 rule as poison/confusion (Dec 6, 2026)
-export const INFATUATION_TURNS = 3; // Love Potion infatuation lasts 3 turns (Dec 6, 2026)
+export const INFATUATION_TURNS = 3;
+export const SLEEP_WAKE_CHANCE = 0.35; // PROPOSED: asleep Aeon wakes (and can act) 35% each turn
+export const SLEEP_MAX_TURNS = 3; // PROPOSED: guaranteed wake after 3 asleep turns // Love Potion infatuation lasts 3 turns (Dec 6, 2026)
 export const STAGE_STEP = 0.2; // each stat stage is +/-20%
 export const MAX_STAGE = 3;
 
@@ -107,8 +109,9 @@ export function createOracleInstance(speciesId, opts = {}) {
     ranchChrGained: 0,
     happiness: 0,
     flinched: false,
-    status: null, // battle-only status: null | 'confused' | 'paralyzed' | 'poisoned' | 'infatuated' (Dec 6, 2026)
+    status: null, // battle-only status: null | 'confused' | 'paralyzed' | 'poisoned' | 'infatuated' | 'asleep' (Dec 6-7, 2026)
     statusTurns: 0, // turns left on a timed status (infatuation); 0 = no timed status
+    spFreeTurns: 0, // Energy Drink: moves cost no SP while > 0 (battle-only)
     // Held item (Dec 6, 2026): null = nothing held, else an item id from
     // bag.js ITEM_DEFS (e.g. 'divers-suit', 'spiked-armor'). Battles clone
     // the party, so battle snapshots carry it; it never changes mid-battle
@@ -193,8 +196,26 @@ export function isPowerfulOracle(oracle) {
 }
 
 // Effective stat after powerful boost (+20% ATK/Sp ATK/SPD while out) and stages.
+// Held-item stat modifiers (Jimbobs, Dec 7 2026): every item is a tradeoff —
+// a boost paid for with a cut somewhere else. Multipliers on effective stats.
+export const HELD_MODS = {
+  'ember-brand': { def: 0.92, spDef: 0.92, typeBoost: { Vulcan: 1.2 } },
+  'tide-pearl': { atk: 0.9, typeBoost: { Neptune: 1.2 } },
+  'storm-coil': { spDef: 0.92, typeBoost: { Jupitar: 1.2 } },
+  'moon-sickle': { def: 0.92, typeBoost: { Trivia: 1.2 } },
+  'gamblers-tooth': { def: 0.85, spDef: 0.85, critBonus: 0.1 },
+  'iron-hide-plate': { def: 1.18, spDef: 1.18, spd: 0.8 },
+  'dust-runner-boots': { spd: 1.2, atk: 0.92, spAtk: 0.92 },
+  'brute-knuckles': { atk: 1.15, spAtk: 0.85 },
+  'sage-lens': { spAtk: 1.15, atk: 0.85 },
+  'rusty-bear-trap': { spd: 0.9, trapChance: 0.25 },
+};
+export function heldMods(oracle) { return HELD_MODS[oracle?.heldItem] || {}; }
+
 export function effectiveStat(oracle, stat, powerfulActive = false) {
   let value = oracle.stats[stat];
+  const mod = heldMods(oracle)[stat];
+  if (mod) value *= mod;
   if (powerfulActive && isPowerfulOracle(oracle) && (stat === 'atk' || stat === 'spAtk' || stat === 'spd')) {
     value *= POWERFUL_STAT_BOOST;
   }
@@ -225,7 +246,50 @@ export function availableMoves(oracle, { powerfulActive = false } = {}) {
 }
 
 export function affordableMoves(oracle, opts) {
+  if ((oracle.spFreeTurns || 0) > 0) return availableMoves(oracle, opts);
   return availableMoves(oracle, opts).filter((m) => m.spCost <= oracle.sp);
+}
+
+// Consumable effects (Chris, Dec 7 2026) — descriptors from bag.js
+// CONSUMABLES applied to one Oracle (battle clone or real party member).
+// Stat stages clamp to +/-MAX_STAGE; cures only clear a matching status
+// (or any). Returns a short result string for the UI/log.
+export function applyConsumableEffect(oracle, effect) {
+  if (!oracle || !effect) return 'Nothing happened.';
+  switch (effect.kind) {
+    case 'heal-hp': {
+      const healed = Math.min(effect.amount, oracle.maxHp - oracle.hp);
+      oracle.hp += healed; return `Restored ${healed} HP.`;
+    }
+    case 'heal-fraction': {
+      const healed = Math.min(Math.floor(oracle.maxHp * effect.fraction), oracle.maxHp - oracle.hp);
+      oracle.hp += healed; return `Restored ${healed} HP.`;
+    }
+    case 'restore-sp': {
+      const got = Math.min(effect.amount, oracle.maxSp - oracle.sp);
+      oracle.sp += got; return `Restored ${got} SP.`;
+    }
+    case 'restore-sp-all': oracle.sp = oracle.maxSp; return 'SP fully restored.';
+    case 'heal-all': oracle.hp = oracle.maxHp; oracle.sp = oracle.maxSp; return 'HP and SP fully restored.';
+    case 'stat-stage': {
+      if (!oracle.statStages) oracle.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 };
+      const before = oracle.statStages[effect.stat] || 0;
+      oracle.statStages[effect.stat] = Math.max(-MAX_STAGE, Math.min(MAX_STAGE, before + effect.delta));
+      return oracle.statStages[effect.stat] === before ? 'That stat cannot go any higher.' : `${effect.stat.toUpperCase()} rose!`;
+    }
+    case 'sp-free':
+      oracle.spFreeTurns = Math.max(oracle.spFreeTurns || 0, effect.turns);
+      return `Moves cost no SP for ${effect.turns} turns!`;
+    case 'cure-status':
+      if (oracle.status && (effect.status === 'any' || oracle.status === effect.status)) {
+        const was = oracle.status; oracle.status = null; oracle.statusTurns = 0;
+        return `Cured ${was}.`;
+      }
+      return 'No matching status to cure.';
+    case 'combo':
+      return effect.parts.map((part) => applyConsumableEffect(oracle, part)).join(' ');
+    default: return 'Nothing happened.';
+  }
 }
 
 export function damageCalc(attacker, defender, move, rng = Math.random, { powerfulActive = false } = {}) {
@@ -241,7 +305,7 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
   // multiplier still applies on top; a same-type perfect-pairing crit stacks
   // to x1.5 (type) x x1.25 (STAB) x x2.0 (crit) = x3.75.
   const perfectPairing = isPerfectOpposite(move.type, defender.type);
-  const critChance = perfectPairing ? PERFECT_CRIT_CHANCE : CRIT_CHANCE;
+  const critChance = (perfectPairing ? PERFECT_CRIT_CHANCE : CRIT_CHANCE) + (heldMods(attacker).critBonus || 0);
   const critMult = perfectPairing ? PERFECT_CRIT_MULTIPLIER : CRIT_MULTIPLIER;
   let crit = rng() < critChance;
   let withstood = false;
@@ -252,9 +316,30 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
     withstood = rng() < critWithstandChance(defender.stats.end);
     if (withstood) crit = false;
   }
-  const randomFactor = 0.9 + rng() * 0.1;
-  const raw = move.power * (atkStat / Math.max(1, defStat)) * typeMult * stab * (crit ? critMult : 1) * randomFactor;
-  let damage = Math.max(0, Math.floor(raw));
+  const randomFactor = 0.85 + rng() * 0.15;
+  // Pokemon-style damage (Chris, Dec 7 2026): level factor x power x
+  // (effective ATK / effective DEF), scaled so parity fights run 3-4 hits
+  // and nothing one-hit-KOs at parity. Stats get a level pad on both sides
+  // because only 2 growth stats rise per level — without the pad the
+  // ATK/DEF ratio explodes at high level and everything OHKOs.
+  //   base = ((2 + min(level,30)/5) * power * effAtk/effDef) / 13 + 2
+  //   damage = base x type x STAB x crit x held-type-boost x roll(0.85-1.0)
+  const levelFactor = 2 + Math.min(attacker.level, 30) / 5;
+  const effAtk = atkStat + attacker.level * 1.2;
+  const effDef = defStat + defender.level * 1.2;
+  const base = (levelFactor * move.power * (effAtk / Math.max(1, effDef))) / 13 + 2;
+  const typeBoost = heldMods(attacker).typeBoost?.[move.type] || 1;
+  const raw = base * typeMult * stab * (crit ? critMult : 1) * typeBoost * randomFactor;
+  let damage = Math.max(1, Math.floor(raw));
+  // No-OHKO guard (Chris's rule): a full-HP defender cannot be one-hit
+  // unless the attacker is way higher level (10+) or hitting a super
+  // weakness (typeMult >= 1.5). Capped at maxHp - 1 in those cases.
+  let ohkoGuarded = false;
+  if (defender.hp >= defender.maxHp && damage >= defender.maxHp
+      && attacker.level - defender.level < 10 && typeMult < 1.5) {
+    damage = defender.maxHp - 1;
+    ohkoGuarded = true;
+  }
   // Divers Suit (Dec 6, 2026): the holder takes half damage from WATER
   // (Neptune) moves. Halves the final damage, floored, minimum 0.
   let diversSuit = false;
@@ -262,7 +347,7 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
     damage = Math.max(0, Math.floor(damage / 2));
     diversSuit = true;
   }
-  return { damage, crit, withstood, typeMult, perfectPairing, diversSuit };
+  return { damage, crit, withstood, typeMult, perfectPairing, diversSuit, ohkoGuarded };
 }
 
 // --- Battle state ---
@@ -407,6 +492,21 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
     // Status effects that can stop the Oracle acting (Dec 6, 2026). Checked
     // after flinch, before the move is used: no move spent, no SP spent, the
     // turn is consumed, and a powerful Oracle counts it as an idle turn.
+    // Sleep (Dec 7, 2026 — Minerva's combo): each turn the asleep Aeon
+    // rolls to wake; waking lets it act that same turn. Guaranteed wake
+    // after SLEEP_MAX_TURNS asleep turns so nobody sleeps to death forever.
+    if (oracle.status === 'asleep') {
+      oracle.statusTurns = (oracle.statusTurns || 0) + 1;
+      if (rng() < SLEEP_WAKE_CHANCE || oracle.statusTurns >= SLEEP_MAX_TURNS) {
+        oracle.status = null;
+        oracle.statusTurns = 0;
+        log.push({ type: 'woke-up', side, oracleId: oracle.id });
+      } else {
+        log.push({ type: 'asleep', side, oracleId: oracle.id, turnsAsleep: oracle.statusTurns });
+        if (powerful) oracle.powerfulIdleTurns = (oracle.powerfulIdleTurns || 0) + 1;
+        continue;
+      }
+    }
     if (oracle.status === 'confused' && rng() < CONFUSION_CHANCE) {
       const damage = Math.max(1, Math.floor(oracle.maxHp * CONFUSION_SELF_HIT_FRACTION));
       oracle.hp = Math.max(0, oracle.hp - damage);
@@ -429,7 +529,7 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
 
     // SP: unaffordable move is greyed out. If ANY equipped move is affordable,
     // the Oracle does nothing this turn; if NONE are, it uses free Nudge.
-    if (move.spCost > oracle.sp) {
+    if (move.spCost > oracle.sp && !(oracle.spFreeTurns > 0)) {
       if (affordableMoves(oracle, { powerfulActive: true }).length > 0) {
         log.push({ type: 'sp-blocked', side, oracleId: oracle.id, moveId: move.id });
         if (powerful) oracle.powerfulIdleTurns = (oracle.powerfulIdleTurns || 0) + 1;
@@ -444,7 +544,8 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
       oracle.powerfulMovesUsed = (oracle.powerfulMovesUsed || 0) + 1;
       oracle.powerfulIdleTurns = 0;
     }
-    oracle.sp = Math.max(0, oracle.sp - move.spCost);
+    if (oracle.spFreeTurns > 0) oracle.spFreeTurns -= 1;
+    else oracle.sp = Math.max(0, oracle.sp - move.spCost);
 
     // Pick the defender: the opposing side's first active Oracle still standing.
     const foeSide = 1 - side;
@@ -529,7 +630,7 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
     // Statuses end with the battle: clear them so nothing leaks back to the
     // real owned Oracle if the UI copies battle state back.
     for (const side of state.sides) {
-      for (const oracle of side.party) { oracle.status = null; oracle.statusTurns = 0; }
+      for (const oracle of side.party) { oracle.status = null; oracle.statusTurns = 0; oracle.spFreeTurns = 0; oracle.statStages = { atk: 0, def: 0, spAtk: 0, spDef: 0, spd: 0 }; }
     }
     log.push({ type: 'battle-end', winner: state.winner });
     awardExp(state, log);
@@ -557,7 +658,7 @@ function applyStatusEffect(state, side, oracle, foeSide, defender, move, log, rn
   // replaces any existing one on the defender. Lasts until the battle ends.
   // Clear statusTurns so a replaced timed status (infatuation) leaves no
   // stale counter behind.
-  const STATUS_FOR_EFFECT = { confuse: 'confused', paralyze: 'paralyzed', poison: 'poisoned' };
+  const STATUS_FOR_EFFECT = { confuse: 'confused', paralyze: 'paralyzed', poison: 'poisoned', sleep: 'asleep' };
   const status = STATUS_FOR_EFFECT[move.effect];
   if (status) {
     defender.status = status;
@@ -594,6 +695,13 @@ function applyDamageSideEffect(state, side, oracle, foeSide, defender, move, log
   // defender is still standing (hp > 0) and the attacker is still standing.
   // A thorns KO is caught by the normal KO check in takeTurn (step 5) —
   // no second KO pass here.
+  // Rusty Bear Trap (Jimbobs, Dec 7 2026): physical attackers have a 25%
+  // chance to get caught and lose their next turn (flinch).
+  const trapChance = heldMods(defender).trapChance || 0;
+  if (trapChance && move.category === 'Physical' && defender.hp > 0 && oracle.hp > 0 && rng() < trapChance) {
+    oracle.flinched = true;
+    log.push({ type: 'trap', side, oracleId: oracle.id, moveId: move.id, targetId: defender.id });
+  }
   if (defender.heldItem === 'spiked-armor' && move.category === 'Physical' && defender.hp > 0 && oracle.hp > 0) {
     const damage = Math.max(1, Math.floor(oracle.maxHp * THORNS_FRACTION));
     oracle.hp = Math.max(0, oracle.hp - damage);

@@ -35,6 +35,11 @@ export function createDefaultState() {
     winStreak: 0,
     totalPvpWins: 0,
     totalPvpLosses: 0,
+    botWins: 0, // NPC wins — drives NPC scaling (Dec 7, 2026)
+    welcomeSeen: false, // newcomer welcome sequence (Dec 7, 2026)
+    celebratedLv10: [], // Aeon ids that got the town celebration
+    storagePod: { capacity: 3, freeUpgradeUsed: false, upgrades: 0 }, // capture pod: starts 3, 1 free upgrade, then 50 Lucre (Chris, Dec 7)
+    gym: { minervaCleared: false }, // Nox gym under the library (Dec 7, 2026)
     // PvP challenges (doc §10): [{ id, format, oracleIds, wager, status, createdAtMs }].
     // Normalized here (Dec 6, 2026 — coordinator fix): createDefaultState
     // never defined it, so a fresh state (reset) crashed renderPvp on
@@ -75,6 +80,7 @@ export function createDefaultState() {
     // badge case on My Oracles. No badge system exists yet — empty until
     // pins are earned; the case renders 8 labeled empty slots meanwhile.
     badges: [],
+    npcGiftsClaimed: [], // one-time NPC gift ids (Explore, Dec 7 2026) — not farmable
     // Options area (doc v7 §8) — saved per user, apply immediately, no restart.
     options: { ...DEFAULT_OPTIONS },
   };
@@ -134,6 +140,7 @@ export function loadOrCreate(adapter) {
     if (!('displayOracleId' in stored)) stored.displayOracleId = null;
     if (!Array.isArray(stored.challenges)) stored.challenges = [];
     if (!Array.isArray(stored.badges)) stored.badges = [];
+    if (!Array.isArray(stored.npcGiftsClaimed)) stored.npcGiftsClaimed = [];
     return stored;
   }
   const fresh = createDefaultState();

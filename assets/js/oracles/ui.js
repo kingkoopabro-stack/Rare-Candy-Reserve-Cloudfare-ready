@@ -13,18 +13,20 @@ import {
   createOracleInstance, maxHpFor, spPoolFor, expForLevel, availableMoves, affordableMoves,
   LEVEL_CAP, createBattle, takeTurn, streakBonusFor, isPowerfulOracle, tempMovesFor, applyExp,
   applyInfatuation,
-} from './engine.js';
-import { BAG_MAX_SLOTS, ITEM_DEFS, slotsUsed, useItem, removeItem, addItem } from './bag.js';
+applyConsumableEffect } from './engine.js';
+import { BAG_MAX_SLOTS, ITEM_DEFS, CONSUMABLES, consumableEffect, slotsUsed, useItem, removeItem, addItem } from './bag.js';
 import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
 import { WREN_LINES, wrenLine } from './data/wren.js';
 import { SPECIES, SKILL_STAT, getSpecies } from './data/species.js';
 import { getAttitude } from './data/attitudes.js';
 import { getMovesForSpecies, getMoveById, NUDGE, knownMovesForLevel } from './data/moves.js';
-import { weaknessesOf, perfectOppositeOf } from './data/types.js';
+import { weaknessesOf, perfectOppositeOf, effectiveness } from './data/types.js';
+import { DISC_ITEM_ID, podUsed, podCapacity, attemptCapture, normalizePod, nextPodUpgrade, upgradePod } from './capture.js';
+import { mountExplore, GYM_REWARDS } from './explore.js';
 import { setOwned, registerSight, recordBattle, entryTier, entrySymbol } from './dex.js';
 import { TIER_SYMBOLS, TIER_LABELS } from './data/compatibility.js';
 import { MALL_SHOPS, itemsForShop, getMallItem, SLOT_LABELS } from './data/mall.js';
-import { createMallState, buyCosmetic, buyBagItem, buyTrainerClothing, ownsTrainerStyle, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
+import { createMallState, buyCosmetic, buyBagItem, sellBagItem, buyTrainerClothing, ownsTrainerStyle, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
 import { mallItemIcon, mallShopSceneSvg, heavyMetalFaceDiagram, budPortraitSvg } from './mall-icons.js';
 import { createAvatarState, avatarSvg, avatarEditorHtml, avatarEnlargeHtml, ownsStyle, ownsPiercing, isAvatarDone, DEFAULT_AVATAR, AVATAR_PRESETS, AVATAR_PARTS, HAIR_COLORS, SKIN_TONES, EYE_COLORS, ICONIC_SETS, PRESET_KEEP_FIELDS } from './avatar.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
@@ -58,6 +60,11 @@ if (typeof state.lucre !== 'number') state.lucre = 0;
 if (typeof state.winStreak !== 'number') state.winStreak = 0;
 if (typeof state.totalPvpWins !== 'number') state.totalPvpWins = 0;
 if (typeof state.totalPvpLosses !== 'number') state.totalPvpLosses = 0;
+if (typeof state.botWins !== 'number') state.botWins = 0;
+if (typeof state.welcomeSeen !== 'boolean') state.welcomeSeen = false;
+if (!Array.isArray(state.celebratedLv10)) state.celebratedLv10 = [];
+normalizePod(state); // pod starts at 3, free upgrade once, then 50 Lucre; legacy saves grandfathered
+if (!state.gym || typeof state.gym.minervaCleared !== 'boolean') state.gym = { minervaCleared: false };
 if (typeof state.displayOracleId !== 'string') state.displayOracleId = null; // Oracle shown on the profile page (chosen in My Oracles)
 if (state.avatar === undefined) state.avatar = null; // player trainer avatar (avatar.js) — null = default
 if (!state.dex) state.dex = {};
@@ -248,6 +255,7 @@ const AREA_SCENERY = {
   ranch: { label: 'Ranch', blurb: 'Open fields where Oracles play, socialize, and learn.', dressing: '🌾', cls: 'scenery--ranch', arrival: 'Open fields, a wooden fence, and Oracles playing in the sun — Wren’s Ranch, down below the Sanctuary.' },
   mall: { label: 'The Cosmetics Mall', blurb: 'A rain-slicked neon alley of little shops — cosmetics only.', dressing: '🏬', cls: 'scenery--mall', arrival: 'Rain on the cobbles, neon in the puddles — you have walked into the alley, and every shop is lit up.' },
   trade: { label: 'Trade & Sell', blurb: 'Pass a captured spirit to another user.', dressing: '🤝', cls: 'scenery--trade', arrival: 'A busy little market corner — Oracles change hands here, for Lucre or for real money.' },
+  explore: { label: 'Explore — Lantern Hollow', blurb: 'Your room, your street, tall grass full of wild Aeons.', dressing: '🧭', cls: 'scenery--explore', arrival: 'Morning in Lantern Hollow. Your house, the Mall down the path, and grass that rustles like it knows your name.' },
   options: { label: 'Options', blurb: 'Music, animations, notifications — tune it all here.', dressing: '⚙️', cls: 'scenery--options', arrival: 'A quiet side room with all the dials — music, motion, and how your Oracle follows you.' },
 };
 
@@ -352,7 +360,7 @@ function ensureMallDefs() {
 }
 function mallWalkinHtml() {
   return `
-  <h2>The Cosmetics Mall</h2>
+  <h2>The Aeon Mall</h2>
   <div class="mall-walkin">
     <div class="mall-walkin__stage" data-mall-walkin-stage role="button" tabindex="0" aria-label="Mall walk-in — click to walk faster" title="Click to walk faster">
       <div class="mall-walkin__rain" aria-hidden="true"></div>
@@ -364,7 +372,7 @@ function mallWalkinHtml() {
     </div>
     <div class="mall-walkin__dots">${MALL_WALKIN_SCENES.map((s, i) => `<span class="${i === mallWalkinShot ? 'on' : ''}"></span>`).join('')}</div>
     <div class="mall-walkin__foot">
-      <p class="muted">Walking into the Mall… shot ${mallWalkinShot + 1} of ${MALL_WALKIN_SCENES.length} — click the scene to walk faster.</p>
+      <p class="muted">Walking into the Mall… tap the scene to walk faster.</p>
       <p><button class="btn ghost" data-mall-walkin-skip type="button">Skip the walk-in</button></p>
     </div>
   </div>`;
@@ -796,13 +804,15 @@ function renderSanctuaryHome() {
   const egg = firstEgg();
   const p = egg ? hatchProgress(egg.actionsDone || 0) : null;
   return `
+  ${!state.welcomeSeen ? welcomeHtml() : ''}
   <div class="neon-card sanctuary-home">
     <h2>Welcome to the Sanctuary</h2>
     <p>Wren keeps the captured spirits here — Oracles of the digital realm, caught by the firewall. Pick a sign above to walk into an area.</p>
     <p><strong>${state.oracles.length}</strong> Oracle${state.oracles.length === 1 ? '' : 's'} in your collection · <strong>${state.party.length}/${MAX_PARTY}</strong> in your party · <strong>${state.lucre}</strong> Lucre · <strong>${state.ranch.dropoffs.length}</strong> at the Ranch</p>
     ${egg ? `<p>🥚 Your egg is in its nest — ${p.actionsDone}/${p.needed} actions${p.ready ? ' — ready to hatch!' : ''}. <a href="#/hatchery">Visit the Hatchery →</a></p>` : ''}
     ${state.pendingHatch ? `<p>🥚 Your egg hatched! <a href="#/hatchery">Go meet your baby Oracle →</a></p>` : ''}
-    <p class="muted">Areas: Hatchery · My Oracles · Bag · PvP · Dex · Ranch · Mall · Trade &amp; Sell · Options. Each one opens as its own place — hit “← Leave” to come back here.</p>
+    <p><a class="game-btn game-btn--leaf explore-entry" href="#/explore">🧭 Explore Lantern Hollow</a></p>
+    <p class="muted">Areas: Explore · Hatchery · My Oracles · Bag · PvP · Dex · Ranch · Mall · Trade &amp; Sell · Options. Each one opens as its own place — hit “← Leave” to come back here.</p>
   </div>`;
 }
 
@@ -1006,7 +1016,7 @@ function renderBag() {
   const candy = state.bag.items.find((i) => i.id === 'common-candy');
   const rows = state.bag.items.map((item) => {
     const def = ITEM_DEFS[item.id] || { name: item.id, description: '' };
-    const usable = item.id === 'health-pot' || item.id === 'sp-pot' || item.id === 'mighty-health-pot' || item.id === 'mighty-sp-pot' || item.id === 'grand-elixir';
+    const usable = ['health-pot','sp-pot','mighty-health-pot','mighty-sp-pot','grand-elixir'].includes(item.id) || ['heal-hp','heal-fraction','restore-sp','restore-sp-all','cure-status'].includes(consumableEffect(item.id)?.kind);
     const isHeld = item.id === 'divers-suit' || item.id === 'spiked-armor';
     return `<li class="bag-item-row">${itemIconHtml(item.id)}<strong>${esc(def.name)}</strong> <span class="bag-item-row__qty">× ${item.qty}</span> <span class="muted">— ${esc(def.description)}</span>
       ${usable ? `<button class="btn ghost" data-use-item="${esc(item.id)}" type="button">Use</button>` : ''}
@@ -1021,7 +1031,7 @@ function renderBag() {
     <h3>Common Candy</h3>
     ${candy ? `<p class="bag-item-row">${itemIconHtml('common-candy')}<strong>Common Candy</strong> <span class="bag-item-row__qty">× ${candy.qty}</span> — <em>“${esc(ITEM_DEFS['common-candy'].description)}”</em></p>`
       : `<p class="muted">Common Candy slot — empty until earned. Win 10 PvP battles and one appears here. <em>“${esc(ITEM_DEFS['common-candy'].description)}”</em></p>`}
-    <p class="muted">A new user starts with an egg, 4 health pots, and 4 SP pots. Note: the design doc says a new user “starts at 1/20 — the one slot is the egg”, while the starting loadout is egg + 4 health pots + 4 SP pots — one slot per item stack, so that loadout shows as 3/20 here. That discrepancy is logged in the build log for Chris to confirm.</p>`;
+    <p class="muted">You start with an egg, 4 health pots, and 4 SP pots — one Bag slot per item stack.</p>`;
 }
 
 // --- Options
@@ -1058,6 +1068,10 @@ function renderOptions() {
     <h2>Options</h2>
     <p class="muted">Settings save per user and apply immediately — no restart, no reload.</p>
     ${rows}
+    <div class="toggle-row">
+      <div><strong>Game Boy controls opacity</strong><p class="muted">How see-through the Explore D-pad / A / B / START / SELECT overlay is. Lower = more of the town shows through.</p></div>
+      <label><input type="range" min="15" max="100" step="5" value="${Math.round((state.options.gbOpacity ?? 0.55) * 100)}" data-option-gb-opacity aria-label="Game Boy controls opacity"> <span data-option-gb-opacity-val>${Math.round((state.options.gbOpacity ?? 0.55) * 100)}%</span></label>
+    </div>
     <div class="neon-card">
       <h3>Oracle helper — opt-in, off by default</h3>
       <p>The Oracle helper arranges your profile for you — but only if you turn it on. It is <strong>${state.helperOptIn ? 'ON' : 'OFF'}</strong> right now, and nothing about it runs while it is off.</p>
@@ -1177,10 +1191,17 @@ function botChooseMoves(battle, difficulty) {
     const affordable = affordableMoves(oracle, { powerfulActive: true });
     if (affordable.length === 0) return { slot, moveId: NUDGE.id };
     let move;
-    if (difficulty === 'hard') {
-      move = [...affordable].sort((a, b) => b.power - a.power)[0];
-    } else {
+    if (difficulty === 'easy') {
       move = affordable[Math.floor(Math.random() * affordable.length)];
+    } else {
+      // Normal/Hard NPCs fight smart (Dec 7, 2026): score by power x type
+      // effectiveness vs the player's lead. Normal picks from the top 2,
+      // Hard always takes the best. Medium was too easy — no more random
+      // status spam into a super-effective matchup.
+      const foe = battle.sides[0].party[battle.sides[0].active[0]];
+      const scored = [...affordable].sort((a, b) =>
+        (b.power * effectiveness(b.type, foe?.type)) - (a.power * effectiveness(a.type, foe?.type)));
+      move = difficulty === 'hard' ? scored[0] : scored[Math.floor(Math.random() * Math.min(2, scored.length))];
     }
     return { slot, moveId: move.id };
   });
@@ -1540,7 +1561,10 @@ function botPartyFor(leadLevel, format) {
     chosen.push(pool.splice(i, 1)[0]);
   }
   const offset = BOT_DIFFICULTIES[pvpUi.difficulty]?.levelOffset || 0;
-  const level = Math.max(1, Math.min(LEVEL_CAP, leadLevel + offset));
+  // NPCs get harder the more you beat them (Chris, Dec 7, 2026): +1 level
+  // per 3 NPC wins, capped +5, on Normal/Hard. Easy stays gentle.
+  const scale = pvpUi.difficulty === 'easy' ? 0 : Math.min(5, Math.floor((state.botWins || 0) / 3));
+  const level = Math.max(1, Math.min(LEVEL_CAP, leadLevel + offset + scale));
   return chosen.map((speciesId, i) => createOracleInstance(speciesId, {
     id: `bot-${speciesId}-${i}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     level, attitude: 'Brave',
@@ -1621,6 +1645,15 @@ function finishBattle() {
   });
 
   copyBattleBack(battle);
+  if (isBot && winner === 0) state.botWins = (state.botWins || 0) + 1;
+  // Level-10 town celebration (Chris, Dec 7, 2026): first time an Aeon
+  // crosses level 10, the whole town celebrates. Once per Aeon.
+  const celebration = [];
+  for (const b of expBars) {
+    if (b.levelBefore < 10 && b.levelAfter >= 10) celebration.push(b.name);
+  }
+  const newCelebrants = celebration.filter((n) => !state.celebratedLv10.includes(n));
+  if (newCelebrants.length) state.celebratedLv10.push(...newCelebrants);
 
   let lucreDelta = 0;
   let streakBonus = 0;
@@ -1658,6 +1691,7 @@ function finishBattle() {
   battleResult = {
     winner, isBot, expGained, expLines, expBars, lucreDelta, streakBonus, streakAfter,
     candyAwarded, totalPvpWins: state.totalPvpWins, wager: meta.wager,
+    celebration: newCelebrants, botWins: state.botWins || 0,
     foeName: meta.foeName, format: meta.format,
   };
   save();
@@ -1921,7 +1955,9 @@ function renderPvp() {
     </p>
     <p><button class="btn" data-pvp-start-bot type="button">Start practice battle</button></p>
     <p class="muted">Bot battles give a little EXP only (half the normal win amount) — <strong>no Dex entries, no Lucre, no wager, no streak</strong>. For learning and testing, not for profit.</p>
-  </div>`;
+    <p class="muted">NPC record: <strong>${state.botWins || 0} wins</strong> — trainers level up as you beat them (+1 level per 3 wins, up to +5 on Normal/Hard).</p>
+  </div>
+  ${wildEncounterHtml()}`;
 }
 
 // Pokemon-style status plate: name + level + status badge above chunky
@@ -2043,6 +2079,7 @@ function renderBattle() {
       <div class="battle-result__banner battle-result__banner--${won ? 'win' : draw ? 'draw' : 'loss'}" role="status">${won ? '★ VICTORY! ★' : draw ? 'DRAW' : 'DEFEAT'}</div>
       ${survivors.length ? `<div class="battle-result__party">${survivors.map((o) => spriteHtml(o, 'sm', { still: true })).join('')}</div>` : ''}
       <p><strong>${draw ? 'A draw — nobody wins, nobody loses.' : won ? `Victory over ${esc(r.foeName)}!` : `${esc(r.foeName)} won this one.`}</strong></p>
+      ${r.celebration?.length ? celebrationHtml(r.celebration) : ''}
       <h3>EXP gained</h3>
       ${won && r.expBars?.length ? `<div class="battle-exp-bars">${r.expBars.map(expBarHtml).join('')}</div>` : ''}
       <ul class="move-list">${r.expLines.length ? r.expLines.map((l) => `<li>${esc(l)}</li>`).join('') : '<li class="muted">No EXP this time.</li>'}</ul>
@@ -2069,7 +2106,7 @@ function renderBattle() {
   const arena = isBot ? 'grass' : 'rock';
   const trainer = meta.trainer || null;
   const bench = mySide.bench.map((pi) => mySide.party[pi]);
-  const usableItems = (state.bag.items || []).filter((i) => (i.id === 'health-pot' || i.id === 'sp-pot' || i.id === 'love-potion' || i.id === 'mighty-health-pot' || i.id === 'mighty-sp-pot' || i.id === 'grand-elixir') && i.qty > 0);
+  const usableItems = (state.bag.items || []).filter((i) => i.qty > 0 && (CONSUMABLES[i.id] || ['health-pot','sp-pot','love-potion','mighty-health-pot','mighty-sp-pot','grand-elixir'].includes(i.id)));
   const trainerHtml = trainer ? `<div class="battle-trainer" title="${esc(trainer.name)} — the practice bot's trainer">
     <div class="battle-trainer__art">${trainer.svg}</div>
     <p class="battle-trainer__name">${esc(trainer.name)}</p>
@@ -2096,10 +2133,10 @@ function renderBattle() {
     <p><strong>Use an item — it takes the turn.</strong> Your Oracle doesn't attack this round; the foe still does.</p>
     ${usableItems.map((item) => {
       const def = ITEM_DEFS[item.id];
-      const effect = item.id === 'health-pot' ? 'restores 20 HP' : item.id === 'sp-pot' ? 'restores 10 SP' : item.id === 'mighty-health-pot' ? 'restores 50 HP' : item.id === 'mighty-sp-pot' ? 'restores 25 SP' : item.id === 'grand-elixir' ? 'restores all HP and all SP' : 'infatuates the foe for 3 turns — opposite genders only';
+      const effect = CONSUMABLES[item.id]?.description || (item.id === 'health-pot' ? 'restores 20 HP' : item.id === 'sp-pot' ? 'restores 10 SP' : item.id === 'mighty-health-pot' ? 'restores 50 HP' : item.id === 'mighty-sp-pot' ? 'restores 25 SP' : item.id === 'grand-elixir' ? 'restores all HP and all SP' : 'infatuates the foe for 3 turns — opposite genders only');
       return `<p><button class="btn battle-item-btn" data-battle-use-item="${esc(item.id)}" type="button">${itemIconHtml(item.id)}<span class="battle-item-btn__name">${esc(def.name)}</span><span class="battle-item-btn__qty">×${item.qty}</span><span class="battle-item-btn__effect">— ${effect}</span></button></p>`;
     }).join('')}
-  </div>` : `<div class="battle-panel"><p class="muted">No usable items in your Bag — health pots, SP pots, and Love Potions show up here when you have them.</p></div>`;
+  </div>` : `<div class="battle-panel"><p class="muted">No usable items in your Bag — potions, drinks, tonics, and cures from The Alchemist show up here when you have them.</p></div>`;
   const switchPanel = bench.length ? `<div class="battle-panel">
     <p><strong>Switching takes the turn.</strong> Your Oracle doesn't attack this round; the foe still does. The new Oracle comes in with a throw-in.</p>
     ${bench.map((o) => {
@@ -2337,7 +2374,7 @@ function mallItemControls(item) {
   if (item.slot === 'consumable' || item.slot === 'held') {
     const inBag = state.bag.items.find((i) => i.id === item.id);
     const afford = state.lucre >= item.priceLucre;
-    return `<p><strong>${item.priceLucre} Lucre</strong> <span class="muted">(PROPOSED price — Chris to confirm)</span>${inBag ? ` · In your Bag ×${inBag.qty}` : ''}</p>
+    return `<p><strong>${item.priceLucre} Lucre</strong>${inBag ? ` · In your Bag ×${inBag.qty}` : ''}</p>
       <p><button class="btn" data-mall-buy="${esc(item.id)}" type="button" ${afford ? '' : 'disabled'}>Buy for ${item.priceLucre} Lucre</button>
       ${afford ? '' : `<span class="muted">Not enough Lucre — you hold ${state.lucre}.</span>`}</p>
       <p class="muted">${item.slot === 'held' ? 'Held item — equip it on an Oracle from My Oracles or the Bag.' : 'Goes straight into your Bag, ready for battle.'}</p>`;
@@ -2348,7 +2385,7 @@ function mallItemControls(item) {
     const owned = ownsTrainerStyle(state.avatar, item.id);
     if (!owned) {
       const afford = state.lucre >= item.priceLucre;
-      return `<p><strong>${item.priceLucre} Lucre</strong> <span class="muted">(PROPOSED price — Chris to confirm)</span></p>
+      return `<p><strong>${item.priceLucre} Lucre</strong></p>
         <p><button class="btn" data-mall-buy="${esc(item.id)}" type="button" ${afford ? '' : 'disabled'}>Buy for ${item.priceLucre} Lucre</button>
         ${afford ? '' : `<span class="muted">Not enough Lucre — you hold ${state.lucre}.</span>`}</p>
         <p class="muted">Unlocks this style in the avatar editor.</p>`;
@@ -2358,7 +2395,7 @@ function mallItemControls(item) {
   const owned = ownsItem(state.mall, item.id);
   if (!owned) {
     const afford = state.lucre >= item.priceLucre;
-    return `<p><strong>${item.priceLucre} Lucre</strong> <span class="muted">(PROPOSED price — Chris to confirm)</span></p>
+    return `<p><strong>${item.priceLucre} Lucre</strong></p>
       <p><button class="btn" data-mall-buy="${esc(item.id)}" type="button" ${afford ? '' : 'disabled'}>Buy for ${item.priceLucre} Lucre</button>
       ${afford ? '' : `<span class="muted">Not enough Lucre — you hold ${state.lucre}.</span>`}</p>`;
   }
@@ -2383,6 +2420,159 @@ function mallItemControls(item) {
   return `<p><span class="pill"><b>Owned</b></span> <span class="muted">Bought items stay yours — unequippable, never resold for Lucre.</span></p>${equipHtml}`;
 }
 
+
+// --- Aeon Mall overhaul (Dec 7, 2026): map stand, fountain intro,
+// Jimbob's shack. Original code-drawn art, themed game UI only. ---
+let jimbobUi = { stage: 'talk' }; // talk | buy | sell
+let wildUi = { speciesId: null, level: 1, message: '' };
+let welcomeUi = { step: 0 };
+
+function mallFountainIntroHtml() {
+  return `<div class="mall-intro" role="img" aria-label="The Aeon Mall atrium — a fountain plaza ringed by glowing storefronts">
+    <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="mallSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1b4d"/><stop offset=".6" stop-color="#173a5e"/><stop offset="1" stop-color="#0d2137"/></linearGradient></defs>
+      <rect width="800" height="300" fill="url(#mallSky)"/>
+      ${[60,180,300,470,590,700].map((x,i)=>`<g class="mall-intro__shop" style="animation-delay:${i*0.35}s"><rect x="${x}" y="90" width="92" height="130" rx="8" fill="#1a1a2e" stroke="${['#ff7ac0','#00e5ff','#ffd28a','#39ff88','#b967ff','#ff9a00'][i]}" stroke-width="3"/><rect x="${x+14}" y="120" width="64" height="52" rx="5" fill="#ffe9b0" opacity=".85"/><path d="M${x-6} 92 L${x+46} 62 L${x+98} 92 Z" fill="${['#ff7ac0','#00e5ff','#ffd28a','#39ff88','#b967ff','#ff9a00'][i]}" opacity=".8"/></g>`).join('')}
+      <ellipse cx="400" cy="262" rx="190" ry="26" fill="#123a52" stroke="#8ef4ff" stroke-width="2"/>
+      <g class="mall-intro__fountain"><path d="M400 262 Q360 170 318 196 M400 262 Q400 150 400 178 M400 262 Q440 170 482 196" fill="none" stroke="#aee6ff" stroke-width="5" stroke-linecap="round" class="mall-intro__jets"/><circle cx="400" cy="176" r="9" fill="#dff6ff"/><rect x="388" y="196" width="24" height="52" rx="6" fill="#8b6f47"/></g>
+      ${[120,250,400,550,680].map((x,i)=>`<circle cx="${x}" cy="${36+(i%2)*16}" r="7" fill="#ffd28a" class="mall-intro__lantern" style="animation-delay:${i*0.5}s"/>`).join('')}
+      <text x="400" y="46" text-anchor="middle" font-size="30" font-weight="900" fill="#fff3d6" letter-spacing="3">THE AEON MALL</text>
+    </svg>
+    <p class="mall-intro__caption">Fountains, lanterns, and every shop in town under one roof. Train, battle, dress up, shop — make it nicer.</p>
+  </div>`;
+}
+
+function mallMapStandHtml() {
+  return `<div class="mall-mapstand">
+    <div class="mall-mapstand__board">
+      <div class="mall-mapstand__title">📍 YOU ARE HERE</div>
+      <div class="mall-mapstand__sub">AEON MALL DIRECTORY — pick a sign, step inside</div>
+      <div class="mall-mapstand__list">
+      ${MALL_SHOPS.map((s) => {
+        const meta = MALL_SHOP_SIGNS[s.id] || { sign: '#00e5ff', cat: s.tagline };
+        return `<button type="button" class="mall-mapstand__row${s.locked ? ' is-locked' : ''}" data-mall-shop="${esc(s.id)}" style="--sign:${meta.sign}">
+          <span class="mall-mapstand__pin" aria-hidden="true">●</span>
+          <span class="mall-mapstand__name">${esc(s.name)}</span>
+          <span class="mall-mapstand__desc">${esc(s.tagline)} — ${esc(s.blurb.split('.')[0])}.</span>
+          <span class="mall-mapstand__badge">${s.locked ? 'COMING SOON' : 'OPEN'}</span>
+        </button>`;
+      }).join('')}
+      </div>
+    </div>
+    <div class="mall-mapstand__post" aria-hidden="true"></div>
+  </div>`;
+}
+
+function jimbobSceneSvg() {
+  return `<svg viewBox="0 0 800 340" role="img" aria-label="Jimbob's crooked wooden shack" class="jimbob-scene">
+    <rect width="800" height="340" fill="#241a10"/>
+    <g class="jimbob-shack">
+      ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${90+i*78}" y="${70+(i%2)*7}" width="72" height="230" rx="4" fill="${i%2?'#7a5230':'#8a5f36'}" stroke="#4a2f18" stroke-width="3" transform="rotate(${i%2?1.2:-1} ${126+i*78} 300)"/>`).join('')}
+      <path d="M60 86 L400 26 L748 96 L730 122 L400 60 L78 114 Z" fill="#5a3a1e" stroke="#3a2410" stroke-width="4"/>
+      <g transform="rotate(-3 400 92)"><rect x="252" y="62" width="296" height="58" rx="8" fill="#a9743f" stroke="#4a2f18" stroke-width="4"/><text x="400" y="102" text-anchor="middle" font-size="36" font-weight="900" fill="#fff3d6" letter-spacing="2">JIMBOB'S</text></g>
+      <rect x="330" y="190" width="140" height="112" rx="6" fill="#2a1a0c" stroke="#4a2f18" stroke-width="4"/>
+      <rect x="130" y="150" width="150" height="92" rx="6" fill="#ffe9b0" opacity=".9" stroke="#4a2f18" stroke-width="4"/>
+      <rect x="524" y="150" width="150" height="92" rx="6" fill="#ffe9b0" opacity=".9" stroke="#4a2f18" stroke-width="4"/>
+      ${[160,205,250,554,599,644].map((x,i)=>`<circle cx="${x}" cy="${196-(i%2)*22}" r="14" fill="${['#ff7ac0','#39ff88','#ffd28a','#00e5ff','#b967ff','#ff9a00'][i]}" class="jimbob-shelf-item" style="animation-delay:${i*0.3}s"/>`).join('')}
+      ${[110,300,500,690].map(x=>`<circle cx="${x}" cy="132" r="5" fill="#c9c9d6"/><circle cx="${x+16}" cy="286" r="5" fill="#c9c9d6"/>`).join('')}
+    </g>
+    <g class="jimbob-owner" aria-hidden="true">
+      <circle cx="400" cy="196" r="26" fill="#e8b88a" stroke="#20203a" stroke-width="3"/>
+      <path d="M376 206 Q400 252 424 206 L418 240 Q400 256 382 240 Z" fill="#c9c9d6" stroke="#20203a" stroke-width="2"/>
+      <path d="M372 182 Q400 160 428 182 L428 172 Q400 152 372 172 Z" fill="#8a5a2b" stroke="#20203a" stroke-width="2"/>
+      <rect x="368" y="176" width="64" height="9" rx="4" fill="#6b4423"/>
+      <circle cx="390" cy="196" r="3" fill="#20203a"/><circle cx="410" cy="196" r="3" fill="#20203a"/>
+      <rect x="372" y="238" width="56" height="64" rx="6" fill="#2b6cb0" stroke="#20203a" stroke-width="3"/>
+      <rect x="380" y="238" width="10" height="30" fill="#2b6cb0" stroke="#20203a" stroke-width="2"/><rect x="410" y="238" width="10" height="30" fill="#2b6cb0" stroke="#20203a" stroke-width="2"/>
+      <circle cx="385" cy="272" r="4" fill="#ffd28a"/><circle cx="415" cy="272" r="4" fill="#ffd28a"/>
+      <path d="M372 250 L344 286 M428 250 L458 282" stroke="#e8b88a" stroke-width="13" stroke-linecap="round"/>
+      <circle cx="462" cy="278" r="10" fill="#ffd28a" stroke="#b8860b" stroke-width="3"/>
+    </g>
+  </svg>`;
+}
+
+function jimbobsHtml(shop) {
+  const stock = itemsForShop(shop.id);
+  const sellable = state.bag.items.filter((i) => getMallItem(i.id)?.shopId === 'jimbobs' && getMallItem(i.id)?.slot === 'held');
+  let inner = '';
+  if (jimbobUi.stage === 'buy') {
+    inner = `<div class="jimbob-shelves">${stock.map((item, i) => `
+      <article class="jimbob-shelf" style="animation-delay:${(i % 5) * 0.25}s">
+        <div class="jimbob-shelf__item" aria-hidden="true">${['🥾','🪤','🥊','🔍','🔥','💧','⚡','🌙','🛡️','🦷','💿'][i] || '✦'}</div>
+        <h3>${esc(item.name)}</h3><p class="muted">${esc(item.blurb)}</p>
+        ${mallItemControls(item)}
+      </article>`).join('')}</div>`;
+  } else if (jimbobUi.stage === 'sell') {
+    inner = sellable.length ? `<div class="jimbob-shelves">${sellable.map((i) => { const item = getMallItem(i.id); return `
+      <article class="jimbob-shelf"><h3>${esc(item.name)} ×${i.qty}</h3>
+      <p class="muted">Jimbob pays ${Math.floor(item.priceLucre / 2)} Lucre (half of ${item.priceLucre}).</p>
+      <p><button class="game-btn game-btn--wood" data-jimbob-sell="${esc(item.id)}" type="button">Sell one for ${Math.floor(item.priceLucre / 2)} Lucre</button></p></article>`; }).join('')}</div>`
+      : '<p class="muted">Jimbob squints at your Bag. “Ain\'t got none of my gear in there, friend. I only buy back my own kind of goods.”</p>';
+  }
+  return `
+  <p><button class="game-btn game-btn--wood" data-mall-shop="" type="button">← Back to the mall map</button></p>
+  <h3>Jimbob's — Held gear &amp; traps</h3>
+  <div class="mall-shop-scene">${jimbobSceneSvg()}</div>
+  <div class="dialogue-box">
+    <p><strong>Jimbob:</strong> “Well hey there! Mind the loose boards. Everything here's got a catch — helps ya one way, bites ya another. That's honest gear.”</p>
+    <p class="dialogue-choices">
+      <button class="game-btn game-btn--wood" data-jimbob-stage="buy" type="button">Can I see your items?</button>
+      <button class="game-btn game-btn--wood" data-jimbob-stage="sell" type="button">Sell my items</button>
+    </p>
+    <p class="muted">🎵 Shopping tune: <audio controls preload="none" loop src="audio/sunny-town-square-loop.mp3" style="vertical-align:middle;max-width:220px"></audio></p>
+  </div>
+  ${inner}`;
+}
+
+function celebrationHtml(names) {
+  return `<div class="town-celebration" role="status">
+    <div class="town-celebration__confetti" aria-hidden="true">${Array.from({length:24},(_,i)=>`<span style="left:${(i*41)%100}%;animation-delay:${(i%8)*0.3}s;background:${['#ff7ac0','#ffd28a','#39ff88','#00e5ff','#b967ff'][i%5]}"></span>`).join('')}</div>
+    <h3>🎉 The whole town is celebrating ${esc(names.join(' & '))}!</h3>
+    <p>Level 10! Wren hangs lanterns, Bud rings the kiosk bell, Jimbob fires his hat into the air and misses catching it. Everyone came out for this one.</p>
+    <p class="muted">“That's our Aeon!” — the whole Sanctuary, probably in unison.</p>
+  </div>`;
+}
+
+function welcomeHtml() {
+  const scenes = [
+    { title: 'A little town, a big sky', text: 'Welcome to the Sanctuary — a cozy town where Aeons live, train, and get into friendly trouble. Wren keeps the lanterns lit for newcomers like you.' },
+    { title: 'Your first friend is waiting', text: 'An egg is resting in the Hatchery. Use the site, and it hatches into your partner Aeon. Train it, battle with it, dress it up — it grows with you.' },
+    { title: 'The daily loop', text: 'Check in for Lucre, train at the Ranch, battle trainers who get tougher as you win, and spend it all at the Aeon Mall. Small days, steady heart.' },
+  ];
+  const s = scenes[Math.min(welcomeUi.step, scenes.length - 1)];
+  const last = welcomeUi.step >= scenes.length - 1;
+  return `<div class="welcome-scene">
+    <svg viewBox="0 0 800 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="800" height="240" fill="#bfe3f2"/>
+      <circle cx="680" cy="52" r="34" fill="#fff3b0"/>
+      <path d="M0 170 Q200 90 420 150 T800 130 V240 H0 Z" fill="#7fb069"/>
+      <path d="M0 205 Q260 150 520 190 T800 180 V240 H0 Z" fill="#588157"/>
+      ${[120,260,430,600].map((x,i)=>`<g><rect x="${x}" y="${128-(i%2)*14}" width="64" height="48" rx="5" fill="#fff8e7" stroke="#8b6f47" stroke-width="3"/><path d="M${x-8} ${130-(i%2)*14} L${x+32} ${102-(i%2)*14} L${x+72} ${130-(i%2)*14} Z" fill="${['#e07a5f','#3d405b','#81b29a','#f2cc8f'][i]}"/></g>`).join('')}
+      ${[80,200,340,520,700].map((x,i)=>`<circle cx="${x}" cy="${70+(i%3)*18}" r="8" fill="#ffd28a" class="mall-intro__lantern" style="animation-delay:${i*0.4}s"/>`).join('')}
+      <path d="M60 96 Q400 40 740 92" fill="none" stroke="#8b6f47" stroke-width="2" stroke-dasharray="5 6"/>
+    </svg>
+    <h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>
+    <p class="dialogue-choices">
+      <button class="game-btn game-btn--leaf" data-welcome-next type="button">${last ? 'Start my adventure' : 'Next'}</button>
+      <button class="game-btn game-btn--ghost" data-welcome-skip type="button">Skip welcome</button>
+    </p>
+  </div>`;
+}
+
+function wildEncounterHtml() {
+  const discs = state.bag.items.find((i) => i.id === DISC_ITEM_ID)?.qty || 0;
+  const wild = wildUi.speciesId ? getSpecies(wildUi.speciesId) : null;
+  return `<div class="neon-card wild-card">
+    <h3>🌿 Wild Aeon</h3>
+    <p class="muted">Storage pod: <strong>${podUsed(state)}/${podCapacity(state)}</strong> resting · Fleet Sheeted Discs in Bag: <strong>${discs}</strong> (buy more at Jimbob's in the Mall)</p>
+    ${wild ? `<p>A wild <strong>${esc(wild.name)}</strong> (${esc(wild.type)} · Lv ${wildUi.level}) is watching you from the grass!</p>
+    <p><button class="game-btn game-btn--leaf" data-wild-throw type="button" ${discs ? '' : 'disabled'}>Throw a Fleet Sheeted Disc</button>
+    <button class="game-btn game-btn--ghost" data-wild-look type="button">Look for another</button></p>`
+    : `<p><button class="game-btn game-btn--leaf" data-wild-look type="button">Look in the tall grass</button></p>`}
+    ${wildUi.message ? `<p class="note">${esc(wildUi.message)}</p>` : ''}
+  </div>`;
+}
+
 function renderMall() {
   // The first-visit walk-in is driven by syncMallWalkin() (render()): it
   // plays on first visit, then finishMallWalkin() records mallFirstVisitSeen.
@@ -2401,6 +2591,8 @@ function renderMall() {
       <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
       <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
       <div class="locked-note">${esc(MALL_LOCKED_NOTES[shop.id] || 'This shop opens in a later patch.')}</div>`;
+    } else if (shop.id === 'jimbobs') {
+      body = jimbobsHtml(shop);
     } else if (shop.id === 'heavy-metal') {
       // Heavy Metal piercing kiosk (Dec 6, 2026): Bud's card + the face
       // diagram + ONE real buyable (belly buttons) + the fake option.
@@ -2456,7 +2648,9 @@ function renderMall() {
     // The frozen frame IS the navigation (Dec 6, 2026): the draft's
     // storefront buttons, with live shop data — tap one to step inside.
     body = `
-    <h3>Shops</h3>
+    ${mallFountainIntroHtml()}
+    ${mallMapStandHtml()}
+    <h3>Storefronts</h3>
     <p class="muted">Tap a storefront to step inside. The menu is the mall itself — you shop from inside it.</p>
     <div class="mall-grid">
       ${MALL_SHOPS.map((s) => {
@@ -2470,15 +2664,15 @@ function renderMall() {
   }
 
   return `
-  <h2>The Cosmetics Mall</h2>
-  <p class="muted">A rain-slicked neon alley of little shops — ivy over old shopfronts, warm lanterns, wet cobblestones reflecting cyan and gold, a glowing city behind. <strong>Cosmetics only, visual only:</strong> nothing here changes a stat, a move, or a battle outcome. A dressed-up Oracle fights exactly like a plain one.</p>
+  <h2>The Aeon Mall</h2>
+  <p class="muted">A rain-slicked neon alley of little shops — ivy over old shopfronts, warm lanterns, wet cobblestones reflecting cyan and gold, a glowing city behind. <strong>Cosmetics only, visual only:</strong> nothing here changes a stat, a move, or a battle outcome. A dressed-up Aeon fights exactly like a plain one — except Jimbob's held gear, which trades one strength for another.</p>
   <div class="mall-frozen">
     <div class="mall-frozen__sign">📍 YOU ARE HERE<small>THE COSMETICS MALL · TAP A STOREFRONT TO STEP INSIDE</small></div>
     <p class="muted">The frozen frame IS the menu — you shop from inside the mall. ${state.mallFirstVisitSeen ? 'Welcome back — straight to the shops.' : ''}</p>
     <p><button class="btn ghost" data-mall-walkin-replay type="button">↻ Replay the walk-in</button></p>
   </div>
   <p><strong>Your Lucre: ${state.lucre}</strong> · Wardrobe: ${ownedCount} item${ownedCount === 1 ? '' : 's'} owned · ${state.mall.frame ? `Frame: ${esc(getMallItem(state.mall.frame)?.name || '')}` : 'No frame equipped'} · ${state.mall.background ? `Background: ${esc(getMallItem(state.mall.background)?.name || '')}` : 'No battle background equipped'}</p>
-  <p class="muted">All prices below are <strong>PROPOSED placeholders</strong> — the design doc sets no prices (common = a few Lucre / a few days of check-ins; rare / limited = weeks of saving or a lucky streak). Chris corrects them.</p>
+  <p class="muted">Prices in Lucre — common finds cost a few days of check-ins; rare and limited pieces take weeks of saving or a lucky streak.</p>
   ${mallMessage ? `<p class="note">${esc(mallMessage)}</p>` : ''}
   ${body}
   ${wardrobe.length ? `<h3>My wardrobe (${wardrobe.length})</h3>
@@ -2619,6 +2813,129 @@ function renderTrade() {
 }
 
 // --- Placeholders (Phase 2/3)
+// --- Explore (#/explore) — tile overworld (Dec 7, 2026). The canvas game
+// mounts after render; destroyed when leaving the route so keyboard
+// listeners never leak into other areas.
+let exploreHandle = null;
+let exploreRootEl = null;
+function renderExplore() {
+  return `<h2>Explore — Lantern Hollow</h2>
+  <p class="muted">Start in your room. Head downstairs, out the door, and into town — the Mall and Ranch gate are real doors, and the tall grass hides wild Aeons. Bring capture discs!</p>
+  <div data-explore-root></div>`;
+}
+function syncExploreMount() {
+  const rootEl = document.querySelector('[data-explore-root]');
+  if (currentRoute !== 'explore' || !rootEl) {
+    if (exploreHandle) { exploreHandle.destroy(); exploreHandle = null; exploreRootEl = null; }
+    return;
+  }
+  if (exploreHandle && exploreRootEl === rootEl) return; // already mounted here
+  if (exploreHandle) exploreHandle.destroy();
+  exploreRootEl = rootEl;
+  const lead = () => state.oracles.find((o) => o.id === state.party[0]) || state.oracles[0] || null;
+  exploreHandle = mountExplore(rootEl, {
+    avatar: state.avatar,
+    getLead: lead,
+    discCount: () => state.bag.items.find((i) => i.id === DISC_ITEM_ID)?.qty || 0,
+    podText: () => `${podUsed(state)}/${podCapacity(state)}`,
+    getParty: () => state.party.map((id) => state.oracles.find((o) => o.id === id)).filter(Boolean).length
+      ? state.party.map((id) => state.oracles.find((o) => o.id === id)).filter(Boolean)
+      : (lead() ? [lead()] : []),
+    podInfo: () => ({ used: podUsed(state), capacity: podCapacity(state), lucre: state.lucre, ...nextPodUpgrade(state) }),
+    upgradePod: () => {
+      const res = upgradePod(state);
+      save();
+      if (!res.ok) return `Not enough Lucre — pod upgrade costs ${res.cost}, you have ${state.lucre}. Win battles, sell at the Mall, then come back.`;
+      return res.free
+        ? `Free upgrade claimed! Your storage pod now holds ${res.newCapacity} Aeons (${podUsed(state)}/${res.newCapacity} resting).`
+        : `Pod upgraded for ${res.cost} Lucre! It now holds ${res.newCapacity} Aeons (${podUsed(state)}/${res.newCapacity} resting).`;
+    },
+    gymCleared: () => !!state.gym?.minervaCleared,
+    claimGift: (npcId, itemId, qty) => {
+      if (!Array.isArray(state.npcGiftsClaimed)) state.npcGiftsClaimed = [];
+      if (state.npcGiftsClaimed.includes(npcId)) return { claimed: false, reason: 'already' };
+      const added = addItem(state.bag, itemId, qty);
+      if (!added.ok) return { claimed: false, reason: 'bag-full' };
+      state.bag = added.bag;
+      state.npcGiftsClaimed.push(npcId);
+      save();
+      return { claimed: true, message: `Received ${ITEM_DEFS[itemId]?.name || itemId} ×${qty} — it is in your Bag.` };
+    },
+    battleItems: () => (state.bag.items || [])
+      .filter((i) => i.qty > 0 && (CONSUMABLES[i.id] || ['health-pot','sp-pot','mighty-health-pot','mighty-sp-pot','grand-elixir'].includes(i.id)))
+      .map((i) => ({ id: i.id, name: ITEM_DEFS[i.id]?.name || i.id, qty: i.qty })),
+    useBattleItem: (itemId, target) => {
+      const res = useItem(state.bag, itemId);
+      if (!res.ok || !target) return { ok: false, message: 'That item cannot be used now.' };
+      state.bag = res.bag; save();
+      return { ok: true, message: `${ITEM_DEFS[itemId]?.name || itemId}: ${applyConsumableEffect(target, res.effect)}` };
+    },
+    onGymEnd: (partyClones, won) => {
+      // Sync battle clones back to the real party (HP/SP/EXP/levels/stats).
+      for (const clone of partyClones || []) {
+        const real = state.oracles.find((o) => o.id === clone.id);
+        if (!real) continue;
+        real.hp = Math.max(0, clone.hp); real.sp = Math.max(0, clone.sp);
+        real.exp = clone.exp; real.level = clone.level;
+        real.maxHp = clone.maxHp; real.maxSp = clone.maxSp;
+        real.stats = clone.stats; real.knownMoves = clone.knownMoves;
+        real.status = null; real.statusTurns = 0;
+      }
+      if (!won) {
+        // Minerva's attendant patches the party to half before sending you home.
+        for (const clone of partyClones || []) {
+          const real = state.oracles.find((o) => o.id === clone.id);
+          if (real) real.hp = Math.max(real.hp, Math.floor(real.maxHp / 2));
+        }
+        save();
+        return 'Minerva: Sleep on it. Train, catch, come back downstairs. (Your party was patched to half HP.)';
+      }
+      const first = !state.gym.minervaCleared;
+      const lucre = first ? GYM_REWARDS.firstClearLucre : GYM_REWARDS.rematchLucre;
+      state.lucre += lucre;
+      if (first) {
+        state.gym.minervaCleared = true;
+        if (!state.badges.includes(GYM_REWARDS.badge)) state.badges.push(GYM_REWARDS.badge);
+      }
+      save();
+      return first
+        ? `Minerva: …Wide awake, then. The Nox Gym Pin is yours, plus ${lucre} Lucre. Tell the town — they will pretend they knew all along.`
+        : `Minerva: Still awake. ${lucre} Lucre, well earned. Same time tomorrow?`;
+    },
+    getOpacity: () => state.options.gbOpacity ?? 0.55,
+    setOpacity: (v) => { state.options.gbOpacity = v; save(); },
+    reducedMotion: () => animationsReduced(),
+    goRoute: (route) => { location.hash = route ? '#/' + route : '#/'; },
+    throwDisc: (wild) => {
+      const res = attemptCapture(state, wild.level, lead()?.level || 1);
+      if (res.reason === 'pod-full') {
+        return { ok: false, message: `Your storage pod is full (${podUsed(state)}/${podCapacity(state)}) — the disc bounces back. Upgrade it (START menu or Pod Keeper's cottage${nextPodUpgrade(state).free ? ' — first upgrade FREE' : ''}) or make room first!` };
+      }
+      const spent = removeItem(state.bag, DISC_ITEM_ID, 1);
+      if (spent.ok) state.bag = spent.bag;
+      if (res.ok) {
+        const caught = createOracleInstance(wild.speciesId, { level: wild.level });
+        state.oracles.push(caught);
+        state.dex = setOwned(state.dex, caught.speciesId, true);
+        save();
+        return { ok: true, message: `Gotcha! ${caught.name} teleported into your storage pod (${podUsed(state)}/${podCapacity(state)}).` };
+      }
+      save();
+      return { ok: false, message: 'The disc lands… shakes… and the wild Aeon slips out from under it!' };
+    },
+    onBattleEnd: (leadClone, won, wild, exp) => {
+      const real = lead();
+      if (real && leadClone) {
+        real.hp = Math.max(0, leadClone.hp);
+        real.sp = Math.max(0, leadClone.sp);
+        if (won && exp) applyExp(real, exp);
+      }
+      state.dex = registerSight(state.dex, wild.speciesId);
+      save();
+    },
+  });
+}
+
 function renderPlaceholder(title, phase, blurb) {
   return `<h2>${esc(title)}</h2>
     <div class="neon-card"><p><strong>Coming in ${esc(phase)}.</strong></p><p>${esc(blurb)}</p>
@@ -2634,6 +2951,7 @@ const ROUTES = {
   ranch: { label: 'Ranch', render: renderRanch },
   mall: { label: 'Mall', render: renderMall },
   trade: { label: 'Trade & Sell', render: renderTrade },
+  explore: { label: 'Explore', render: renderExplore },
   options: { label: 'Options', render: renderOptions },
 };
 
@@ -2768,6 +3086,7 @@ function render() {
   });
   startMoveCycle();
   syncAreaMusic();
+  syncExploreMount();
 }
 
 // ---------------------------------------------------------------- events
@@ -2817,6 +3136,13 @@ function updateTradeFeePreview() {
   el.textContent = tradeFeePreviewText(priceInput?.value || '', currencySel?.value || 'PayPal');
 }
 document.addEventListener('input', (e) => {
+  if (e.target.matches('[data-option-gb-opacity]')) {
+    state.options.gbOpacity = Number(e.target.value) / 100;
+    const val = document.querySelector('[data-option-gb-opacity-val]');
+    if (val) val.textContent = e.target.value + '%';
+    save();
+    return;
+  }
   if (e.target.closest('[data-trade-price], [data-trade-currency]')) updateTradeFeePreview();
 });
 document.addEventListener('change', (e) => {
@@ -3022,6 +3348,7 @@ document.addEventListener('click', (e) => {
       if (target && res.effect?.kind === 'heal-hp') target.hp = Math.min(target.maxHp, target.hp + res.effect.amount);
       if (target && res.effect?.kind === 'restore-sp') target.sp = Math.min(target.maxSp, target.sp + res.effect.amount);
       if (target && res.effect?.kind === 'heal-all') { target.hp = target.maxHp; target.sp = target.maxSp; }
+      if (target && res.effect && !['heal-hp','restore-sp','heal-all'].includes(res.effect.kind)) applyConsumableEffect(target, res.effect);
       save(); render();
     }
     return;
@@ -3219,6 +3546,17 @@ document.addEventListener('click', (e) => {
       resolveRound();
       return;
     }
+    if (CONSUMABLES[itemId]) {
+      const target = mySide.party[mySide.active[0]];
+      const res = useItem(state.bag, itemId);
+      if (!res.ok || !target) return;
+      state.bag = res.bag;
+      const result = applyConsumableEffect(target, res.effect);
+      battleNotice = `${ITEM_DEFS[itemId].name}: ${result}`;
+      activeBattle.log.push({ type: 'item-used', side: 0, oracleId: target.id, itemId, kind: res.effect.kind });
+      save(); battleUi.panel = 'moves'; battleChoices = {}; resolveRound();
+      return;
+    }
     const isElixir = itemId === 'grand-elixir';
     const wantHp = itemId === 'health-pot' || itemId === 'mighty-health-pot';
     // Apply to the first active Oracle that actually needs it — don't
@@ -3386,6 +3724,47 @@ document.addEventListener('click', (e) => {
     save();
     location.hash = '#/trade'; // hashchange opens the Trade overlay
     return;
+  }
+  if (t.hasAttribute('data-welcome-next')) {
+    if (welcomeUi.step >= 2) { state.welcomeSeen = true; } else { welcomeUi.step += 1; }
+    save(); render(); return;
+  }
+  if (t.hasAttribute('data-welcome-skip')) { state.welcomeSeen = true; save(); render(); return; }
+  if (t.dataset.jimbobStage) { jimbobUi.stage = t.dataset.jimbobStage; render(); return; }
+  if (t.dataset.jimbobSell) {
+    if (guestGuard()) { save(); render(); return; }
+    const item = getMallItem(t.dataset.jimbobSell);
+    const res = sellBagItem(state.bag, state.lucre, t.dataset.jimbobSell);
+    if (res.ok) { state.bag = res.bag; state.lucre = res.lucre; mallMessage = `Sold ${item.name} to Jimbob for ${res.refund} Lucre.`; }
+    else mallMessage = 'Jimbob only buys back his own kind of gear.';
+    save(); render(); return;
+  }
+  if (t.hasAttribute('data-wild-look')) {
+    const lead = state.oracles.find((o) => o.id === state.party[0]) || state.oracles[0];
+    const pool = SPECIES.filter((s) => s.type !== 'Apollo' && s.type !== 'Trivia');
+    const sp = pool[Math.floor(Math.random() * pool.length)];
+    wildUi = { speciesId: sp.id, level: Math.max(1, (lead?.level || 1) + Math.floor(Math.random() * 3) - 1), message: '' };
+    render(); return;
+  }
+  if (t.hasAttribute('data-wild-throw')) {
+    if (guestGuard()) { save(); render(); return; }
+    const lead = state.oracles.find((o) => o.id === state.party[0]) || state.oracles[0];
+    const res = attemptCapture(state, wildUi.level, lead?.level || 1);
+    if (res.reason === 'pod-full') {
+      wildUi.message = `Your storage pod is full (${podUsed(state)}/${podCapacity(state)}) — the disc bounces back. Make room first!`;
+      render(); return;
+    }
+    const spent = removeItem(state.bag, DISC_ITEM_ID, 1);
+    if (spent.ok) state.bag = spent.bag;
+    if (res.ok) {
+      const caught = createOracleInstance(wildUi.speciesId, { level: wildUi.level });
+      state.oracles.push(caught);
+      state.dex = setOwned(state.dex, caught.speciesId, true);
+      wildUi = { speciesId: null, level: 1, message: `Gotcha! ${caught.name} teleported into your storage pod (${podUsed(state)}/${podCapacity(state)}).` };
+    } else {
+      wildUi.message = 'The disc lands… and the wild Aeon slips out from under it! It is still watching you.';
+    }
+    save(); render(); return;
   }
   // --- Mall ---
   if (t.dataset.mallShop !== undefined) {

@@ -16,7 +16,7 @@
 // has a "Replay the walk-in" button.
 
 import { getShop, getMallItem, ACCOUNT_SLOTS, PER_ORACLE_SLOTS, TRAINER_SLOTS, DEFAULT_TRAINER_STYLES } from './data/mall.js';
-import { addItem } from './bag.js';
+import { addItem, removeItem } from './bag.js';
 
 export function createMallState() {
   return { owned: [], equipped: {}, frame: null, background: null };
@@ -159,4 +159,19 @@ export function buyTrainerClothing(prevAvatar, lucre, itemId) {
 export function ownsTrainerStyle(avatar, styleId) {
   if (DEFAULT_TRAINER_STYLES.includes(styleId)) return true;
   return (avatar?.wardrobe || []).includes(styleId);
+}
+
+// Sell a held-gear item back at Jimbobs (Dec 7, 2026): Jimbob only buys
+// his own kind of goods — held items from his shop — at half price,
+// rounded down. Cosmetics/potions/trainer clothes are never resold here.
+// Returns { bag, lucre, ok, reason, refund } — inputs untouched.
+export function sellBagItem(prevBag, lucre, itemId) {
+  const item = getMallItem(itemId);
+  if (!item || item.shopId !== 'jimbobs' || item.slot !== 'held') {
+    return { bag: prevBag, lucre, ok: false, reason: 'not-his-kind', refund: 0 };
+  }
+  const removed = removeItem(prevBag, itemId, 1);
+  if (!removed.ok) return { bag: prevBag, lucre, ok: false, reason: removed.reason, refund: 0 };
+  const refund = Math.floor(item.priceLucre / 2);
+  return { bag: removed.bag, lucre: lucre + refund, ok: true, reason: null, refund };
 }

@@ -25,9 +25,10 @@ export const MALL_SHOPS = [
   { id: 'forever-23', name: 'Forever 23', tagline: "Girls' fashion", kind: 'clothing', locked: false, blurb: 'Skirts, dresses, and sweet things for the girls — school-girl plaids, skater flares, and party dresses. Forever young, forever 23.' },
   { id: 'pac-buns', name: 'Pac Buns', tagline: "Boys' threads", kind: 'clothing', locked: false, blurb: 'Coats, shades, and broad blades for the boys — drifter coats, merc sweaters, and gear that means business.' },
   { id: 'common-thread', name: 'The Common Thread', tagline: 'For every trainer', kind: 'clothing', locked: false, blurb: 'One shop for every trainer — kimonos, fur stoles, wolf ears, and blades. No labels, just looks.' },
+  { id: 'jimbobs', name: "Jimbob's", tagline: 'Held gear & traps', kind: 'held-gear', locked: false, blurb: 'A crooked wooden shack nailed together by Jimbob himself — traps, brands, boots and battle gear for your Aeon. Every piece helps one way and hurts another. That is the deal.' },
   { id: 'heavy-metal', name: 'Heavy Metal', tagline: 'Piercing kiosk', kind: 'piercings', locked: false, blurb: 'A little pagoda kiosk that sells piercings — run by Bud. He will put some metal in ya. Probably.' },
-  { id: 'plate-expectations', name: 'Plate Expectations', tagline: 'Armor shop', kind: 'armor', locked: true, blurb: 'Armor for Oracles — shining plate on stands. Locked until the later weapons/armor patch.' },
-  { id: 'axe-me-anything', name: 'Axe Me Anything', tagline: 'Weapon shop', kind: 'weapons', locked: true, blurb: 'Weapons for Oracles — blades on the wall. Locked until the later weapons/armor patch.' },
+  { id: 'plate-expectations', name: 'Plate Expectations', tagline: 'Armor shop', kind: 'armor', locked: true, blurb: 'Armor for Oracles — shining plate on stands. Doors shut for now — the fitting room is still being built.' },
+  { id: 'axe-me-anything', name: 'Axe Me Anything', tagline: 'Weapon shop', kind: 'weapons', locked: true, blurb: 'Weapons for Oracles — blades on the wall. Doors shut for now — the fitting room is still being built.' },
 ];
 
 export const OPEN_SHOPS = MALL_SHOPS.filter((s) => !s.locked);
@@ -126,6 +127,27 @@ export const MALL_ITEMS = [
   { id: 'mighty-health-pot', shopId: 'alchemist', name: 'Mighty Health Pot', slot: 'consumable', rarity: 'uncommon', priceLucre: 8, icon: 'mighty-health-pot', blurb: 'A double-strength brew. Restores 50 HP — for battles that really hurt.' },
   { id: 'mighty-sp-pot', shopId: 'alchemist', name: 'Mighty SP Pot', slot: 'consumable', rarity: 'uncommon', priceLucre: 6, icon: 'mighty-sp-pot', blurb: 'A double-strength brew. Restores 25 Skill Points — keep the moves flowing.' },
   { id: 'grand-elixir', shopId: 'alchemist', name: 'Grand Elixir', slot: 'consumable', rarity: 'rare', priceLucre: 30, icon: 'grand-elixir', blurb: 'A golden elixir, the Alchemist\'s masterpiece. Restores all HP and all SP in one sparkling sip.' },
+  // Consumables (Chris, Dec 7 2026) — prices PROPOSED, Chris confirms.
+  { id: 'atk-tonic', shopId: 'alchemist', name: 'ATK Tonic', slot: 'consumable', rarity: 'common', priceLucre: 5, blurb: 'In battle: ATK up one stage until the battle ends.' },
+  { id: 'def-tonic', shopId: 'alchemist', name: 'DEF Tonic', slot: 'consumable', rarity: 'common', priceLucre: 5, blurb: 'In battle: DEF up one stage until the battle ends.' },
+  { id: 'focus-tea', shopId: 'alchemist', name: 'Focus Tea', slot: 'consumable', rarity: 'common', priceLucre: 5, blurb: 'In battle: Sp ATK up one stage until the battle ends.' },
+  { id: 'ward-tea', shopId: 'alchemist', name: 'Ward Tea', slot: 'consumable', rarity: 'common', priceLucre: 5, blurb: 'In battle: Sp DEF up one stage until the battle ends.' },
+  { id: 'quickstep-soda', shopId: 'alchemist', name: 'Quickstep Soda', slot: 'consumable', rarity: 'common', priceLucre: 5, blurb: 'In battle: SPD up one stage until the battle ends.' },
+  { id: 'energy-drink', shopId: 'alchemist', name: 'Energy Drink', slot: 'consumable', rarity: 'uncommon', priceLucre: 12, blurb: 'In battle: moves cost no SP for 3 turns.' },
+  { id: 'lemonade', shopId: 'alchemist', name: 'Lemonade', slot: 'consumable', rarity: 'common', priceLucre: 4, blurb: 'Restores 15 Skill Points. Sweet, tart, ready.' },
+  { id: 'citrus-soda', shopId: 'alchemist', name: 'Citrus Soda', slot: 'consumable', rarity: 'common', priceLucre: 3, blurb: 'Restores 8 Skill Points. Fizzy little pick-me-up.' },
+  { id: 'sp-surge', shopId: 'alchemist', name: 'SP Surge', slot: 'consumable', rarity: 'uncommon', priceLucre: 14, blurb: 'Restores all Skill Points in one electric gulp.' },
+  { id: 'berry-juice', shopId: 'alchemist', name: 'Berry Juice', slot: 'consumable', rarity: 'common', priceLucre: 6, blurb: 'Restores 35 HP. Pressed from Lantern Hollow berries.' },
+  { id: 'honey-milk', shopId: 'alchemist', name: 'Honey Milk', slot: 'consumable', rarity: 'common', priceLucre: 3, blurb: 'Restores 15 HP. Warm, sweet, calming.' },
+  { id: 'second-wind', shopId: 'alchemist', name: 'Second Wind', slot: 'consumable', rarity: 'uncommon', priceLucre: 16, blurb: 'Restores half of max HP. For when the fight turns.' },
+  { id: 'wake-up-tea', shopId: 'alchemist', name: 'Wake-Up Tea', slot: 'consumable', rarity: 'common', priceLucre: 4, blurb: 'Wakes a sleeping Aeon right up.' },
+  { id: 'antidote', shopId: 'alchemist', name: 'Antidote', slot: 'consumable', rarity: 'common', priceLucre: 4, blurb: 'Cures poison.' },
+  { id: 'clarity-mint', shopId: 'alchemist', name: 'Clarity Mint', slot: 'consumable', rarity: 'common', priceLucre: 4, blurb: 'Cures confusion.' },
+  { id: 'steady-tonic', shopId: 'alchemist', name: 'Steady Tonic', slot: 'consumable', rarity: 'common', priceLucre: 4, blurb: 'Cures paralysis.' },
+  { id: 'heartbreak-cocoa', shopId: 'alchemist', name: 'Heartbreak Cocoa', slot: 'consumable', rarity: 'common', priceLucre: 4, blurb: 'Cures infatuation.' },
+  { id: 'full-cure', shopId: 'alchemist', name: 'Full Cure', slot: 'consumable', rarity: 'uncommon', priceLucre: 10, blurb: 'Cures any status condition.' },
+  { id: 'battle-broth', shopId: 'alchemist', name: 'Battle Broth', slot: 'consumable', rarity: 'uncommon', priceLucre: 9, blurb: 'Restores 25 HP and raises ATK one stage in battle.' },
+  { id: 'guardian-soup', shopId: 'alchemist', name: 'Guardian Soup', slot: 'consumable', rarity: 'uncommon', priceLucre: 9, blurb: 'Restores 25 HP and raises DEF one stage in battle.' },
   // The Trainer's Trunk — trainer clothes (PROPOSED prices, see header).
   // Each item's id IS the avatar style id it unlocks, and `avatarStyle`
   // repeats it for the shop UI. Defaults (plain-tee / plain-pants /
@@ -186,6 +208,20 @@ export const MALL_ITEMS = [
   { id: 'combat-boots', shopId: 'common-thread', name: 'Combat Boots', slot: 'trainer-shoes', rarity: 'uncommon', priceLucre: 12, icon: 'combat-boots', avatarStyle: 'combat-boots', blurb: 'Dark combat boots with laces and a thick sole. The cobbles do not stand a chance.' },
   { id: 'bandana', shopId: 'common-thread', name: 'Bandana', slot: 'trainer-hat', rarity: 'common', priceLucre: 5, icon: 'bandana', avatarStyle: 'bandana', blurb: 'A red bandana, tied at the back. Keeps the hair out of the battle.' },
   { id: 'striped-undershirt', shopId: 'common-thread', name: 'Striped Undershirt', slot: 'trainer-undershirt', rarity: 'common', priceLucre: 5, icon: 'striped-undershirt', avatarStyle: 'striped-undershirt', blurb: 'A white undershirt with blue stripes. Peeks out at the collar and cuffs.' },
+  // Jimbobs — held battle gear (Dec 7, 2026). Tradeoff items; effects in
+  // engine.js HELD_MODS. PROPOSED prices, Chris confirms. Sell-back at
+  // Jimbobs only, half price (mall.js sellBagItem).
+  { id: 'dust-runner-boots', shopId: 'jimbobs', name: 'Dust Runner Boots', slot: 'held', rarity: 'common', priceLucre: 14, blurb: 'SPD +20%, ATK and Sp ATK -8%. Fast feet, light hands.' },
+  { id: 'rusty-bear-trap', shopId: 'jimbobs', name: 'Rusty Bear Trap', slot: 'held', rarity: 'uncommon', priceLucre: 16, blurb: 'Physical attackers: 25% chance to get trapped and lose a turn. SPD -10%. It still snaps.' },
+  { id: 'brute-knuckles', shopId: 'jimbobs', name: 'Brute Knuckles', slot: 'held', rarity: 'uncommon', priceLucre: 18, blurb: 'ATK +15%, Sp ATK -15%. For Aeons who solve problems up close.' },
+  { id: 'sage-lens', shopId: 'jimbobs', name: 'Sage Lens', slot: 'held', rarity: 'uncommon', priceLucre: 18, blurb: 'Sp ATK +15%, ATK -15%. See the weak point, hit the weak point.' },
+  { id: 'ember-brand', shopId: 'jimbobs', name: 'Ember Brand', slot: 'held', rarity: 'uncommon', priceLucre: 20, blurb: 'Vulcan moves +20% damage. DEF and Sp DEF -8%. Hot to hold.' },
+  { id: 'tide-pearl', shopId: 'jimbobs', name: 'Tide Pearl', slot: 'held', rarity: 'uncommon', priceLucre: 20, blurb: 'Neptune moves +20% damage. ATK -10%. It hums when it rains.' },
+  { id: 'storm-coil', shopId: 'jimbobs', name: 'Storm Coil', slot: 'held', rarity: 'uncommon', priceLucre: 20, blurb: 'Jupitar moves +20% damage. Sp DEF -8%. Do not lick it.' },
+  { id: 'moon-sickle', shopId: 'jimbobs', name: 'Moon Sickle', slot: 'held', rarity: 'uncommon', priceLucre: 22, blurb: 'Trivia moves +20% damage. DEF -8%. Harvests moonlight, mostly.' },
+  { id: 'iron-hide-plate', shopId: 'jimbobs', name: 'Iron Hide Plate', slot: 'held', rarity: 'rare', priceLucre: 24, blurb: 'DEF and Sp DEF +18%. SPD -20%. A wall that walks. Slowly.' },
+  { id: 'gamblers-tooth', shopId: 'jimbobs', name: "Gambler's Tooth", slot: 'held', rarity: 'rare', priceLucre: 28, blurb: 'Crit chance +10%. DEF and Sp DEF -15%. Luck favors the fragile.' },
+  { id: 'fleet-sheeted-disc', shopId: 'jimbobs', name: 'Fleet Sheeted Disc', slot: 'consumable', rarity: 'common', priceLucre: 8, blurb: 'Throw it over a wild Aeon — it teleports to your storage pod if there is room.' },
   // Heavy Metal — piercing kiosk (Dec 6, 2026). Bud runs it. ONLY the
   // belly-button piercing is actually on the menu for now — that is the
   // joke (see ui.js: the face diagram + the fake "We can't pierce that"

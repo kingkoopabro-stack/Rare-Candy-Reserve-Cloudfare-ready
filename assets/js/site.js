@@ -63,6 +63,16 @@ const MUSIC_LINKS = {
 
 /* ---------- shop data (copy + prices verbatim from the live site / eBay) ---------- */
 const PRODUCTS = [
+  /* Dec 7, 2026 — Chris's $80 Dick's Sporting Goods digital gift card,
+     $52.00 = 35% off (his pick over $65). Quantity 1 — maxQty caps the
+     cart at one. The 8% Christmas sale does NOT stack on this one: the
+     price is already the sale price (originalPrice 80 → 35% OFF badge),
+     and no code anywhere auto-applies another 8%. Digital delivery, so
+     no shipping charge. Mark outOfStock / remove the moment it sells. */
+  {id:"dicks-gift-card-80", slug:"dicks-sporting-goods-gift-card-80", tag:"GIFT CARD · Digital Delivery · Only 1 Available", name:"$80 Dick's Sporting Goods Digital Gift Card — 35% Off", badge:"🎁 Only 1 available — 35% off",
+   desc:"$80.00 Dick's Sporting Goods digital gift card for $52.00 — 35% off, and there is only ONE available. Guaranteed to work or your money back — money-back guarantee. Upon payment you will receive an email or text (your choice) with the invoice number, receipt, and the code to use the gift card for $80.00. Digital delivery only — nothing ships, no shipping charge. I got it by accident meaning to get an ebay gift card but they phased them out on an extension that gives me free gift cards worth 80.00 for shopping using it and cashback. Link for it is on all my links link at bottom of the site.",
+   price:52.00, originalPrice:80.00, ship:"Digital delivery — no shipping", shipping_charge:0, maxQty:1, icon:"🎁",
+   imgs:["images/dicks-gift-card-80.svg"]},
   {id:"tsp", slug:"modded-tsp", tag:"HANDHELD · Modded TSP", name:"TSP — Modded Trimui Smart Pro (CrossMix, 128GB Card)",
    desc:"Modded TSP (Trimui Smart Pro) — better than stock. CrossMix OS installed, fresh 128GB name-brand microSD (stock card replaced). Big 4.96-inch 720p screen, RGB-lit sticks, 5000mAh battery. Plays PS1, PSP, DS and more full speed, plus Morrowind, GTA and PC classics via PortMaster. Loaded with free ports and cool stuff. Fully decked out ($101.20) comes with everything — pink protective case + wrist strap included. Machine only ($87.40) is just the handheld — add the pink case for $9.20 or the wrist strap for $4.60. Modded to order — ready to play out of the box. (we do not condone piracy of any kind)",
    price:101.20, ship:"+ shipping (by location)", icon:"🎮",
@@ -963,7 +973,11 @@ function findItem(id){ return PRODUCTS.find(x => x.id === id) || CATALOG.find(x 
 function entryPrice(e){ if(e && e.varPrice != null) return e.varPrice; const item = e ? findItem(e.id) : undefined; return item ? item.price : 0; }
 function addToCart(id){
   const item = cart.find(i => i.id === id && i.varLabel == null);
-  if(item) item.qty++; else cart.push({id, qty:1});
+  // (2026-12-07) maxQty: one-only items (e.g. the Dick's gift card) cap
+  // at their max — re-adding just reopens the cart, never a second unit.
+  const maxQty = (findItem(id) || {}).maxQty;
+  if(item){ if(!(maxQty && item.qty >= maxQty)) item.qty++; }
+  else cart.push({id, qty:1});
   saveCart(); openCart();
 }
 /* The same item can have a variation <select> in both its catalog card and
@@ -1133,7 +1147,10 @@ function showCashAppQR(amount, noteLabel, itemPrice, shipPrice){
 }
 function setQty(idx, d){
   const item = cart[idx]; if(!item) return;
-  item.qty += d; if(item.qty <= 0) cart.splice(idx,1);
+  item.qty += d;
+  const maxQty = (findItem(item.id) || {}).maxQty;
+  if(maxQty && item.qty > maxQty) item.qty = maxQty;
+  if(item.qty <= 0) cart.splice(idx,1);
   saveCart(); renderCart();
 }
 function cartTotal(){ return cart.reduce((t,i) => t + entryPrice(i)*(i && (i.qty||0)), 0); }

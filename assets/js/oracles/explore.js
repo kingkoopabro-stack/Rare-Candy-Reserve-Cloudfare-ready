@@ -18,7 +18,7 @@ export const TOWN_NAME = 'Lantern Hollow';
 // Tile legend. Walkable: . , G F R D M N U S(openings are doors/stairs)
 // Solid: # W B T C K P f ~ ^ H L ! (boundary) and furniture letters per map.
 export const SOLID = new Set(['#', 'W', 'B', 'T', 'C', 'K', 'P', 'f', '~', '^', 'H', 'L', '!', 'b', 'd', 's']);
-export const DOOR_TILES = { D: 'door', M: 'mall', N: 'ranch', U: 'stairs-up', S: 'stairs-down', E: 'exit', 1: 'diner', 2: 'library', 3: 'podhouse', 4: 'gym' };
+export const DOOR_TILES = { D: 'door', M: 'mall', N: 'ranch', U: 'stairs-up', S: 'stairs-down', E: 'exit', 1: 'diner', 2: 'library', 3: 'podhouse', 4: 'gym', 5: 'research' };
 
 export const MAPS = {
   room: {
@@ -72,6 +72,10 @@ export const MAPS = {
       'T,fffff,,,.,,GGGG,.,,,,,,T',
       'T,,,,,,,,,.,,,,,,,,,,,,,,T',
       'T,,,,,,,,,.,,,,,,FF,,,,,,T',
+      'T,^^^^^,,,,.,,,,,,,,,,,,,T',
+      'T,HHHHH,,,,.,,,,,,,,,,,,,T',
+      'T,HH5HH,,,,.,,,,,,,,,,,,,T',
+      'T,,,,.,,,,,.,,,,,,,,,,,,,T',
       'TTTTTTTTTTTT!TTTTTTTTTTTTT',
     ],
     signs: {
@@ -79,6 +83,7 @@ export const MAPS = {
       '9,6': 'Pod Keeper\'s cottage. A hand-painted sign: POD UPGRADES — FIRST ONE FREE.',
       '21,13': 'Lantern Hollow Library. Quiet outside. Somehow quieter inside.',
       '3,7': 'Flower bed. Somebody waters these every morning. You never see who.',
+      '2,20': 'Breachlings Research Center. A taped sign: PLEASE KNOCK — STUDYING HOW TO SEND THEM HOME.',
     },
   },
   diner: {
@@ -130,6 +135,24 @@ export const MAPS = {
       '9,1': 'A plain door. STORAGE, says the sign. The handle is polished from use.',
     },
   },
+  research: {
+    name: 'Breachlings Research Center',
+    spawn: { x: 5, y: 6, dir: 'up' },
+    rows: [
+      '############',
+      '#KK..bb..KK#',
+      '#..........#',
+      '#.TT....TT.#',
+      '#..........#',
+      '#..PP..PP..#',
+      '#..........#',
+      '#####E######',
+    ],
+    signs: {
+      '2,1': 'A whiteboard: FIREWALL VULNERABILITY — PATCH IN PROGRESS. Under it, smaller: "They seem scared, not dangerous."',
+      '9,1': 'Charts of Breachling sightings. Every arrow points away from the firewall, toward home — wherever that is.',
+    },
+  },
   gym: {
     name: 'Nox Gym — under the library',
     spawn: { x: 5, y: 7, dir: 'up' },
@@ -164,6 +187,8 @@ export const DOOR_TARGETS = {
   'podhouse:E': { map: 'town', x: 9, y: 8, dir: 'down' },
   'library:4': { map: 'gym', x: 6, y: 7, dir: 'up' },
   'gym:E': { map: 'library', x: 9, y: 2, dir: 'down' },
+  'town:5': { map: 'research', x: 5, y: 6, dir: 'up' },
+  'research:E': { map: 'town', x: 4, y: 22, dir: 'down' },
 };
 
 export function tileAt(mapId, x, y) {
@@ -197,12 +222,134 @@ export function rollEncounter(tile, stepsSinceEncounter, rng = Math.random) {
   return rng() < ENCOUNTER_RATE;
 }
 
-export function pickWild(leadLevel, rng = Math.random) {
-  const pool = SPECIES.filter((s) => s.rarity === 'common');
+// Early-game scaling (Chris, Dec 7): starting-route curve like Pokemon —
+// town grass starts at level 1-3 with new unseen species (Sproutle/Driplet
+// at 1-2), then scales up as the player wins battles / earns badges.
+export const EARLY_SPECIES = ['sproutle', 'driplet', 'voidpup', 'boulderbit', 'bloopfin', 'sparkit', 'murmlet'];
+export const PREVIEW_SPECIES = ['briarback', 'dreadwindow']; // second stages previewed early, not catchable yet
+export function pickWild(leadLevel, rng = Math.random, progress = {}) {
+  const wins = progress.wins || 0;
+  const badges = progress.badges || 0;
+  const early = wins < 5 && badges === 0;
+  const pool = early
+    ? EARLY_SPECIES.map(getSpecies).filter(Boolean)
+    : SPECIES.filter((sp) => sp.rarity === 'common');
   const species = pool[Math.floor(rng() * pool.length)] || SPECIES[0];
-  const level = Math.max(1, (leadLevel || 1) + Math.floor(rng() * 5) - 2);
+  let level;
+  if (early) {
+    const r = rng();
+    level = r < 0.5 ? 1 : r < 0.85 ? 2 : 3;
+    if (species.id === 'sproutle' || species.id === 'driplet') level = Math.min(level, 2);
+  } else {
+    const center = Math.max(2, (leadLevel || 1) + Math.floor(wins / 6) + badges);
+    level = Math.max(2, center + Math.floor(rng() * 5) - 2);
+  }
   return { speciesId: species.id, level };
 }
+
+// --- Malawar install (Chris, Dec 7) ---
+// Floating "click me" popup in the grass. Install +25% per turn unless the
+// player interrupts with a Jupitar (electric) / Neptune (water) move or an
+// antivirus-style item that turn — interrupt resets install to 0. At 25%
+// Malawar's next turn deals 2x damage. At 100% the player's Aeon is
+// confused with a 50/50 self-hit chance.
+export const MALAWAR_ID = 'malawar';
+export const INSTALL_STEP = 25;
+export const INSTALL_INTERRUPT_TYPES = ['Jupitar', 'Neptune'];
+export const INSTALL_INTERRUPT_ITEMS = ['clarity-mint', 'antidote', 'full-cure'];
+export function nextInstall(install, interrupted) {
+  if (interrupted) return 0;
+  return Math.min(100, (install || 0) + INSTALL_STEP);
+}
+export function malawarLevel(progress = {}) {
+  return Math.min(5, 2 + (progress.badges || 0) + Math.floor((progress.wins || 0) / 10));
+}
+// Research milestones: study Breachlings to send them home. Seen-count
+// tiers the professor rewards (Lucre amounts PROPOSED).
+export const RESEARCH_TIERS = [
+  { seen: 3, lucre: 50 },
+  { seen: 6, lucre: 100 },
+  { seen: 10, lucre: 200 },
+];
+export function researchTierFor(seenCount) {
+  let tier = 0;
+  RESEARCH_TIERS.forEach((t, i) => { if (seenCount >= t.seen) tier = i + 1; });
+  return tier;
+}
+
+// ------------------------------------------------------------------ Story
+// Breachlings story intro (Chris, Dec 7): study them to send them home.
+// Opening cutscene plays on first Explore entry (skippable B/START,
+// replayable from the START menu). Original code-drawn SVG art only.
+// NOTE: "Dr. Birch" is Chris's placeholder — Birch is a Pokemon professor
+// name and needs an original rename before this is final.
+export const PROFESSOR_NAME = 'Dr. Birch'; // PLACEHOLDER — rename needed
+export const INTRO_SEQUENCE = [
+  { id: 'living-room', lines: [
+    'A day off. Couch, TV, and absolutely nothing happening in Lantern Hollow. As usual.',
+  ] },
+  { id: 'news', lines: [
+    'Anchor: Breaking news from Lantern Hollow. Strange creatures have been appearing around town — scientists are calling them Breachlings.',
+  ] },
+  { id: 'interview', lines: [
+    'Dr. Sable: Please, do not approach them until we learn more. Somehow, these creatures squeezed through our firewall.',
+    "Dr. Sable: It's been on the fritz since they found the vulnerability, but we're working fast to repair it.",
+    'Dr. Sable: Our goal is to study the Breachlings gently, learn where they came from — and how to send them back home.',
+    'Anchor: Until then, officials ask everyone to stay calm, stay home, and leave the tall grass alone.',
+  ] },
+  { id: 'reaction', lines: [
+    'Squeezed through the firewall… and they want us to just stay home?',
+  ] },
+  { id: 'run-out', lines: [
+    'Nope. Not staying home.',
+  ] },
+];
+export const NEIGHBOR_NAME = 'Willa'; // female greeter (Chris, Dec 7) — name invented, flag for Chris
+export const NEIGHBOR_INTRO_LINES = [
+  'Willa: Hey! Have you heard the news? Breachlings — actually here in Lantern Hollow!',
+  'Willa: Quick version: D-pad or arrow keys to walk. A talks to people and checks things. Hold B to run.',
+  "Willa: Tall grass rustles with wild Aeons. Battle with moves — watch your SP — or throw a capture disc. Jimbob's in the Mall sells discs.",
+  "Willa: Caught Aeons teleport to your storage pod. It holds 3 to start; the Pod Keeper's cottage does the first upgrade free.",
+  'Willa: The Mall is the big building south. Diner, library, Research Center — go in anywhere, folks talk. Some even hand out free stuff.',
+  'Willa: And keep an ear out: rumor says a gym leader is hiding somewhere in town. A badge would prove you are ready to help study these Breachlings.',
+  'Willa: The scientists want to send them home someday. Me? I want to meet one first. See you in the grass!',
+];
+export const TOUR_STOPS = [
+  { id: 'house', x: 5, y: 6, nx: 6, ny: 6, lines: [
+    'Willa: This is your house. Obviously. You live here. Tour guide of the year, me.',
+    'Willa: Quick version while we walk: D-pad or arrows to move, A to talk, hold B to run.',
+  ] },
+  { id: 'diner', x: 19, y: 5, nx: 18, ny: 5, lines: [
+    'Willa: Lantern Diner! Mara cooks, Juno basically lives here, soup fixes most problems.',
+    'Willa: Every building in town is enterable. Folks talk, some hand out free stuff. Go in anywhere.',
+  ] },
+  { id: 'mall', x: 11, y: 11, nx: 11, ny: 12, lines: [
+    "Willa: And THIS is the Mall. Fountain, shops, Jimbob's capture discs, the item shop — spend Lucre, look fabulous.",
+    'Willa: Caught Aeons teleport to your storage pod. Holds 3 to start; Pod Keeper cottage does the first upgrade free.',
+  ] },
+  { id: 'forgot', x: 14, y: 12, nx: 13, ny: 12, lines: [
+    'Willa: And over there is… uh. The library? Research Center? Ranch gate? I definitely know this town.',
+    'Willa: Okay I forget where everything else is. BUT I remember the important part. Follow me!',
+  ] },
+  { id: 'grass', x: 20, y: 8, nx: 19, ny: 8, lines: [
+    'Willa: The grass forest! Trees, tall grass, Aeons hiding everywhere. Walk through and they jump out — random battles!',
+    'Willa: They start tiny, level 1 to 3. Battle with moves, watch your SP, or throw a disc to catch one.',
+    'Willa: One warning: if a floating popup window says "click me"… that is Malawar. Electric and water moves mess up its install. Do not just click it. …You are going to click it, aren\'t you.',
+    'Willa: The scientists want to send the Breachlings home someday. Me? I want to meet one first. See you in the grass!',
+  ] },
+];
+export const PROFESSOR_LINES = [
+  `${PROFESSOR_NAME}: Ah, a trainer with questions. I study the Breachlings — how they slipped the firewall, and how we might one day send them home.`,
+  `${PROFESSOR_NAME}: Battle basics: moves cost SP, so a strong move you cannot afford is just a wish. Type matchups matter too — a super-effective hit lands half again as hard.`,
+  `${PROFESSOR_NAME}: Status matters. Sleep, poison, and confusion can turn a whole fight — cures live at the item shop, and Wake-Up Tea is exactly what it sounds like.`,
+  `${PROFESSOR_NAME}: A capture disc teleports a caught Aeon to your storage pod. Study them, train them, treat them well — data gathered kindly is data we can trust.`,
+  `${PROFESSOR_NAME}: Evolution? Ah. Some Aeons change form when they are ready. Come back when yours is, and I will teach you what we know. Not today. Not rushed.`,
+];
+export const PROFESSOR_REPEAT_LINES = [
+  `${PROFESSOR_NAME}: Still studying, still hopeful. Every Aeon you raise kindly teaches us how to send them home.`,
+  `${PROFESSOR_NAME}: Evolution takes readiness, not pressure. Come back when your Aeon is ready.`,
+  `${PROFESSOR_NAME}: Remember: SP, type matchups, and a cure for sleep. The rest is heart.`,
+];
 
 // ------------------------------------------------------------------ NPCs
 // Townsfolk (Chris, Dec 7): some wander a patrol in town, some keep their
@@ -211,6 +358,15 @@ export function pickWild(leadLevel, rng = Math.random) {
 // pod keeper -> discs hum near the library, grass watcher -> sleep combo,
 // librarian -> the "storage" door. Colors are code-drawn chibi figures.
 export const NPCS = [
+  // Neighbor (Chris, Dec 7): waits outside your house at game start and
+  // explains the mechanics; afterwards wanders near the house with hints.
+  { id: 'neighbor-rowan', map: 'town', x: 6, y: 6, name: NEIGHBOR_NAME, hair: '#a63d5e', shirt: '#e07a2f',
+    patrol: [[6, 6], [6, 8], [8, 8], [5, 8]],
+    lines: [
+      'Willa: The Research Center is south, past the Mall. The professor there knows more about Breachlings than anyone.',
+      'Willa: Discs from Jimbob\'s, pod upgrades at the cottage, soup at the diner. Town has everything except answers.',
+      'Willa: If an Aeon falls asleep mid-battle, Wake-Up Tea. Learned that one the snoring way.',
+    ] },
   // Wandering townsfolk (patrol = waypoint loop, walkable tiles only)
   { id: 'plaza-pip', map: 'town', x: 8, y: 8, name: 'Pip', hair: '#d63c2f', shirt: '#2b6cb0',
     gift: { itemId: 'citrus-soda', qty: 2, line: 'Pip: Here — two Citrus Sodas. Counting lanterns is thirsty work.' },
@@ -275,6 +431,22 @@ export const NPCS = [
       "Kit: I hid in the storage room once. There's a whole arena under— I mean. Books. Just books.",
       "Kit: Minerva? Never heard of her. Nope. Definitely not through that door.",
     ] },
+  { id: 'professor', map: 'research', x: 6, y: 2, name: PROFESSOR_NAME, hair: '#c9ccd6', shirt: '#f5f5f5', action: 'professor',
+    lines: PROFESSOR_LINES },
+  { id: 'scientist-sable', map: 'research', x: 3, y: 4, name: 'Dr. Sable', hair: '#6b4226', shirt: '#f5f5f5',
+    lines: [
+      'Dr. Sable: You saw my interview. I meant it — do not approach them carelessly. Gently is another matter.',
+      'Dr. Sable: They squeezed through a vulnerability in the firewall. We are repairing it, but slamming the door helps no one until we know how to send them home.',
+      'Dr. Sable: Every Breachling sighting you log helps. Study first, conclusions second.',
+      'Dr. Sable: And if a popup window in the grass says \'click me\' — that is Malawar. It installs itself into an Aeon\'s dreams. Electric or water moves interrupt the install.',
+    ] },
+  { id: 'research-assistant', map: 'research', x: 9, y: 4, name: 'Assistant Theo', hair: '#20203a', shirt: '#2b6cb0',
+    lines: [
+      'Theo: I feed the pod readings into the charts. Comfortable Aeons, calmer data.',
+      'Theo: Evolution is the professor\'s favorite subject. Ask, and clear your afternoon.',
+      'Theo: Some of them hum near lantern trees. Homesick, maybe. We are working on it.',
+      'Theo: Your Breachling Log is in the START menu out in the field. Seen, caught, research milestones — the professor pays Lucre for good data.',
+    ] },
   { id: 'minerva', map: 'gym', x: 6, y: 3, name: 'Minerva', hair: '#1a1a2e', shirt: '#2a1a4a', action: 'gym',
     lines: [
       "Minerva: You found the quiet under the library. Most people need the whole town to point them here.",
@@ -328,7 +500,9 @@ const SKIN_HEX = { fair: '#f2c89b', light: '#e0ac69', tan: '#c68642', brown: '#8
 //        onBattleEnd(leadClone, won, wild, exp), goRoute(route),
 //        getOpacity(), setOpacity(v), reducedMotion(),
 //        podText(), podInfo()->{used,capacity,free,cost,increment,lucre},
-//        upgradePod()->message, gymCleared(), onGymEnd(partyClones, won)->message }
+//        upgradePod()->message, gymCleared(), onGymEnd(partyClones, won)->message,
+//        introSeen(), onIntroSeen(), neighborMet(), onNeighborMet(),
+//        professorMet(), onProfessorMet() }
 export function mountExplore(root, ctx) {
   let pos = { map: 'room', ...MAPS.room.spawn };
   let px = pos.x * TILE, py = pos.y * TILE; // pixel position (smooth walk)
@@ -336,7 +510,12 @@ export function mountExplore(root, ctx) {
   let held = new Set();
   let dialogue = null; // {lines:[], idx, text, shown, onDone}
   let encounter = null; // {wild, battle, message, busy}
+  let intro = null; // {idx, replay} while the opening cutscene plays
+  let neighborMetLocal = !!(ctx.neighborMet && ctx.neighborMet());
   let menuOpen = false;
+  let tour = null; // {idx} while Willa's welcome tour runs
+  let tourMusic = null;
+  let malawarPopupShown = false;
   let stepsSinceEncounter = ENCOUNTER_COOLDOWN_STEPS;
   const npcState = NPCS.map((def) => ({ def, x: def.x, y: def.y, px: def.x * TILE, py: def.y * TILE, wp: 0, lineIdx: 0, timer: 400 + Math.random() * 600 }));
   let destroyed = false;
@@ -347,7 +526,121 @@ export function mountExplore(root, ctx) {
     <div class="explore-stage">
       <canvas class="explore-canvas" width="480" height="384" aria-label="Explore ${TOWN_NAME}"></canvas>
       <div class="explore-area-tag" data-explore-area></div>
+
+      <div class="explore-intro" data-explore-intro hidden data-scene="living-room" role="img" aria-label="Opening cutscene: a bored trainer watches a news report about the Breachlings">
+        <svg class="explore-intro__svg" viewBox="0 0 480 384" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="intro-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7e3bd"/><stop offset="1" stop-color="#e8c491"/></linearGradient>
+            <linearGradient id="intro-tv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe9ff"/><stop offset="1" stop-color="#5aa7d6"/></linearGradient>
+            <radialGradient id="intro-doorlight" cx=".5" cy=".45" r=".65"><stop offset="0" stop-color="#fff6cf"/><stop offset="1" stop-color="#ffd97a"/></radialGradient>
+            <clipPath id="intro-screen-clip"><rect x="302" y="82" width="146" height="104" rx="8"/></clipPath>
+          </defs>
+          <g class="explore-intro__world">
+            <rect width="480" height="384" fill="url(#intro-wall)"/>
+            <rect y="292" width="480" height="92" fill="#9a6a3f"/>
+            <path d="M0 292h480M0 318h480M0 346h480" stroke="#7c522c" stroke-width="3"/>
+            <ellipse cx="205" cy="330" rx="170" ry="34" fill="#a63d5e" opacity=".82"/>
+            <ellipse cx="205" cy="330" rx="132" ry="24" fill="#c94f6d" opacity=".8"/>
+            <!-- window with morning light + drifting clouds -->
+            <g><rect x="26" y="42" width="104" height="122" rx="10" fill="#a8dff7" stroke="#8b6f47" stroke-width="7"/>
+              <circle cx="104" cy="72" r="16" fill="#ffd94d"/>
+              <g class="explore-intro__cloud" fill="#fff"><ellipse cx="58" cy="86" rx="24" ry="10"/><ellipse cx="76" cy="80" rx="17" ry="9"/></g>
+              <path d="M26 132q26-18 52 0t52 0v32H26z" fill="#7ec850"/>
+              <path d="M78 42v122M26 103h104" stroke="#8b6f47" stroke-width="5"/></g>
+            <!-- door (right) + backpack -->
+            <g class="explore-intro__door"><rect x="430" y="118" width="44" height="176" rx="6" fill="#6b4423"/>
+              <rect class="explore-intro__door-glow" x="436" y="126" width="32" height="168" fill="url(#intro-doorlight)"/>
+              <circle cx="440" cy="212" r="4" fill="#ffd97a"/></g>
+            <g class="explore-intro__backpack"><rect x="398" y="252" width="34" height="42" rx="12" fill="#2b6cb0"/>
+              <rect x="406" y="240" width="18" height="16" rx="8" fill="none" stroke="#1d4e7a" stroke-width="5"/>
+              <rect x="406" y="268" width="18" height="16" rx="5" fill="#e07a2f"/></g>
+            <!-- couch -->
+            <g><rect x="42" y="218" width="178" height="76" rx="22" fill="#588157"/>
+              <rect x="30" y="240" width="42" height="58" rx="18" fill="#4a7048"/><rect x="190" y="240" width="42" height="58" rx="18" fill="#4a7048"/>
+              <rect x="66" y="232" width="58" height="48" rx="14" fill="#6da368"/><rect x="132" y="232" width="58" height="48" rx="14" fill="#6da368"/>
+              <rect x="52" y="292" width="14" height="18" fill="#4a2f18"/><rect x="196" y="292" width="14" height="18" fill="#4a2f18"/></g>
+            <!-- bored boy on couch -->
+            <g class="explore-intro__boy explore-intro__boy--bored">
+              <path d="M96 282l-14 34M126 282l8 34" stroke="#3a4a7a" stroke-width="13" stroke-linecap="round"/>
+              <ellipse cx="78" cy="320" rx="13" ry="6" fill="#c94f4f"/><ellipse cx="138" cy="320" rx="13" ry="6" fill="#c94f4f"/>
+              <rect x="84" y="218" width="52" height="66" rx="18" fill="#e07a2f" transform="rotate(7 110 250)"/>
+              <path d="M88 238q-24 18-16 42M132 240q22 12 30-6" stroke="#e0ac69" stroke-width="11" fill="none" stroke-linecap="round"/>
+              <circle cx="104" cy="198" r="27" fill="#e0ac69"/>
+              <path d="M76 194q4-34 34-32 26 2 24 28-16-14-30-12-18 2-28 16z" fill="#20203a"/>
+              <path d="M88 206q6 4 12 0M112 206q6 4 12 0" stroke="#20203a" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M100 224q8-4 16 0" stroke="#8a4a2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <text class="explore-intro__zzz" x="140" y="176" font-size="24" font-weight="900" fill="#5a6b8a">z z</text>
+            </g>
+            <!-- alert boy standing -->
+            <g class="explore-intro__boy explore-intro__boy--alert">
+              <path d="M150 286l-8 38M176 286l10 38" stroke="#3a4a7a" stroke-width="13" stroke-linecap="round"/>
+              <ellipse cx="138" cy="328" rx="13" ry="6" fill="#c94f4f"/><ellipse cx="190" cy="328" rx="13" ry="6" fill="#c94f4f"/>
+              <rect x="138" y="214" width="52" height="74" rx="18" fill="#e07a2f"/>
+              <path d="M142 232q-26 8-30-14M186 232q26-6 34-26" stroke="#e0ac69" stroke-width="11" fill="none" stroke-linecap="round"/>
+              <circle cx="164" cy="186" r="27" fill="#e0ac69"/>
+              <path d="M136 182q4-34 34-32 26 2 24 28-16-14-30-12-18 2-28 16z" fill="#20203a"/>
+              <circle cx="154" cy="192" r="3.4" fill="#20203a"/><circle cx="176" cy="192" r="3.4" fill="#20203a"/>
+              <ellipse cx="165" cy="210" rx="6" ry="8" fill="#8a4a2b"/>
+            </g>
+            <!-- running boy with backpack -->
+            <g class="explore-intro__boy explore-intro__boy--run">
+              <path d="M330 282l-34 30M348 284l22 34" stroke="#3a4a7a" stroke-width="13" stroke-linecap="round"/>
+              <ellipse cx="290" cy="316" rx="13" ry="6" fill="#c94f4f"/><ellipse cx="376" cy="322" rx="13" ry="6" fill="#c94f4f"/>
+              <rect x="318" y="212" width="52" height="74" rx="18" fill="#e07a2f" transform="rotate(8 344 248)"/>
+              <rect x="306" y="222" width="34" height="46" rx="13" fill="#2b6cb0"/><rect x="314" y="242" width="18" height="16" rx="5" fill="#e07a2f"/>
+              <path d="M366 232q30-4 42-24M326 238q-28 14-44 4" stroke="#e0ac69" stroke-width="11" fill="none" stroke-linecap="round"/>
+              <circle cx="356" cy="184" r="27" fill="#e0ac69"/>
+              <path d="M328 180q4-34 34-32 26 2 24 28-16-14-30-12-18 2-28 16z" fill="#20203a"/>
+              <circle cx="366" cy="190" r="3.4" fill="#20203a"/>
+              <path d="M360 208q10 6 18-2" stroke="#8a4a2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path class="explore-intro__motion" d="M250 224h44M236 252h52M258 280h38" stroke="#fff8e7" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <!-- TV -->
+            <g><rect x="292" y="72" width="166" height="124" rx="14" fill="#20203a"/>
+              <rect x="302" y="82" width="146" height="104" rx="8" fill="url(#intro-tv)"/>
+              <g clip-path="url(#intro-screen-clip)">
+                <g class="explore-intro__screen explore-intro__screen--news">
+                  <rect x="302" y="82" width="146" height="104" fill="#274b73"/>
+                  <circle cx="338" cy="122" r="20" fill="#c68642"/><path d="M316 118q4-26 24-24 18 2 17 22-12-10-22-8-12 2-19 10z" fill="#14142a"/>
+                  <path d="M312 186q4-34 26-34t26 34z" fill="#a63d5e"/><path d="M332 154h12l-6 18z" fill="#fff8e7"/>
+                  <!-- firewall grid + creatures squeezing through -->
+                  <g stroke="#7ee2ff" stroke-width="2" opacity=".85"><path d="M382 92v58M398 92v58M414 92v58M430 92v58M374 106h70M374 122h70M374 138h70"/></g>
+                  <g class="explore-intro__critter"><circle cx="398" cy="120" r="11" fill="#ffd94d"/><circle cx="394" cy="117" r="2" fill="#20203a"/><circle cx="403" cy="117" r="2" fill="#20203a"/><path d="M389 110l-5-9M407 110l5-9" stroke="#ffd94d" stroke-width="4" stroke-linecap="round"/></g>
+                  <g class="explore-intro__critter explore-intro__critter--b"><circle cx="428" cy="140" r="9" fill="#f2a7c3"/><circle cx="425" cy="137" r="1.8" fill="#20203a"/><circle cx="432" cy="137" r="1.8" fill="#20203a"/></g>
+                  <rect x="302" y="156" width="146" height="30" fill="#b03a2e"/>
+                  <text x="375" y="177" text-anchor="middle" font-size="16" font-weight="900" fill="#fff8e7" letter-spacing="1">BREACHLINGS?</text>
+                </g>
+                <g class="explore-intro__screen explore-intro__screen--interview">
+                  <rect x="302" y="82" width="146" height="104" fill="#dcefe8"/>
+                  <path d="M302 150q36-20 72 0t74 0v36H302z" fill="#7ec850"/>
+                  <g stroke="#5aa7d6" stroke-width="2" opacity=".7"><path d="M404 88v54M420 88v54M436 88v54M396 102h52M396 118h52M396 134h52"/></g>
+                  <!-- girl scientist: brown hair, glasses, lab coat -->
+                  <path d="M344 186q2-42 30-42t30 42z" fill="#f5f5f5"/><path d="M366 146h16l-8 40z" fill="#2b6cb0"/>
+                  <circle cx="374" cy="120" r="23" fill="#f2c89b"/>
+                  <path d="M348 124q-4-36 26-38 30 2 26 38-2 22-10 30 2-26-8-34-14-8-24 2-8 10-6 32-8-8-4-30z" fill="#6b4226"/>
+                  <g fill="none" stroke="#20203a" stroke-width="3"><circle cx="364" cy="122" r="8"/><circle cx="386" cy="122" r="8"/><path d="M372 122h6"/></g>
+                  <circle cx="364" cy="122" r="2" fill="#20203a"/><circle cx="386" cy="122" r="2" fill="#20203a"/>
+                  <path d="M368 140q7 4 14 0" stroke="#8a4a2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+                  <rect x="398" y="132" width="8" height="34" rx="4" fill="#20203a" transform="rotate(24 402 149)"/><circle cx="390" cy="130" r="9" fill="#4a4a5e"/>
+                  <rect x="306" y="86" width="42" height="18" rx="5" fill="#b03a2e"/><text x="327" y="99" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">LIVE</text>
+                  <rect x="302" y="164" width="146" height="22" fill="#20203a" opacity=".88"/>
+                  <text x="375" y="179" text-anchor="middle" font-size="11" font-weight="800" fill="#fff8e7">DR. SABLE — RESEARCH CENTER</text>
+                </g>
+              </g>
+              <rect x="356" y="196" width="38" height="12" fill="#20203a"/><rect x="322" y="208" width="106" height="10" rx="5" fill="#4a2f18"/>
+              <rect x="306" y="218" width="138" height="52" rx="8" fill="#8a5a2b"/><path d="M306 244h138M375 218v52" stroke="#6b4423" stroke-width="4"/>
+            </g>
+          </g>
+        </svg>
+        <button type="button" class="game-btn game-btn--ghost explore-intro__skip" data-explore-intro-skip>Skip ▸▸</button>
+        <span class="explore-intro__hint">A ▸ next · B / START skip</span>
+      </div>
       <div class="explore-dialogue" data-explore-dialogue hidden><p data-explore-dialogue-text></p><span class="explore-dialogue__hint">A ▸</span></div>
+      <button type="button" class="explore-malawar-popup" data-malawar-popup hidden aria-label="A floating popup window that says click me">
+        <span class="explore-malawar-popup__bar"><i></i><i></i><i></i></span>
+        <span class="explore-malawar-popup__eyes">◉&nbsp;&nbsp;◉</span>
+        <span class="explore-malawar-popup__text">CLICK ME</span>
+      </button>
       <div class="explore-encounter" data-explore-encounter hidden></div>
       <div class="explore-menu" data-explore-menu hidden></div>
       <div class="gb-controls" data-gb-controls style="opacity:${ctx.getOpacity()}">
@@ -376,9 +669,11 @@ export function mountExplore(root, ctx) {
   const areaTag = root.querySelector('[data-explore-area]');
   const dlgEl = root.querySelector('[data-explore-dialogue]');
   const dlgText = root.querySelector('[data-explore-dialogue-text]');
+  const introEl = root.querySelector('[data-explore-intro]');
   const encEl = root.querySelector('[data-explore-encounter]');
   const menuEl = root.querySelector('[data-explore-menu]');
   const gbEl = root.querySelector('[data-gb-controls]');
+  const malawarEl = root.querySelector('[data-malawar-popup]');
 
   function say(text, onDone) {
     const lines = Array.isArray(text) ? text : [text];
@@ -399,6 +694,7 @@ export function mountExplore(root, ctx) {
       dialogue.shown = dialogue.text.length;
       dlgText.textContent = dialogue.text;
       clearInterval(typeTimer);
+      if (tourMusic) { tourMusic.pause(); tourMusic = null; }
     } else if (dialogue.idx < dialogue.lines.length - 1) {
       dialogue.idx += 1;
       dialogue.text = dialogue.lines[dialogue.idx];
@@ -422,7 +718,45 @@ export function mountExplore(root, ctx) {
 
   function setAreaTag() { areaTag.textContent = MAPS[pos.map].name; }
   setAreaTag();
-  say('Your room. Morning light through the window. Downstairs is quiet.');
+
+  // ---------------------------------------------------------- story intro
+  function playIntroScene() {
+    const scene = INTRO_SEQUENCE[intro.idx];
+    introEl.dataset.scene = scene.id;
+    say(scene.lines, () => {
+      if (!intro) return;
+      intro.idx += 1;
+      if (intro.idx >= INTRO_SEQUENCE.length) endIntro(false);
+      else playIntroScene();
+    });
+  }
+  function startIntro(replay) {
+    intro = { idx: 0, replay: !!replay };
+    introEl.hidden = false;
+    areaTag.style.visibility = 'hidden';
+    playIntroScene();
+  }
+  function endIntro(skipped) {
+    if (!intro) return;
+    const wasReplay = intro.replay;
+    intro = null;
+    introEl.hidden = true;
+    areaTag.style.visibility = '';
+    clearInterval(typeTimer);
+    dialogue = null;
+    dlgEl.hidden = true;
+    if (ctx.onIntroSeen) ctx.onIntroSeen();
+    if (wasReplay) {
+      setAreaTag();
+      say('Back to Lantern Hollow. The grass is still rustling.');
+      return;
+    }
+    // Cutscene ends at the front door; control begins downstairs so the
+    // player walks out to the waiting neighbor. Mom line kept exact.
+    teleport({ map: 'downstairs', x: 4, y: 5, dir: 'down', line: DOWNSTAIRS_LINE });
+  }
+  if (ctx.introSeen && !ctx.introSeen()) startIntro(false);
+  else say('Your room. Morning light through the window. Downstairs is quiet.');
 
   function teleport(target) {
     pos = { map: target.map, x: target.x, y: target.y, dir: target.dir || 'down' };
@@ -432,7 +766,7 @@ export function mountExplore(root, ctx) {
   }
 
   function tryStep(dir) {
-    if (moving || dialogue || encounter || menuOpen) return;
+    if (intro || moving || dialogue || encounter || menuOpen) return;
     const res = stepExplore(pos, dir);
     pos.dir = dir;
     if (res.kind === 'move' || res.kind === 'door') {
@@ -452,6 +786,22 @@ export function mountExplore(root, ctx) {
       teleport(res.target);
       return;
     }
+    if (res.tile === 'G' && neighborMetLocal && !encounter) {
+      const story = ctx.getStory ? ctx.getStory() : {};
+      if (!story.malawarResolved && !malawarPopupShown
+          && (!story.malawarSeen || Math.random() < 0.2)) {
+        showMalawarPopup();
+        return;
+      }
+      if (Math.random() < 0.03) { // rare second-stage preview sighting, not catchable
+        const id = PREVIEW_SPECIES[Math.floor(Math.random() * PREVIEW_SPECIES.length)];
+        const sp = getSpecies(id);
+        if (ctx.onPreviewSighting) ctx.onPreviewSighting(id);
+        say([`Something HUGE moves between the trees… a ${sp.name}! A second stage, way beyond anything in this grass.`,
+          'It watches you for one breath, then is gone. Logged in your Breachling Log. Not catchable — not yet.']);
+        return;
+      }
+    }
     if (rollEncounter(res.tile, stepsSinceEncounter)) {
       stepsSinceEncounter = 0;
       startEncounter();
@@ -460,7 +810,7 @@ export function mountExplore(root, ctx) {
 
   function interact() {
     if (advanceDialogue()) return;
-    if (encounter || menuOpen || moving) return;
+    if (intro || encounter || menuOpen || moving) return;
     const [dx, dy] = DIRS[pos.dir];
     const fx = pos.x + dx, fy = pos.y + dy;
     const npc = npcState.find((n) => n.def.map === pos.map && n.x === fx && n.y === fy);
@@ -478,6 +828,36 @@ export function mountExplore(root, ctx) {
   // ---------------------------------------------------------- NPC talk
   function talkTo(npc) {
     const { def } = npc;
+    if (def.id === 'neighbor-rowan' && !neighborMetLocal) {
+      say(['Willa: Hey! Have you heard the news? Breachlings, right here in Lantern Hollow!'], () => {
+        showChoices('Willa', 'Are you new here?', [
+          { label: 'Yes, I am new', fn: () => {
+            say(['Willa: Knew it! New face, backpack, news still ringing in your ears.'], () => {
+              showChoices('Willa', 'Want me to show you around town?', [
+                { label: 'Yes, show me around!', fn: () => startTour() },
+                { label: 'No thanks, skip the tour', cls: 'game-btn--ghost', fn: () => finishNeighbor(false) },
+              ]);
+            });
+          } },
+          { label: 'No, I live here', cls: 'game-btn--ghost', fn: () => {
+            say(['Willa: Ha! Right, your house is RIGHT there. Okay, local. Quick refresher, then.'], () => finishNeighbor(false));
+          } },
+        ]);
+      });
+      return;
+    }
+    if (def.action === 'professor') {
+      const researchMsg = ctx.researchCheck ? ctx.researchCheck() : null;
+      if (researchMsg) { say([researchMsg]); return; }
+      const met = ctx.professorMet && ctx.professorMet();
+      if (!met) {
+        say(PROFESSOR_LINES, () => { if (ctx.onProfessorMet) ctx.onProfessorMet(); });
+      } else {
+        say(PROFESSOR_REPEAT_LINES[npc.lineIdx % PROFESSOR_REPEAT_LINES.length]);
+        npc.lineIdx += 1;
+      }
+      return;
+    }
     if (def.action === 'pod') {
       say(def.lines, () => showPodChoices());
       return;
@@ -501,6 +881,47 @@ export function mountExplore(root, ctx) {
     }
     say(line);
   }
+  function finishNeighbor(toured) {
+    neighborMetLocal = true;
+    if (ctx.onNeighborMet) ctx.onNeighborMet();
+    if (ctx.setStory) ctx.setStory({ tourDone: !!toured });
+    if (!toured) say(NEIGHBOR_INTRO_LINES.slice(1));
+  }
+  function startTour() {
+    tour = { idx: 0 };
+    try {
+      tourMusic = new Audio('audio/sunny-town-square-loop.mp3');
+      tourMusic.loop = true; tourMusic.volume = 0.5;
+      tourMusic.play().catch(() => {});
+    } catch { tourMusic = null; }
+    tourStop();
+  }
+  function tourStop() {
+    const stop = TOUR_STOPS[tour.idx];
+    const willa = npcState.find((n) => n.def.id === 'neighbor-rowan');
+    teleport({ map: 'town', x: stop.x, y: stop.y, dir: 'down' });
+    if (willa) { willa.x = stop.nx; willa.y = stop.ny; willa.px = stop.nx * TILE; willa.py = stop.ny * TILE; }
+    say(stop.lines, () => {
+      tour.idx += 1;
+      if (tour.idx >= TOUR_STOPS.length) {
+        tour = null;
+        if (tourMusic) { tourMusic.pause(); tourMusic = null; }
+        finishNeighbor(true);
+      } else tourStop();
+    });
+  }
+  function showMalawarPopup() {
+    malawarPopupShown = true;
+    if (ctx.setStory) ctx.setStory({ malawarSeen: true });
+    malawarEl.hidden = false;
+    malawarEl.style.left = `${18 + Math.random() * 55}%`;
+    malawarEl.style.top = `${12 + Math.random() * 30}%`;
+    say('A floating popup window drifts out of the grass. Mean little eyes. It says: CLICK ME.');
+  }
+  malawarEl.addEventListener('click', () => {
+    malawarEl.hidden = true;
+    startMalawarBattle();
+  });
   function showChoices(title, body, buttons) {
     menuOpen = true;
     menuEl.hidden = false;
@@ -543,9 +964,19 @@ export function mountExplore(root, ctx) {
   // ---------------------------------------------------------- encounter UI
   function startEncounter() {
     const lead = ctx.getLead();
-    const wild = pickWild(lead?.level || 1);
+    const wild = pickWild(lead?.level || 1, Math.random, ctx.exploreProgress ? ctx.exploreProgress() : {});
     const species = getSpecies(wild.speciesId);
     encounter = { wild, species, battle: null, message: `A wild ${species.name} (Lv ${wild.level}) bursts out of the tall grass!`, busy: false };
+    renderEncounter();
+  }
+  function startMalawarBattle() {
+    const progress = ctx.exploreProgress ? ctx.exploreProgress() : {};
+    const level = malawarLevel(progress);
+    encounter = {
+      kind: 'malawar', install: 0, busy: false,
+      wild: { speciesId: MALAWAR_ID, level }, species: getSpecies(MALAWAR_ID), battle: null,
+      message: `You clicked it. Malawar (Lv ${level}) unfolds out of the popup, grinning. INSTALLING… 0%`,
+    };
     renderEncounter();
   }
   function startGymBattle() {
@@ -576,13 +1007,14 @@ export function mountExplore(root, ctx) {
     encEl.hidden = false;
     encEl.innerHTML = `
       <div class="explore-enc__scene">
-        <div class="explore-enc__wild" data-enc-wild><span class="explore-enc__glyph">${isGym ? '☾' : encounter.species.name[0]}</span>
+        <div class="explore-enc__wild" data-enc-wild><span class="explore-enc__glyph">${isGym ? '☾' : (encounter.species.glyph || encounter.species.name[0])}</span>
           <div>${isGym
             ? `<strong>Minerva</strong> · Nox gym leader<br>${foeClone ? `${foeClone.nickname || foeClone.name} · Lv ${foeClone.level}` : ''}`
             : `<strong>${encounter.species.name}</strong> · ${encounter.species.type} · Lv ${encounter.wild.level}`}</div></div>
         <div class="explore-enc__disc" data-enc-disc hidden>◎</div>
       </div>
       ${encFighterHtml(foeClone, isGym ? `Minerva's ${foeClone?.nickname || foeClone?.name || 'Aeon'}` : `Wild ${encounter.species.name}`)}
+      ${encounter.kind === 'malawar' ? `<div class="explore-enc__install"><span>⚠ INSTALLING MALAWAR… ${encounter.install}%</span><div class="hp-bar"><div class="hp-bar__fill explore-enc__install-fill" style="width:${encounter.install}%"></div></div><small>Electric/water moves or Clarity Mint / Antidote / Full Cure interrupt it.</small></div>` : ''}
       ${encFighterHtml(myClone, myClone ? (myClone.nickname || myClone.name) : 'No Aeon in party')}
       <p class="explore-enc__msg" role="status">${encounter.message}</p>
       <div class="explore-enc__actions">
@@ -603,7 +1035,9 @@ export function mountExplore(root, ctx) {
         encounter = null; renderEncounter(); say(msg);
         return;
       }
-      encounter = null; renderEncounter(); say('Got away safely.');
+      const wasMalawar = encounter.kind === 'malawar';
+      encounter = null; renderEncounter();
+      say(wasMalawar ? 'You close the popup. It will be back. Popups always come back.' : 'Got away safely.');
     });
   }
   function ensureBattle() {
@@ -620,7 +1054,12 @@ export function mountExplore(root, ctx) {
     const foe = battle.sides[1].party[battle.sides[1].active[0] ?? 0];
     const mine = battle.sides[0].party[battle.sides[0].active[0] ?? 0];
     let foeMove;
-    if (isGym) {
+    if (encounter.kind === 'malawar') {
+      const afford = affordableMoves(foe, { powerfulActive: true });
+      foeMove = afford.find((m) => m.id === 'malawar-corruption')?.id
+        || afford[Math.floor(Math.random() * afford.length)]?.id || NUDGE.id;
+      if (encounter.install >= 25 && !encounter.boostUsed) { foe.damageBoost = 2; encounter.boostUsed = true; }
+    } else if (isGym) {
       foeMove = chooseGymMove(foe, mine);
     } else {
       const foeMoves = affordableMoves(foe, { powerfulActive: true });
@@ -636,11 +1075,29 @@ export function mountExplore(root, ctx) {
       else if (e.type === 'asleep') parts.push('Fast asleep… 💤');
       else if (e.type === 'woke-up') parts.push('Woke up!');
       else if (e.type === 'miss') parts.push('Missed!');
+      else if (e.type === 'corruption') parts.push(`Corruption eats ${e.damage} HP from inside!`);
+      else if (e.type === 'lagging') parts.push('Packet lag — too slow to move!');
+      else if (e.type === 'confused-self-hit') parts.push(`Confused — hurt itself for ${e.damage}!`);
+      else if (e.type === 'status-inflicted' && e.status === 'lagging') parts.push('Packet lag installed!');
       else if (e.type === 'faint') parts.push('Fainted!');
       else if (e.type === 'send-out') parts.push('Next Aeon steps in!');
     }
     encounter.message = parts.length ? parts.join(' ') : 'The moves clash…';
     const b = encounter.battle;
+    if (encounter.kind === 'malawar' && b.sides[1].party[0].hp > 0 && b.sides[0].party[0].hp > 0) {
+      const myMove = moveId ? getMoveById(moveId) : null;
+      const interrupted = !!(myMove && INSTALL_INTERRUPT_TYPES.includes(myMove.type)) || !!encounter.itemInterrupt;
+      encounter.itemInterrupt = false;
+      const beforeInstall = encounter.install;
+      encounter.install = nextInstall(encounter.install, interrupted);
+      if (interrupted && beforeInstall > 0) encounter.message += ' ⚡ Install interrupted — progress wiped!';
+      else if (!interrupted) encounter.message += ` Install ${encounter.install}%…`;
+      if (encounter.install >= 100 && b.sides[0].party[0].status !== 'confused') {
+        b.sides[0].party[0].status = 'confused';
+        b.sides[0].party[0].confusionChance = 0.5;
+        encounter.message += ' INSTALL COMPLETE — your Aeon is confused (50/50 self-hit)!';
+      }
+    }
     if (isGym) {
       if (b.status === 'finished') {
         const won = b.winner === 0;
@@ -659,6 +1116,7 @@ export function mountExplore(root, ctx) {
     const myClone = b.sides[0].party[0];
     const foeClone = b.sides[1].party[0];
     if (foeClone.hp <= 0) {
+      if (encounter.kind === 'malawar' && ctx.setStory) ctx.setStory({ malawarResolved: true });
       const exp = 10 + encounter.wild.level * 4; // PROPOSED wild EXP
       ctx.onBattleEnd(myClone, true, encounter.wild, exp);
       encounter.message = `Wild ${encounter.species.name} fainted! Your Aeon gained ${exp} EXP.`;
@@ -682,6 +1140,7 @@ export function mountExplore(root, ctx) {
     const res = ctx.useBattleItem(itemId, mine);
     if (!res?.ok) { encounter.message = res?.message || 'That item cannot be used now.'; renderEncounter(); return; }
     encounter.message = res.message;
+    if (INSTALL_INTERRUPT_ITEMS.includes(itemId)) encounter.itemInterrupt = true;
     encMove(null); // item takes the turn; foe still acts
   }
   function encThrow() {
@@ -694,6 +1153,7 @@ export function mountExplore(root, ctx) {
     const finish = () => {
       const res = ctx.throwDisc(encounter.wild);
       if (res.ok) {
+        if (encounter.kind === 'malawar' && ctx.setStory) ctx.setStory({ malawarResolved: true });
         if (wildEl) wildEl.classList.add('explore-enc__wild--caught');
         encounter.message = res.message;
         renderEncounter();
@@ -722,17 +1182,21 @@ export function mountExplore(root, ctx) {
       <h3>${MAPS[pos.map].name}</h3>
       <p>${lead ? `Lead Aeon: <strong>${lead.nickname || lead.name}</strong> Lv ${lead.level} · ${Math.max(0, lead.hp)}/${lead.maxHp} HP` : 'No Aeon in your party yet — hatch one in the Hatchery!'}</p>
       <p>Capture discs: <strong>${ctx.discCount()}</strong> · Storage pod: <strong>${ctx.podText()}</strong> · Lucre: <strong>${ctx.podInfo().lucre}</strong></p>
+      ${ctx.logText ? `<p>📖 Breachling Log: <strong>${ctx.logText()}</strong></p>` : ''}
+      ${ctx.questText ? `<p>🧭 ${ctx.questText()}</p>` : ''}
       <div class="dialogue-choices"><button type="button" class="game-btn game-btn--wood" data-explore-pod-upgrade>${ctx.podInfo().free ? `Claim FREE pod upgrade (+${ctx.podInfo().increment} room)` : `Pod upgrade +${ctx.podInfo().increment} room — ${ctx.podInfo().cost} Lucre`}</button></div>
       <label class="explore-menu__opacity">Game Boy controls opacity
         <input type="range" min="15" max="100" step="5" value="${Math.round(ctx.getOpacity() * 100)}" data-explore-opacity>
       </label>
       <div class="dialogue-choices">
+        <button type="button" class="game-btn game-btn--wood" data-explore-replay-intro>▶ Replay opening</button>
         <button type="button" class="game-btn game-btn--leaf" data-explore-menu-close>Keep exploring</button>
         <button type="button" class="game-btn game-btn--ghost" data-explore-leave>Leave Explore</button>
       </div></div>`;
     menuEl.querySelector('[data-explore-pod-upgrade]').addEventListener('click', () => {
       toggleMenu(false); say(ctx.upgradePod());
     });
+    menuEl.querySelector('[data-explore-replay-intro]').addEventListener('click', () => { toggleMenu(false); startIntro(true); });
     menuEl.querySelector('[data-explore-menu-close]').addEventListener('click', () => toggleMenu(false));
     menuEl.querySelector('[data-explore-leave]').addEventListener('click', () => ctx.goRoute(null));
     menuEl.querySelector('[data-explore-opacity]').addEventListener('input', (e) => {
@@ -744,6 +1208,11 @@ export function mountExplore(root, ctx) {
 
   // ---------------------------------------------------------- input
   function press(btn) {
+    if (intro) {
+      if (btn === 'a') advanceDialogue();
+      else if (btn === 'b' || btn === 'start') endIntro(true);
+      return;
+    }
     if (btn === 'a') { interact(); return; }
     if (btn === 'b') { if (dialogue) advanceDialogue(); else if (menuOpen) toggleMenu(false); return; }
     if (btn === 'start') { toggleMenu(); return; }
@@ -786,6 +1255,8 @@ export function mountExplore(root, ctx) {
     btn.addEventListener('pointercancel', up);
   });
   dlgEl.addEventListener('click', advanceDialogue);
+  introEl.querySelector('[data-explore-intro-skip]').addEventListener('click', (e) => { e.stopPropagation(); endIntro(true); });
+  introEl.addEventListener('click', () => { if (intro) advanceDialogue(); });
 
   // ---------------------------------------------------------- drawing
   // Deterministic per-tile hash for chunk-asset detail (cobblestones,
@@ -1005,7 +1476,8 @@ export function mountExplore(root, ctx) {
       npc.px += (targetPx - npc.px) * Math.min(1, dt / 180);
       npc.py += (targetPy - npc.py) * Math.min(1, dt / 180);
       if (!npc.def.patrol || npc.def.map !== pos.map) continue;
-      if (dialogue || encounter || menuOpen) continue;
+      if (intro || dialogue || encounter || menuOpen) continue;
+      if (npc.def.id === 'neighbor-rowan' && !neighborMetLocal) continue;
       if (Math.abs(npc.x - pos.x) + Math.abs(npc.y - pos.y) <= 1) continue;
       npc.timer -= dt;
       if (npc.timer > 0) continue;

@@ -1,4 +1,4 @@
-// Oracles — Mall data (pure data, no DOM).
+// Aeons — Mall data (pure data, no DOM).
 // Source: oracles-battle-system-design.md v8 §12.
 // Shop names are the doc's proposed names — Chris can rename any of them.
 // PRICES ARE PROPOSED PLACEHOLDERS (doc §12 sets no prices): the doc's rule
@@ -6,18 +6,18 @@
 // limited costs a lot more (weeks of saving, or a lucky wager streak).
 // Every price below is marked PROPOSED for Chris to correct.
 // Cosmetics, potions, and trainer clothes only — visual / consumable only,
-// NEVER a stat/move/battle effect: a dressed-up Oracle fights exactly like
+// NEVER a stat/move/battle effect: a dressed-up Aeon fights exactly like
 // a plain one, and a potion only restores HP/SP from the Bag.
 // Locked shops (Plate Expectations — armor; Axe Me Anything — weapons) are
 // visible with lit signs + "Coming soon" signs, doors shut: NOTHING from
 // them is buyable, equippable, or previewable before the later patch.
 
 export const MALL_SHOPS = [
-  { id: 'gear-heads', name: 'Gear Heads', tagline: 'Clothing, front and center', kind: 'clothing', locked: false, blurb: 'Outfits, capes, hats, scarves, and boots — capes on display, hats on stands, outfits in the windows. Dressing your Oracle is the Mall\'s headline.' },
-  { id: 'charm-offensive', name: 'The Charm Offensive', tagline: 'Accessories', kind: 'accessories', locked: false, blurb: 'Bows, glasses, charms, and ribbons — the little things that make an Oracle yours.' },
+  { id: 'gear-heads', name: 'Gear Heads', tagline: 'Clothing, front and center', kind: 'clothing', locked: false, blurb: 'Outfits, capes, hats, scarves, and boots — capes on display, hats on stands, outfits in the windows. Dressing your Aeon is the Mall\'s headline.' },
+  { id: 'charm-offensive', name: 'The Charm Offensive', tagline: 'Accessories', kind: 'accessories', locked: false, blurb: 'Bows, glasses, charms, and ribbons — the little things that make an Aeon yours.' },
   { id: 'frame-of-reference', name: 'Frame of Reference', tagline: 'Picture frames', kind: 'frames', locked: false, blurb: 'Profile and showcase frames, plain to ornate — one frame dresses every picture you show.' },
   { id: 'scene-it-all', name: 'Scene It All', tagline: 'Battle backgrounds', kind: 'backgrounds', locked: false, blurb: 'Arena backdrops for the battle page — fight somewhere beautiful.' },
-  { id: 'sweet-roll', name: 'The Sweet Roll', tagline: 'Candy shop', kind: 'candy', locked: false, blurb: 'Candy-themed treats for your Oracle\'s showcase — jars of every color.' },
+  { id: 'sweet-roll', name: 'The Sweet Roll', tagline: 'Candy shop', kind: 'candy', locked: false, blurb: 'Candy-themed treats for your Aeon\'s showcase — jars of every color.' },
   { id: 'yeast-of-burden', name: 'The Yeast of Burden', tagline: 'Bakery', kind: 'bakery', locked: false, blurb: 'Cake-, roll-, and sweet-themed treats — fresh from the ovens, still warm.' },
   { id: 'daily-grind', name: 'The Daily Grind', tagline: 'Coffee shop', kind: 'coffee', locked: false, blurb: 'Cozy drinks, mugs, and warm scarves — steam, warm light, cups on counters.' },
   { id: 'alchemist', name: 'The Alchemist', tagline: 'Potions & elixirs', kind: 'potions', locked: false, blurb: 'Bubbling flasks and bottled wonders — potions for battle, brewed fresh.' },
@@ -27,8 +27,8 @@ export const MALL_SHOPS = [
   { id: 'common-thread', name: 'The Common Thread', tagline: 'For every trainer', kind: 'clothing', locked: false, blurb: 'One shop for every trainer — kimonos, fur stoles, wolf ears, and blades. No labels, just looks.' },
   { id: 'jimbobs', name: "Jimbob's", tagline: 'Held gear & traps', kind: 'held-gear', locked: false, blurb: 'A crooked wooden shack nailed together by Jimbob himself — traps, brands, boots and battle gear for your Aeon. Every piece helps one way and hurts another. That is the deal.' },
   { id: 'heavy-metal', name: 'Heavy Metal', tagline: 'Piercing kiosk', kind: 'piercings', locked: false, blurb: 'A little pagoda kiosk that sells piercings — run by Bud. He will put some metal in ya. Probably.' },
-  { id: 'plate-expectations', name: 'Plate Expectations', tagline: 'Armor shop', kind: 'armor', locked: true, blurb: 'Armor for Oracles — shining plate on stands. Doors shut for now — the fitting room is still being built.' },
-  { id: 'axe-me-anything', name: 'Axe Me Anything', tagline: 'Weapon shop', kind: 'weapons', locked: true, blurb: 'Weapons for Oracles — blades on the wall. Doors shut for now — the fitting room is still being built.' },
+  { id: 'plate-expectations', name: 'Plate Expectations', tagline: 'Armor shop', kind: 'armor', locked: true, blurb: 'Armor for Aeons — shining plate on stands. Doors shut for now — the fitting room is still being built.' },
+  { id: 'axe-me-anything', name: 'Axe Me Anything', tagline: 'Weapon shop', kind: 'weapons', locked: true, blurb: 'Weapons for Aeons — blades on the wall. Doors shut for now — the fitting room is still being built.' },
 ];
 
 export const OPEN_SHOPS = MALL_SHOPS.filter((s) => !s.locked);
@@ -63,24 +63,24 @@ export const DEFAULT_TRAINER_STYLES = ['plain-tee', 'plain-pants', 'plain-shoes'
 // priceLucre: PROPOSED placeholder (see header). rarity: common | uncommon |
 // rare | limited. Limited items are the seasonal/limited drops (doc §12).
 export const MALL_ITEMS = [
-  // Gear Heads — clothing (slot: outfit, per Oracle, one at a time)
+  // Gear Heads — clothing (slot: outfit, per Aeon, one at a time)
   { id: 'ember-cape', shopId: 'gear-heads', name: 'Ember Cape', slot: 'outfit', rarity: 'common', priceLucre: 5, blurb: 'A warm ember-orange cape, singed at the hem. Smells faintly of campfire.' },
   { id: 'moss-cloak', shopId: 'gear-heads', name: 'Moss Cloak', slot: 'outfit', rarity: 'common', priceLucre: 4, blurb: 'A soft green cloak with real moss on the shoulders. Very Terra.' },
   { id: 'moonlit-hat', shopId: 'gear-heads', name: 'Moonlit Hat', slot: 'outfit', rarity: 'common', priceLucre: 5, blurb: 'A wide-brimmed hat the color of moonlight. The brim glows faintly at night.' },
   { id: 'starry-scarf', shopId: 'gear-heads', name: 'Starry Scarf', slot: 'outfit', rarity: 'common', priceLucre: 6, blurb: 'A long scarf patterned with tiny stitched stars. Trails behind dramatically.' },
   { id: 'storm-boots', shopId: 'gear-heads', name: 'Storm Boots', slot: 'outfit', rarity: 'uncommon', priceLucre: 12, blurb: 'Little boots that spark faintly with every step. Jupitar-approved.' },
   { id: 'royal-regalia', shopId: 'gear-heads', name: 'Royal Regalia', slot: 'outfit', rarity: 'rare', priceLucre: 40, blurb: 'A gold-trimmed robe fit for a Sanctuary monarch. Weeks of saving, worth every Lucre.' },
-  // Gear Heads — held items (slot: held, one per Oracle at a time, battle
+  // Gear Heads — held items (slot: held, one per Aeon at a time, battle
   // effect when held; bought into the Bag like potions, equipped in battle)
-  { id: 'divers-suit', shopId: 'gear-heads', name: 'Divers Suit', slot: 'held', rarity: 'uncommon', priceLucre: 15, icon: 'divers-suit', blurb: 'A sleek diving suit. Halves damage from Neptune (water) moves while your Oracle wears it.' },
+  { id: 'divers-suit', shopId: 'gear-heads', name: 'Divers Suit', slot: 'held', rarity: 'uncommon', priceLucre: 15, icon: 'divers-suit', blurb: 'A sleek diving suit. Halves damage from Neptune (water) moves while your Aeon wears it.' },
   { id: 'spiked-armor', shopId: 'gear-heads', name: 'Spiked Armor', slot: 'held', rarity: 'rare', priceLucre: 30, icon: 'spiked-armor', blurb: 'Armor covered in spikes. Anyone who hits the wearer with a physical move takes damage back.' },
-  // The Charm Offensive — accessories (slot: accessory, per Oracle)
+  // The Charm Offensive — accessories (slot: accessory, per Aeon)
   { id: 'ribbon-bow', shopId: 'charm-offensive', name: 'Ribbon Bow', slot: 'accessory', rarity: 'common', priceLucre: 3, blurb: 'A big bright bow. Ties any look together.' },
-  { id: 'round-glasses', shopId: 'charm-offensive', name: 'Round Glasses', slot: 'accessory', rarity: 'common', priceLucre: 5, blurb: 'Round spectacles for a very wise little Oracle. Minerva-approved.' },
+  { id: 'round-glasses', shopId: 'charm-offensive', name: 'Round Glasses', slot: 'accessory', rarity: 'common', priceLucre: 5, blurb: 'Round spectacles for a very wise little Aeon. Minerva-approved.' },
   { id: 'lucky-charm', shopId: 'charm-offensive', name: 'Lucky Charm', slot: 'accessory', rarity: 'common', priceLucre: 4, blurb: 'A tiny four-leaf clover charm. Does nothing — it is cosmetic, like everything here.' },
   { id: 'moon-earring', shopId: 'charm-offensive', name: 'Moon Earring', slot: 'accessory', rarity: 'uncommon', priceLucre: 10, blurb: 'A crescent-moon earring that catches the light. Trivia-approved.' },
   { id: 'star-spectacles', shopId: 'charm-offensive', name: 'Star Spectacles', slot: 'accessory', rarity: 'uncommon', priceLucre: 14, blurb: 'Star-shaped glasses. Impossible to look serious in. That is the point.' },
-  { id: 'golden-locket', shopId: 'charm-offensive', name: 'Golden Locket', slot: 'accessory', rarity: 'rare', priceLucre: 35, blurb: 'A golden locket that opens to a tiny portrait of your partner Oracle.' },
+  { id: 'golden-locket', shopId: 'charm-offensive', name: 'Golden Locket', slot: 'accessory', rarity: 'rare', priceLucre: 35, blurb: 'A golden locket that opens to a tiny portrait of your partner Aeon.' },
   // Frame of Reference — frames (slot: frame, account-wide)
   { id: 'wooden-frame', shopId: 'frame-of-reference', name: 'Wooden Frame', slot: 'frame', rarity: 'common', priceLucre: 3, blurb: 'A carved-wood frame to match the Sanctuary signs. Simple, honest, warm.' },
   { id: 'neon-frame', shopId: 'frame-of-reference', name: 'Neon Frame', slot: 'frame', rarity: 'common', priceLucre: 6, blurb: 'A glowing RGB neon frame — the futuristic look from the battle page, around your picture.' },
@@ -90,22 +90,22 @@ export const MALL_ITEMS = [
   // Scene It All — battle backgrounds (slot: background, account-wide)
   { id: 'meadow-dawn-bg', shopId: 'scene-it-all', name: 'Meadow Dawn', slot: 'background', rarity: 'common', priceLucre: 4, blurb: 'A sunny meadow at dawn. Your battles start with birdsong.' },
   { id: 'storm-sky-bg', shopId: 'scene-it-all', name: 'Storm Sky', slot: 'background', rarity: 'common', priceLucre: 6, blurb: 'Dark clouds, distant lightning. The arena feels bigger under a storm.' },
-  { id: 'moonlit-glade-bg', shopId: 'scene-it-all', name: 'Moonlit Glade', slot: 'background', rarity: 'uncommon', priceLucre: 12, blurb: 'A quiet glade under a full moon. Trivia Oracles feel right at home.' },
-  { id: 'ember-field-bg', shopId: 'scene-it-all', name: 'Ember Field', slot: 'background', rarity: 'uncommon', priceLucre: 12, blurb: 'A field of drifting embers at dusk. Vulcan Oracles love it.' },
+  { id: 'moonlit-glade-bg', shopId: 'scene-it-all', name: 'Moonlit Glade', slot: 'background', rarity: 'uncommon', priceLucre: 12, blurb: 'A quiet glade under a full moon. Trivia Aeons feel right at home.' },
+  { id: 'ember-field-bg', shopId: 'scene-it-all', name: 'Ember Field', slot: 'background', rarity: 'uncommon', priceLucre: 12, blurb: 'A field of drifting embers at dusk. Vulcan Aeons love it.' },
   { id: 'aurora-veil-bg', shopId: 'scene-it-all', name: 'Aurora Veil', slot: 'background', rarity: 'rare', priceLucre: 38, blurb: 'The sky itself ripples green and violet over the arena. Breathtaking.' },
-  // The Sweet Roll — candy (slot: treat, per Oracle showcase treat)
-  { id: 'candy-cane-treat', shopId: 'sweet-roll', name: 'Candy Cane Treat', slot: 'treat', rarity: 'common', priceLucre: 3, blurb: 'A striped candy cane for your Oracle to show off. Sweet, not edible (probably).' },
-  { id: 'gumdrop-buddy', shopId: 'sweet-roll', name: 'Gumdrop Buddy', slot: 'treat', rarity: 'common', priceLucre: 4, blurb: 'A wobbly gumdrop companion that rides on your Oracle\'s shoulder.' },
-  { id: 'swirl-lollipop', shopId: 'sweet-roll', name: 'Swirl Lollipop', slot: 'treat', rarity: 'common', priceLucre: 5, blurb: 'A giant swirl lollipop, bigger than your Oracle\'s head. A statement piece.' },
+  // The Sweet Roll — candy (slot: treat, per Aeon showcase treat)
+  { id: 'candy-cane-treat', shopId: 'sweet-roll', name: 'Candy Cane Treat', slot: 'treat', rarity: 'common', priceLucre: 3, blurb: 'A striped candy cane for your Aeon to show off. Sweet, not edible (probably).' },
+  { id: 'gumdrop-buddy', shopId: 'sweet-roll', name: 'Gumdrop Buddy', slot: 'treat', rarity: 'common', priceLucre: 4, blurb: 'A wobbly gumdrop companion that rides on your Aeon\'s shoulder.' },
+  { id: 'swirl-lollipop', shopId: 'sweet-roll', name: 'Swirl Lollipop', slot: 'treat', rarity: 'common', priceLucre: 5, blurb: 'A giant swirl lollipop, bigger than your Aeon\'s head. A statement piece.' },
   { id: 'rock-candy-cluster', shopId: 'sweet-roll', name: 'Rock Candy Cluster', slot: 'treat', rarity: 'uncommon', priceLucre: 9, blurb: 'A glittering cluster of rock candy crystals. Catches the light beautifully.' },
   { id: 'golden-truffle', shopId: 'sweet-roll', name: 'Golden Truffle', slot: 'treat', rarity: 'rare', priceLucre: 30, blurb: 'A single golden truffle in a tiny velvet box. The candy shop\'s crown jewel.' },
-  // The Yeast of Burden — bakery (slot: treat, per Oracle showcase treat)
-  { id: 'warm-bread-roll', shopId: 'yeast-of-burden', name: 'Warm Bread Roll', slot: 'treat', rarity: 'common', priceLucre: 3, blurb: 'A warm bread roll, still steaming. Your Oracle carries it like treasure.' },
+  // The Yeast of Burden — bakery (slot: treat, per Aeon showcase treat)
+  { id: 'warm-bread-roll', shopId: 'yeast-of-burden', name: 'Warm Bread Roll', slot: 'treat', rarity: 'common', priceLucre: 3, blurb: 'A warm bread roll, still steaming. Your Aeon carries it like treasure.' },
   { id: 'cinnamon-roll', shopId: 'yeast-of-burden', name: 'Cinnamon Roll', slot: 'treat', rarity: 'common', priceLucre: 5, blurb: 'A cinnamon roll with a perfect swirl. The bakery\'s best seller.' },
   { id: 'berry-tart', shopId: 'yeast-of-burden', name: 'Berry Tart', slot: 'treat', rarity: 'uncommon', priceLucre: 11, blurb: 'A glossy berry tart, jewel-bright. Almost too pretty to show off. Almost.' },
-  { id: 'honey-bun', shopId: 'yeast-of-burden', name: 'Honey Bun', slot: 'treat', rarity: 'uncommon', priceLucre: 10, blurb: 'A sticky honey bun, glazed to a shine. Your Oracle will not share it.' },
-  { id: 'royal-cake', shopId: 'yeast-of-burden', name: 'Royal Celebration Cake', slot: 'treat', rarity: 'rare', priceLucre: 42, blurb: 'A three-tier celebration cake with candy candles. For the grandest Oracles.' },
-  // The Daily Grind — coffee (slot: treat, per Oracle showcase treat)
+  { id: 'honey-bun', shopId: 'yeast-of-burden', name: 'Honey Bun', slot: 'treat', rarity: 'uncommon', priceLucre: 10, blurb: 'A sticky honey bun, glazed to a shine. Your Aeon will not share it.' },
+  { id: 'royal-cake', shopId: 'yeast-of-burden', name: 'Royal Celebration Cake', slot: 'treat', rarity: 'rare', priceLucre: 42, blurb: 'A three-tier celebration cake with candy candles. For the grandest Aeons.' },
+  // The Daily Grind — coffee (slot: treat, per Aeon showcase treat)
   { id: 'warm-mug', shopId: 'daily-grind', name: 'Warm Mug', slot: 'treat', rarity: 'common', priceLucre: 4, blurb: 'A chipped ceramic mug, warm to the touch. The coffee shop\'s house mug.' },
   { id: 'steamy-latte', shopId: 'daily-grind', name: 'Steamy Latte', slot: 'treat', rarity: 'common', priceLucre: 5, blurb: 'A steamy latte with a heart in the foam. Cozy, always.' },
   { id: 'cozy-knit-scarf', shopId: 'daily-grind', name: 'Cozy Knit Scarf', slot: 'treat', rarity: 'common', priceLucre: 6, blurb: 'A hand-knitted scarf from the coffee shop\'s lost-and-found basket. Warm and soft.' },
@@ -116,7 +116,7 @@ export const MALL_ITEMS = [
   // `icon` is the key mall-icons.js resolves to the item's picture.
   { id: 'health-pot', shopId: 'alchemist', name: 'Health Pot', slot: 'consumable', rarity: 'common', priceLucre: 3, icon: 'health-pot', blurb: 'Restores 20 HP. Stock up before a battle — your Bag holds them ready.' },
   { id: 'sp-pot', shopId: 'alchemist', name: 'SP Pot', slot: 'consumable', rarity: 'common', priceLucre: 3, icon: 'sp-pot', blurb: 'Restores 10 Skill Points. For when the moves run dry mid-fight.' },
-  { id: 'love-potion', shopId: 'alchemist', name: 'Love Potion', slot: 'consumable', rarity: 'uncommon', priceLucre: 10, icon: 'love-potion', blurb: 'A rose-pink potion. In battle, it makes the opposing Oracle fall head over heels for 3 turns — but only if your Oracle and theirs are different genders.' },
+  { id: 'love-potion', shopId: 'alchemist', name: 'Love Potion', slot: 'consumable', rarity: 'uncommon', priceLucre: 10, icon: 'love-potion', blurb: 'A rose-pink potion. In battle, it makes the opposing Aeon fall head over heels for 3 turns — but only if your Aeon and theirs are different genders.' },
   // Extra Alchemist stock (PROPOSED, Dec 6): the shop felt sparse at 3
   // items next to the 16-item Trunk. These reuse ONLY the existing HP/SP
   // restore mechanics — no new effect types. FLAG FOR COORDINATOR: bag.js
@@ -159,11 +159,11 @@ export const MALL_ITEMS = [
   { id: 'royal-jacket', shopId: 'trainers-trunk', name: 'Royal Jacket', slot: 'trainer-shirt', rarity: 'rare', priceLucre: 35, icon: 'royal-jacket', avatarStyle: 'royal-jacket', blurb: 'A gold-trimmed royal jacket, fit for a Sanctuary monarch. Weeks of saving, worth every Lucre.' },
   // Trainer pants (slot: trainer-pants, avatar wardrobe)
   { id: 'denim-jeans', shopId: 'trainers-trunk', name: 'Denim Jeans', slot: 'trainer-pants', rarity: 'common', priceLucre: 5, icon: 'denim-jeans', avatarStyle: 'denim-jeans', blurb: 'Classic denim jeans, broken in just right. The everyday pair.' },
-  { id: 'cargo-pants', shopId: 'trainers-trunk', name: 'Cargo Pants', slot: 'trainer-pants', rarity: 'common', priceLucre: 6, icon: 'cargo-pants', avatarStyle: 'cargo-pants', blurb: 'Sturdy cargo pants with pockets for everything — potions, candy, spare Oracles.' },
+  { id: 'cargo-pants', shopId: 'trainers-trunk', name: 'Cargo Pants', slot: 'trainer-pants', rarity: 'common', priceLucre: 6, icon: 'cargo-pants', avatarStyle: 'cargo-pants', blurb: 'Sturdy cargo pants with pockets for everything — potions, candy, spare Aeons.' },
   { id: 'moon-leggings', shopId: 'trainers-trunk', name: 'Moon Leggings', slot: 'trainer-pants', rarity: 'uncommon', priceLucre: 12, icon: 'moon-leggings', avatarStyle: 'moon-leggings', blurb: 'Dark leggings with a pale crescent at the ankle. Quiet, quick, moonlit.' },
   { id: 'royal-slacks', shopId: 'trainers-trunk', name: 'Royal Slacks', slot: 'trainer-pants', rarity: 'rare', priceLucre: 30, icon: 'royal-slacks', avatarStyle: 'royal-slacks', blurb: 'Pressed royal slacks with a gold stripe. For trainers with somewhere fancy to be.' },
   // Trainer shoes (slot: trainer-shoes, avatar wardrobe)
-  { id: 'sneakers', shopId: 'trainers-trunk', name: 'Sneakers', slot: 'trainer-shoes', rarity: 'common', priceLucre: 4, icon: 'sneakers', avatarStyle: 'sneakers', blurb: 'Bright everyday sneakers, built for chasing Oracles down the alley.' },
+  { id: 'sneakers', shopId: 'trainers-trunk', name: 'Sneakers', slot: 'trainer-shoes', rarity: 'common', priceLucre: 4, icon: 'sneakers', avatarStyle: 'sneakers', blurb: 'Bright everyday sneakers, built for chasing Aeons down the alley.' },
   { id: 'boots', shopId: 'trainers-trunk', name: 'Boots', slot: 'trainer-shoes', rarity: 'common', priceLucre: 6, icon: 'boots', avatarStyle: 'boots', blurb: 'Sturdy boots, rain-slicked and ready. The cobbles do not stand a chance.' },
   { id: 'moon-slippers', shopId: 'trainers-trunk', name: 'Moon Slippers', slot: 'trainer-shoes', rarity: 'uncommon', priceLucre: 10, icon: 'moon-slippers', avatarStyle: 'moon-slippers', blurb: 'Soft moon-pale slippers, quiet as a night in the Sanctuary. Indoor royalty.' },
   { id: 'royal-boots', shopId: 'trainers-trunk', name: 'Royal Boots', slot: 'trainer-shoes', rarity: 'rare', priceLucre: 32, icon: 'royal-boots', avatarStyle: 'royal-boots', blurb: 'Polished royal boots with gold trim. Every step sounds important.' },
@@ -183,7 +183,7 @@ export const MALL_ITEMS = [
   { id: 'party-dress', shopId: 'forever-23', name: 'Party Dress', slot: 'trainer-dress', rarity: 'rare', priceLucre: 30, icon: 'party-dress', avatarStyle: 'party-dress', blurb: 'A violet party dress with gold sparkle. For the grandest nights in the Sanctuary.' },
   { id: 'school-dress', shopId: 'forever-23', name: 'School Dress', slot: 'trainer-dress', rarity: 'uncommon', priceLucre: 16, icon: 'school-dress', avatarStyle: 'school-dress', blurb: 'The full school dress — sailor collar, pleated skirt, red ribbon. Class is in session.' },
   { id: 'sailor-top', shopId: 'forever-23', name: 'Sailor Top', slot: 'trainer-shirt', rarity: 'uncommon', priceLucre: 9, icon: 'sailor-top', avatarStyle: 'sailor-top', blurb: 'A sailor-collar top with a red ribbon. Pairs with the pleated skirt, obviously.' },
-  { id: 'tomboy-overalls', shopId: 'forever-23', name: 'Tomboy Overalls', slot: 'trainer-dress', rarity: 'uncommon', priceLucre: 18, icon: 'tomboy-overalls', avatarStyle: 'tomboy-overalls', blurb: 'Denim overalls, built for climbing fences and chasing Oracles. Tomboy approved.' },
+  { id: 'tomboy-overalls', shopId: 'forever-23', name: 'Tomboy Overalls', slot: 'trainer-dress', rarity: 'uncommon', priceLucre: 18, icon: 'tomboy-overalls', avatarStyle: 'tomboy-overalls', blurb: 'Denim overalls, built for climbing fences and chasing Aeons. Tomboy approved.' },
   { id: 'mary-janes', shopId: 'forever-23', name: 'Mary Janes', slot: 'trainer-shoes', rarity: 'common', priceLucre: 6, icon: 'mary-janes', avatarStyle: 'mary-janes', blurb: 'Classic black Mary Janes with a pale strap. School-girl standard issue.' },
   { id: 'lace-undershirt', shopId: 'forever-23', name: 'Lace Undershirt', slot: 'trainer-undershirt', rarity: 'common', priceLucre: 6, icon: 'lace-undershirt', avatarStyle: 'lace-undershirt', blurb: 'A cream undershirt with a lace edge and tiny red dots. Peeks out just so.' },
   // Pac Buns — boys' threads (Dec 6, 2026). Home of the Crimson Drifter
@@ -193,7 +193,7 @@ export const MALL_ITEMS = [
   { id: 'round-shades', shopId: 'pac-buns', name: 'Round Shades', slot: 'trainer-accessory', rarity: 'uncommon', priceLucre: 12, icon: 'round-shades', avatarStyle: 'round-shades', blurb: 'Round dark shades. Cool in any weather, indoors or out.' },
   { id: 'sleeveless-sweater', shopId: 'pac-buns', name: 'Sleeveless Sweater', slot: 'trainer-shirt', rarity: 'uncommon', priceLucre: 14, icon: 'sleeveless-sweater', avatarStyle: 'sleeveless-sweater', blurb: 'A deep-violet sleeveless turtleneck. The Midnight Merc look.' },
   { id: 'broad-blade', shopId: 'pac-buns', name: 'Broad Blade', slot: 'trainer-backitem', rarity: 'rare', priceLucre: 30, icon: 'broad-blade', avatarStyle: 'broad-blade', blurb: 'A huge broad blade worn on the back. Heavy, heroic, and impossible to miss.' },
-  { id: 'cargo-shorts', shopId: 'pac-buns', name: 'Cargo Shorts', slot: 'trainer-pants', rarity: 'common', priceLucre: 6, icon: 'cargo-shorts', avatarStyle: 'cargo-shorts', blurb: 'Khaki cargo shorts with pockets for everything — potions, candy, spare Oracles.' },
+  { id: 'cargo-shorts', shopId: 'pac-buns', name: 'Cargo Shorts', slot: 'trainer-pants', rarity: 'common', priceLucre: 6, icon: 'cargo-shorts', avatarStyle: 'cargo-shorts', blurb: 'Khaki cargo shorts with pockets for everything — potions, candy, spare Aeons.' },
   { id: 'flannel', shopId: 'pac-buns', name: 'Flannel', slot: 'trainer-overshirt', rarity: 'common', priceLucre: 10, icon: 'flannel', avatarStyle: 'flannel', blurb: 'A red flannel overshirt, open over whatever you are wearing. Lumberjack casual.' },
   { id: 'long-coat', shopId: 'pac-buns', name: 'Long Coat', slot: 'trainer-overshirt', rarity: 'rare', priceLucre: 28, icon: 'long-coat', avatarStyle: 'long-coat', blurb: 'A long black coat with a high collar. Mysterious, dramatic, dry in the rain.' },
   // The Common Thread — for every trainer (Dec 6, 2026). Home of the

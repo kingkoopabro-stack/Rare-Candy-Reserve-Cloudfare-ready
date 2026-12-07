@@ -81,6 +81,7 @@ export function createDefaultState() {
     // pins are earned; the case renders 8 labeled empty slots meanwhile.
     badges: [],
     npcGiftsClaimed: [], // one-time NPC gift ids (Explore, Dec 7 2026) — not farmable
+    story: { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0 }, // Breachlings story (Dec 7, 2026)
     // Options area (doc v7 §8) — saved per user, apply immediately, no restart.
     options: { ...DEFAULT_OPTIONS },
   };
@@ -141,6 +142,8 @@ export function loadOrCreate(adapter) {
     if (!Array.isArray(stored.challenges)) stored.challenges = [];
     if (!Array.isArray(stored.badges)) stored.badges = [];
     if (!Array.isArray(stored.npcGiftsClaimed)) stored.npcGiftsClaimed = [];
+    if (!stored.story || typeof stored.story !== 'object') stored.story = {};
+    stored.story = { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, ...stored.story };
     return stored;
   }
   const fresh = createDefaultState();

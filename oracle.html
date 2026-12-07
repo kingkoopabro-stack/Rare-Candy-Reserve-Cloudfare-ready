@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-/* Oracle Sanctuary — Phase 1. Wooden signs for navigation; RGB neon-gradient
+/* Aeon Sanctuary — Phase 1. Wooden signs for navigation; RGB neon-gradient
    futuristic style for backgrounds/objects/areas only. Uses the site's
    var(--...) tokens; no hardcoded page background. */
 .oracle-banner-row{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
@@ -38,7 +38,7 @@
 .wren-sprite{width:72px;height:72px;object-fit:cover;object-position:top center;border-radius:12px;image-rendering:pixelated;flex:none}
 .wren-text p{margin:4px 0}
 /* Ranch hero (Dec 5, 2026) — the Sanctuary main screen is the Ranch Wren
-   tends: trees far back, a wooden fence closer, Oracles playing in the
+   tends: trees far back, a wooden fence closer, Aeons playing in the
    field. Wren stands in the foreground; click her for another line. */
 .ranch-hero{position:relative;border-radius:16px;overflow:hidden;min-height:340px;margin-bottom:14px;border:1px solid var(--line)}
 .ranch-hero__bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
@@ -338,7 +338,7 @@ body.area-overlay-open{overflow:hidden}
 
 /* Ranch field (Dec 6, 2026) — its OWN section, not the hero: the same Ranch
    background re-framed (lower crop, warm morning tint, fence strip), with the
-   Oracles actually in it, hopping and drifting toward each other. */
+   Aeons actually in it, hopping and drifting toward each other. */
 .ranch-field{position:relative;border-radius:16px;overflow:hidden;min-height:280px;border:1px solid var(--line);margin:12px 0}
 .ranch-field__bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 82%;image-rendering:pixelated;filter:saturate(1.15) brightness(1.06)}
 .ranch-field__tint{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,214,130,.22),rgba(255,214,130,0) 45%,rgba(46,90,40,.3))}
@@ -388,7 +388,7 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
    site's own 8-bit mono stack ("Courier New", the same stack as
    .tunein-8bit) — no new webfont, so nothing downloads in the WebView.
    PERFORMANCE: transforms only for animation (GPU-cheap, never layout),
-   SVG/code-drawn art, no idle animation on battle Oracles, lean DOM, no
+   SVG/code-drawn art, no idle animation on battle Aeons, lean DOM, no
    video/GIFs/heavy audio — the Web Audio chiptune is the model. */
 .battle-arena{font-family:"Courier New",ui-monospace,monospace}
 .battle-arena .btn{font-family:inherit}
@@ -422,7 +422,7 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
 .battle-field .oracle-sprite__type{display:none}
 .battle-field .oracle-sprite--lg .oracle-sprite__img{width:150px;height:150px}
 .battle-field .oracle-sprite--md .oracle-sprite__img{width:96px;height:96px}
-/* The player's Oracle is shown FROM BEHIND: the existing front sprite
+/* The player's Aeon is shown FROM BEHIND: the existing front sprite
    flipped horizontally + scaled up — a placeholder until true back-view
    sprites exist. Only the image/glyph flips, so the badges stay readable. */
 .battle-back .oracle-sprite__img,.battle-back .oracle-sprite__glyph{transform:scaleX(-1)}
@@ -454,7 +454,7 @@ body.oracle-anim-reduced .mall-walkin__stage .shot.active .dolly,body.oracle-ani
 .battle-status-badge--confused{background:#7c3aed}
 .battle-status-badge--paralyzed{background:#ca8a04}
 .battle-status-badge--poisoned{background:#7e22ce}
-/* Trainer avatar area, My Oracles (Dec 6, 2026): SIMPLE background, small
+/* Trainer avatar area, My Aeons (Dec 6, 2026): SIMPLE background, small
    by far — the avatar stays tiny and cute (48×72) — with the Gym Pins
    badge case on the right. 8 slots, empty until pins are earned. */
 .av-mini{display:inline-block;width:48px;height:72px;vertical-align:middle;flex:none}
@@ -681,6 +681,45 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 .explore-dialogue p{margin:0;min-height:1.45em}
 .explore-dialogue__hint{position:absolute;right:14px;bottom:8px;font-weight:900;color:#b03a2e;animation:explore-blink 1s steps(2,end) infinite}
 @keyframes explore-blink{50%{opacity:.25}}
+
+/* Breachlings opening cutscene (Dec 7, 2026): code-drawn SVG scenes,
+   camera pan to the TV, news interview, backpack dash. */
+.explore-intro{position:absolute;inset:0;z-index:4;overflow:hidden;background:#f7e3bd;cursor:pointer}
+.explore-intro[hidden]{display:none}
+.explore-intro__svg{display:block;width:100%;height:100%}
+.explore-intro__world{transform-box:view-box;transform-origin:375px 140px;transition:transform 1.5s ease-in-out}
+.explore-intro[data-scene="news"] .explore-intro__world{transform:scale(1.85)}
+.explore-intro[data-scene="interview"] .explore-intro__world{transform:scale(2.35)}
+.explore-intro__boy,.explore-intro__screen{opacity:0;transition:opacity .45s ease}
+.explore-intro[data-scene="living-room"] .explore-intro__boy--bored,
+.explore-intro[data-scene="news"] .explore-intro__boy--bored,
+.explore-intro[data-scene="interview"] .explore-intro__boy--bored{opacity:1}
+.explore-intro[data-scene="reaction"] .explore-intro__boy--alert{opacity:1}
+.explore-intro[data-scene="run-out"] .explore-intro__boy--run{opacity:1}
+.explore-intro[data-scene="living-room"] .explore-intro__screen--news,
+.explore-intro[data-scene="news"] .explore-intro__screen--news,
+.explore-intro[data-scene="reaction"] .explore-intro__screen--news,
+.explore-intro[data-scene="run-out"] .explore-intro__screen--news{opacity:1}
+.explore-intro[data-scene="interview"] .explore-intro__screen--interview{opacity:1}
+.explore-intro__door-glow{opacity:0;transition:opacity .5s ease}
+.explore-intro[data-scene="run-out"] .explore-intro__door-glow{opacity:1}
+.explore-intro[data-scene="run-out"] .explore-intro__backpack{opacity:0}
+.explore-intro__boy--bored{animation:intro-breathe 3.2s ease-in-out infinite}
+.explore-intro__boy--run{animation:intro-runbob .38s ease-in-out infinite}
+.explore-intro__critter{animation:intro-bob 1.6s ease-in-out infinite}
+.explore-intro__critter--b{animation-delay:.5s}
+.explore-intro__cloud{animation:intro-cloud 9s ease-in-out infinite alternate}
+.explore-intro__zzz{animation:intro-zzz 2.4s ease-in-out infinite}
+.explore-intro__motion{animation:intro-motion .5s linear infinite}
+@keyframes intro-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+@keyframes intro-runbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes intro-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes intro-cloud{from{transform:translateX(-6px)}to{transform:translateX(14px)}}
+@keyframes intro-zzz{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes intro-motion{from{opacity:.25;transform:translateX(8px)}to{opacity:1;transform:translateX(-8px)}}
+.explore-intro__skip{position:absolute;top:10px;right:10px;z-index:2}
+.explore-intro__hint{position:absolute;top:14px;left:12px;background:rgba(20,16,31,.72);color:#fff8e7;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){.explore-intro__world,.explore-intro__boy,.explore-intro__screen{transition:none}.explore-intro__boy--bored,.explore-intro__boy--run,.explore-intro__critter,.explore-intro__cloud,.explore-intro__zzz,.explore-intro__motion{animation:none}}
 .explore-encounter{position:absolute;inset:0;z-index:7;background:linear-gradient(180deg,#7ec8f7 0%,#a8dff7 42%,#8fd07a 42.5%,#5da244 100%);padding:16px;overflow-y:auto;color:#33302a}
 .explore-encounter[hidden]{display:none}
 .explore-enc__scene{position:relative;text-align:center;margin:8px 0}
@@ -718,6 +757,17 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 .gb-ss{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:16px}
 .gb-pill{border-radius:999px;padding:5px 16px;font-size:11px;letter-spacing:.1em;transform:rotate(-12deg)}
 .explore-help{font-size:13px}
+.explore-malawar-popup{position:absolute;z-index:6;width:150px;padding:0;border:3px solid #2a1a4a;border-radius:10px;background:linear-gradient(180deg,#f5f0ff,#d9c8ff);box-shadow:0 8px 0 rgba(42,26,74,.55);cursor:pointer;animation:malawar-bob 1.6s ease-in-out infinite;font-family:inherit}
+.explore-malawar-popup[hidden]{display:none}
+.explore-malawar-popup__bar{display:flex;gap:5px;background:#2a1a4a;padding:5px 8px;border-radius:7px 7px 0 0}
+.explore-malawar-popup__bar i{width:9px;height:9px;border-radius:50%;background:#ff5a5a}
+.explore-malawar-popup__bar i:nth-child(2){background:#ffd94d}.explore-malawar-popup__bar i:nth-child(3){background:#7ec850}
+.explore-malawar-popup__eyes{display:block;font-size:30px;color:#2a1a4a;padding-top:6px}
+.explore-malawar-popup__text{display:block;font-weight:900;letter-spacing:2px;color:#b03a2e;padding:2px 0 10px}
+@keyframes malawar-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-9px) rotate(1.5deg)}}
+.explore-enc__install{background:rgba(42,26,74,.92);color:#f5f0ff;border:3px solid #b03a2e;border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:800}
+.explore-enc__install-fill{background:linear-gradient(90deg,#ff5a5a,#b03a2e)!important}
+@media (prefers-reduced-motion:reduce){.explore-malawar-popup{animation:none}}
 @media (prefers-reduced-motion:reduce){.explore-dialogue__hint,.explore-enc__disc--throw,.explore-enc__disc--shake{animation:none}}
 @media (prefers-reduced-motion:reduce){.mall-intro__lantern,.mall-intro__jets,.mall-intro__shop,.jimbob-shelf,.jimbob-shelf__item,.jimbob-owner,.town-celebration__confetti span{animation:none}}
 </style>
@@ -756,11 +806,11 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
   <div class="oracle-banner-row">
     <div class="oracle-banner">
       <div class="ranch-hero">
-        <img class="ranch-hero__bg" src="images/oracle-ranch-background.webp" alt="The Oracle Ranch — trees in the distance, a wooden fence, and Oracles playing in the field">
+        <img class="ranch-hero__bg" src="images/oracle-ranch-background.webp" alt="The Aeon Ranch — trees in the distance, a wooden fence, and Aeons playing in the field">
         <img class="ranch-hero__wren" id="wrenHero" src="images/wren-keeper-sprite-transparent.webp" alt="Wren, keeper of the Sanctuary" title="Wren the keeper — click for another line">
         <div class="wren-bubble" id="wrenBubble" hidden>
           <p><strong>Hi! I'm Wren, keeper of the Sanctuary.</strong></p>
-          <p>Oracles are spirits of the digital realm — the firewall caught them when they tried to hack in, and now they live here with me.</p>
+          <p>Aeons are spirits of the digital realm — the firewall caught them when they tried to hack in, and now they live here with me.</p>
           <p>Collect them, train them, battle them, trade or sell them — and they'll learn from you along the way. Your first egg is waiting in the Hatchery!</p>
           <p class="wren-bubble__actions"><button class="btn" id="wrenBubbleGotIt" type="button">Got it!</button></p>
         </div>
@@ -777,13 +827,13 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
       </div>
       <p><button class="btn ghost wren-replay" id="wrenReplay" type="button">💬 Hear Wren's intro again</button></p>
     </div>
-    <aside id="oracleCompanion" class="oracle-companion" aria-label="Your Oracle companion"></aside>
+    <aside id="oracleCompanion" class="oracle-companion" aria-label="Your Aeon companion"></aside>
   </div>
   <div id="oracleNotice" class="oracle-notice" hidden></div>
   <nav class="wood-menu" aria-label="Breachlings menu">
     <a class="wood-sign" data-route="explore" href="#/explore">🧭 Explore</a>
     <a class="wood-sign" data-route="hatchery" href="#/hatchery">Hatchery</a>
-    <a class="wood-sign" data-route="oracles" href="#/oracles">My Oracles</a>
+    <a class="wood-sign" data-route="oracles" href="#/oracles">My Aeons</a>
     <a class="wood-sign" data-route="bag" href="#/bag">Bag</a>
     <a class="wood-sign" data-route="pvp" href="#/pvp">PvP</a>
     <a class="wood-sign" data-route="dex" href="#/dex">Dex</a>
@@ -816,7 +866,7 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
   <div id="tourPanel" hidden></div>
   <div id="avatarPanel" hidden></div>
   <section id="oracleSection" aria-live="polite"></section>
-  <p class="muted" style="margin-top:24px">Oracles are spirits of the digital realm that escaped and were captured by the firewall — a firewall programmed to take prisoners from anyone who tries to hack the computer. That is how the Sanctuary ended up with them. Every new signup gets an egg — a spirit still hatching.</p>
+  <p class="muted" style="margin-top:24px">Aeons are spirits of the digital realm that escaped and were captured by the firewall — a firewall programmed to take prisoners from anyone who tries to hack the computer. That is how the Sanctuary ended up with them. Every new signup gets an egg — a spirit still hatching.</p>
 </main>
 
 <footer class="site">
@@ -838,6 +888,6 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 </footer>
 
 <script src="assets/js/site.js?v=polish30"></script>
-<script type="module" src="assets/js/oracles/ui.js?v=13"></script>
+<script type="module" src="assets/js/oracles/ui.js?v=16"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
-// Oracles — Sanctuary UI (Phase 1 pages). PRESENTATION ONLY.
+// Aeons — Sanctuary UI (Phase 1 pages). PRESENTATION ONLY.
 // All game rules come from the pure modules (data/*, engine, ranch, dex,
 // bag, hatchery, state, options). This file only renders state and calls
 // module functions. No game-rule numbers are hardcoded here — counts,
 // rates, defaults and text that is a rule are read from the modules.
-// Oracles are called Oracles, not AI. The profile helper is opt-in, OFF
+// Aeons are called Aeons, not AI. The profile helper is opt-in, OFF
 // by default, and is NOT built in this phase (placeholder only).
 // Source: oracles-battle-system-design.md v7.
 
@@ -22,7 +22,7 @@ import { getAttitude } from './data/attitudes.js';
 import { getMovesForSpecies, getMoveById, NUDGE, knownMovesForLevel } from './data/moves.js';
 import { weaknessesOf, perfectOppositeOf, effectiveness } from './data/types.js';
 import { DISC_ITEM_ID, podUsed, podCapacity, attemptCapture, normalizePod, nextPodUpgrade, upgradePod } from './capture.js';
-import { mountExplore, GYM_REWARDS } from './explore.js';
+import { mountExplore, GYM_REWARDS, RESEARCH_TIERS, researchTierFor } from './explore.js';
 import { setOwned, registerSight, recordBattle, entryTier, entrySymbol } from './dex.js';
 import { TIER_SYMBOLS, TIER_LABELS } from './data/compatibility.js';
 import { MALL_SHOPS, itemsForShop, getMallItem, SLOT_LABELS } from './data/mall.js';
@@ -65,7 +65,7 @@ if (typeof state.welcomeSeen !== 'boolean') state.welcomeSeen = false;
 if (!Array.isArray(state.celebratedLv10)) state.celebratedLv10 = [];
 normalizePod(state); // pod starts at 3, free upgrade once, then 50 Lucre; legacy saves grandfathered
 if (!state.gym || typeof state.gym.minervaCleared !== 'boolean') state.gym = { minervaCleared: false };
-if (typeof state.displayOracleId !== 'string') state.displayOracleId = null; // Oracle shown on the profile page (chosen in My Oracles)
+if (typeof state.displayOracleId !== 'string') state.displayOracleId = null; // Aeon shown on the profile page (chosen in My Aeons)
 if (state.avatar === undefined) state.avatar = null; // player trainer avatar (avatar.js) — null = default
 if (!state.dex) state.dex = {};
 if (!state.care) state.care = {}; // { [oracleId]: { feed: ms, play: ms, rest: ms } }
@@ -138,7 +138,7 @@ let cycleTimer = null;
 
 // --- Phase 2 module state (in-memory only; the battle itself is not
 // persisted — a reload mid-battle abandons it. Results land in state.) ---
-// Care cooldown: 3 hours per kind per Oracle, client-side. The number comes
+// Care cooldown: 3 hours per kind per Aeon, client-side. The number comes
 // from the server (functions/api/oracles.js CARE_COOLDOWN_MS); the server
 // enforces the same 3 hours, so a forged client tap still cannot farm care.
 const CARE_COOLDOWN_MS = 3 * 60 * 60 * 1000;
@@ -148,7 +148,7 @@ let eggCareNote = ''; // one-line response shown after an egg care tap (rock/sin
 
 // Practice-bot roster (placeholder, build log): the 5 species the bot draws
 // from. Chris picks the final 5. Difficulty level offsets are placeholder
-// tuning: easy −2, normal +0, hard +2 vs the player's lead Oracle's level.
+// tuning: easy −2, normal +0, hard +2 vs the player's lead Aeon's level.
 const BOT_ROSTER = ['boulderbit', 'bloopfin', 'sparkit', 'cindercub', 'wisplet'];
 const BOT_DIFFICULTIES = { easy: { label: 'Easy', levelOffset: -2 }, normal: { label: 'Normal', levelOffset: 0 }, hard: { label: 'Hard', levelOffset: 2 } };
 const WAGER_DEFAULT = 2;
@@ -159,7 +159,7 @@ let battleChoices = {}; // { [playerActiveSlot]: moveId }
 let battleResult = null; // finished-battle summary for the win/loss screen
 let pvpUi = { format: '1v1', picks: [], wager: WAGER_DEFAULT, difficulty: 'normal', quickState: null, challengeName: '', matchmakingNote: false };
 let battleUi = { panel: 'moves' }; // 'moves' | 'bag' | 'switch' — which sub-panel the wooden battle menu shows
-let heldItemNote = ''; // one-line confirmation after an equip/unequip (My Oracles)
+let heldItemNote = ''; // one-line confirmation after an equip/unequip (My Aeons)
 let bagNote = ''; // one-line confirmation after equipping from the Bag
 let battleNotice = ''; // one-line note inside the battle view (e.g. item-use result, "no usable items")
 let battleAnim = null; // { oracleId, anim } — one-shot attack animation for the current round
@@ -248,15 +248,15 @@ function markAreaSeen(route) {
 // the scenery matches it. Ranch reuses the Ranch background, re-framed.
 const AREA_SCENERY = {
   hatchery: { label: 'Hatchery', blurb: 'Warm nests, rocking eggs, new friends hatching.', dressing: '🥚', cls: 'scenery--hatchery', arrival: 'You step through the gate and the smell of warm hay hits you — eggs rock gently in their nests.' },
-  oracles: { label: 'My Oracles', blurb: 'Your party of three, and the collection box.', dressing: '✨', cls: 'scenery--oracles', arrival: 'Your Oracles are here, hopping and showing off — your party up top, the rest in the box below.' },
+  oracles: { label: 'My Aeons', blurb: 'Your party of three, and the collection box.', dressing: '✨', cls: 'scenery--oracles', arrival: 'Your Aeons are here, hopping and showing off — your party up top, the rest in the box below.' },
   bag: { label: 'Bag', blurb: 'Pots, eggs, and the mystery Common Candy.', dressing: '🎒', cls: 'scenery--bag', arrival: 'You unsling your Bag — pots, eggs, and one mystery candy rattle around inside.' },
   pvp: { label: 'PvP', blurb: 'The firewall arena — captured spirits test each other.', dressing: '⚔️', cls: 'scenery--pvp', arrival: 'The arena hums under your feet. Somewhere across the firewall, an opponent is waiting.' },
   dex: { label: 'Dex', blurb: 'The Digital Grimoire — every species you have seen.', dressing: '📖', cls: 'scenery--dex', arrival: 'Dusty pages, glowing runes — every species you have ever seen, written down.' },
-  ranch: { label: 'Ranch', blurb: 'Open fields where Oracles play, socialize, and learn.', dressing: '🌾', cls: 'scenery--ranch', arrival: 'Open fields, a wooden fence, and Oracles playing in the sun — Wren’s Ranch, down below the Sanctuary.' },
+  ranch: { label: 'Ranch', blurb: 'Open fields where Aeons play, socialize, and learn.', dressing: '🌾', cls: 'scenery--ranch', arrival: 'Open fields, a wooden fence, and Aeons playing in the sun — Wren’s Ranch, down below the Sanctuary.' },
   mall: { label: 'The Cosmetics Mall', blurb: 'A rain-slicked neon alley of little shops — cosmetics only.', dressing: '🏬', cls: 'scenery--mall', arrival: 'Rain on the cobbles, neon in the puddles — you have walked into the alley, and every shop is lit up.' },
-  trade: { label: 'Trade & Sell', blurb: 'Pass a captured spirit to another user.', dressing: '🤝', cls: 'scenery--trade', arrival: 'A busy little market corner — Oracles change hands here, for Lucre or for real money.' },
+  trade: { label: 'Trade & Sell', blurb: 'Pass a captured spirit to another user.', dressing: '🤝', cls: 'scenery--trade', arrival: 'A busy little market corner — Aeons change hands here, for Lucre or for real money.' },
   explore: { label: 'Explore — Lantern Hollow', blurb: 'Your room, your street, tall grass full of wild Aeons.', dressing: '🧭', cls: 'scenery--explore', arrival: 'Morning in Lantern Hollow. Your house, the Mall down the path, and grass that rustles like it knows your name.' },
-  options: { label: 'Options', blurb: 'Music, animations, notifications — tune it all here.', dressing: '⚙️', cls: 'scenery--options', arrival: 'A quiet side room with all the dials — music, motion, and how your Oracle follows you.' },
+  options: { label: 'Options', blurb: 'Music, animations, notifications — tune it all here.', dressing: '⚙️', cls: 'scenery--options', arrival: 'A quiet side room with all the dials — music, motion, and how your Aeon follows you.' },
 };
 
 // Wren first-visit talk bubble (Dec 6, 2026): shows once per user, replayable
@@ -401,7 +401,7 @@ async function maybePlayIntro(isFirstHatch) {
 
 // Ranch field mood (Dec 6, 2026) — derived from EXISTING fields only:
 // happiness (0–100), HP, hours at the Ranch, time since last feed (the care
-// log), and the levels of the other Oracles sharing the field. No new stats.
+// log), and the levels of the other Aeons sharing the field. No new stats.
 function ranchMood(oracle, drop, others) {
   const now = Date.now();
   const hoursHere = Math.floor((now - (drop?.droppedAtMs || now)) / 3600000);
@@ -431,8 +431,8 @@ function happinessHearts(happiness) {
   const filled = Math.max(0, Math.min(5, Math.round((happiness || 0) / 20)));
   return '♥'.repeat(filled) + '♡'.repeat(5 - filled);
 }
-// Thought bubbles (Dec 6, 2026): every few seconds, staggered per Oracle,
-// a small floating bubble pops up above one Ranch Oracle with an emotion
+// Thought bubbles (Dec 6, 2026): every few seconds, staggered per Aeon,
+// a small floating bubble pops up above one Ranch Aeon with an emotion
 // icon for its current mood. Light and occasional, never all at once.
 // Reduced-motion: the bubble still appears, without the float animation.
 let ranchBubbleTimer = null;
@@ -445,7 +445,7 @@ function startRanchBubbleTimer() {
   const firstIds = [...state.ranch.dropoffs.map((d) => d.oracleId), ...ranchSampleOracles().map((s) => s.id)];
   if (firstIds.length) showRanchThoughtBubble(firstIds[0]);
   ranchBubbleTimer = setInterval(() => {
-    // Field Oracles get bubbles, samples included (Dec 6, 2026 fix) — the
+    // Field Aeons get bubbles, samples included (Dec 6, 2026 fix) — the
     // samples are in the field now, so they bubble too.
     const ids = [...state.ranch.dropoffs.map((d) => d.oracleId), ...ranchSampleOracles().map((s) => s.id)];
     if (!ids.length) return;
@@ -474,7 +474,7 @@ function showRanchThoughtBubble(oracleId) {
   setTimeout(() => { bubble.remove(); }, 3500);
 }
 
-// Sample Ranch residents — placeholder stand-ins for other users' Oracles,
+// Sample Ranch residents — placeholder stand-ins for other users' Aeons,
 // built from the species data so the board can be verified locally. They are
 // clearly marked as samples in the UI; real residents arrive with accounts.
 const RANCH_SAMPLES = [
@@ -550,13 +550,13 @@ function introFor(oracle) {
 }
 
 const TOUR_STOPS = [
-  { route: 'hatchery', title: 'Hatchery', desc: 'This is the Hatchery — it is for hatching your eggs and meeting your first Oracle.' },
-  { route: 'oracles', title: 'My Oracles', desc: 'Your party of three, pinned at the top, with your collection box below — tap an Oracle to inspect it.' },
+  { route: 'hatchery', title: 'Hatchery', desc: 'This is the Hatchery — it is for hatching your eggs and meeting your first Aeon.' },
+  { route: 'oracles', title: 'My Aeons', desc: 'Your party of three, pinned at the top, with your collection box below — tap an Aeon to inspect it.' },
   { route: 'bag', title: 'Bag', desc: 'Your inventory — pots, eggs, and the mystery Common Candy, in 20 slots.' },
   { route: 'pvp', title: 'PvP', desc: 'Battles — challenge a friend, quick match, or practice against the bot.' },
-  { route: 'dex', title: 'Dex', desc: 'The Digital Grimoire — the Oracle wiki of everything you have seen.' },
-  { route: 'ranch', title: 'Ranch', desc: 'The Oracle Ranch — drop an Oracle off to play, socialize, and learn from other Oracles.' },
-  { route: 'mall', title: 'Mall', desc: 'The Cosmetics Mall — capes, hats, and frames for Lucre, all cosmetic, all fair. A dressed-up Oracle fights exactly like a plain one.' },
+  { route: 'dex', title: 'Dex', desc: 'The Digital Grimoire — the Aeon wiki of everything you have seen.' },
+  { route: 'ranch', title: 'Ranch', desc: 'The Aeon Ranch — drop an Aeon off to play, socialize, and learn from other Aeons.' },
+  { route: 'mall', title: 'Mall', desc: 'The Cosmetics Mall — capes, hats, and frames for Lucre, all cosmetic, all fair. A dressed-up Aeon fights exactly like a plain one.' },
   { route: 'trade', title: 'Trade & Sell', desc: 'Pass a captured spirit to another user — trade it, or sell it for Lucre (no fee) or real money (PayPal / Cash App, 6% platform fee).' },
   { route: 'options', title: 'Options', desc: 'Music, sound effects, animations, notifications, and the companion sprite — tune it all here.' },
 ];
@@ -568,7 +568,7 @@ const companionEl = () => $('#oracleCompanion');
 
 // Species art: a real pixel-art sprite per species when one exists. The
 // letter glyph is the fallback until a species has its own sprite —
-// no Oracle should ever be just a floating letter.
+// no Aeon should ever be just a floating letter.
 const SPECIES_SPRITES = {
   boulderbit: 'images/oracle-boulderbit.webp',
   bloopfin: 'images/oracle-bloopfin.webp',
@@ -593,7 +593,7 @@ function spriteMoveFor(speciesId) {
 }
 
 // opts.still: render the sprite with NO idle/move animation (battle field —
-// Chris's rule: battle Oracles stand still except the throw-in and the attack).
+// Chris's rule: battle Aeons stand still except the throw-in and the attack).
 function spriteHtml(oracle, size = 'md', opts = {}) {
   const species = oracle ? getSpecies(oracle.speciesId) : null;
   const shiny = oracle && oracle.isShiny;
@@ -605,16 +605,16 @@ function spriteHtml(oracle, size = 'md', opts = {}) {
   const glyphHtml = img
     ? `<img class="oracle-sprite__img" src="${img}" alt="${esc(oracle.name)}" />`
     : `<span class="oracle-sprite__glyph" aria-hidden="true">${letter}</span>`;
-  return `<div class="oracle-sprite oracle-sprite--${size} ${reduced ? 'oracle-sprite--still' : move ? 'oracle-move--' + move : 'oracle-idle'}" data-sprite="${oracle ? esc(oracle.speciesId) : 'egg'}" title="${oracle ? esc(oracle.name) : 'Oracle egg'}">
+  return `<div class="oracle-sprite oracle-sprite--${size} ${reduced ? 'oracle-sprite--still' : move ? 'oracle-move--' + move : 'oracle-idle'}" data-sprite="${oracle ? esc(oracle.speciesId) : 'egg'}" title="${oracle ? esc(oracle.name) : 'Aeon egg'}">
     ${glyphHtml}
-    ${shiny ? `<span class="oracle-sprite__shiny ${pres.sparkles && !reduced ? 'oracle-sparkle' : 'oracle-sparkle--still'}" title="Shiny Oracle">★ SHINY</span>` : ''}
+    ${shiny ? `<span class="oracle-sprite__shiny ${pres.sparkles && !reduced ? 'oracle-sparkle' : 'oracle-sparkle--still'}" title="Shiny Aeon">★ SHINY</span>` : ''}
     ${oracle ? `<span class="oracle-sprite__type">${esc(oracle.type)}</span>` : ''}
   </div>`;
 }
 
-// Equipped cosmetics show on the Oracle's card, inspect view, and battle
+// Equipped cosmetics show on the Aeon's card, inspect view, and battle
 // sprite area as text badges (placeholder sprite — no invented art).
-// Cosmetics are visual only: a dressed-up Oracle fights exactly like a plain one.
+// Cosmetics are visual only: a dressed-up Aeon fights exactly like a plain one.
 function cosmeticBadgesHtml(oracle) {
   const eq = equippedFor(state.mall, oracle.id);
   const badges = [];
@@ -624,7 +624,7 @@ function cosmeticBadgesHtml(oracle) {
   if (eq.frame) badges.push(`🖼 ${eq.frame.name}`);
   if (eq.background) badges.push(`🌄 ${eq.background.name}`);
   if (!badges.length) return '';
-  return `<p class="cosmetic-badges" title="Cosmetics are visual only — a dressed-up Oracle fights exactly like a plain one.">${badges.map((b) => `<span class="pill">${esc(b)}</span>`).join(' ')}</p>`;
+  return `<p class="cosmetic-badges" title="Cosmetics are visual only — a dressed-up Aeon fights exactly like a plain one.">${badges.map((b) => `<span class="pill">${esc(b)}</span>`).join(' ')}</p>`;
 }
 
 function renderCompanion() {
@@ -642,7 +642,7 @@ function renderCompanion() {
       ${spriteHtml(partner, 'sm')}
       <p><strong>${esc(partner.nickname || partner.name)}</strong> · Lv ${partner.level} ${esc(partner.type)}</p>
       <p class="companion-note">${esc(getAttitude(partner.attitude)?.talks || '')}</p>
-      <p><a href="#/oracles">My Oracles →</a></p>
+      <p><a href="#/oracles">My Aeons →</a></p>
     </div>`;
   } else if (state.waitingOracle) {
     el.innerHTML = `<div class="companion-card">
@@ -650,21 +650,21 @@ function renderCompanion() {
       ${spriteHtml(state.waitingOracle, 'sm')}
       <p><strong>${esc(state.waitingOracle.name)}</strong> is waiting in the Sanctuary.</p>
       <p class="companion-note">It asked to join you once — you can welcome it any time from the Hatchery.</p>
-      <p><a href="#/hatchery">Hatchery →</a> · <a href="#/oracles">My Oracles →</a></p>
+      <p><a href="#/hatchery">Hatchery →</a> · <a href="#/oracles">My Aeons →</a></p>
     </div>`;
   } else if (egg) {
     const p = hatchProgress(egg.actionsDone || 0);
     el.innerHTML = `<div class="companion-card">
       <div class="companion-head">Your companion</div>
-      <div class="oracle-sprite oracle-sprite--sm ${animationsReduced() ? 'oracle-sprite--still' : 'oracle-idle'}" title="Oracle egg"><span class="oracle-sprite__glyph" aria-hidden="true">🥚</span></div>
+      <div class="oracle-sprite oracle-sprite--sm ${animationsReduced() ? 'oracle-sprite--still' : 'oracle-idle'}" title="Aeon egg"><span class="oracle-sprite__glyph" aria-hidden="true">🥚</span></div>
       <p><strong>Your egg</strong> is still in its nest.</p>
       <p class="companion-note">${p.actionsDone}/${p.needed} actions — ${p.ready ? 'ready to hatch!' : 'keep using the site and it will hatch.'}</p>
       <p><a href="#/hatchery">Hatchery →</a></p>
     </div>`;
   } else {
     el.innerHTML = `<div class="companion-card"><div class="companion-head">Your companion</div>
-      <p>No Oracle yet — your first egg is waiting in the <a href="#/hatchery">Hatchery</a>.</p>
-      <p><a href="#/oracles">My Oracles →</a></p></div>`;
+      <p>No Aeon yet — your first egg is waiting in the <a href="#/hatchery">Hatchery</a>.</p>
+      <p><a href="#/oracles">My Aeons →</a></p></div>`;
   }
 }
 
@@ -672,7 +672,7 @@ function renderNotice() {
   const el = noticeEl();
   if (!el) return;
   if (state.pendingHatch && currentRoute !== 'hatchery') {
-    el.innerHTML = `<p>🥚 Your egg hatched! A baby Oracle is waiting to meet you — <a href="#/hatchery">go to the Hatchery</a>.</p>`;
+    el.innerHTML = `<p>🥚 Your egg hatched! A baby Aeon is waiting to meet you — <a href="#/hatchery">go to the Hatchery</a>.</p>`;
     el.hidden = false;
   } else { el.innerHTML = ''; el.hidden = true; }
 }
@@ -705,7 +705,7 @@ function tourCardHtml() {
       <p>${esc(stop.desc)}</p>
       ${partner && step === 0 ? `<p class="tour-self">${introFor(partner)}</p>
       <p>What I'm good at: ${esc((getSpecies(partner.speciesId)?.skills || []).filter((s) => s.rating === 'Expert').map((s) => s.name).join(', ') || 'still finding out')} — and I'm still learning the rest.</p>` : ''}
-      ${last ? `<p><em>“not to worry I can fight my way and learn from other Oracles for new skill sets at the Ranch while socializing with other users oracles!”</em></p>` : ''}
+      ${last ? `<p><em>“not to worry I can fight my way and learn from other Aeons for new skill sets at the Ranch while socializing with other users' Aeons!”</em></p>` : ''}
       <p>
         <button class="btn" data-tour-next type="button">${last ? 'Finish the tour' : 'Next: ' + esc(TOUR_STOPS[step + 1].title)}</button>
         <button class="btn ghost" data-tour-skip type="button">Skip tour</button>
@@ -714,9 +714,9 @@ function tourCardHtml() {
 }
 
 // --- Trainer avatar designer (Dec 6, 2026)
-// The creator opens on first Oracle-area entry, BEFORE the tutorial tour
+// The creator opens on first Aeon-area entry, BEFORE the tutorial tour
 // starts, and is skippable (a default avatar is given). It reopens any time
-// from Options or My Oracles ("Edit avatar"). `draft` is the in-progress
+// from Options or My Aeons ("Edit avatar"). `draft` is the in-progress
 // avatar; it only lands in state.avatar on Save. `fromTour` marks the
 // first-entry flow — on Save/Skip the tour starts after the creator closes.
 // `enlarge` is the click-to-enlarge picker (one part at a time, with mini
@@ -808,11 +808,11 @@ function renderSanctuaryHome() {
   <div class="neon-card sanctuary-home">
     <h2>Welcome to Breachlings</h2>
     <p>Raise the Aeons who broke the firewall. Wren keeps them here in the Sanctuary — pick a sign above to walk into an area.</p>
-    <p><strong>${state.oracles.length}</strong> Oracle${state.oracles.length === 1 ? '' : 's'} in your collection · <strong>${state.party.length}/${MAX_PARTY}</strong> in your party · <strong>${state.lucre}</strong> Lucre · <strong>${state.ranch.dropoffs.length}</strong> at the Ranch</p>
+    <p><strong>${state.oracles.length}</strong> Aeon${state.oracles.length === 1 ? '' : 's'} in your collection · <strong>${state.party.length}/${MAX_PARTY}</strong> in your party · <strong>${state.lucre}</strong> Lucre · <strong>${state.ranch.dropoffs.length}</strong> at the Ranch</p>
     ${egg ? `<p>🥚 Your egg is in its nest — ${p.actionsDone}/${p.needed} actions${p.ready ? ' — ready to hatch!' : ''}. <a href="#/hatchery">Visit the Hatchery →</a></p>` : ''}
-    ${state.pendingHatch ? `<p>🥚 Your egg hatched! <a href="#/hatchery">Go meet your baby Oracle →</a></p>` : ''}
+    ${state.pendingHatch ? `<p>🥚 Your egg hatched! <a href="#/hatchery">Go meet your baby Aeon →</a></p>` : ''}
     <p><a class="game-btn game-btn--leaf explore-entry" href="#/explore">🧭 Explore Lantern Hollow</a></p>
-    <p class="muted">Areas: Explore · Hatchery · My Oracles · Bag · PvP · Dex · Ranch · Mall · Trade &amp; Sell · Options. Each one opens as its own place — hit “← Leave” to come back here.</p>
+    <p class="muted">Areas: Explore · Hatchery · My Aeons · Bag · PvP · Dex · Ranch · Mall · Trade &amp; Sell · Options. Each one opens as its own place — hit “← Leave” to come back here.</p>
   </div>`;
 }
 
@@ -842,13 +842,13 @@ function renderHatchery() {
       <p>
         <button class="btn ghost" data-join="no" type="button">No, I don't trust AI. Even if it only learns from what I do &amp; train it for</button>
       </p>
-      <p class="muted">Oracles are companions, not AI — the profile helper stays off unless you turn it on yourself.</p>
+      <p class="muted">Aeons are companions, not AI — the profile helper stays off unless you turn it on yourself.</p>
     </div>`;
   }
-  // Waiting Oracle (opted out earlier) — the choice is revisitable.
+  // Waiting Aeon (opted out earlier) — the choice is revisitable.
   const waiting = state.waitingOracle ? `
     <div class="neon-card">
-      <h3>A baby Oracle is waiting in the Sanctuary</h3>
+      <h3>A baby Aeon is waiting in the Sanctuary</h3>
       ${spriteHtml(state.waitingOracle, 'md')}
       <p>${introFor(state.waitingOracle)}</p>
       <p class="muted">You said no last time — it waited, it was never deleted. A new egg from the market asks the question again, or you can welcome this one now.</p>
@@ -865,7 +865,7 @@ function renderHatchery() {
     const almost = p.actionsDone >= 7 && !p.ready;
     nests.push(`<div class="nest">
       <div class="nest-hay" aria-hidden="true">🌾</div>
-      <div class="nest-egg ${reduced ? 'nest-egg--still' : 'nest-egg--rock'}" style="${reduced ? '' : `--rock-duration:${(1 / speed).toFixed(2)}s`}" role="img" aria-label="Oracle egg, ${p.actionsDone} of ${p.needed} actions">🥚</div>
+      <div class="nest-egg ${reduced ? 'nest-egg--still' : 'nest-egg--rock'}" style="${reduced ? '' : `--rock-duration:${(1 / speed).toFixed(2)}s`}" role="img" aria-label="Aeon egg, ${p.actionsDone} of ${p.needed} actions">🥚</div>
       <p><strong>${esc(nestEgg.color)} ${esc(nestEgg.shape)} egg</strong></p>
       <p class="muted">${esc(nestEgg.size)} · ${esc(nestEgg.look)} · ${esc(nestEgg.shellFeature)}</p>
       <p class="egg-progress"><strong>${p.actionsDone}/${p.needed} actions${almost ? ' — almost there!' : ''}${p.ready ? ' — ready!' : ''}</strong></p>
@@ -884,10 +884,10 @@ function renderHatchery() {
     ${waiting}
     <div class="nests">${nests.join('')}</div>
     <p class="muted">Your egg hatches after any ${ACTIONS_TO_HATCH} actions on the site — posting, shopping, listening to music, browsing. It all counts, and every visit here counts too.</p>
-    ${state.optedOut ? '<p class="note">You opted out of the Oracle companion. A new egg bought on the market asks the question again.</p>' : ''}`;
+    ${state.optedOut ? '<p class="note">You opted out of the Aeon companion. A new egg bought on the market asks the question again.</p>' : ''}`;
 }
 
-// --- My Oracles
+// --- My Aeons
 function oracleCard(o) {
   const inParty = state.party.includes(o.id);
   const isPartner = state.partnerId === o.id;
@@ -939,13 +939,13 @@ function renderMyOracles() {
     </div>
   </div>`;
   return `
-    <h2>My Oracles</h2>
-    <p class="muted">Your party of up to ${MAX_PARTY}, pinned at the top — your collection box is below. Tap an Oracle to inspect it.</p>
+    <h2>My Aeons</h2>
+    <p class="muted">Your party of up to ${MAX_PARTY}, pinned at the top — your collection box is below. Tap an Aeon to inspect it.</p>
     ${avatarAreaHtml}
     ${displayed ? `<p><strong>${esc(displayed.nickname || displayed.name)}</strong> is showing on your profile. (Change it from its Inspect card.)</p>` : ''}
     ${heldItemNote ? `<p class="note">${esc(heldItemNote)}</p>` : ''}
     <h3>Party (${party.length}/${MAX_PARTY})</h3>
-    <div class="oracle-grid">${party.length ? party.map(oracleCard).join('') : '<p class="muted">No Oracles in your party yet — hatch your egg in the Hatchery first.</p>'}</div>
+    <div class="oracle-grid">${party.length ? party.map(oracleCard).join('') : '<p class="muted">No Aeons in your party yet — hatch your egg in the Hatchery first.</p>'}</div>
     <h3>Collection box (${box.length})</h3>
     <div class="oracle-grid">${box.length ? box.map(oracleCard).join('') : '<p class="muted">Nothing in the box yet.</p>'}</div>
     ${inspectHtml}`;
@@ -976,7 +976,7 @@ function renderInspect(o) {
       </div>
       <div class="inspect-stats">
         <p><strong>${esc(o.type)}</strong> · Level ${o.level} ${o.level >= LEVEL_CAP ? '(max)' : ''}</p>
-        <p class="muted">Born under ${esc(o.type)} — its perfect opposite is <strong>${esc(perfectOppositeOf(o.type) || '—')}</strong>: this Oracle's ${esc(o.type)} moves crit hardest against ${esc(perfectOppositeOf(o.type) || '—')} Oracles — a perfect pairing means a 15% crit chance and ×2.0 crit damage. The battle page shows the same for both sides — the crit is a mechanic to play around, not a gotcha.</p>
+        <p class="muted">Born under ${esc(o.type)} — its perfect opposite is <strong>${esc(perfectOppositeOf(o.type) || '—')}</strong>: this Aeon's ${esc(o.type)} moves crit hardest against ${esc(perfectOppositeOf(o.type) || '—')} Aeons — a perfect pairing means a 15% crit chance and ×2.0 crit damage. The battle page shows the same for both sides — the crit is a mechanic to play around, not a gotcha.</p>
         ${cosmeticBadgesHtml(o)}
         <div class="exp-bar" role="img" aria-label="Experience ${expPct} percent to next level"><div class="exp-bar__fill" style="width:${expPct}%"></div></div>
         <p class="muted">EXP ${o.exp} · ${o.level >= LEVEL_CAP ? 'Level cap reached.' : `${expNow}/${expNext} to level ${o.level + 1}.`}</p>
@@ -987,15 +987,15 @@ function renderInspect(o) {
         <p>Attitude: <strong>${esc(o.attitude)}</strong> (${tiltText}) — ${esc(attitude ? attitude.talks : '')}</p>
         <p>Interests: ${esc((species?.interests || []).join(', ') || '—')}</p>
         <p>Skills: ${(species?.skills || []).map((s) => `${esc(s.name)} (${esc(s.rating)})`).join(', ') || '—'}${o.learnedSkills?.length ? ` · Learned: ${esc(o.learnedSkills.join(', '))}` : ''}</p>
-        <p>Happiness: ${o.happiness || 0} — a happy Oracle earns +10% EXP.</p>
+        <p>Happiness: ${o.happiness || 0} — a happy Aeon earns +10% EXP.</p>
         <p>
           <button class="btn ghost" data-care="feed" data-oracle="${esc(o.id)}" type="button">Feed</button>
           <button class="btn ghost" data-care="play" data-oracle="${esc(o.id)}" type="button">Play</button>
           <button class="btn ghost" data-care="rest" data-oracle="${esc(o.id)}" type="button">Rest</button>
         </p>
         <p><button class="btn ghost" data-display-oracle="${esc(o.id)}" type="button">${state.displayOracleId === o.id ? '✓ Shown on profile' : 'Display on profile'}</button>
-        <span class="muted">${state.displayOracleId === o.id ? 'This Oracle shows on your profile page.' : 'Show this Oracle off on your profile page.'}</span></p>
-        <p>${careMessage ? `<span class="care-note">${esc(careMessage)}</span><br>` : ''}Feed, Play, and Rest each have a 3-hour cooldown per Oracle — the server enforces the same 3 hours, so the timer is real, not just this page. Each care is +${CARE_HAPPINESS_GAIN} Happiness.</p>
+        <span class="muted">${state.displayOracleId === o.id ? 'This Aeon shows on your profile page.' : 'Show this Aeon off on your profile page.'}</span></p>
+        <p>${careMessage ? `<span class="care-note">${esc(careMessage)}</span><br>` : ''}Feed, Play, and Rest each have a 3-hour cooldown per Aeon — the server enforces the same 3 hours, so the timer is real, not just this page. Each care is +${CARE_HAPPINESS_GAIN} Happiness.</p>
       </div>
     </div>
     <h4>Moveset (${o.equippedMoves.length} equipped)</h4>
@@ -1041,7 +1041,7 @@ const OPTION_ROWS = [
   { key: 'animations', label: 'Game animations', explain: 'FULL = idle loops, attack animations, screen shake, the Mall walk-in, the hatching animation. REDUCED = the slow-PC mode: static sprites, no screen shake, shorter transitions, the Mall walk-in replaced by the frozen-frame menu, the hatching animation replaced by a still frame.' },
   { key: 'battleNotifications', label: 'Battle notifications', explain: '“Your opponent moved” / “Your turn” pings for async battles.' },
   { key: 'eggTradeNotifications', label: 'Egg + trade notifications', explain: 'Egg-ready, hatch, trade-offer, and Mall-drop alerts.' },
-  { key: 'showCompanion', label: 'Show companion sprite', explain: 'Whether the Oracle companion sprite follows you on the edit page and other pages. OFF hides the sprite; the helper button stays available in the menu.' },
+  { key: 'showCompanion', label: 'Show companion sprite', explain: 'Whether the Aeon companion sprite follows you on the edit page and other pages. OFF hides the sprite; the helper button stays available in the menu.' },
   { key: 'reduceFlashing', label: 'Reduce flashing', explain: 'When ON: no rapid flashes, no sparkle bursts (shiny sparkles become a still ★ badge), no strobe-like effects. A safety setting, always available.' },
 ];
 
@@ -1073,15 +1073,15 @@ function renderOptions() {
       <label><input type="range" min="15" max="100" step="5" value="${Math.round((state.options.gbOpacity ?? 0.55) * 100)}" data-option-gb-opacity aria-label="Game Boy controls opacity"> <span data-option-gb-opacity-val>${Math.round((state.options.gbOpacity ?? 0.55) * 100)}%</span></label>
     </div>
     <div class="neon-card">
-      <h3>Oracle helper — opt-in, off by default</h3>
-      <p>The Oracle helper arranges your profile for you — but only if you turn it on. It is <strong>${state.helperOptIn ? 'ON' : 'OFF'}</strong> right now, and nothing about it runs while it is off.</p>
+      <h3>Aeon helper — opt-in, off by default</h3>
+      <p>The Aeon helper arranges your profile for you — but only if you turn it on. It is <strong>${state.helperOptIn ? 'ON' : 'OFF'}</strong> right now, and nothing about it runs while it is off.</p>
       <p><button class="btn ghost" data-helper-toggle type="button">${state.helperOptIn ? 'Turn the helper off' : 'Turn the helper on'}</button>
-      <button class="btn" data-helper-ask type="button">Ask my Oracle to arrange my profile</button></p>
-      <p id="helperNote" class="muted">${state.helperOptIn ? 'Helper is on, but the helper itself is not built in this phase — it will arrange your profile when it lands in a later phase. No AI runs yet.' : 'The helper is off by default. Turn it on and your Oracle will arrange your profile for you when the helper lands — it only ever learns from what you do and what you train it for.'}</p>
+      <button class="btn" data-helper-ask type="button">Ask my Aeon to arrange my profile</button></p>
+      <p id="helperNote" class="muted">${state.helperOptIn ? 'Helper is on, but the helper itself is not built in this phase — it will arrange your profile when it lands in a later phase. No AI runs yet.' : 'The helper is off by default. Turn it on and your Aeon will arrange your profile for you when the helper lands — it only ever learns from what you do and what you train it for.'}</p>
     </div>
     <div class="neon-card">
       <h3>Your trainer</h3>
-      <p class="muted">Your avatar — what opponents see standing next to your Oracle in battle.</p>
+      <p class="muted">Your avatar — what opponents see standing next to your Aeon in battle.</p>
       <p><span class="av-mini">${avatarSvg(state.avatar || DEFAULT_AVATAR)}</span></p>
       <p><button class="btn" data-avatar-edit type="button">✏️ Edit avatar</button></p>
       <p class="muted">New shirts, pants, shoes, and hats are sold in the Mall (The Trainer's Trunk) — buy them there, then pick them here.</p>
@@ -1144,13 +1144,13 @@ function logLineText(ev) {
       const reason = ev.reason === 'move-limit'
         ? `used up its moves (${o?.move_limit ?? '?'} max)`
         : `timed out (${o?.timeout_turns ?? '?'} turn${(o?.timeout_turns ?? 2) > 1 ? 's' : ''} with no move)`;
-      return `⚡ ${who(ev.side, ev.oracleId)} — a powerful Oracle — ${reason} and returns to the party for good. It cannot come back out in this battle.`;
+      return `⚡ ${who(ev.side, ev.oracleId)} — a powerful Aeon — ${reason} and returns to the party for good. It cannot come back out in this battle.`;
     }
     case 'move-unlocked': { const move = getMoveById(ev.moveId); return `${who(0, ev.oracleId)} learned ${move ? move.name : ev.moveId}!`; }
     case 'level-up': return `${who(0, ev.oracleId)} leveled up to level ${ev.level}!`;
     case 'exp': return `${who(ev.side, ev.oracleId)} gained ${ev.amount} EXP${ev.levelsGained ? ` and leveled up ${ev.levelsGained} time${ev.levelsGained > 1 ? 's' : ''}` : ''}.`;
     // Status-effect events (engine contract — the engine sets oracle.status
-    // on the battle-state Oracle and emits these; if they never arrive the
+    // on the battle-state Aeon and emits these; if they never arrive the
     // lines simply never render).
     case 'status-inflicted': {
       const o = activeBattle ? battleOracleById(activeBattle, ev.targetId) : null;
@@ -1175,14 +1175,14 @@ function logLineText(ev) {
     case 'switch': {
       const inO = activeBattle ? battleOracleById(activeBattle, ev.oracleId) : null;
       const outO = activeBattle ? battleOracleById(activeBattle, ev.outId) : null;
-      return `You withdrew ${outO ? oracleDisplayName(outO) : 'your Oracle'} and sent out ${inO ? oracleDisplayName(inO) : 'another Oracle'}!`;
+      return `You withdrew ${outO ? oracleDisplayName(outO) : 'your Aeon'} and sent out ${inO ? oracleDisplayName(inO) : 'another Aeon'}!`;
     }
     case 'battle-end': return ev.winner === null ? 'The battle ended in a draw.' : ev.winner === 0 ? 'You won the battle!' : `${battleMeta?.foeName || 'The foe'} won the battle.`;
     default: return ev.type;
   }
 }
 
-// The practice bot picks a move for each of its active Oracles.
+// The practice bot picks a move for each of its active Aeons.
 // Easy/normal: random affordable move. Hard: the strongest affordable move.
 function botChooseMoves(battle, difficulty) {
   const side = battle.sides[1];
@@ -1322,7 +1322,7 @@ function clearBattleAnims() {
 // back to its previous percentage, then to the target in the next frame,
 // so the CSS transition has something to animate from. Called after every
 // render while a battle is on screen; the previous displayed value per
-// Oracle lives in battleNumsPrev (reset when a battle starts).
+// Aeon lives in battleNumsPrev (reset when a battle starts).
 function animateBattleNums() {
   if (animationsReduced()) { battleNumsPrev = {}; return; }
   // Bar fills: set back to the previous percentage, then to the target —
@@ -1368,7 +1368,7 @@ function animateBattleNums() {
 }
 
 // Status badges on the HP plate (engine contract: oracle.status is null |
-// 'confused' | 'paralyzed' | 'poisoned' | 'infatuated' on the battle-state Oracle).
+// 'confused' | 'paralyzed' | 'poisoned' | 'infatuated' on the battle-state Aeon).
 const STATUS_LABELS = {
   confused: ['💫', 'Dizzy'],
   paralyzed: ['⚡', 'Shocked'],
@@ -1377,7 +1377,7 @@ const STATUS_LABELS = {
 };
 
 // Gender marker (Dec 6, 2026): read oracle.gender, never guess — missing
-// gender shows nothing. Oracles hatched before gender existed get a stable
+// gender shows nothing. Aeons hatched before gender existed get a stable
 // one from their id (engine ensureGender, applied at load).
 function genderMarkerHtml(oracle) {
   if (!oracle) return '';
@@ -1395,7 +1395,7 @@ function heldItemPillHtml(heldItem) {
   return ` <span class="held-item-pill" title="${esc(def.description || '')}">${icon} ${esc(def.name)}</span>`;
 }
 
-// Held items (Dec 6, 2026): one per Oracle. Equipping swaps the old one
+// Held items (Dec 6, 2026): one per Aeon. Equipping swaps the old one
 // back into the Bag; unequipping returns it. Both persist with save().
 const HELD_ITEM_IDS = ['divers-suit', 'spiked-armor'];
 function equipHeldItem(oracleId, itemId) {
@@ -1429,7 +1429,7 @@ function unequipHeldItem(oracleId) {
   save();
   return `${o.nickname || o.name} put the ${name} back in the Bag.`;
 }
-// Held-item row on an Oracle card: current held item (or None) + Equip
+// Held-item row on an Aeon card: current held item (or None) + Equip
 // buttons for the held items in the Bag + Unequip.
 function heldItemRowHtml(o) {
   const held = o.heldItem || null;
@@ -1512,7 +1512,7 @@ function startBattle(myPicks, foeParty, meta) {
   const myParty = myPicks.map((id) => state.oracles.find((o) => o.id === id)).filter(Boolean);
   if (myParty.length === 0) return false;
   // 2v2: the two picks lead, and the third party member (if any) waits on the
-  // bench — KO sends the next Oracle in (doc §7/§10). 1v1 ends on the KO.
+  // bench — KO sends the next Aeon in (doc §7/§10). 1v1 ends on the KO.
   if (meta.format === '2v2') {
     const bench = state.party.filter((id) => !myPicks.includes(id))
       .map((id) => state.oracles.find((o) => o.id === id)).filter(Boolean);
@@ -1539,7 +1539,7 @@ function startBattle(myPicks, foeParty, meta) {
     ...activeBattle.sides[1].active.map((i) => activeBattle.sides[1].party[i].id),
   ]);
   battleThrowInAt = Date.now();
-  // Bot battles get a random trainer standing beside the foe's Oracle.
+  // Bot battles get a random trainer standing beside the foe's Aeon.
   // trainers.js is built in parallel — if it hasn't landed yet, no trainer
   // shows rather than breaking the page. The bot pairing stays RANDOM.
   if (meta.kind === 'bot') {
@@ -1571,14 +1571,14 @@ function botPartyFor(leadLevel, format) {
   }));
 }
 
-// Copy the battle's Oracle snapshots back onto the real owned Oracles when a
+// Copy the battle's Aeon snapshots back onto the real owned Aeons when a
 // battle ends (EXP, levels, stats, SP spent). HP is restored to full after
 // the fight — an interpretation for this local phase, logged in the build log:
-// the doc never says battles leave Oracles hurt between fights, and a hurt
+// the doc never says battles leave Aeons hurt between fights, and a hurt
 // party would make the next bot fight unwinnable without pots.
 function copyBattleBack(battle) {
   // Post-battle refill (Dec 6, 2026 — Ruby rule): a regular battle leaves
-  // the Oracle ready for the next fight — HP + SP both back to full.
+  // the Aeon ready for the next fight — HP + SP both back to full.
   // Tournaments (future, Chris will make them) do NOT auto-heal between
   // rounds, so the refill is a per-battle-type rule, not a hard-coded
   // "always refill" — a tournament battle opts out by kind.
@@ -1621,7 +1621,7 @@ function finishBattle() {
     const o = battleOracleById(battle, e.oracleId);
     return `${oracleDisplayName(o)} +${e.amount} EXP${e.levelsGained ? ` (leveled up ×${e.levelsGained})` : ''}`;
   });
-  // EXP bars for the win screen: per-Oracle fill from the progress it had
+  // EXP bars for the win screen: per-Aeon fill from the progress it had
   // before the award to the progress it has after (100% when it leveled up).
   // EXP uses the existing formula — this only surfaces it.
   const pctInLevel = (exp, lv) => {
@@ -1756,7 +1756,7 @@ function resolveRound() {
 
 // --- Ranch settle ---
 // Applies the gains for the full hours since the last settle, against the
-// shared daily budget (ranch.js chrGain) and the +10 per-Oracle cap. Called
+// shared daily budget (ranch.js chrGain) and the +10 per-Aeon cap. Called
 // on render and every 30s while the Ranch board is open, so the budget
 // visibly counts down as hours pass. Partial hours never count (doc §9).
 function todayStr() {
@@ -1855,7 +1855,7 @@ function partyOracles() {
 function renderPvp() {
   if (activeBattle || battleResult) return renderBattle();
   const party = partyOracles();
-  // Picks only ever hold battle-ready Oracles (Ranch'd Oracles can't fight).
+  // Picks only ever hold battle-ready Aeons (Ranch'd Aeons can't fight).
   pvpUi.picks = pvpUi.picks.filter((id) => party.some((o) => o.id === id) && !isAtRanch(id));
   const challengeMatch = (location.hash || '').match(/challenge=([\w-]+)/);
   const incoming = challengeMatch ? state.challenges.find((c) => c.id === challengeMatch[1] && c.status === 'waiting') : null;
@@ -1872,7 +1872,7 @@ function renderPvp() {
 
   return `
   <h2>PvP</h2>
-  <p class="muted">The firewall's arena — where captured spirits test each other. Battles are turn-based: pick a move, the faster Oracle goes first (SPD, then level), and the first side to knock out all of the other's fighting Oracles wins.</p>
+  <p class="muted">The firewall's arena — where captured spirits test each other. Battles are turn-based: pick a move, the faster Aeon goes first (SPD, then level), and the first side to knock out all of the other's fighting Aeons wins.</p>
   <p><strong>Win streak: ${state.winStreak}</strong> — your next win vs a real player pays <strong>${streakNext} Lucre</strong> (100 → 200 → 300, max triple; a loss breaks the streak). · Lucre: <strong>${state.lucre}</strong> · PvP record: ${state.totalPvpWins} wins / ${state.totalPvpLosses} losses · Common Candy: ${state.totalPvpWins % 10}/10 wins (${candyToGo} to go — one candy per 10 wins).</p>
 
   ${incoming ? `
@@ -1890,8 +1890,8 @@ function renderPvp() {
       <button class="btn ${pvpUi.format === '1v1' ? '' : 'ghost'}" data-pvp-format="1v1" type="button">1v1</button>
       <button class="btn ${pvpUi.format === '2v2' ? '' : 'ghost'}" data-pvp-format="2v2" type="button">2v2</button>
     </p>
-    <h3>2. Pick your Oracles (${pvpUi.format === '1v1' ? '1' : '2'} from your party of ${MAX_PARTY})</h3>
-    ${party.length === 0 ? '<p class="muted">No Oracles in your party yet — hatch your egg in the Hatchery first.</p>' : ''}
+    <h3>2. Pick your Aeons (${pvpUi.format === '1v1' ? '1' : '2'} from your party of ${MAX_PARTY})</h3>
+    ${party.length === 0 ? '<p class="muted">No Aeons in your party yet — hatch your egg in the Hatchery first.</p>' : ''}
     <div class="oracle-grid">
       ${party.map((o) => {
         const atRanch = isAtRanch(o.id);
@@ -1949,7 +1949,7 @@ function renderPvp() {
 
   <div class="neon-card" data-pvp-bot-panel>
     <h3>Practice bot</h3>
-    <p class="muted">Nobody on? Fight a decent bot instead. The bot draws a random Oracle out of only 5 — Boulderbit, Bloopfin, Sparkit, Cindercub, and Wisplet (placeholder roster; Chris picks the final 5).</p>
+    <p class="muted">Nobody on? Fight a decent bot instead. The bot draws a random Aeon out of only 5 — Boulderbit, Bloopfin, Sparkit, Cindercub, and Wisplet (placeholder roster; Chris picks the final 5).</p>
     <p>Challenge level:
       ${Object.entries(BOT_DIFFICULTIES).map(([key, d]) => `<button class="btn ${pvpUi.difficulty === key ? '' : 'ghost'}" data-pvp-difficulty="${key}" type="button">${d.label}</button>`).join('')}
     </p>
@@ -1979,7 +1979,7 @@ function battleFighterHtml(battle, sideIdx, partyIdx) {
     <p class="battle-plate__type muted">${esc(oracle.type)} · Perfect opposite: <strong>${esc(perfectOppositeOf(oracle.type) || '—')}</strong></p>
     <div class="battle-bar-row"><span class="battle-bar__label">HP</span><div class="battle-bar battle-bar--hp" role="img" aria-label="HP ${oracle.hp} of ${oracle.maxHp}"><div class="battle-bar__fill ${hpClass}" data-battle-fill="hp" data-oracle-id="${esc(oracle.id)}" data-value="${hpP}" style="width:${hpP}%"></div></div><span class="battle-bar__nums" data-battle-nums="hp" data-oracle-id="${esc(oracle.id)}" data-value="${oracle.hp}" data-max="${oracle.maxHp}">${oracle.hp}/${oracle.maxHp}</span></div>
     <div class="battle-bar-row"><span class="battle-bar__label">SP</span><div class="battle-bar battle-bar--sp" role="img" aria-label="SP ${oracle.sp} of ${oracle.maxSp}"><div class="battle-bar__fill battle-bar__fill--sp" data-battle-fill="sp" data-oracle-id="${esc(oracle.id)}" data-value="${spP}" style="width:${spP}%"></div></div><span class="battle-bar__nums" data-battle-nums="sp" data-oracle-id="${esc(oracle.id)}" data-value="${oracle.sp}" data-max="${oracle.maxSp}">${oracle.sp}/${oracle.maxSp}</span></div>
-    ${powerful ? `<p class="powerful-note">⚡ Powerful Oracle — ${movesUsed}/${limit} moves used${(oracle.timeout_turns || 2) === 1 ? ' · 1 turn to move or it times out' : ''}. Recalled Oracles cannot return in this battle.</p>` : ''}
+    ${powerful ? `<p class="powerful-note">⚡ Powerful Aeon — ${movesUsed}/${limit} moves used${(oracle.timeout_turns || 2) === 1 ? ' · 1 turn to move or it times out' : ''}. Recalled Aeons cannot return in this battle.</p>` : ''}
   </div>`;
 }
 
@@ -2008,7 +2008,7 @@ function battleTypeFxSvg(type) {
 // The field sprite: STILL by default (no idle hop/bob/drift on the battle
 // field — Chris's rule, and it costs no bandwidth). Only the throw-in and
 // the attack lunge/spin/burst/glow/flash animate, once each.
-// The player's Oracle is shown FROM BEHIND: the existing front sprite
+// The player's Aeon is shown FROM BEHIND: the existing front sprite
 // flipped horizontally + scaled up — a placeholder until true back-view
 // sprites exist.
 function battleFighterSpriteHtml(battle, sideIdx, partyIdx) {
@@ -2043,9 +2043,9 @@ function battleFighterSpriteHtml(battle, sideIdx, partyIdx) {
   </div>`;
 }
 
-// One green EXP bar per Oracle on the win screen, filling from the progress
+// One green EXP bar per Aeon on the win screen, filling from the progress
 // it had before the award to the progress it has after (100% + "Leveled
-// up!" when it crossed a level). Most Oracles start at level 1, so the
+// up!" when it crossed a level). Most Aeons start at level 1, so the
 // first win fills from 0% — visible and satisfying by design.
 function expBarHtml(bar) {
   return `<div class="battle-exp-bar">
@@ -2072,7 +2072,7 @@ function renderBattle() {
       playWinFanfare();
     }
     // The result is a game screen, not a receipt: a big VICTORY / DEFEAT
-    // banner and the player's surviving Oracles standing in it.
+    // banner and the player's surviving Aeons standing in it.
     const survivors = activeBattle ? activeBattle.sides[0].party.filter((o) => o.hp > 0) : [];
     return `<h2>PvP — ${draw ? 'Draw' : won ? 'You won!' : 'You lost'}</h2>
     <div class="neon-card battle-result">
@@ -2126,11 +2126,11 @@ function renderBattle() {
     return `<div class="battle-moves">
       <p><strong>${esc(oracleDisplayName(oracle))}</strong> — pick a move:</p>
       <div class="move-grid">${buttons}${nudgeBtn}</div>
-      ${chosen ? `<p class="muted">Chosen: ${esc((getMoveById(chosen) || {}).name || chosen)} — waiting for your other Oracle…</p>` : ''}
+      ${chosen ? `<p class="muted">Chosen: ${esc((getMoveById(chosen) || {}).name || chosen)} — waiting for your other Aeon…</p>` : ''}
     </div>`;
   }).join('')}</div>`;
   const bagPanel = usableItems.length ? `<div class="battle-panel">
-    <p><strong>Use an item — it takes the turn.</strong> Your Oracle doesn't attack this round; the foe still does.</p>
+    <p><strong>Use an item — it takes the turn.</strong> Your Aeon doesn't attack this round; the foe still does.</p>
     ${usableItems.map((item) => {
       const def = ITEM_DEFS[item.id];
       const effect = CONSUMABLES[item.id]?.description || (item.id === 'health-pot' ? 'restores 20 HP' : item.id === 'sp-pot' ? 'restores 10 SP' : item.id === 'mighty-health-pot' ? 'restores 50 HP' : item.id === 'mighty-sp-pot' ? 'restores 25 SP' : item.id === 'grand-elixir' ? 'restores all HP and all SP' : 'infatuates the foe for 3 turns — opposite genders only');
@@ -2138,7 +2138,7 @@ function renderBattle() {
     }).join('')}
   </div>` : `<div class="battle-panel"><p class="muted">No usable items in your Bag — potions, drinks, tonics, and cures from The Alchemist show up here when you have them.</p></div>`;
   const switchPanel = bench.length ? `<div class="battle-panel">
-    <p><strong>Switching takes the turn.</strong> Your Oracle doesn't attack this round; the foe still does. The new Oracle comes in with a throw-in.</p>
+    <p><strong>Switching takes the turn.</strong> Your Aeon doesn't attack this round; the foe still does. The new Aeon comes in with a throw-in.</p>
     ${bench.map((o) => {
       const benchIdx = mySide.party.indexOf(o);
       return mySide.active.map((pi, slot) => {
@@ -2146,7 +2146,7 @@ function renderBattle() {
         return `<p><button class="btn" data-battle-switch="${benchIdx}" data-battle-slot="${slot}" type="button">Send in ${esc(oracleDisplayName(o))} (Lv ${o.level}) — swap out ${esc(oracleDisplayName(out))}</button></p>`;
       }).join('');
     }).join('')}
-  </div>` : `<div class="battle-panel"><p class="muted">No bench Oracle to switch in — in 1v1 your party fights with just the one Oracle out; in 2v2 the third party member waits on the bench.</p></div>`;
+  </div>` : `<div class="battle-panel"><p class="muted">No bench Aeon to switch in — in 1v1 your party fights with just the one Aeon out; in 2v2 the third party member waits on the bench.</p></div>`;
   const menuHtml = `<div class="battle-menu" role="group" aria-label="Battle menu">
     ${BATTLE_VINE_SVG}
     <div class="battle-menu__grid">
@@ -2155,7 +2155,7 @@ function renderBattle() {
       <button class="battle-menu__btn ${battleUi.panel === 'bag' ? 'battle-menu__btn--active' : ''}" data-battle-menu="bag" type="button">🎒 Bag</button>
       <button class="battle-menu__btn ${battleUi.panel === 'switch' ? 'battle-menu__btn--active' : ''}" data-battle-menu="switch" type="button" ${bench.length ? '' : 'disabled'}>🔄 Switch</button>
     </div>
-    ${bench.length ? '' : '<p class="battle-menu__note">Switch is off — no bench Oracle in this battle.</p>'}
+    ${bench.length ? '' : '<p class="battle-menu__note">Switch is off — no bench Aeon in this battle.</p>'}
   </div>`;
 
   return `<h2>PvP — ${esc(meta.format)} vs ${esc(meta.foeName)}</h2>
@@ -2165,13 +2165,13 @@ function renderBattle() {
       <div class="battle-scene battle-scene--${arena}">
         ${battleArenaSceneHtml(arena)}
         <div class="battle-field">
-          <div class="battle-field__cell battle-field__foe-plate">${foeSide.active.map((pi) => battleFighterHtml(battle, 1, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
-          <div class="battle-field__cell battle-field__foe-sprites">${trainerHtml}${foeSide.active.map((pi) => battleFighterSpriteHtml(battle, 1, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
+          <div class="battle-field__cell battle-field__foe-plate">${foeSide.active.map((pi) => battleFighterHtml(battle, 1, pi)).join('') || '<p class="muted">No Aeons out.</p>'}</div>
+          <div class="battle-field__cell battle-field__foe-sprites">${trainerHtml}${foeSide.active.map((pi) => battleFighterSpriteHtml(battle, 1, pi)).join('') || '<p class="muted">No Aeons out.</p>'}</div>
           <div class="battle-field__cell battle-field__you-sprites"><div class="battle-trainer battle-trainer--you" title="You — your trainer avatar">
     <div class="battle-trainer__art">${playerAvatarBackSvg()}</div>
     <p class="battle-trainer__name">You</p>
-  </div>${mySide.active.map((pi) => battleFighterSpriteHtml(battle, 0, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
-          <div class="battle-field__cell battle-field__you-plate">${mySide.active.map((pi) => battleFighterHtml(battle, 0, pi)).join('') || '<p class="muted">No Oracles out.</p>'}</div>
+  </div>${mySide.active.map((pi) => battleFighterSpriteHtml(battle, 0, pi)).join('') || '<p class="muted">No Aeons out.</p>'}</div>
+          <div class="battle-field__cell battle-field__you-plate">${mySide.active.map((pi) => battleFighterHtml(battle, 0, pi)).join('') || '<p class="muted">No Aeons out.</p>'}</div>
         </div>
       </div>
       ${menuHtml}
@@ -2226,21 +2226,21 @@ function renderRanch() {
       })()}
       <p class="ranch-actions">
         <button class="btn ghost" data-ranch-feed="${esc(oracle.id)}" type="button">Feed</button>
-        <button class="btn ghost" data-ranch-play="${esc(oracle.id)}" type="button">Play with Oracle</button>
-        <button class="btn ghost" data-ranch-add type="button">Add another Oracle</button>
-        <button class="btn ghost" data-ranch-giveaway="${esc(oracle.id)}" type="button">Give away Oracle</button>
+        <button class="btn ghost" data-ranch-play="${esc(oracle.id)}" type="button">Play with Aeon</button>
+        <button class="btn ghost" data-ranch-add type="button">Add another Aeon</button>
+        <button class="btn ghost" data-ranch-giveaway="${esc(oracle.id)}" type="button">Give away Aeon</button>
       </p>
-      <p class="muted">Feed uses the usual care for now (+5 Happiness, 3-hour cooldown) — there is no feed item in the Bag yet; Chris to confirm what Oracles eat.</p>
+      <p class="muted">Feed uses the usual care for now (+5 Happiness, 3-hour cooldown) — there is no feed item in the Bag yet; Chris to confirm what Aeons eat.</p>
       <p><button class="btn" data-ranch-pickup="${esc(oracle.id)}" type="button">Pick up</button></p>
     </article>`;
   };
 
   // The Ranch field (Dec 6, 2026) — its OWN section, not the hero: the same
   // Ranch background re-framed (lower crop, warm morning tint, fence strip),
-  // with the Oracles actually in it, hopping and drifting toward each other.
+  // with the Aeons actually in it, hopping and drifting toward each other.
   // Sample residents join the field too (Dec 6, 2026 fix): otherwise a Ranch
-  // with no dropped-off Oracle looks dead, and the whole point of the Ranch
-  // is a few Oracles hopping around and socializing. Samples are marked.
+  // with no dropped-off Aeon looks dead, and the whole point of the Ranch
+  // is a few Aeons hopping around and socializing. Samples are marked.
   const fieldOracles = dropoffs.map((d) => state.oracles.find((o) => o.id === d.oracleId)).filter(Boolean);
   const fieldSamples = samples.filter((s) => !fieldOracles.some((o) => o.speciesId === s.speciesId));
   const fieldAll = [...fieldOracles, ...fieldSamples];
@@ -2263,23 +2263,23 @@ function renderRanch() {
           <div class="ranch-field__label"><strong>${esc(o.nickname || o.name)}</strong>${isSample ? ' <span class="muted">sample</span>' : ''} <span title="${esc(mood.label)}">${mood.icon}</span><br><span class="ranch-field__hearts" title="Happiness ${o.happiness || 0} of 100">${happinessHearts(o.happiness || 0)}</span> <span class="muted">${o.happiness || 0}</span></div>
         </div>
       </div>`;
-    }).join('') : `<p class="ranch-field__empty">Nobody is playing in the field right now — drop an Oracle off below and it will show up here, hopping around with the others.</p>`}
+    }).join('') : `<p class="ranch-field__empty">Nobody is playing in the field right now — drop an Aeon off below and it will show up here, hopping around with the others.</p>`}
   </div>`;
 
   return `
-  <h2>Oracle Ranch</h2>
-  <p class="muted">The bottom part of the Sanctuary — where captured spirits play, socialize, and learn from each other. Drop an Oracle off, pick a Ranch Oracle to spend time with, and pick it back up whenever you like. While it's here it's out of your party — it can't battle until you pick it up.</p>
+  <h2>Aeon Ranch</h2>
+  <p class="muted">The bottom part of the Sanctuary — where captured spirits play, socialize, and learn from each other. Drop an Aeon off, pick a Ranch Aeon to spend time with, and pick it back up whenever you like. While it's here it's out of your party — it can't battle until you pick it up.</p>
   ${fieldHtml}
   <div class="neon-card ranch-budget">
-    <p><strong>Daily CHR budget: ${state.ranch.dailyBudgetUsedHours}h used of ${DAILY_CHR_BUDGET_HOURS}h</strong> (${budgetLeft}h left today — resets tomorrow). The 5 hours are shared across ALL of your Oracles: 2 hours on one + 3 hours on another = the day's budget used. When the budget is used up, Oracles can still visit and socialize, but they earn no more CHR until tomorrow — Familiarity and Happiness still accrue.</p>
-    <p class="muted">CHR grows by time at the Ranch — <strong>Kindred signs +1 per 45 minutes, Good and Neutral +1 per hour, Clash +1 per 2 hours</strong> (but Clash pairs learn Familiarity 10% faster). Up to +${RANCH_CHR_CAP} total per Oracle. A shared interest or attitudes that get along lifts a pair one tier — a Clash pair with something in common softens to Neutral. CHR is social-only — it makes an Oracle warmer, more precise, and more helpful when it talks to you, and faster at learning here. It never adds battle power.</p>
+    <p><strong>Daily CHR budget: ${state.ranch.dailyBudgetUsedHours}h used of ${DAILY_CHR_BUDGET_HOURS}h</strong> (${budgetLeft}h left today — resets tomorrow). The 5 hours are shared across ALL of your Aeons: 2 hours on one + 3 hours on another = the day's budget used. When the budget is used up, Aeons can still visit and socialize, but they earn no more CHR until tomorrow — Familiarity and Happiness still accrue.</p>
+    <p class="muted">CHR grows by time at the Ranch — <strong>Kindred signs +1 per 45 minutes, Good and Neutral +1 per hour, Clash +1 per 2 hours</strong> (but Clash pairs learn Familiarity 10% faster). Up to +${RANCH_CHR_CAP} total per Aeon. A shared interest or attitudes that get along lifts a pair one tier — a Clash pair with something in common softens to Neutral. CHR is social-only — it makes an Aeon warmer, more precise, and more helpful when it talks to you, and faster at learning here. It never adds battle power.</p>
     ${lastRanchNote ? `<p class="ranch-note">🌾 ${esc(lastRanchNote)}</p>` : ''}
   </div>
 
-  <h3>Your Oracles at the Ranch (${dropoffs.length})</h3>
-  <div class="oracle-grid">${dropoffs.length ? dropoffs.map(dropoffCard).join('') : '<p class="muted">Nobody is at the Ranch right now. Drop an Oracle off below.</p>'}</div>
+  <h3>Your Aeons at the Ranch (${dropoffs.length})</h3>
+  <div class="oracle-grid">${dropoffs.length ? dropoffs.map(dropoffCard).join('') : '<p class="muted">Nobody is at the Ranch right now. Drop an Aeon off below.</p>'}</div>
 
-  <h3 id="ranchDropoffPicker">Drop an Oracle off</h3>
+  <h3 id="ranchDropoffPicker">Drop an Aeon off</h3>
   <div class="oracle-grid" id="ranchDropoffGrid">
     ${myOracles.filter((o) => !isAtRanch(o.id)).map((o) => `
     <article class="neon-card oracle-card">
@@ -2288,11 +2288,11 @@ function renderRanch() {
       <p>${esc(o.type)} · Lv ${o.level} · CHR ${o.stats.chr} · Ranch CHR +${o.ranchChrGained || 0}/${RANCH_CHR_CAP}</p>
       <p class="muted">Spend time with:</p>
       <p>${samples.map((s) => `<button class="btn ghost" data-ranch-drop="${esc(o.id)}" data-ranch-partner="${esc(s.id)}" type="button">${esc(s.name)} (${esc(s.type)})</button>`).join(' ')}</p>
-    </article>`).join('') || '<p class="muted">No Oracles to drop off — hatch your egg in the Hatchery first.</p>'}
+    </article>`).join('') || '<p class="muted">No Aeons to drop off — hatch your egg in the Hatchery first.</p>'}
   </div>
 
-  <h3>Ranch residents — other users' Oracles</h3>
-  <p class="muted">Owners choose which of their Oracles to place in the Ranch — nothing is displayed without the owner choosing it. The residents below are <strong>sample Ranch residents (placeholder stand-ins built from the species data, for local verification)</strong> — real residents from other users arrive with accounts.</p>
+  <h3>Ranch residents — other users' Aeons</h3>
+  <p class="muted">Owners choose which of their Aeons to place in the Ranch — nothing is displayed without the owner choosing it. The residents below are <strong>sample Ranch residents (placeholder stand-ins built from the species data, for local verification)</strong> — real residents from other users arrive with accounts.</p>
   <div class="oracle-grid">
     ${samples.map((s) => {
       const species = getSpecies(s.speciesId);
@@ -2352,14 +2352,14 @@ function renderDex() {
   const ownedCount = SPECIES.filter((s) => state.dex[s.id]?.owned || state.dex[s.id]?.previouslyOwned).length;
   return `
   <h2>Dex — the Digital Grimoire</h2>
-  <p class="muted">The Oracle wiki — a bestiary of every species, ones you have owned, ones you traded away, and ones you have only seen. Seen in battle or at the Ranch registers the entry. Owning a species shows everything immediately; the owned symbol stays <strong>empty</strong> for a species you have never owned, even if you have unlocked its full info by battling it 15 times — that empty slot is the collector's itch.</p>
+  <p class="muted">The Aeon wiki — a bestiary of every species, ones you have owned, ones you traded away, and ones you have only seen. Seen in battle or at the Ranch registers the entry. Owning a species shows everything immediately; the owned symbol stays <strong>empty</strong> for a species you have never owned, even if you have unlocked its full info by battling it 15 times — that empty slot is the collector's itch.</p>
   <p><strong>${seenCount}/10 seen · ${ownedCount}/10 owned (now or ever)</strong></p>
   <div class="dex-grid">${cards}</div>
   <p class="muted">Tiers: seen → name only · 5 battles → skillset + element · 10 battles → specialties + skills + traits · 15 battles → weakness + not-good-at + full description · owned → everything immediately. Bot battles never register Dex entries — only real battles and Ranch encounters do.</p>`;
 }
 
 // --- Mall (#/mall) ---
-// Cosmetics only, visual only — a dressed-up Oracle fights exactly like a
+// Cosmetics only, visual only — a dressed-up Aeon fights exactly like a
 // plain one. Bought with Lucre (client-side deduction; the best-effort state
 // sync carries it — server-authoritative purchase is a later hardening item).
 // The first-visit walk-in animation is Phase 4 (Hawkins): this page records
@@ -2377,7 +2377,7 @@ function mallItemControls(item) {
     return `<p><strong>${item.priceLucre} Lucre</strong>${inBag ? ` · In your Bag ×${inBag.qty}` : ''}</p>
       <p><button class="btn" data-mall-buy="${esc(item.id)}" type="button" ${afford ? '' : 'disabled'}>Buy for ${item.priceLucre} Lucre</button>
       ${afford ? '' : `<span class="muted">Not enough Lucre — you hold ${state.lucre}.</span>`}</p>
-      <p class="muted">${item.slot === 'held' ? 'Held item — equip it on an Oracle from My Oracles or the Bag.' : 'Goes straight into your Bag, ready for battle.'}</p>`;
+      <p class="muted">${item.slot === 'held' ? 'Held item — equip it on an Aeon from My Aeons or the Bag.' : 'Goes straight into your Bag, ready for battle.'}</p>`;
   }
   // Trainer clothes live in the avatar wardrobe — owned means the style is
   // unlocked in the avatar editor, not in state.mall.owned.
@@ -2390,7 +2390,7 @@ function mallItemControls(item) {
         ${afford ? '' : `<span class="muted">Not enough Lucre — you hold ${state.lucre}.</span>`}</p>
         <p class="muted">Unlocks this style in the avatar editor.</p>`;
     }
-    return `<p><span class="pill"><b>Owned</b></span> <span class="muted">In your wardrobe — pick it in the avatar editor (Options or My Oracles).</span></p>`;
+    return `<p><span class="pill"><b>Owned</b></span> <span class="muted">In your wardrobe — pick it in the avatar editor (Options or My Aeons).</span></p>`;
   }
   const owned = ownsItem(state.mall, item.id);
   if (!owned) {
@@ -2415,7 +2415,7 @@ function mallItemControls(item) {
     equipHtml += state.oracles.length
       ? `<p><label>Equip on <select data-mall-equip-select="${esc(item.id)}">${options}</select></label>
         <button class="btn" data-mall-equip="${esc(item.id)}" type="button">Equip</button></p>`
-      : '<p class="muted">No Oracles to dress yet — hatch your egg first.</p>';
+      : '<p class="muted">No Aeons to dress yet — hatch your egg first.</p>';
   }
   return `<p><span class="pill"><b>Owned</b></span> <span class="muted">Bought items stay yours — unequippable, never resold for Lucre.</span></p>${equipHtml}`;
 }
@@ -2697,7 +2697,7 @@ function tradeGuards() {
   return { ranchOracleIds: ranchIds, battleOracleIds: battleIds };
 }
 
-// Remove an Oracle from the collection (sale completed / swap accepted).
+// Remove an Aeon from the collection (sale completed / swap accepted).
 // Party + partner are cleaned up; the Dex keeps it as previously-owned
 // (the empty-symbol rule: owned now or ever).
 function removeOracleFromCollection(oracleId) {
@@ -2725,7 +2725,7 @@ function listingCardHtml(listing) {
     ? `No Lucre moves locally yet — with accounts, the buyer pays ${listing.price} Lucre and you receive the full ${listing.sellerReceives} Lucre, no fee.`
     : 'No real money moves locally.';
   return `<article class="neon-card oracle-card">
-    <h3>${o ? esc(o.nickname || o.name) : 'Sold Oracle'} ${o?.isShiny ? '★ SHINY' : ''}</h3>
+    <h3>${o ? esc(o.nickname || o.name) : 'Sold Aeon'} ${o?.isShiny ? '★ SHINY' : ''}</h3>
     <p>${feeLine}</p>
     <p>Status: <strong>${esc(listing.status)}</strong></p>
     ${o ? `
@@ -2734,11 +2734,11 @@ function listingCardHtml(listing) {
     <p>Moves: ${esc(moves)}</p>
     <p>Interests: ${esc((species?.interests || []).join(', ') || '—')}</p>
     <p>Skills: ${esc((species?.skills || []).map((s) => `${s.name} (${s.rating})`).join(', ') || '—')}${o.learnedSkills?.length ? ` · Learned: ${esc(o.learnedSkills.join(', '))}` : ''}</p>
-    <p>Win record: ${state.totalPvpWins} wins / ${state.totalPvpLosses} losses (your PvP record vs real players)</p>` : '<p class="muted">This Oracle has left your collection.</p>'}
+    <p>Win record: ${state.totalPvpWins} wins / ${state.totalPvpLosses} losses (your PvP record vs real players)</p>` : '<p class="muted">This Aeon has left your collection.</p>'}
     ${listing.status === 'active' ? `<p>
       <button class="btn ghost" data-trade-cancel-listing="${esc(listing.id)}" type="button">Cancel / delist</button>
       <button class="btn" data-trade-mark-sold="${esc(listing.id)}" type="button">Mark as sold</button>
-    </p><p class="muted">“Mark as sold” is the local stand-in for a completed sale — it removes the Oracle from your collection. ${soldNote}</p>` : ''}
+    </p><p class="muted">“Mark as sold” is the local stand-in for a completed sale — it removes the Aeon from your collection. ${soldNote}</p>` : ''}
   </article>`;
 }
 
@@ -2757,10 +2757,10 @@ function renderTrade() {
   ${tradeMessage ? `<p class="note">${esc(tradeMessage)}</p>` : ''}
 
   <div class="neon-card">
-    <h3>Sell an Oracle — Lucre or real money</h3>
+    <h3>Sell an Aeon — Lucre or real money</h3>
     <p class="muted">Sell for <strong>Lucre</strong> (site-only play money) or for <strong>real money (PayPal / Cash App — the working checkouts)</strong>. <strong>No fee on a sale unless it costs real money:</strong> a Lucre sale takes <strong>zero fee</strong> — you keep the full Lucre price. A real-money sale takes the existing <strong>6% platform fee</strong>: e.g. a $20 sale → $1.20 fee, you receive $18.80.</p>
     ${listable.length ? `
-    <p><label>Oracle
+    <p><label>Aeon
       <select data-trade-oracle>
         ${listable.map((o) => `<option value="${esc(o.id)}"${tradeUi.listingOracleId === o.id ? ' selected' : ''}>${esc(o.nickname || o.name)} — ${esc(o.type)} · Lv ${o.level}${o.isShiny ? ' ★ SHINY' : ''}</option>`).join('')}
       </select></label></p>
@@ -2771,8 +2771,8 @@ function renderTrade() {
       </select></label></p>
     <p><button class="btn" data-trade-create-listing type="button">List for sale</button></p>
     <p class="muted" data-trade-fee-preview>Enter a price to see the fee.</p>
-    <p class="muted">Oracles at the Ranch can't be listed — pick them up first. The listing shows everything a buyer needs: shiny, type, level, stats, moves, interests, skills, and win record.</p>`
-    : '<p class="muted">Nothing listable right now — hatch an Oracle first, pick it up from the Ranch, or wait until your active listings close.</p>'}
+    <p class="muted">Aeons at the Ranch can't be listed — pick them up first. The listing shows everything a buyer needs: shiny, type, level, stats, moves, interests, skills, and win record.</p>`
+    : '<p class="muted">Nothing listable right now — hatch an Aeon first, pick it up from the Ranch, or wait until your active listings close.</p>'}
   </div>
 
   <h3>Your listings (${state.trade.listings.length})</h3>
@@ -2780,7 +2780,7 @@ function renderTrade() {
 
   <div class="neon-card">
     <h3>Direct swap — offer one of yours for theirs</h3>
-    <p class="muted">No money changes hands on a swap, so <strong>no fee on swaps</strong>. Accept → ownership swaps. Decline or cancel → both Oracles stay where they are, cleanly. A swap refuses Oracles at the Ranch or in an active battle, and never lets one Oracle be on both sides.</p>
+    <p class="muted">No money changes hands on a swap, so <strong>no fee on swaps</strong>. Accept → ownership swaps. Decline or cancel → both Aeons stay where they are, cleanly. A swap refuses Aeons at the Ranch or in an active battle, and never lets one Aeon be on both sides.</p>
     ${swappable.length ? SAMPLE_TRADERS.map((t) => {
       const cpId = sampleCounterpartyId(t.name);
       return `<article class="neon-card oracle-card">
@@ -2793,7 +2793,7 @@ function renderTrade() {
           </select></label>
         <button class="btn" data-trade-offer-swap="${esc(t.name)}" data-trade-counterparty="${esc(cpId)}" data-trade-species="${esc(t.oracle.speciesId)}" type="button">Offer a swap</button></p>
       </article>`;
-    }).join('') : '<p class="muted">Nothing swappable right now — your Oracles are at the Ranch or in an active battle. Pick them up or finish the fight first.</p>'}
+    }).join('') : '<p class="muted">Nothing swappable right now — your Aeons are at the Ranch or in an active battle. Pick them up or finish the fight first.</p>'}
   </div>
 
   <h3>Swap offers (${state.trade.swaps.length})</h3>
@@ -2802,7 +2802,7 @@ function renderTrade() {
     const theirs = getSpecies(s.counterpartySpeciesId);
     return `<article class="neon-card oracle-card">
       <h3>Swap with ${esc(s.counterpartyName)} <span class="pill">sample</span></h3>
-      <p>Your <strong>${mine ? esc(mine.nickname || mine.name) : 'Oracle (gone)'}</strong> (${mine ? esc(mine.type) : '?'}) ↔ their <strong>${esc(theirs?.name || s.counterpartySpeciesId)}</strong> (${esc(theirs?.type || '')})</p>
+      <p>Your <strong>${mine ? esc(mine.nickname || mine.name) : 'Aeon (gone)'}</strong> (${mine ? esc(mine.type) : '?'}) ↔ their <strong>${esc(theirs?.name || s.counterpartySpeciesId)}</strong> (${esc(theirs?.type || '')})</p>
       <p class="muted">Pending — no fee on swaps. Accepting swaps ownership: yours leaves, theirs joins your collection.</p>
       <p><button class="btn" data-trade-accept-swap="${esc(s.id)}" type="button">Accept swap</button>
       <button class="btn ghost" data-trade-decline-swap="${esc(s.id)}" type="button">Decline</button>
@@ -2851,6 +2851,38 @@ function syncExploreMount() {
         : `Pod upgraded for ${res.cost} Lucre! It now holds ${res.newCapacity} Aeons (${podUsed(state)}/${res.newCapacity} resting).`;
     },
     gymCleared: () => !!state.gym?.minervaCleared,
+    introSeen: () => !!state.story?.introSeen,
+    onIntroSeen: () => { state.story = { ...state.story, introSeen: true }; save(); },
+    neighborMet: () => !!state.story?.neighborMet,
+    onNeighborMet: () => { state.story = { ...state.story, neighborMet: true }; save(); },
+    professorMet: () => !!state.story?.professorMet,
+    onProfessorMet: () => { state.story = { ...state.story, professorMet: true }; save(); },
+    getStory: () => ({ ...state.story }),
+    setStory: (patch) => { state.story = { ...state.story, ...patch }; save(); },
+    exploreProgress: () => ({ wins: state.botWins || 0, badges: (state.badges || []).length }),
+    onPreviewSighting: (speciesId) => { state.dex = registerSight(state.dex, speciesId, 'battle'); save(); },
+    logText: () => {
+      const seen = Object.keys(state.dex || {}).length;
+      const owned = Object.values(state.dex || {}).filter((e) => e.owned || e.previouslyOwned).length;
+      return `${seen} seen · ${owned} caught · research tier ${state.story?.researchTier || 0}/${RESEARCH_TIERS.length}`;
+    },
+    questText: () => {
+      if (!state.story?.neighborMet) return 'Objective: head outside and meet your neighbor.';
+      if (!state.story?.malawarResolved) return 'Objective: study the Breachlings. Watch the grass for a popup that says CLICK ME…';
+      if (!state.gym?.minervaCleared) return 'Objective: a gym leader hides somewhere in town. Ask around.';
+      return 'Objective: keep studying them — every sighting brings them closer to home.';
+    },
+    researchCheck: () => {
+      const seen = Object.keys(state.dex || {}).length;
+      const tier = researchTierFor(seen);
+      const claimed = state.story?.researchTier || 0;
+      if (tier <= claimed) return null;
+      const reward = RESEARCH_TIERS[tier - 1].lucre;
+      state.lucre += reward;
+      state.story = { ...state.story, researchTier: tier };
+      save();
+      return `Professor: ${seen} Breachling species logged! This data brings us closer to sending them home. Research grant: ${reward} Lucre. (Tier ${tier}/${RESEARCH_TIERS.length})`;
+    },
     claimGift: (npcId, itemId, qty) => {
       if (!Array.isArray(state.npcGiftsClaimed)) state.npcGiftsClaimed = [];
       if (state.npcGiftsClaimed.includes(npcId)) return { claimed: false, reason: 'already' };
@@ -2944,7 +2976,7 @@ function renderPlaceholder(title, phase, blurb) {
 
 const ROUTES = {
   hatchery: { label: 'Hatchery', render: renderHatchery },
-  oracles: { label: 'My Oracles', render: renderMyOracles },
+  oracles: { label: 'My Aeons', render: renderMyOracles },
   bag: { label: 'Bag', render: renderBag },
   pvp: { label: 'PvP', render: renderPvp },
   dex: { label: 'Dex', render: renderDex },
@@ -3174,7 +3206,7 @@ document.addEventListener('change', (e) => {
 });
 
 // One care tap (feed / play / rest): +5 Happiness, 3-hour cooldown per
-// Oracle per kind (the server enforces the same 3 hours). Shared by the
+// Aeon per kind (the server enforces the same 3 hours). Shared by the
 // Inspect buttons and the Ranch field buttons (Dec 6, 2026). Returns the
 // one-line message for the caller to display; the caller renders.
 function doCare(oracleId, kind) {
@@ -3270,7 +3302,7 @@ document.addEventListener('click', (e) => {
       else { state.tutorialActive = true; state.tutorialStep = 0; save(); }
       render();
     } else {
-      // Opting out: the Oracle is NOT deleted — it waits in the Sanctuary
+      // Opting out: the Aeon is NOT deleted — it waits in the Sanctuary
       // and the choice can be revisited (or a market egg asks again).
       state.waitingOracle = oracle;
       state.pendingHatch = null;
@@ -3332,7 +3364,7 @@ document.addEventListener('click', (e) => {
     save(); render(); return;
   }
   if (t.dataset.partyAdd) {
-    if (state.party.length >= MAX_PARTY) { alert(`Your party already has ${MAX_PARTY} Oracles — remove one first.`); return; }
+    if (state.party.length >= MAX_PARTY) { alert(`Your party already has ${MAX_PARTY} Aeons — remove one first.`); return; }
     state.party.push(t.dataset.partyAdd);
     save(); render(); return;
   }
@@ -3393,7 +3425,7 @@ document.addEventListener('click', (e) => {
   }
   if (t.hasAttribute('data-pvp-start-bot')) {
     const need = pvpUi.format === '1v1' ? 1 : 2;
-    if (pvpUi.picks.length !== need) { alert(`Pick ${need} Oracle${need > 1 ? 's' : ''} for a ${pvpUi.format} battle first.`); return; }
+    if (pvpUi.picks.length !== need) { alert(`Pick ${need} Aeon${need > 1 ? 's' : ''} for a ${pvpUi.format} battle first.`); return; }
     const lead = state.oracles.find((o) => o.id === pvpUi.picks[0]);
     const foeParty = botPartyFor(lead ? lead.level : 1, pvpUi.format);
     if (startBattle(pvpUi.picks, foeParty, { kind: 'bot', format: pvpUi.format, wager: 0, foeName: 'Practice Bot', difficulty: pvpUi.difficulty })) render();
@@ -3404,7 +3436,7 @@ document.addEventListener('click', (e) => {
   if (t.hasAttribute('data-pvp-matchmaking')) { pvpUi.matchmakingNote = true; render(); return; }
   if (t.hasAttribute('data-pvp-create-challenge')) {
     const need = pvpUi.format === '1v1' ? 1 : 2;
-    if (pvpUi.picks.length !== need) { alert(`Pick ${need} Oracle${need > 1 ? 's' : ''} for a ${pvpUi.format} battle first.`); return; }
+    if (pvpUi.picks.length !== need) { alert(`Pick ${need} Aeon${need > 1 ? 's' : ''} for a ${pvpUi.format} battle first.`); return; }
     if (pvpUi.wager > 0 && state.lucre < pvpUi.wager) { alert(`You hold ${state.lucre} Lucre — you must hold at least the ${pvpUi.wager} Lucre wager to start. Fight for 0, or check in tomorrow.`); return; }
     const nameInput = document.querySelector('[data-challenge-name]');
     const toName = (nameInput?.value || '').trim() || 'a friend';
@@ -3436,9 +3468,9 @@ document.addEventListener('click', (e) => {
     const c = state.challenges.find((x) => x.id === t.dataset.pvpAcceptChallenge);
     if (!c) return;
     const need = c.format === '1v1' ? 1 : 2;
-    if (pvpUi.picks.length !== need) { alert(`Pick ${need} Oracle${need > 1 ? 's' : ''} from your party first — the challenge is ${c.format}.`); return; }
+    if (pvpUi.picks.length !== need) { alert(`Pick ${need} Aeon${need > 1 ? 's' : ''} from your party first — the challenge is ${c.format}.`); return; }
     if (c.wager > 0 && state.lucre < c.wager) { alert(`You hold ${state.lucre} Lucre — you must hold at least the ${c.wager} Lucre wager to accept.`); return; }
-    if (pvpUi.picks.some((id) => c.challengerOracles.some((o) => o.id === id))) { alert('One of your picks is already fighting on the challenger side of this challenge — pick different Oracles.'); return; }
+    if (pvpUi.picks.some((id) => c.challengerOracles.some((o) => o.id === id))) { alert('One of your picks is already fighting on the challenger side of this challenge — pick different Aeons.'); return; }
     pvpUi.format = c.format;
     c.status = 'accepted';
     save();
@@ -3520,7 +3552,7 @@ document.addEventListener('click', (e) => {
     const itemId = t.dataset.battleUseItem;
     const mySide = activeBattle.sides[0];
     // Love Potion: only works on the OPPOSITE gender. Check the two active
-    // Oracles first — same gender (or a missing gender) means no effect and
+    // Aeons first — same gender (or a missing gender) means no effect and
     // the potion is NOT consumed.
     if (itemId === 'love-potion') {
       const foeSide = activeBattle.sides[1];
@@ -3529,7 +3561,7 @@ document.addEventListener('click', (e) => {
       const g1 = myOracle?.gender;
       const g2 = foeOracle?.gender;
       if (!g1 || !g2 || g1 === g2) {
-        battleNotice = "It didn't work — both Oracles are the same gender, so the Love Potion has no effect.";
+        battleNotice = "It didn't work — both Aeons are the same gender, so the Love Potion has no effect.";
         render();
         return;
       }
@@ -3559,16 +3591,16 @@ document.addEventListener('click', (e) => {
     }
     const isElixir = itemId === 'grand-elixir';
     const wantHp = itemId === 'health-pot' || itemId === 'mighty-health-pot';
-    // Apply to the first active Oracle that actually needs it — don't
+    // Apply to the first active Aeon that actually needs it — don't
     // consume the item when nothing needs healing. The Grand Elixir
-    // counts if the Oracle needs HP or SP (it restores both).
+    // counts if the Aeon needs HP or SP (it restores both).
     const targetIdx = mySide.active.find((pi) => {
       const o = mySide.party[pi];
       if (isElixir) return o.hp < o.maxHp || o.sp < o.maxSp;
       return wantHp ? o.hp < o.maxHp : o.sp < o.maxSp;
     });
     if (targetIdx === undefined) {
-      battleNotice = isElixir ? 'Your Oracles are already at full HP and SP — nothing to restore.' : wantHp ? 'Your Oracles are already at full HP — nothing to heal.' : 'Your Oracles are already at full SP.';
+      battleNotice = isElixir ? 'Your Aeons are already at full HP and SP — nothing to restore.' : wantHp ? 'Your Aeons are already at full HP — nothing to heal.' : 'Your Aeons are already at full SP.';
       render();
       return;
     }
@@ -3582,10 +3614,10 @@ document.addEventListener('click', (e) => {
     activeBattle.log.push({ type: 'item-used', side: 0, oracleId: target.id, itemId, kind: res.effect.kind, amount: res.effect.amount });
     save();
     battleUi.panel = 'moves';
-    // Using an item TAKES THE TURN — the Oracle doesn't attack this round,
+    // Using an item TAKES THE TURN — the Aeon doesn't attack this round,
     // so the round resolves with the player's slots as passes (the bot
     // still attacks).
-    // HOOK (future ability exception): if the Oracle has an ability that
+    // HOOK (future ability exception): if the Aeon has an ability that
     // says using an item does NOT take the turn, resolve with its move
     // instead — no such ability exists yet, so the item always takes the
     // turn for now.
@@ -3615,13 +3647,13 @@ document.addEventListener('click', (e) => {
     if (battleThrowIn.size) setTimeout(clearBattleAnims, 1100);
     return;
   }
-  // --- Profile display (My Oracles → Inspect) ---
+  // --- Profile display (My Aeons → Inspect) ---
   if (t.dataset.displayOracle) {
     const id = t.dataset.displayOracle;
     state.displayOracleId = state.displayOracleId === id ? null : id;
     save(); render(); return;
   }
-  // --- Held items: equip / unequip (My Oracles cards + Bag rows) ---
+  // --- Held items: equip / unequip (My Aeons cards + Bag rows) ---
   if (t.dataset.heldEquip && t.dataset.heldItem) {
     heldItemNote = equipHeldItem(t.dataset.heldEquip, t.dataset.heldItem) || '';
     render(); return;
@@ -3634,7 +3666,7 @@ document.addEventListener('click', (e) => {
     const itemId = t.dataset.heldEquipBtn;
     const sel = document.querySelector(`[data-held-equip-for="${itemId}"]`);
     const oracleId = sel?.value;
-    bagNote = oracleId ? (equipHeldItem(oracleId, itemId) || '') : 'Pick an Oracle first.';
+    bagNote = oracleId ? (equipHeldItem(oracleId, itemId) || '') : 'Pick an Aeon first.';
     render(); return;
   }
   // --- Ranch ---
@@ -3650,7 +3682,7 @@ document.addEventListener('click', (e) => {
       partner: { oracleId: partner.id, speciesId: partner.speciesId, name: partner.name, type: partner.type, attitude: partner.attitude },
       familiarity: {},
     });
-    // While at the Ranch the Oracle is out of the party — it can't battle
+    // While at the Ranch the Aeon is out of the party — it can't battle
     // until picked up (doc §9).
     state.party = state.party.filter((id) => id !== oracle.id);
     // A Ranch encounter registers the species as seen in the Dex (doc §12).
@@ -3674,7 +3706,7 @@ document.addEventListener('click', (e) => {
   // Ranch field actions (Dec 6, 2026). Feed and Play use the same care
   // system as Inspect (+5 Happiness, 3-hour cooldown). There is no feed
   // item in the Bag yet — Feed is wired to that care path and the card says
-  // so plainly; Chris to confirm what Oracles eat.
+  // so plainly; Chris to confirm what Aeons eat.
   if (t.dataset.ranchFeed) {
     const msg = doCare(t.dataset.ranchFeed, 'feed');
     if (msg) { lastRanchNote = msg; render(); }
@@ -3695,7 +3727,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.hasAttribute('data-ranch-add')) {
-    lastRanchNote = 'Pick an Oracle below to drop off at the Ranch — choose who it spends time with.';
+    lastRanchNote = 'Pick an Aeon below to drop off at the Ranch — choose who it spends time with.';
     render();
     const picker = document.getElementById('ranchDropoffPicker');
     const grid = document.getElementById('ranchDropoffGrid');
@@ -3712,7 +3744,7 @@ document.addEventListener('click', (e) => {
     const name = o.nickname || o.name;
     if (!confirm(`Give away ${name}? This picks it up from the Ranch and takes you to Trade & Sell, where you list it for sale or offer it in a swap. Nothing is final until you confirm the listing there.`)) return;
     // Give away = pick up from the Ranch, then list it (the existing
-    // Trade & Sell path — Ranch'd Oracles can't be listed while dropped off).
+    // Trade & Sell path — Ranch'd Aeons can't be listed while dropped off).
     const drop = ranchDropoffFor(o.id);
     if (drop) {
       settleRanch();
@@ -3788,7 +3820,7 @@ document.addEventListener('click', (e) => {
       const res = buyBagItem(state.bag, state.mall, state.lucre, t.dataset.mallBuy);
       if (res.ok) {
         state.bag = res.bag; state.lucre = res.lucre;
-        mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your Bag now${item.slot === 'held' ? ', ready to equip on an Oracle from My Oracles or the Bag' : ', ready for battle'}.`;
+        mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your Bag now${item.slot === 'held' ? ', ready to equip on an Aeon from My Aeons or the Bag' : ', ready for battle'}.`;
       } else if (res.reason === 'not-enough-lucre') {
         mallMessage = `Not enough Lucre for ${item.name} — it costs ${item.priceLucre} Lucre and you hold ${state.lucre}. Check in daily to build your stash.`;
       } else if (res.reason === 'bag-full') {
@@ -3811,7 +3843,7 @@ document.addEventListener('click', (e) => {
           state.avatar.piercings = [...worn];
           mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is on your avatar now. Take it off any time in the avatar editor.`;
         } else {
-          mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your wardrobe now. Pick it in the avatar editor (Options or My Oracles).`;
+          mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your wardrobe now. Pick it in the avatar editor (Options or My Aeons).`;
         }
       } else if (res.reason === 'not-enough-lucre') {
         mallMessage = `Not enough Lucre for ${item.name} — it costs ${item.priceLucre} Lucre and you hold ${state.lucre}. Check in daily to build your stash.`;
@@ -3849,9 +3881,9 @@ document.addEventListener('click', (e) => {
       const wearer = oracleId ? state.oracles.find((o) => o.id === oracleId) : null;
       mallMessage = item && ['frame', 'background'].includes(item.slot)
         ? `${item.name} equipped — account-wide, it dresses every picture you show.`
-        : `${item ? item.name : 'Item'} equipped on ${wearer ? (wearer.nickname || wearer.name) : 'your Oracle'} — free, and swappable any time.`;
+        : `${item ? item.name : 'Item'} equipped on ${wearer ? (wearer.nickname || wearer.name) : 'your Aeon'} — free, and swappable any time.`;
     } else if (res.reason === 'needs-oracle') {
-      mallMessage = 'Pick an Oracle to dress first.';
+      mallMessage = 'Pick an Aeon to dress first.';
     } else if (res.reason === 'not-owned') {
       mallMessage = 'Buy it first — you can only equip what you own.';
     } else if (res.reason === 'locked-shop') {
@@ -3891,7 +3923,7 @@ document.addEventListener('click', (e) => {
       state.trade.listings = res.listings;
       tradeUi.listingOracleId = ''; // the give-away pick is spent once listed
       const o = state.oracles.find((x) => x.id === res.listing.oracleId);
-      const name = o ? (o.nickname || o.name) : 'Oracle';
+      const name = o ? (o.nickname || o.name) : 'Aeon';
       tradeMessage = res.listing.currency === 'Lucre'
         ? `${name} listed for ${res.listing.price} Lucre — No fee — Lucre sale, you receive the full ${res.listing.sellerReceives} Lucre on sale. (Local stand-in: no Lucre moves here yet.)`
         : `${name} listed for $${res.listing.price.toFixed(2)} ${res.listing.currency} — 6% platform fee $${res.listing.fee.toFixed(2)}, you receive $${res.listing.sellerReceives.toFixed(2)} on sale. (Local stand-in: no real money moves here.)`;
@@ -3904,7 +3936,7 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.tradeCancelListing) {
     const res = cancelListing(state.trade.listings, t.dataset.tradeCancelListing);
-    if (res.ok) { state.trade.listings = res.listings; tradeMessage = 'Listing cancelled — the Oracle stays in your collection.'; }
+    if (res.ok) { state.trade.listings = res.listings; tradeMessage = 'Listing cancelled — the Aeon stays in your collection.'; }
     save(); render(); return;
   }
   if (t.dataset.tradeMarkSold) {
@@ -3933,13 +3965,13 @@ document.addEventListener('click', (e) => {
     }, tradeGuards());
     if (res.ok) {
       state.trade.swaps = res.swaps;
-      tradeMessage = `Swap offered to ${traderName} (sample trader) — your Oracle for their ${getSpecies(res.offer.counterpartySpeciesId)?.name || 'Oracle'}. No fee on swaps. (Local stand-in: accept it below to complete the swap.)`;
+      tradeMessage = `Swap offered to ${traderName} (sample trader) — your Aeon for their ${getSpecies(res.offer.counterpartySpeciesId)?.name || 'Aeon'}. No fee on swaps. (Local stand-in: accept it below to complete the swap.)`;
     } else if (res.reason === 'at-ranch') {
-      tradeMessage = 'That Oracle is at the Ranch — pick it up before offering it in a swap.';
+      tradeMessage = 'That Aeon is at the Ranch — pick it up before offering it in a swap.';
     } else if (res.reason === 'in-battle') {
-      tradeMessage = 'That Oracle is in an active battle — finish the fight before offering it in a swap.';
+      tradeMessage = 'That Aeon is in an active battle — finish the fight before offering it in a swap.';
     } else if (res.reason === 'same-oracle-both-sides') {
-      tradeMessage = 'One Oracle can never be on both sides of a swap.';
+      tradeMessage = 'One Aeon can never be on both sides of a swap.';
     } else {
       tradeMessage = 'That swap could not be offered.';
     }
@@ -3952,9 +3984,9 @@ document.addEventListener('click', (e) => {
     const guard = validateSwap(offer.myOracleId, offer.counterpartyOracleId, tradeGuards());
     if (!guard.ok) {
       tradeMessage = guard.reason === 'at-ranch'
-        ? 'Your Oracle is at the Ranch now — pick it up before accepting this swap.'
+        ? 'Your Aeon is at the Ranch now — pick it up before accepting this swap.'
         : guard.reason === 'in-battle'
-          ? 'Your Oracle is in an active battle — finish the fight before accepting this swap.'
+          ? 'Your Aeon is in an active battle — finish the fight before accepting this swap.'
           : 'This swap can no longer be accepted.';
       render(); return;
     }
@@ -3969,18 +4001,18 @@ document.addEventListener('click', (e) => {
       state.oracles.push(gained);
       if (state.party.length < MAX_PARTY) state.party.push(gained.id);
       state.dex = setOwned(state.dex, offer.counterpartySpeciesId, true);
-      tradeMessage = `Swap complete — ${mine ? (mine.nickname || mine.name) : 'your Oracle'} went to ${offer.counterpartyName}, and their ${gained.name} (Lv ${gained.level}) joined your collection. No fee on swaps. (Sample trader — real-user swaps land with accounts.)`;
+      tradeMessage = `Swap complete — ${mine ? (mine.nickname || mine.name) : 'your Aeon'} went to ${offer.counterpartyName}, and their ${gained.name} (Lv ${gained.level}) joined your collection. No fee on swaps. (Sample trader — real-user swaps land with accounts.)`;
     }
     save(); render(); return;
   }
   if (t.dataset.tradeDeclineSwap) {
     const res = declineSwapOffer(state.trade.swaps, t.dataset.tradeDeclineSwap);
-    if (res.ok) { state.trade.swaps = res.swaps; tradeMessage = 'Swap declined — both Oracles stay where they are.'; }
+    if (res.ok) { state.trade.swaps = res.swaps; tradeMessage = 'Swap declined — both Aeons stay where they are.'; }
     save(); render(); return;
   }
   if (t.dataset.tradeCancelSwap) {
     const res = cancelSwapOffer(state.trade.swaps, t.dataset.tradeCancelSwap);
-    if (res.ok) { state.trade.swaps = res.swaps; tradeMessage = 'Swap offer cancelled — both Oracles stay where they are.'; }
+    if (res.ok) { state.trade.swaps = res.swaps; tradeMessage = 'Swap offer cancelled — both Aeons stay where they are.'; }
     save(); render(); return;
   }
   if (t.dataset.optionToggle) {
@@ -4001,7 +4033,7 @@ document.addEventListener('click', (e) => {
     if (note) {
       note.textContent = state.helperOptIn
         ? 'Helper is on, but the helper itself is not built in this phase — it will arrange your profile when it lands in a later phase. No AI runs yet.'
-        : 'The helper is off by default. Turn it on and your Oracle will arrange your profile for you when the helper lands — it only ever learns from what you do and what you train it for.';
+        : 'The helper is off by default. Turn it on and your Aeon will arrange your profile for you when the helper lands — it only ever learns from what you do and what you train it for.';
     }
     return;
   }
@@ -4235,8 +4267,8 @@ window.RCROracles = {
   // They seed test data so a full battle / Ranch / Dex flow can be checked
   // without waiting hours or hatching dozens of eggs. Never used by the UI.
   dev: {
-    // Hatch/seed an Oracle of any species straight into the collection.
-    // e.g. dev.seedOracle('dawnlet') — a powerful Oracle (1 move / 1 turn).
+    // Hatch/seed an Aeon of any species straight into the collection.
+    // e.g. dev.seedOracle('dawnlet') — a powerful Aeon (1 move / 1 turn).
     seedOracle(speciesId, opts = {}) {
       const oracle = createOracleInstance(speciesId, {
         level: opts.level || 1, attitude: opts.attitude || 'Brave',
@@ -4251,7 +4283,7 @@ window.RCROracles = {
     },
     setLucre(n) { state.lucre = Math.max(0, Math.round(n)); save(); render(); return state.lucre; },
     addActions(n) { for (let i = 0; i < n; i++) recordAction('dev'); return state.actionCount; },
-    // Set an owned Oracle's HP (local verification: force a KO in a 2v2).
+    // Set an owned Aeon's HP (local verification: force a KO in a 2v2).
     setHp(oracleId, hp) {
       const o = state.oracles.find((x) => x.id === oracleId);
       if (!o) return false;
@@ -4274,7 +4306,7 @@ window.RCROracles = {
 // Area music (Dec 6, 2026): Chris's three Suno loops, cleaned + looped.
 // One track per area, only one plays at a time, only when the Options music
 // toggle is ON. Lobby ("Creature Ranch Hub") is the Sanctuary default —
-// Hatchery, My Oracles, Bag, PvP, Dex, Trade, Options. Ranch
+// Hatchery, My Aeons, Bag, PvP, Dex, Trade, Options. Ranch
 // ("Ranch of Discovery") takes over on the Ranch route; Mall
 // ("Sunny Town Square") takes over on the Mall route. render() calls this
 // on every route change, so entering/leaving an area switches the track.

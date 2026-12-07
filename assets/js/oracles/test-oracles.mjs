@@ -17,12 +17,12 @@ import { chrGain, familiarityGain, vibeCheck, ranchExpPerHour, rollVibeSkillPick
 import { createDex, registerSight, recordBattle, setOwned, battleCount, unlockTier, ownedSymbol } from './dex.js';
 import { createBag, addItem, removeItem, useItem, slotsUsed, slotsFree, BAG_MAX_SLOTS, CONSUMABLES } from './bag.js';
 import { createEgg, hatchProgress, hatchEgg, rollShiny, rollHatchType, rockingSpeed, ACTIONS_TO_HATCH, SHINY_RATE } from './hatchery.js';
-import { createDefaultState, D1Adapter, LocalStorageAdapter, STORAGE_KEY, MAX_EGG_SLOTS } from './state.js';
+import { createDefaultState, loadOrCreate, D1Adapter, LocalStorageAdapter, STORAGE_KEY, MAX_EGG_SLOTS } from './state.js';
 import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldPlaySfx, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
 import { MALL_SHOPS, MALL_ITEMS, OPEN_SHOPS, LOCKED_SHOPS, getShop, getMallItem, itemsForShop } from './data/mall.js';
 import { createMallState, buyCosmetic, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
-import { MAPS, stepExplore, rollEncounter, pickWild, isWalkable, DOWNSTAIRS_LINE, BOUNDARY_LINE, ENCOUNTER_RATE, NPCS, npcsOnMap, MINERVA_TEAM, GYM_REWARDS, buildMinervaTeam, chooseGymMove, DOOR_TARGETS } from './explore.js';
+import { MAPS, stepExplore, rollEncounter, pickWild, isWalkable, DOWNSTAIRS_LINE, BOUNDARY_LINE, ENCOUNTER_RATE, NPCS, npcsOnMap, MINERVA_TEAM, GYM_REWARDS, buildMinervaTeam, chooseGymMove, DOOR_TARGETS, INTRO_SEQUENCE, NEIGHBOR_INTRO_LINES, PROFESSOR_LINES, PROFESSOR_REPEAT_LINES, PROFESSOR_NAME, NEIGHBOR_NAME, TOUR_STOPS, nextInstall, malawarLevel, researchTierFor, RESEARCH_TIERS, EARLY_SPECIES, PREVIEW_SPECIES } from './explore.js';
 import { createStoragePod, normalizePod, nextPodUpgrade, upgradePod, podUsed, podCapacity, podHasRoom, attemptCapture, POD_START_CAPACITY, POD_UPGRADE_COST, POD_UPGRADE_INCREMENT } from './capture.js';
 import { shouldPlayIntro, reducedMotionActive, hasSeenIntro, markIntroSeen, clearIntroSeen, INTRO_SEEN_KEY, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
 
@@ -78,14 +78,14 @@ function seqRng(values) {
   check('encounter only in tall grass', rollEncounter(',', 99, () => 0) === false && rollEncounter('G', 99, () => 0) === true);
   check('encounter cooldown respected', rollEncounter('G', 0, () => 0) === false);
   check('encounter rate gate', rollEncounter('G', 99, () => ENCOUNTER_RATE + 0.01) === false);
-  const wild = pickWild(5, () => 0.5);
+  const wild = pickWild(5, () => 0.5, { wins: 10 });
   check('pickWild returns a species near lead level', !!wild.speciesId && wild.level >= 3 && wild.level <= 7);
   check('gb opacity default saved in options', DEFAULT_OPTIONS.gbOpacity === 0.55);
 }
 
 console.log('== Species data ==');
-check('10 launch species', SPECIES.length === 10);
-check('one species per type', new Set(SPECIES.map((s) => s.type)).size === 10);
+check('17 species (10 launch + sproutle/driplet/malawar/voidpup/shardfox + 2 previews)', SPECIES.length === 17);
+check('still 10 types', new Set(SPECIES.map((s) => s.type)).size === 10);
 check('all base stats in doc ranges', SPECIES.every((s) => {
   const b = s.baseStats;
   return b.atk >= 8 && b.atk <= 13 && b.def >= 8 && b.def <= 13
@@ -193,7 +193,7 @@ check('perfect crit chance is 15%, multiplier x2.0', PERFECT_CRIT_CHANCE === 0.1
 }
 
 console.log('== Moves ==');
-check('14 effect tags (sleep added Dec 7)', EFFECT_TAGS.length === 14 && EFFECT_TAGS.includes('sleep'));
+check('16 effect tags (sleep/lag/corruption added Dec 7)', EFFECT_TAGS.length === 16 && EFFECT_TAGS.includes('sleep') && EFFECT_TAGS.includes('lag') && EFFECT_TAGS.includes('corruption'));
 check('blank table has 6 rows at levels 1/1/1/5/10/15', eq(BLANK_MOVE_TABLE.map((r) => r.levelLearned), [1, 1, 1, 5, 10, 15]));
 check('every species has a 6-move placeholder list', SPECIES.every((s) => getMovesForSpecies(s.id).length === 6));
 check('placeholder powers 0-90, acc 85-100', SPECIES.every((s) => getMovesForSpecies(s.id).every((m) => m.power >= 0 && m.power <= 90 && m.accuracy >= 85 && m.accuracy <= 100)));
@@ -797,6 +797,105 @@ console.log('== Intro player: first-hatch cinematic (doc v11 §16) ==');
   check('NPC gifts exist and are consumables', giftNpcs.length >= 6 && giftNpcs.every((n) => CONSUMABLES[n.gift.itemId]));
   const everyBuilding = ['diner','library','podhouse','gym'].every((m) => NPCS.some((n) => n.map === m));
   check('every interior has NPCs', everyBuilding);
+}
+
+
+// --- Breachlings story intro (Dec 7, 2026) ---
+{
+  check('intro sequence order', eq(INTRO_SEQUENCE.map((x) => x.id),
+    ['living-room', 'news', 'interview', 'reaction', 'run-out']));
+  const introText = INTRO_SEQUENCE.flatMap((x) => x.lines).join(' ');
+  check('intro names the Breachlings + firewall breach',
+    introText.includes('Breachlings') && introText.includes('squeezed through our firewall'));
+  check('intro scientist warns do not approach + repair underway',
+    introText.includes('do not approach') && introText.includes('on the fritz')
+    && introText.includes('working fast to repair it'));
+  check('intro premise: study them, send them back home',
+    introText.includes('study the Breachlings') && introText.includes('send them back home'));
+  const neighbor = NPCS.find((n) => n.id === 'neighbor-rowan');
+  check('neighbor waits outside player house', neighbor && neighbor.map === 'town'
+    && neighbor.x === 6 && neighbor.y === 6 && Array.isArray(neighbor.patrol));
+  const neighborText = NEIGHBOR_INTRO_LINES.join(' ');
+  check('neighbor explains core mechanics',
+    ['D-pad', 'A talks', 'Hold B to run', 'Tall grass', 'capture disc', 'storage pod', 'Mall', 'gym leader']
+      .every((k) => neighborText.includes(k)));
+  check('research door enters Research Center',
+    stepExplore({ map: 'town', x: 4, y: 22, dir: 'up' }, 'up').target.map === 'research');
+  check('research exit returns to town', DOOR_TARGETS['research:E'].map === 'town');
+  check('research center staffed (professor, scientist, assistant)',
+    ['professor', 'scientist-sable', 'research-assistant']
+      .every((id) => NPCS.some((n) => n.id === id && n.map === 'research')));
+  check('professor action wired', NPCS.find((n) => n.id === 'professor').action === 'professor');
+  const profText = PROFESSOR_LINES.join(' ');
+  check('professor teaches mechanics + send-them-home lore',
+    profText.includes('moves cost SP') && profText.includes('super-effective')
+    && profText.includes('send them home'));
+  check('evolution teased, locked for later',
+    profText.includes('Evolution?') && profText.includes('Come back when yours is')
+    && PROFESSOR_REPEAT_LINES.join(' ').includes('Evolution'));
+  check('professor placeholder name flagged in code', PROFESSOR_NAME === 'Dr. Birch');
+  const fresh = createDefaultState();
+  check('default state story flags', eq(fresh.story,
+    { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0 }));
+  const legacy = loadOrCreate({ load: () => ({ oracles: [] }), save: () => {} });
+  check('legacy save gains story flags, nothing lost',
+    legacy.story.introSeen === false && Array.isArray(legacy.oracles));
+}
+
+// --- Addendum 9: Willa tour, early scaling, Malawar, research (Dec 7) ---
+{
+  check('neighbor is female greeter Willa', NEIGHBOR_NAME === 'Willa'
+    && NPCS.find((n) => n.id === 'neighbor-rowan').name === 'Willa');
+  check('tour stops house->diner->mall->forgot->grass', eq(TOUR_STOPS.map((t) => t.id),
+    ['house', 'diner', 'mall', 'forgot', 'grass']));
+  check('tour stops walkable', TOUR_STOPS.every((t) => isWalkable('town', t.x, t.y) && isWalkable('town', t.nx, t.ny)));
+  check('tour grass stop warns about Malawar popup',
+    TOUR_STOPS.at(-1).lines.join(' ').includes('click me'));
+  // early scaling: level 1-3, early pool only
+  let earlyOk = true;
+  for (let i = 0; i < 200; i++) {
+    const w = pickWild(1, Math.random, { wins: 0, badges: 0 });
+    if (w.level < 1 || w.level > 3 || !EARLY_SPECIES.includes(w.speciesId)) earlyOk = false;
+    if ((w.speciesId === 'sproutle' || w.speciesId === 'driplet') && w.level > 2) earlyOk = false;
+  }
+  check('early wilds level 1-3 from early pool, new species 1-2', earlyOk);
+  const late = pickWild(10, () => 0.99, { wins: 30, badges: 1 });
+  check('wilds scale up with wins/badges', late.level >= 10);
+  check('preview species not in wild pools', PREVIEW_SPECIES.every((id) => getSpecies(id).rarity === 'preview'));
+  // install math
+  check('install +25/turn, caps 100', nextInstall(0,false)===25 && nextInstall(75,false)===100 && nextInstall(100,false)===100);
+  check('install interrupt resets', nextInstall(75,true)===0);
+  check('malawar level 2 early, scales cap 5', malawarLevel({})===2 && malawarLevel({badges:1})===3 && malawarLevel({badges:9})===5);
+  const mal = createOracleInstance('malawar', { level: 3 });
+  check('malawar weakTo electric+water', eq(mal.weakTo, ['Jupitar','Neptune']));
+  const sparkit = createOracleInstance('sparkit', { level: 3 });
+  const zap = getMoveById('jupitar-static-zap');
+  check('electric move super-effective vs malawar', damageCalc(sparkit, mal, zap, () => 0.99).typeMult === 1.5);
+  const bloop = createOracleInstance('bloopfin', { level: 3 });
+  check('water move super-effective vs malawar',
+    damageCalc(bloop, mal, getMoveById('neptune-bubble-pop'), () => 0.99).typeMult === 1.5);
+  check('neutral move not boosted vs malawar',
+    damageCalc(sparkit, mal, getMoveById('nudge'), () => 0.99).typeMult === 1);
+  // corruption mind damage + packet lag in a real battle
+  const lead = createOracleInstance('boulderbit', { level: 5 });
+  let b = createBattle([lead], [createOracleInstance('malawar', { level: 3 })], '1v1');
+  b.sides[1].party[0].equippedMoves = ['malawar-corruption'];
+  b = takeTurn(b, [[{ slot: 0, moveId: 'terra-pebble-toss' }], [{ slot: 0, moveId: 'malawar-corruption' }]], () => 0.5);
+  check('corruption deals mind damage', b.log.some((e) => e.type === 'corruption' && e.damage >= 1));
+  let b2 = createBattle([createOracleInstance('boulderbit', { level: 5 })],
+    [createOracleInstance('malawar', { level: 3 })], '1v1');
+  b2.sides[1].party[0].equippedMoves = ['malawar-packet-lag'];
+  b2.sides[1].party[0].stats.spd = 99; // malawar acts first
+  b2 = takeTurn(b2, [[{ slot: 0, moveId: 'terra-pebble-toss' }], [{ slot: 0, moveId: 'malawar-packet-lag' }]], () => 0.5);
+  check('packet lag inflicts lagging + spd drop',
+    b2.sides[0].party[0].status === 'lagging' && b2.sides[0].party[0].statStages.spd === -1);
+  // research tiers
+  check('research tiers by seen count', researchTierFor(0)===0 && researchTierFor(3)===1
+    && researchTierFor(6)===2 && researchTierFor(99)===RESEARCH_TIERS.length);
+  check('new species have glyphs', ['sproutle','driplet','malawar','voidpup','shardfox','briarback','dreadwindow']
+    .every((id) => !!getSpecies(id).glyph));
+  check('second stages evolveFrom set', getSpecies('briarback').evolvesFrom === 'sproutle'
+    && getSpecies('dreadwindow').evolvesFrom === 'malawar');
 }
 
 console.log(`\n${passed} passed, ${failed} failed.`);

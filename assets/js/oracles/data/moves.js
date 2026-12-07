@@ -22,6 +22,8 @@ export const EFFECT_TAGS = [
   'paralyze',
   'poison',
   'sleep', // Dec 7, 2026 — Minerva's Nox combo (Chris)
+  'lag', // Dec 7, 2026 — install-family status variant: packet lag (Chris)
+  'corruption', // Dec 7, 2026 — Malawar mind damage (Chris)
 ];
 
 export const ANIMATION_KEYS = ['lunge', 'spin', 'burst', 'glow', 'flash'];
@@ -139,6 +141,17 @@ export const PLACEHOLDER_MOVES_BY_TYPE = {
 // Species id -> its 6-move list. 1 species per type at launch, so this is a
 // per-type lookup keyed by species id. (When a 2nd species per type lands,
 // give it its own list here.)
+// Malawar's own kit (Chris, Dec 7): Corruption = mind damage scaled to
+// the target; Packet Lag = install-family status (skip chance + SPD drop).
+export const MALAWAR_MOVES = [
+  { id: 'malawar-corruption', name: 'Corruption', type: 'Nox', category: 'Special', power: 20, accuracy: 95, effect: 'corruption', levelLearned: 1, spCost: 1, animation: 'burst' },
+  { id: 'malawar-packet-lag', name: 'Packet Lag', type: 'Nox', category: 'Status', power: 0, accuracy: 90, effect: 'lag', levelLearned: 1, spCost: 1, animation: 'glow' },
+  { id: 'malawar-popup-bite', name: 'Popup Bite', type: 'Nox', category: 'Physical', power: 35, accuracy: 95, effect: 'none', levelLearned: 1, spCost: 1, animation: 'lunge' },
+  { id: 'malawar-data-drain', name: 'Data Drain', type: 'Nox', category: 'Special', power: 50, accuracy: 90, effect: 'lower foe Sp DEF', levelLearned: 5, spCost: 1, animation: 'spin' },
+  { id: 'malawar-trojan-grin', name: 'Trojan Grin', type: 'Nox', category: 'Status', power: 0, accuracy: 90, effect: 'confuse', levelLearned: 10, spCost: 2, animation: 'flash' },
+  { id: 'malawar-system-crash', name: 'System Crash', type: 'Nox', category: 'Special', power: 80, accuracy: 85, effect: 'none', levelLearned: 15, spCost: 2, animation: 'flash' },
+];
+
 export const MOVES_BY_SPECIES = {
   boulderbit: PLACEHOLDER_MOVES_BY_TYPE.Terra,
   bloopfin: PLACEHOLDER_MOVES_BY_TYPE.Neptune,
@@ -150,6 +163,13 @@ export const MOVES_BY_SPECIES = {
   wisplet: PLACEHOLDER_MOVES_BY_TYPE.Minerva,
   ironkit: PLACEHOLDER_MOVES_BY_TYPE.Bellona,
   murmlet: PLACEHOLDER_MOVES_BY_TYPE.Nox,
+  sproutle: PLACEHOLDER_MOVES_BY_TYPE.Terra,
+  driplet: PLACEHOLDER_MOVES_BY_TYPE.Neptune,
+  malawar: MALAWAR_MOVES,
+  voidpup: PLACEHOLDER_MOVES_BY_TYPE.Nox,
+  shardfox: PLACEHOLDER_MOVES_BY_TYPE.Bellona,
+  briarback: PLACEHOLDER_MOVES_BY_TYPE.Terra,
+  dreadwindow: MALAWAR_MOVES,
 };
 
 export function getMovesForSpecies(speciesId) {

@@ -45,7 +45,10 @@ export const POISON_FRACTION = 0.125; // poison tick = max(1, floor(maxHp / 8)) 
 export const THORNS_FRACTION = 0.125; // Spiked Armor thorns = max(1, floor(attacker maxHp / 8)) — same 1/8 rule as poison/confusion (Dec 6, 2026)
 export const INFATUATION_TURNS = 3;
 export const SLEEP_WAKE_CHANCE = 0.35; // PROPOSED: asleep Aeon wakes (and can act) 35% each turn
-export const SLEEP_MAX_TURNS = 3; // PROPOSED: guaranteed wake after 3 asleep turns // Love Potion infatuation lasts 3 turns (Dec 6, 2026)
+export const SLEEP_MAX_TURNS = 3;
+export const LAG_SKIP_CHANCE = 0.25; // Packet Lag: 25% to lose the turn (install-family variant)
+export const LAG_TURNS = 3;
+export const CORRUPTION_FRACTION = 0.04; // Corruption mind damage = 4% of target max HP on top of move damage // PROPOSED: guaranteed wake after 3 asleep turns // Love Potion infatuation lasts 3 turns (Dec 6, 2026)
 export const STAGE_STEP = 0.2; // each stat stage is +/-20%
 export const MAX_STAGE = 3;
 
@@ -91,6 +94,7 @@ export function createOracleInstance(speciesId, opts = {}) {
     // one get a stable gender from ensureGender() at load time.
     gender: opts.gender || (rng() < 0.5 ? 'male' : 'female'),
     type: species.type,
+    weakTo: species.weakTo ? [...species.weakTo] : null, // species trait weakness (Malawar: Jupitar+Neptune)
     level,
     exp: expForLevel(level),
     isShiny: !!opts.isShiny,
@@ -297,7 +301,8 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
   const isPhysical = move.category === 'Physical';
   const atkStat = effectiveStat(attacker, isPhysical ? 'atk' : 'spAtk', powerfulActive);
   const defStat = effectiveStat(defender, isPhysical ? 'def' : 'spDef', false);
-  const typeMult = effectiveness(move.type, defender.type);
+  let typeMult = effectiveness(move.type, defender.type);
+  if (defender.weakTo?.includes(move.type)) typeMult = Math.max(typeMult, 1.5); // species trait weakness
   const stab = stabMultiplier(move.type, attacker.type);
   // Perfect pairing (doc v8 §6): the move's type vs the defender's type —
   // not the attacker's own sign. A Neptune move from a Terra Oracle against
@@ -329,7 +334,7 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
   const effDef = defStat + defender.level * 1.2;
   const base = (levelFactor * move.power * (effAtk / Math.max(1, effDef))) / 13 + 2;
   const typeBoost = heldMods(attacker).typeBoost?.[move.type] || 1;
-  const raw = base * typeMult * stab * (crit ? critMult : 1) * typeBoost * randomFactor;
+  const raw = base * typeMult * stab * (crit ? critMult : 1) * typeBoost * (attacker.damageBoost || 1) * randomFactor; // damageBoost: Malawar install 2x turn
   let damage = Math.max(1, Math.floor(raw));
   // No-OHKO guard (Chris's rule): a full-HP defender cannot be one-hit
   // unless the attacker is way higher level (10+) or hitting a super
@@ -507,7 +512,7 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
         continue;
       }
     }
-    if (oracle.status === 'confused' && rng() < CONFUSION_CHANCE) {
+    if (oracle.status === 'confused' && rng() < (oracle.confusionChance ?? CONFUSION_CHANCE)) { // Malawar full install: 50/50
       const damage = Math.max(1, Math.floor(oracle.maxHp * CONFUSION_SELF_HIT_FRACTION));
       oracle.hp = Math.max(0, oracle.hp - damage);
       log.push({ type: 'confused-self-hit', side, oracleId: oracle.id, damage, hp: oracle.hp });
@@ -516,6 +521,11 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
     }
     if (oracle.status === 'paralyzed' && rng() < PARALYSIS_CHANCE) {
       log.push({ type: 'paralyzed', side, oracleId: oracle.id });
+      if (powerful) oracle.powerfulIdleTurns = (oracle.powerfulIdleTurns || 0) + 1;
+      continue;
+    }
+    if (oracle.status === 'lagging' && rng() < LAG_SKIP_CHANCE) {
+      log.push({ type: 'lagging', side, oracleId: oracle.id });
       if (powerful) oracle.powerfulIdleTurns = (oracle.powerfulIdleTurns || 0) + 1;
       continue;
     }
@@ -610,12 +620,13 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
   for (let s = 0; s < 2; s++) {
     for (const partyIdx of [...state.sides[s].active]) {
       const oracle = sideOracle(state, s, partyIdx);
-      if (oracle.status !== 'infatuated' || oracle.hp <= 0) continue;
-      oracle.statusTurns = (oracle.statusTurns ?? INFATUATION_TURNS) - 1;
+      if ((oracle.status !== 'infatuated' && oracle.status !== 'lagging') || oracle.hp <= 0) continue;
+      const wasLagging = oracle.status === 'lagging';
+      oracle.statusTurns = (oracle.statusTurns ?? (wasLagging ? LAG_TURNS : INFATUATION_TURNS)) - 1;
       if (oracle.statusTurns <= 0) {
         oracle.status = null;
         oracle.statusTurns = 0;
-        log.push({ type: 'infatuation-end', side: s, oracleId: oracle.id });
+        log.push({ type: wasLagging ? 'lag-end' : 'infatuation-end', side: s, oracleId: oracle.id });
       }
     }
   }
@@ -658,11 +669,12 @@ function applyStatusEffect(state, side, oracle, foeSide, defender, move, log, rn
   // replaces any existing one on the defender. Lasts until the battle ends.
   // Clear statusTurns so a replaced timed status (infatuation) leaves no
   // stale counter behind.
-  const STATUS_FOR_EFFECT = { confuse: 'confused', paralyze: 'paralyzed', poison: 'poisoned', sleep: 'asleep' };
+  const STATUS_FOR_EFFECT = { confuse: 'confused', paralyze: 'paralyzed', poison: 'poisoned', sleep: 'asleep', lag: 'lagging' };
   const status = STATUS_FOR_EFFECT[move.effect];
   if (status) {
     defender.status = status;
-    defender.statusTurns = 0;
+    defender.statusTurns = status === 'lagging' ? LAG_TURNS : 0;
+    if (status === 'lagging') defender.statStages.spd = Math.max(-MAX_STAGE, defender.statStages.spd - 1);
     log.push({ type: 'status-inflicted', side, oracleId: oracle.id, moveId: move.id, status, targetId: defender.id });
     return;
   }
@@ -676,6 +688,13 @@ function applyStatusEffect(state, side, oracle, foeSide, defender, move, log, rn
 }
 
 function applyDamageSideEffect(state, side, oracle, foeSide, defender, move, log, rng) {
+  // Corruption (Malawar): mind damage scaled to the target Aeon — 6% of
+  // its max HP, so it always stings but never deletes a healthy Aeon.
+  if (move.effect === 'corruption' && defender.hp > 0) {
+    const damage = Math.max(1, Math.floor(defender.maxHp * CORRUPTION_FRACTION));
+    defender.hp = Math.max(0, defender.hp - damage);
+    log.push({ type: 'corruption', side, oracleId: oracle.id, targetId: defender.id, damage, hp: defender.hp });
+  }
   if (move.effect === 'lower foe ATK' || move.effect === 'lower foe DEF' ||
       move.effect === 'lower foe Sp ATK' || move.effect === 'lower foe Sp DEF') {
     const stat = move.effect === 'lower foe ATK' ? 'atk'

@@ -1,4 +1,4 @@
-// Oracles — Bag (inventory) ops (pure, no DOM).
+// Aeons — Bag (inventory) ops (pure, no DOM).
 // Source: oracles-battle-system-design.md v6 §12.
 // 20 slots max. One slot per item STACK (egg = 1 slot, health pots x4 = 1 slot).
 // Starting loadout: egg x1, health pots x4, SP pots x4 (3 slots used).
@@ -15,7 +15,7 @@ export const MIGHTY_HEALTH_POT_HEAL = 50; // Alchemist double-strength brew (Dec
 export const MIGHTY_SP_POT_RESTORE = 25; // Alchemist double-strength brew (Dec 6, 2026)
 
 export const ITEM_DEFS = {
-  egg: { id: 'egg', name: 'Oracle Egg', kind: 'egg', description: 'A spirit still hatching. Hatches after 10 site actions.' },
+  egg: { id: 'egg', name: 'Aeon Egg', kind: 'egg', description: 'A spirit still hatching. Hatches after 10 site actions.' },
   'health-pot': { id: 'health-pot', name: 'Health Pot', kind: 'potion', description: 'Restores HP. Use from the Bag or in battle.' },
   'sp-pot': { id: 'sp-pot', name: 'SP Pot', kind: 'potion', description: 'Restores Skill Points. Use from the Bag or in battle.' },
   'mighty-health-pot': { id: 'mighty-health-pot', name: 'Mighty Health Pot', kind: 'potion', description: 'Restores 50 HP. Use from the Bag or in battle.' },
@@ -23,13 +23,13 @@ export const ITEM_DEFS = {
   'grand-elixir': { id: 'grand-elixir', name: 'Grand Elixir', kind: 'potion', description: 'Restores all HP and all SP. Use from the Bag or in battle.' },
   'common-candy': { id: 'common-candy', name: 'Common Candy', kind: 'mystery', description: 'not sure what it does but I will find out soon enough' },
   // Held items + Love Potion (Dec 6, 2026). Held items are EQUIPPED onto an
-  // Oracle (heldItem), not consumed — useItem deliberately has no case for
+  // Aeon (heldItem), not consumed — useItem deliberately has no case for
   // them. The Love Potion is likewise not a generic useItem effect: the UI
   // checks the genders in battle, consumes the potion, and applies
   // infatuation via the engine's applyInfatuation() helper.
-  'divers-suit': { id: 'divers-suit', name: 'Divers Suit', kind: 'held', description: 'Halves Neptune (water) move damage to the Oracle holding it.' },
+  'divers-suit': { id: 'divers-suit', name: 'Divers Suit', kind: 'held', description: 'Halves Neptune (water) move damage to the Aeon holding it.' },
   'spiked-armor': { id: 'spiked-armor', name: 'Spiked Armor', kind: 'held', description: 'Attackers who hit the holder with a physical move take damage back.' },
-  'love-potion': { id: 'love-potion', name: 'Love Potion', kind: 'potion', description: 'In battle, infatuates the opposing Oracle for 3 turns — only if your Oracle and theirs are different genders.' },
+  'love-potion': { id: 'love-potion', name: 'Love Potion', kind: 'potion', description: 'In battle, infatuates the opposing Aeon for 3 turns — only if your Aeon and theirs are different genders.' },
   // Jimbobs held gear (Dec 7, 2026) — tradeoffs, see engine HELD_MODS.
   'ember-brand': { id: 'ember-brand', name: 'Ember Brand', kind: 'held', description: 'Vulcan moves +20% damage. DEF and Sp DEF -8%.' },
   'tide-pearl': { id: 'tide-pearl', name: 'Tide Pearl', kind: 'held', description: 'Neptune moves +20% damage. ATK -10%.' },

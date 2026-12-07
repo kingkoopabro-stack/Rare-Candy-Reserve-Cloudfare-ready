@@ -1,4 +1,4 @@
-// Trainer avatar designer — Oracle battle system, Dec 6, 2026.
+// Trainer avatar designer — Aeon battle system, Dec 6, 2026.
 // Code-drawn CHIBI cute-anime avatar (big round head ~half the height,
 // big anime eyes with highlights, short cute body, stubby legs), original
 // art, matching trainers.js. SVG only, no images.
@@ -1306,7 +1306,7 @@ export function avatarEditorHtml(avatar) {
   const piercingsGroup = `<div class="av-group"><div class="av-label">💎 Piercings <span style="font-size:11px;color:#f2c230">🔒 = buy at Heavy Metal in the Mall</span></div><div class="av-ctrl"><span class="av-current">${(a.piercings || []).length ? (a.piercings || []).length + ' worn' : 'none worn'}</span><button type="button" class="av-viewall" data-avatar-enlarge="piercings" title="See every piercing with a preview">🔍 View all</button></div><div class="av-row">${piercingBtns}</div></div>`;
   return `${EDITOR_CSS}<div class="av-wrap">`
     + `<div class="av-title">✨ Design Your Trainer ✨</div>`
-    + `<p class="av-sub">Your avatar battles beside your Oracles. Make it yours!</p>`
+    + `<p class="av-sub">Your avatar battles beside your Aeons. Make it yours!</p>`
     + `<div class="av-mirror">${avatarSvg(a)}<div class="av-mirror-cap">🪞 The Mirror of Beginnings</div></div>`
     + presetRow(full)
     + iconicSetsRow(full)

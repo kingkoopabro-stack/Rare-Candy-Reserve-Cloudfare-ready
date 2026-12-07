@@ -9,7 +9,7 @@ export const WREN_LINES = {
     'Good to see you — the nests are warm and the Oracles are lively today.',
   ],
   firstVisit: [
-    'Welcome to the Oracle Sanctuary! I am Wren, keeper of the captured spirits.',
+    'Welcome to Breachlings! I am Wren, keeper of the Aeons who broke the firewall.',
     'Every Oracle here was caught by the firewall — spirits of the digital realm, every one.',
     'Your first egg is waiting in the Hatchery. Give it some love and it will hatch before you know it.',
   ],

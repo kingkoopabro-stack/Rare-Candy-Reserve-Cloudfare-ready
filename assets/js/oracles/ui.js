@@ -360,7 +360,7 @@ function ensureMallDefs() {
 }
 function mallWalkinHtml() {
   return `
-  <h2>The Aeon Mall</h2>
+  <h2>The Breachlings Mall</h2>
   <div class="mall-walkin">
     <div class="mall-walkin__stage" data-mall-walkin-stage role="button" tabindex="0" aria-label="Mall walk-in — click to walk faster" title="Click to walk faster">
       <div class="mall-walkin__rain" aria-hidden="true"></div>
@@ -806,8 +806,8 @@ function renderSanctuaryHome() {
   return `
   ${!state.welcomeSeen ? welcomeHtml() : ''}
   <div class="neon-card sanctuary-home">
-    <h2>Welcome to the Sanctuary</h2>
-    <p>Wren keeps the captured spirits here — Oracles of the digital realm, caught by the firewall. Pick a sign above to walk into an area.</p>
+    <h2>Welcome to Breachlings</h2>
+    <p>Raise the Aeons who broke the firewall. Wren keeps them here in the Sanctuary — pick a sign above to walk into an area.</p>
     <p><strong>${state.oracles.length}</strong> Oracle${state.oracles.length === 1 ? '' : 's'} in your collection · <strong>${state.party.length}/${MAX_PARTY}</strong> in your party · <strong>${state.lucre}</strong> Lucre · <strong>${state.ranch.dropoffs.length}</strong> at the Ranch</p>
     ${egg ? `<p>🥚 Your egg is in its nest — ${p.actionsDone}/${p.needed} actions${p.ready ? ' — ready to hatch!' : ''}. <a href="#/hatchery">Visit the Hatchery →</a></p>` : ''}
     ${state.pendingHatch ? `<p>🥚 Your egg hatched! <a href="#/hatchery">Go meet your baby Oracle →</a></p>` : ''}
@@ -2428,7 +2428,7 @@ let wildUi = { speciesId: null, level: 1, message: '' };
 let welcomeUi = { step: 0 };
 
 function mallFountainIntroHtml() {
-  return `<div class="mall-intro" role="img" aria-label="The Aeon Mall atrium — a fountain plaza ringed by glowing storefronts">
+  return `<div class="mall-intro" role="img" aria-label="The Breachlings Mall atrium — a fountain plaza ringed by glowing storefronts">
     <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs><linearGradient id="mallSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1b4d"/><stop offset=".6" stop-color="#173a5e"/><stop offset="1" stop-color="#0d2137"/></linearGradient></defs>
       <rect width="800" height="300" fill="url(#mallSky)"/>
@@ -2535,9 +2535,9 @@ function celebrationHtml(names) {
 
 function welcomeHtml() {
   const scenes = [
-    { title: 'A little town, a big sky', text: 'Welcome to the Sanctuary — a cozy town where Aeons live, train, and get into friendly trouble. Wren keeps the lanterns lit for newcomers like you.' },
+    { title: 'Breachlings: a little town, a big sky', text: 'Welcome to Breachlings — raise the Aeons who broke the firewall. They settled in this cozy town to live, train, and get into friendly trouble. Wren keeps the lanterns lit for newcomers like you.' },
     { title: 'Your first friend is waiting', text: 'An egg is resting in the Hatchery. Use the site, and it hatches into your partner Aeon. Train it, battle with it, dress it up — it grows with you.' },
-    { title: 'The daily loop', text: 'Check in for Lucre, train at the Ranch, battle trainers who get tougher as you win, and spend it all at the Aeon Mall. Small days, steady heart.' },
+    { title: 'The daily loop', text: 'Check in for Lucre, train at the Ranch, battle trainers who get tougher as you win, and spend it all at the Breachlings Mall. Small days, steady heart.' },
   ];
   const s = scenes[Math.min(welcomeUi.step, scenes.length - 1)];
   const last = welcomeUi.step >= scenes.length - 1;
@@ -2664,7 +2664,7 @@ function renderMall() {
   }
 
   return `
-  <h2>The Aeon Mall</h2>
+  <h2>The Breachlings Mall</h2>
   <p class="muted">A rain-slicked neon alley of little shops — ivy over old shopfronts, warm lanterns, wet cobblestones reflecting cyan and gold, a glowing city behind. <strong>Cosmetics only, visual only:</strong> nothing here changes a stat, a move, or a battle outcome. A dressed-up Aeon fights exactly like a plain one — except Jimbob's held gear, which trades one strength for another.</p>
   <div class="mall-frozen">
     <div class="mall-frozen__sign">📍 YOU ARE HERE<small>THE COSMETICS MALL · TAP A STOREFRONT TO STEP INSIDE</small></div>

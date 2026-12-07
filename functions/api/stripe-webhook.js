@@ -20,6 +20,7 @@
 import { json, noDb, getDb, nowMs } from "./_lib.js";
 import { stripePlatformConfigured, stripePlatformCall, verifyStripeWebhookSignature } from "./_stripe.js";
 import { finalizePaidOrder } from "./_creator.js";
+import { decrementStock } from "./_stock.js";
 
 export async function onRequestGet() {
   return json({ ok: false, error: "Stripe webhooks POST here." }, 405);
@@ -53,7 +54,18 @@ export async function onRequestPost({ env, request }) {
   let session = (event.data && event.data.object) || null;
   if (!session || !session.id) return json({ ok: false, error: "No session in the webhook event." }, 200);
   const orderId = Number((session.metadata && session.metadata.order_id) || 0);
-  if (!orderId) return json({ ok: false, error: "No order in the session metadata." }, 200);
+  if (!orderId) {
+    // Shop Payment Link sale (no marketplace order): auto-made links
+    // carry metadata.listing_id; decrement that listing's stock.
+    // Hand-made links without the metadata can't be matched — those
+    // still need the editor's Mark sold tap.
+    const listingId = String((session.metadata && session.metadata.listing_id) || "").toLowerCase();
+    if (/^[a-z0-9-]{3,60}$/.test(listingId) && session.payment_status === "paid") {
+      const r = await decrementStock(db, listingId, 1, "stripe", "stripe-" + session.id + "-" + listingId);
+      return json({ ok: true, listing_id: listingId, stock: r });
+    }
+    return json({ ok: false, error: "No order in the session metadata." }, 200);
+  }
   const order = await db.prepare("SELECT * FROM orders WHERE id = ? LIMIT 1").bind(orderId).first();
   if (!order) return json({ ok: false, error: "Order not found." }, 200);
   if (order.status === "paid" || order.status === "shipped" || order.status === "delivered") {

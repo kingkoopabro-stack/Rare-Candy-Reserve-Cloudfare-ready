@@ -71,7 +71,7 @@ const PRODUCTS = [
      no shipping charge. Mark outOfStock / remove the moment it sells. */
   {id:"dicks-gift-card-80", slug:"dicks-sporting-goods-gift-card-80", tag:"GIFT CARD · Digital Delivery · Only 1 Available", name:"$80 Dick's Sporting Goods Digital Gift Card — 35% Off", badge:"🎁 Only 1 available — 35% off",
    desc:"$80.00 Dick's Sporting Goods digital gift card for $52.00 — 35% off, and there is only ONE available. Guaranteed to work or your money back — money-back guarantee. Upon payment you will receive an email or text (your choice) with the invoice number, receipt, and the code to use the gift card for $80.00. Digital delivery only — nothing ships, no shipping charge. I got it by accident meaning to get an ebay gift card but they phased them out on an extension that gives me free gift cards worth 80.00 for shopping using it and cashback. Link for it is on all my links link at bottom of the site.",
-   price:52.00, originalPrice:80.00, ship:"Digital delivery — no shipping", shipping_charge:0, maxQty:1, icon:"🎁",
+   price:52.00, originalPrice:80.00, ship:"Digital delivery — no shipping", shipping_charge:0, maxQty:1, quantity:1, icon:"🎁",
    imgs:["images/dicks-gift-card-80.svg"]},
   {id:"tsp", slug:"modded-tsp", tag:"HANDHELD · Modded TSP", name:"TSP — Modded Trimui Smart Pro (CrossMix, 128GB Card)",
    desc:"Modded TSP (Trimui Smart Pro) — better than stock. CrossMix OS installed, fresh 128GB name-brand microSD (stock card replaced). Big 4.96-inch 720p screen, RGB-lit sticks, 5000mAh battery. Plays PS1, PSP, DS and more full speed, plus Morrowind, GTA and PC classics via PortMaster. Loaded with free ports and cool stuff. Fully decked out ($101.20) comes with everything — pink protective case + wrist strap included. Machine only ($87.40) is just the handheld — add the pink case for $9.20 or the wrist strap for $4.60. Modded to order — ready to play out of the box. (we do not condone piracy of any kind)",
@@ -711,6 +711,53 @@ function applyShopOverrides(){
   }
 }
 
+
+/* ---------- stock levels / auto removal (2026-12-07) ----------
+   Quantity lives in D1 (shop_stock, /api/shop-stock). A listing with
+   a stock row is tracked: qty>0 buyable (cart capped at qty), qty=0
+   shows SOLD OUT with buy disabled, and SOLD_OUT_HIDE_DAYS after it
+   sold out the listing hides itself entirely. No stock row =
+   untracked/unlimited, exactly as before. Decrements happen server-
+   side on confirmed PayPal IPN / Stripe webhook sales, or by Chris's
+   Mark sold tap for Cash App (the site cannot see Cash App). */
+const SOLD_OUT_HIDE_DAYS = 3; // Chris can adjust: days SOLD OUT shows before auto-hide
+let shopStockPromise = null;
+function loadShopStock(){
+  if(shopStockPromise) return shopStockPromise;
+  shopStockPromise = (async () => {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2500);
+      const r = await fetch("/api/shop-stock", { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(t);
+      const d = await r.json();
+      applyShopStock((d && Array.isArray(d.stock)) ? d.stock : []);
+    } catch(e){ /* stock endpoint down: shop renders untracked, never blocked */ }
+    return true;
+  })();
+  return shopStockPromise;
+}
+function applyShopStock(rows){
+  for(const row of rows){
+    if(!row || !row.id) continue;
+    const it = PRODUCTS.find(p => p.id === row.id) || CATALOG.find(c => c.id === row.id);
+    if(!it) continue;
+    it.stockQty = row.qty;
+    it.soldOutAt = row.sold_out_at || null;
+    if(row.qty <= 0){
+      it.outOfStock = true;
+      if(row.sold_out_at && Date.now() - row.sold_out_at > SOLD_OUT_HIDE_DAYS * 86400000) it.hiddenSoldOut = true;
+    } else {
+      it.maxQty = row.qty;
+    }
+  }
+}
+function stockCap(item){
+  if(!item) return null;
+  if(typeof item.stockQty === "number") return item.stockQty;
+  return item.maxQty || null;
+}
+
 /* ---------- listing option groups (listing editor) ----------
    An "options" listing has dropdown groups [{label, options:[{label,
    price_delta}]}]. Total = base price + selected deltas. Stripe
@@ -975,7 +1022,7 @@ function addToCart(id){
   const item = cart.find(i => i.id === id && i.varLabel == null);
   // (2026-12-07) maxQty: one-only items (e.g. the Dick's gift card) cap
   // at their max — re-adding just reopens the cart, never a second unit.
-  const maxQty = (findItem(id) || {}).maxQty;
+  const maxQty = stockCap(findItem(id));
   if(item){ if(!(maxQty && item.qty >= maxQty)) item.qty++; }
   else cart.push({id, qty:1});
   saveCart(); openCart();
@@ -1077,7 +1124,7 @@ function buyWithPayPal(id){
   const ship = (item.shipping_charge != null ? Number(item.shipping_charge) : 0) || 0;
   const f = document.createElement("form");
   f.method = "post"; f.action = "https://www.paypal.com/cgi-bin/webscr"; f.target = "_blank";
-  const fields = {cmd:"_xclick", business:PAYPAL_EMAIL, item_name:label, amount:price.toFixed(2), currency_code:"USD", no_shipping:"2"};
+  const fields = {cmd:"_xclick", business:PAYPAL_EMAIL, item_name:label, amount:price.toFixed(2), currency_code:"USD", no_shipping:"2", item_number:item.id, quantity:"1", notify_url:"https://rarecandyreserve.org/api/paypal-ipn"};
   if(ship > 0) fields.shipping = ship.toFixed(2);
   for(const k in fields){
     const inp = document.createElement("input");
@@ -1148,7 +1195,7 @@ function showCashAppQR(amount, noteLabel, itemPrice, shipPrice){
 function setQty(idx, d){
   const item = cart[idx]; if(!item) return;
   item.qty += d;
-  const maxQty = (findItem(item.id) || {}).maxQty;
+  const maxQty = stockCap(findItem(item.id));
   if(maxQty && item.qty > maxQty) item.qty = maxQty;
   if(item.qty <= 0) cart.splice(idx,1);
   saveCart(); renderCart();
@@ -1204,6 +1251,8 @@ function renderCart(){
             <input type="hidden" name="amount" value="${cartTotal().toFixed(2)}">
             <input type="hidden" name="currency_code" value="USD">
             <input type="hidden" name="no_shipping" value="2">
+            <input type="hidden" name="notify_url" value="https://rarecandyreserve.org/api/paypal-ipn">
+            <input type="hidden" name="custom" value='${JSON.stringify(Object.fromEntries(cart.map(i=>[i.id,i.qty])))}'>
             ${shipTotal > 0 ? `<input type="hidden" name="shipping" value="${shipTotal.toFixed(2)}">` : ""}
             <button class="btn" type="submit">Pay $${cartTotal().toFixed(2)} with PayPal →</button>
           </form><p style="font-size:13px;color:var(--muted)">PayPal checkout is automated — PayPal takes the payment and notifies the shop. No invoice needed.</p>
@@ -1552,7 +1601,7 @@ function shopDedupedCatalog(){
   const featuredNames = new Set(PRODUCTS.map(p => String(p.name || "").trim().toLowerCase()));
   // (2026-12-04) Drafts never show on the public shop — approved but not
   // posted yet means hidden entirely, not a "DRAFT" pill on a live card.
-  return CATALOG.filter(c => !c.draft && !featuredNames.has(String(c.name || "").trim().toLowerCase()));
+  return CATALOG.filter(c => !c.draft && !c.hiddenSoldOut && !featuredNames.has(String(c.name || "").trim().toLowerCase()));
 }
 function shopSearchWords(){
   return shopFilter.q ? shopFilter.q.split(/\s+/).filter(Boolean) : [];
@@ -1639,7 +1688,7 @@ function renderShopGrids(){
       chip.style.display = n ? "" : "none";
     });
   }
-  const feat = PRODUCTS.filter(p => !p.draft && shopMatches(p));
+  const feat = PRODUCTS.filter(p => !p.draft && !p.hiddenSoldOut && shopMatches(p));
   const cat = catVis.filter(shopMatches);
   // (2026-12-05) With a text search, best matches first: whole-word /
   // name hits outrank substring hits ("AMS" → Bambu AMS holder first).
@@ -2169,6 +2218,7 @@ async function boot(){
   syncProfileButton();
   initOracleRunes();
   await loadShopOverrides();
+  await loadShopStock();
   const page = document.body.dataset.page || "";
   document.querySelectorAll("#mainNav a").forEach(a => a.classList.toggle("active", a.dataset.page === page));
   renderPageSections();

@@ -542,3 +542,14 @@ CREATE TABLE IF NOT EXISTS shop_listing_overrides (
   out_of_stock INTEGER NOT NULL DEFAULT 0,
   updated_at INTEGER NOT NULL
 );
+
+-- Auto stock removal (2026-12-07)
+CREATE TABLE IF NOT EXISTS shop_stock (
+  id TEXT PRIMARY KEY, qty INTEGER NOT NULL DEFAULT 1,
+  sold_out_at INTEGER, updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shop_sales (
+  txn_id TEXT PRIMARY KEY, listing_id TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 1, source TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);

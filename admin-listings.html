@@ -56,6 +56,9 @@
       <h2 id="ed-form-title" style="margin-top:0">Edit listing</h2>
       <p id="ed-form-note" style="color:var(--muted)"></p>
       <p style="margin:0 0 12px"><button class="btn" type="button" id="ed-sold-btn" onclick="edToggleSold()">🔴 Mark sold</button> <span id="ed-sold-state" style="color:var(--muted);font-size:13px"></span></p>
+      <label for="ed-f-qty">Quantity available</label>
+      <input id="ed-f-qty" type="number" min="0" step="1" placeholder="1" inputmode="numeric">
+      <p style="margin:6px 0 12px;color:var(--muted);font-size:13px">How many you have. PayPal/Stripe sales count it down automatically; at 0 the listing shows SOLD OUT for 3 days, then hides itself. Cash App sale? Tap Mark sold after the money shows. Leave blank = untracked (never sells out).</p>
 
       <label for="ed-f-id">Listing id</label>
       <input id="ed-f-id" placeholder="shop-my-new-item" autocomplete="off">
@@ -129,7 +132,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish31"></script>
+<script src="assets/js/site.js?v=polish32"></script>
 <script>
 /* Listing editor — operator only (Chris). Edits save as overrides in
    D1 (shop_listing_overrides) and go live on the shop on next load.
@@ -194,6 +197,13 @@ async function edStripeCreate(){
   if(res.listing && res.listing.stripe_link){
     document.getElementById("ed-f-stripe").value = res.listing.stripe_link;
     edApplySaved(res.listing);
+  var qtyRaw = document.getElementById("ed-f-qty").value.trim();
+  if(qtyRaw !== ""){
+    var qtyVal = parseInt(qtyRaw, 10);
+    if(isFinite(qtyVal) && qtyVal >= 0){
+      await edFetch("/api/shop-stock", { device_id: edDeviceId, action: "set", id: id, qty: qtyVal });
+    }
+  }
   }
   var good = res.stripe_status === "created" || res.stripe_status === "already_has_link";
   edStripeStatus(res.stripe_message || "", good);

@@ -137,6 +137,17 @@ const CATALOG = [
   {id:"album-blooming-season", slug:"blooming-season-album", ebay:null, icon:"🌸", tag:"Music · Digital Album · A Steady Heart", name:"blooming season — Digital Album", price:10.00, img:null,
    ship:"Instant digital delivery — no shipping", shipping_charge:0,
    desc:"blooming season — the first a steady heart album, streaming now on Spotify and everywhere. Growing through the damage: acoustic emo-pop / hopecore, every note by Chris. Buy the whole album direct from Rare Candy Reserve for $10.00 — instant digital delivery by email download link after PayPal payment (Cash App after Chris confirms payment), and the money goes to Chris, not a distributor cut. Prefer your platform? Checkout happens on Apple/iTunes or whichever platform you pick from the music page. One album buy is about 1,550 streams: this is how independent music actually survives."},
+  /* Dec 9, 2026 — Chris clarify: music displays like all inventory
+     listings on the shopping screen, own Music category (digital
+     downloads / CDs etc.), lower down on the All tab. CD format
+     listings: comingSoon, no price/inventory invented — Chris prices
+     and stocks CDs, then flip comingSoon off. */
+  {id:"cd-end-of-the-year", slug:"end-of-the-year-cd", ebay:null, icon:"💿", tag:"Music · CD Album · A Steady Heart", name:"End of the year — CD Album (18 Songs)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"CD — shipping to be set by Chris", shipping_charge:0,
+   desc:"End of the year on CD — 18 songs by a steady heart (Vita Nova Records), out December 31, 2026. CD price and stock to be set by Chris; digital album and platform preorder (tiny.cc/asteadyheart) meanwhile. Checkout for platform copies happens on Apple/iTunes or whichever platform you pick."},
+  {id:"cd-blooming-season", slug:"blooming-season-cd", ebay:null, icon:"💿", tag:"Music · CD Album · A Steady Heart", name:"blooming season — CD Album", price:null, img:null, comingSoon:true,
+   ship:"CD — shipping to be set by Chris", shipping_charge:0,
+   desc:"blooming season on CD — the first a steady heart album. CD price and stock to be set by Chris; the $10 digital album is buyable direct from Rare Candy Reserve now, money to Chris not a distributor."},
   /* Dec 9, 2026 evening — Chris: singles in the Music category with the
      rest of the inventory, album art side by side in the A Steady Heart
      albums/songs area (music.html #buy-albums). Prepared 20-track list;
@@ -1673,7 +1684,7 @@ const SHOP_CATEGORIES = {
   prints: { label: "3D Prints", kws: ["3d print", "miniature", "replica", "display stand"] },
   games: { label: "Games & Tech", kws: ["video game", "raspberry pi", "n64", "loose cart", "games & tech"] },
   collectibles: { label: "Collectibles", kws: ["enamel pin", "coin display", "vinyl", "alarm clock", "keychain"] },
-  music: { label: "🎵 A Steady Heart Music", kws: ["digital album", "digital single", "a steady heart"] },
+  music: { label: "🎵 A Steady Heart Music", kws: ["digital album", "digital single", "cd album", "a steady heart"] },
 };
 const shopFilter = { q: "", cat: "all", price: "any" };
 // Featured = PRODUCTS; the full catalog must not repeat them (2026-11-30).
@@ -1781,6 +1792,16 @@ function renderShopGrids(){
     const byScore = (a, b) => shopMatchScore(b) - shopMatchScore(a);
     feat.sort(byScore);
     cat.sort(byScore);
+  } else if(shopFilter.cat === "all"){
+    // (2026-12-09, Chris) Music listings display like all inventory on
+    // the shopping screen and in their own Music category, but sit
+    // LOWER DOWN on the All tab — collectibles first, then albums /
+    // CDs / singles. Stable partition keeps album→CD→single order
+    // inside the music block; Music category + search unaffected.
+    const isMusic = it => /a steady heart/i.test((it.name || "") + " " + (it.tag || ""));
+    const rest = cat.filter(it => !isMusic(it));
+    const music = cat.filter(isMusic);
+    cat.length = 0; cat.push.apply(cat, rest.concat(music));
   }
   // (2026-12-05) A filter with no featured items hides the Featured
   // heading + grid instead of showing a "no match" message — the section
@@ -1798,7 +1819,7 @@ function renderShopGrids(){
     const catLabel = (shopFilter.cat !== "all" && SHOP_CATEGORIES[shopFilter.cat]) ? SHOP_CATEGORIES[shopFilter.cat].label : null;
     catHead.innerHTML = catLabel
       ? "Full catalog — <span class=\"grad-text\">" + catLabel.replace(/&/g, "&amp;") + ".</span>"
-      : "Full catalog — <span class=\"grad-text\">collectibles only.</span>";
+      : "Full catalog — <span class=\"grad-text\">collectibles + music.</span>";
   }
   // (2026-12-05) Home-page "live listings" count, computed from the same
   // data as the shop total: buyable items only — priced, not draft, not

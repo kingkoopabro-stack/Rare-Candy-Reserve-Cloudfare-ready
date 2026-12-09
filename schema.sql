@@ -244,6 +244,17 @@ CREATE TABLE IF NOT EXISTS direct_messages (
 CREATE INDEX IF NOT EXISTS idx_dm_thread ON direct_messages (sender_id, recipient_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_dm_recipient ON direct_messages (recipient_id, created_at);
 
+-- Block / silence (Dec 8): kind 'block' stops IMs both ways,
+-- 'silence' kills notifications + unread nag. Also created lazily
+-- by functions/api/direct-messages.js, so no manual migration needed.
+CREATE TABLE IF NOT EXISTS member_blocks (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  other_id INTEGER NOT NULL REFERENCES profiles(id),
+  kind TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (profile_id, other_id, kind)
+);
+
 CREATE TABLE IF NOT EXISTS reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   reporter_id INTEGER NOT NULL REFERENCES profiles(id),

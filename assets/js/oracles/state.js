@@ -10,7 +10,7 @@ import { createDex } from './dex.js';
 import { createMallState } from './mall.js';
 import { createTradeState } from './trade.js';
 import { createAvatarState } from './avatar.js';
-import { ensureGender } from './engine.js';
+import { ensureGender, expForLevel, LEVEL_CAP } from './engine.js';
 
 export const STORAGE_KEY = 'rcr-oracles-v1';
 export const MAX_EGG_SLOTS = 3;
@@ -81,7 +81,8 @@ export function createDefaultState() {
     // pins are earned; the case renders 8 labeled empty slots meanwhile.
     badges: [],
     npcGiftsClaimed: [], // one-time NPC gift ids (Explore, Dec 7 2026) — not farmable
-    story: { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0 }, // Breachlings story (Dec 7, 2026)
+    npcBattles: {}, // overworld NPC challenge record { npcId: { defeated: n } } — rebattle EXP decay + rare-disc claims (Chris, Dec 9 2026)
+    story: { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, labHintHeard: false, labFound: false, labIntroSeen: false }, // Breachlings story (Dec 7-9, 2026)
     // Options area (doc v7 §8) — saved per user, apply immediately, no restart.
     options: { ...DEFAULT_OPTIONS },
   };
@@ -134,7 +135,18 @@ export function loadOrCreate(adapter) {
     // Normalize owned Oracles hatched before gender existed (Dec 6, 2026):
     // ensureGender() assigns a stable gender from the Oracle's id, once —
     // Oracles that already have one are left untouched.
-    for (const oracle of stored.oracles || []) ensureGender(oracle);
+    for (const oracle of stored.oracles || []) {
+      ensureGender(oracle);
+      // EXP curve migration (Chris, Dec 9): old saves used total = L^3;
+      // remap progress fraction onto the medium-slow curve, level kept.
+      const lv = Math.max(1, Math.min(LEVEL_CAP, oracle.level || 1));
+      const lo = expForLevel(lv), hi = lv >= LEVEL_CAP ? lo : expForLevel(lv + 1);
+      if (typeof oracle.exp !== 'number' || oracle.exp < lo || (hi > lo && oracle.exp >= hi)) {
+        const oldLo = lv ** 3, oldHi = (lv + 1) ** 3;
+        const frac = Math.max(0, Math.min(0.99, ((oracle.exp || oldLo) - oldLo) / Math.max(1, oldHi - oldLo)));
+        oracle.exp = hi > lo ? Math.floor(lo + frac * (hi - lo)) : lo;
+      }
+    }
     // Normalize the avatar for saves from before it existed (Dec 6, 2026):
     // a fresh default the player can change later from Options.
     if (!stored.avatar) stored.avatar = createAvatarState();
@@ -142,8 +154,9 @@ export function loadOrCreate(adapter) {
     if (!Array.isArray(stored.challenges)) stored.challenges = [];
     if (!Array.isArray(stored.badges)) stored.badges = [];
     if (!Array.isArray(stored.npcGiftsClaimed)) stored.npcGiftsClaimed = [];
+    if (!stored.npcBattles || typeof stored.npcBattles !== 'object') stored.npcBattles = {};
     if (!stored.story || typeof stored.story !== 'object') stored.story = {};
-    stored.story = { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, ...stored.story };
+    stored.story = { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, labHintHeard: false, labFound: false, labIntroSeen: false, ...stored.story };
     return stored;
   }
   const fresh = createDefaultState();

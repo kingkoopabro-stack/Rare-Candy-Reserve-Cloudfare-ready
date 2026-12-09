@@ -8,6 +8,8 @@
 import { SPECIES, getSpecies } from './data/species.js';
 import { createOracleInstance, createBattle, takeTurn, availableMoves, affordableMoves, applyExp } from './engine.js';
 import { NUDGE, getMoveById } from './data/moves.js';
+import { LUCRE_PAYOUTS_PROPOSED, rollNpcFormat, buildNpcTeam, expMultiplierForNpc } from './battle-rules.js';
+import { createVoicePlayer } from './cutscene-voice.js?v=1';
 
 export const ENCOUNTER_RATE = 0.12; // PROPOSED — Chris confirms (per tall-grass step)
 export const ENCOUNTER_COOLDOWN_STEPS = 3; // PROPOSED — grace steps after an encounter
@@ -17,8 +19,8 @@ export const TOWN_NAME = 'Lantern Hollow';
 
 // Tile legend. Walkable: . , G F R D M N U S(openings are doors/stairs)
 // Solid: # W B T C K P f ~ ^ H L ! (boundary) and furniture letters per map.
-export const SOLID = new Set(['#', 'W', 'B', 'T', 'C', 'K', 'P', 'f', '~', '^', 'H', 'L', '!', 'b', 'd', 's']);
-export const DOOR_TILES = { D: 'door', M: 'mall', N: 'ranch', U: 'stairs-up', S: 'stairs-down', E: 'exit', 1: 'diner', 2: 'library', 3: 'podhouse', 4: 'gym', 5: 'research' };
+export const SOLID = new Set(['#', 'W', 'B', 'T', 'C', 'K', 'P', 'f', '~', '^', 'H', 'L', '!', 'b', 'd', 's', 'V']);
+export const DOOR_TILES = { D: 'door', M: 'mall', N: 'ranch', U: 'stairs-up', S: 'stairs-down', E: 'exit', 1: 'diner', 2: 'library', 3: 'podhouse', 4: 'gym', 5: 'research', 6: 'lab', 7: 'forest' };
 
 export const MAPS = {
   room: {
@@ -53,7 +55,7 @@ export const MAPS = {
     name: TOWN_NAME,
     spawn: { x: 5, y: 6, dir: 'down' },
     rows: [
-      'TTTTTTTTTTTT!TTTTTTTTTTTTT',
+      'TTTTTTTTTTTT7TTTTTTTTTTTTT',
       'T,,,,,,,,,,,.,,,,,,,,,,,,T',
       'T,^^^^^,,,,,.,,,,^^^^^,,,T',
       'T,HHHHH,,,,,.,,,,HHHHH,,,T',
@@ -71,11 +73,11 @@ export const MAPS = {
       'T,f,,,N,,,.,,GGGG,.,~~~~,T',
       'T,fffff,,,.,,GGGG,.,,,,,,T',
       'T,,,,,,,,,.,,,,,,,,,,,,,,T',
-      'T,,,,,,,,,.,,,,,,FF,,,,,,T',
-      'T,^^^^^,,,,.,,,,,,,,,,,,,T',
-      'T,HHHHH,,,,.,,,,,,,,,,,,,T',
-      'T,HH5HH,,,,.,,,,,,,,,,,,,T',
-      'T,,,,.,,,,,.,,,,,,,,,,,,,T',
+      'T,,,,,,,,,.,,,,,,FF,,,aV,T',
+      'T,^^^^^,,,,.,,,,,,,,,,aH,T',
+      'T,HHHHH,,,,.,,,,,,,,,,a6,T',
+      'T,HH5HH,,,,.,,,,,,,,,,aH,T',
+      'T,,,,.,,,,,.,,,,,,,,,,aa,T',
       'TTTTTTTTTTTT!TTTTTTTTTTTTT',
     ],
     signs: {
@@ -84,6 +86,8 @@ export const MAPS = {
       '21,13': 'Lantern Hollow Library. Quiet outside. Somehow quieter inside.',
       '3,7': 'Flower bed. Somebody waters these every morning. You never see who.',
       '2,20': 'Breachlings Research Center. A taped sign: PLEASE KNOCK — STUDYING HOW TO SEND THEM HOME.',
+      '23,18': 'A vending machine hums in a tucked-away alley. Crates, puddles, neon reflections. Nothing else. Probably.',
+      '12,1': 'North gate: forest route to the next pin city. Tall grass, taller trees.',
     },
   },
   diner: {
@@ -169,6 +173,45 @@ export const MAPS = {
     ],
     signs: { '3,1': 'A crescent banner, hand-stitched. The stitches are perfect.' },
   },
+  lab: {
+    name: 'Secret Lab',
+    spawn: { x: 5, y: 6, dir: 'up' },
+    rows: [
+      '############',
+      '#KK..PP..KK#',
+      '#..........#',
+      '#.TT....TT.#',
+      '#....PP....#',
+      '#..........#',
+      '#..........#',
+      '#####E######',
+    ],
+    signs: {
+      '2,1': 'A fancy machine with two egg cradles — pink and blue. Floppy discs slot in the side.',
+      '9,1': 'Charts of Aeon evolution. Someone has circled every floppy-disc note three times.',
+    },
+  },
+  forest: {
+    name: 'Forest Route — to the next pin city',
+    spawn: { x: 7, y: 10, dir: 'up' },
+    rows: [
+      'TTTTTT!TTTTTTT',
+      'T,GG,,.,,GG,,T',
+      'T,GG,,.,,GG,TT',
+      'TT,,,F.,,,,G,T',
+      'T,GGGG.,GGGG,T',
+      'T,GGGG.,GGGG,T',
+      'TT,,,,.,,,,,TT',
+      'T,FF,,.,,GG,,T',
+      'T,GG,,.,,GG,,T',
+      'T,,,,,.,,,,,,T',
+      'TTTTTTTETTTTTT',
+    ],
+    signs: {
+      '7,1': 'A weathered sign: NEXT PIN CITY — through the forest. The gate beyond is not open yet.',
+      '3,3': 'Forest flowers. The city neon is just a glow behind the trees now.',
+    },
+  },
 };
 
 // Where each door tile leads: { map, x, y, dir } or { route } for existing areas.
@@ -189,6 +232,10 @@ export const DOOR_TARGETS = {
   'gym:E': { map: 'library', x: 9, y: 2, dir: 'down' },
   'town:5': { map: 'research', x: 5, y: 6, dir: 'up' },
   'research:E': { map: 'town', x: 4, y: 22, dir: 'down' },
+  'town:6': { map: 'lab', x: 5, y: 6, dir: 'up', line: 'The shutter rolls up. Neon, machine hum, egg cradles — the Secret Lab.' },
+  'lab:E': { map: 'town', x: 23, y: 20, dir: 'left' },
+  'town:7': { map: 'forest', x: 7, y: 9, dir: 'up', line: 'Forest route. The city glow fades behind the trees.' },
+  'forest:E': { map: 'town', x: 12, y: 1, dir: 'down' },
 };
 
 export function tileAt(mapId, x, y) {
@@ -215,6 +262,50 @@ export function stepExplore(pos, dir) {
   if (DOOR_TILES[tile]) return { kind: 'door', pos: next, tile, target: DOOR_TARGETS[`${pos.map}:${tile}`] || null };
   return { kind: 'move', pos: next, tile };
 }
+
+// Secret Lab gate (Chris, Dec 9): tucked in a neo-Shibuya alley, hidden
+// and inert until BOTH (a) an Aeon in the party reaches level 4+ AND
+// (b) the player has heard the NPC story hint about the lab/alley.
+// Before that the alley is ordinary — plain shutter, no access.
+export const LAB_UNLOCK_LEVEL = 4;
+export const LAB_HINT_NPC_ID = 'scientist-sable';
+export const LAB_HINT_LINES = [
+  'Dr. Sable: Wait. Your Aeon — level 4 already? You are ready to hear this.',
+  'Dr. Sable: There is a lab. Not ours. Tucked in an alley southeast of town, past the vending machine, where the neon reflects in the puddles.',
+  'Dr. Sable: The shutter only opens for trainers who know to look. Bring floppy discs — the machine in there evolves Aeons with them.',
+  'Dr. Sable: Tell no one I told you. Especially not the professor. …Especially not Kit.',
+];
+export const LAB_LOCKED_LINE = 'A plain shutter in a tucked-away alley. Crates, puddles, a humming vending machine. Nothing here. Probably.';
+export function labGateState(party, story = {}) {
+  const levels = (party || []).map((o) => (typeof o === 'number' ? o : o?.level || 0));
+  const maxLevel = levels.length ? Math.max(...levels) : 0;
+  const levelOk = maxLevel >= LAB_UNLOCK_LEVEL;
+  const hintHeard = !!story.labHintHeard;
+  return { maxLevel, levelOk, hintHeard, unlocked: levelOk && hintHeard };
+}
+
+// One-time Secret Lab intro (Chris, Dec 9): walk in on Dr. Edbert
+// accidentally blowing up a test, slow soot-faced turn, handshake, then
+// his explanation — anime scene, tap to advance, skippable, fade out.
+// Chris typed "bound"/"radiatino" (dictation); in-game uses bond/radiation.
+export const LAB_INTRO_SEQUENCE = [
+  { id: 'explosion', expression: 'shock', voice: null, lines: [
+    'BOOM. A test rig pops in a shower of sparks, and smoke rolls across the lab.',
+  ] },
+  { id: 'turn', expression: 'cough', voice: 'edbert-cough', lines: [
+    'The scientist turns around slowly… soot all over his face.',
+  ] },
+  { id: 'handshake', expression: 'grin', voice: 'edbert-intro', lines: [
+    "Dr. Edbert: I'm Dr. Edbert, or Edbert E. Lution is my full name not that YOU need it, who sent you by the way?",
+  ] },
+  { id: 'explaining', expression: 'listening', voice: 'player-mumble', lines: [
+    '(You explain who sent you, and why you came.)',
+  ] },
+  { id: 'explain', expression: 'serious', voice: 'edbert-explain', lines: [
+    'Dr. Edbert: oh that makes more sense, well time to show you some stuff I discovered about the magical bond between low dose radiation and the Aeons we have entering our world in droves, let me explain.',
+  ] },
+];
+export function shouldPlayLabIntro(story = {}) { return !story.labIntroSeen; }
 
 export function rollEncounter(tile, stepsSinceEncounter, rng = Math.random) {
   if (tile !== 'G') return false;
@@ -369,6 +460,7 @@ export const NPCS = [
     ] },
   // Wandering townsfolk (patrol = waypoint loop, walkable tiles only)
   { id: 'plaza-pip', map: 'town', x: 8, y: 8, name: 'Pip', hair: '#d63c2f', shirt: '#2b6cb0',
+    challenge: { species: ['sparkit', 'bloopfin'], line: 'Pip: Lanterns counted. Now — battle me! My Aeon versus yours, fair and square.' },
     gift: { itemId: 'citrus-soda', qty: 2, line: 'Pip: Here — two Citrus Sodas. Counting lanterns is thirsty work.' },
     patrol: [[8, 8], [11, 8], [11, 12], [8, 12]],
     lines: [
@@ -377,6 +469,7 @@ export const NPCS = [
       "Pip: The library light stays on WAY past closing. Who reads that much?",
     ] },
   { id: 'grass-wrenna', map: 'town', x: 18, y: 12, name: 'Wrenna', hair: '#6b4226', shirt: '#588157',
+    challenge: { species: ['sproutle', 'voidpup'], line: 'Wrenna: Grass watcher rules — you walk my grass, you battle my Aeon first.' },
     gift: { itemId: 'antidote', qty: 1, line: 'Wrenna: Take an Antidote. Grass bites back sometimes.' },
     patrol: [[18, 12], [18, 17], [16, 17], [16, 12]],
     lines: [
@@ -409,6 +502,7 @@ export const NPCS = [
       "Mara: If your Aeon falls asleep in a fight, it might wake up swinging — or not. Hope is not a strategy, but it is a seasoning.",
     ] },
   { id: 'diner-patron', map: 'diner', x: 10, y: 4, name: 'Juno', hair: '#2b6cb0', shirt: '#a63d5e',
+    challenge: { species: ['cindercub', 'lumenpup'], line: 'Juno: I train at the Ranch gate every morning. Prove you can keep up — battle me!' },
     gift: { itemId: 'wake-up-tea', qty: 1, line: 'Juno: Wake-Up Tea. For gym leaders who sing lullabies. Trust me.' },
     lines: [
       "Juno: I train at the Ranch gate every morning. My Aeon still naps through alarms.",
@@ -426,6 +520,7 @@ export const NPCS = [
       "Sister Wren: Nox Aeons dream louder than other types. The floor hums some nights. Storage, I'm sure.",
     ] },
   { id: 'library-kid', map: 'library', x: 8, y: 6, name: 'Kit', hair: '#20203a', shirt: '#ffd94d',
+    challenge: { species: ['wisplet', 'murmlet'], rareDisc: true, line: 'Kit: Shh. I found a weird old floppy disc in the storage room. Beat me in a battle and it is yours. Do not tell Sister Wren.' },
     gift: { itemId: 'energy-drink', qty: 1, line: 'Kit: Shh. Energy Drink. Moves cost no SP for 3 turns. You did not get it from me.' },
     lines: [
       "Kit: I hid in the storage room once. There's a whole arena under— I mean. Books. Just books.",
@@ -447,6 +542,11 @@ export const NPCS = [
       'Theo: Some of them hum near lantern trees. Homesick, maybe. We are working on it.',
       'Theo: Your Breachling Log is in the START menu out in the field. Seen, caught, research milestones — the professor pays Lucre for good data.',
     ] },
+  { id: 'lab-keeper', map: 'lab', x: 6, y: 3, name: 'Dr. Edbert', hair: '#3f9e4d', shirt: '#20203a', action: 'lab',
+    lines: [
+      'Dr. Edbert: You found the alley. Most people walk past the vending machine their whole lives.',
+      'Dr. Edbert: The machine evolves Aeons with floppy discs. Pink egg, blue egg, old media, new form. Bring a disc and an Aeon it belongs to.',
+    ] },
   { id: 'minerva', map: 'gym', x: 6, y: 3, name: 'Minerva', hair: '#1a1a2e', shirt: '#2a1a4a', action: 'gym',
     lines: [
       "Minerva: You found the quiet under the library. Most people need the whole town to point them here.",
@@ -465,8 +565,8 @@ export const MINERVA_TEAM = [
   { speciesId: 'murmlet', level: 11, nickname: 'Nocturne' },
 ];
 export const GYM_REWARDS = {
-  firstClearLucre: 150, // PROPOSED
-  rematchLucre: 40, // PROPOSED
+  firstClearLucre: LUCRE_PAYOUTS_PROPOSED.minervaFirst, // PROPOSED — Chris tap pending
+  rematchLucre: LUCRE_PAYOUTS_PROPOSED.minervaRematch, // PROPOSED
   badge: 'pin1',
 };
 export function buildMinervaTeam() {
@@ -511,10 +611,12 @@ export function mountExplore(root, ctx) {
   let dialogue = null; // {lines:[], idx, text, shown, onDone}
   let encounter = null; // {wild, battle, message, busy}
   let intro = null; // {idx, replay} while the opening cutscene plays
+  let labIntro = null; // {idx} while the one-time Dr. Edbert intro plays
   let neighborMetLocal = !!(ctx.neighborMet && ctx.neighborMet());
   let menuOpen = false;
   let tour = null; // {idx} while Willa's welcome tour runs
   let tourMusic = null;
+  let labMusic = null; let labFadeTimer = 0; let labMusicWanted = false;
   let malawarPopupShown = false;
   let stepsSinceEncounter = ENCOUNTER_COOLDOWN_STEPS;
   const npcState = NPCS.map((def) => ({ def, x: def.x, y: def.y, px: def.x * TILE, py: def.y * TILE, wp: 0, lineIdx: 0, timer: 400 + Math.random() * 600 }));
@@ -635,6 +737,89 @@ export function mountExplore(root, ctx) {
         <button type="button" class="game-btn game-btn--ghost explore-intro__skip" data-explore-intro-skip>Skip ▸▸</button>
         <span class="explore-intro__hint">A ▸ next · B / START skip</span>
       </div>
+
+      <div class="explore-lab-intro" data-lab-intro hidden data-scene="explosion" role="img" aria-label="Secret Lab cutscene: Dr. Edbert accidentally blows up a test, turns around with soot on his face, and offers a handshake">
+        <svg class="explore-lab-intro__svg" viewBox="0 0 480 384" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="lab-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23263d"/><stop offset="1" stop-color="#14162a"/></linearGradient>
+            <radialGradient id="lab-boom" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6cf"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="480" height="384" fill="url(#lab-wall)"/>
+          <rect y="300" width="480" height="84" fill="#1c1f36"/>
+          <path d="M0 300h480" stroke="#00e5ff" stroke-width="3" opacity=".55"/>
+          <!-- neon signs + charts -->
+          <text x="382" y="52" text-anchor="middle" font-size="26" font-weight="900" fill="#7CFC00" letter-spacing="3">LAB</text>
+          <g><rect x="330" y="70" width="118" height="84" rx="8" fill="#fff8e7"/><path d="M342 136q22-44 40-24t30-34" stroke="#b03a2e" stroke-width="4" fill="none"/><path d="M342 92h94M342 110h94M342 128h94" stroke="#c9b48a" stroke-width="3"/><circle cx="412" cy="78" r="12" fill="none" stroke="#b03a2e" stroke-width="4"/></g>
+          <!-- egg cradles pink/blue -->
+          <g><ellipse cx="356" cy="252" rx="30" ry="40" fill="#f2a7c3"/><ellipse cx="346" cy="236" rx="10" ry="16" fill="#ffd9e8"/><path d="M318 292h76" stroke="#8a6a4a" stroke-width="10" stroke-linecap="round"/></g>
+          <g><ellipse cx="428" cy="252" rx="30" ry="40" fill="#7ec8f7"/><ellipse cx="418" cy="236" rx="10" ry="16" fill="#d6f0ff"/><path d="M390 292h76" stroke="#8a6a4a" stroke-width="10" stroke-linecap="round"/></g>
+          <!-- test rig / machine (left) -->
+          <g class="explore-lab-intro__rig">
+            <rect x="38" y="196" width="150" height="104" rx="14" fill="#2c2f45" stroke="#00e5ff" stroke-width="3"/>
+            <rect x="56" y="214" width="72" height="46" rx="8" fill="#10122a"/>
+            <path d="M62 248l16-18 14 12 18-24" stroke="#7CFC00" stroke-width="4" fill="none"/>
+            <circle cx="152" cy="226" r="13" fill="#ff2f96"/><circle cx="152" cy="258" r="9" fill="#ffe93c"/>
+            <path d="M84 196v-34M84 162h44" stroke="#cfd6ff" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="136" cy="162" r="16" fill="#a8dff7" opacity=".9"/>
+            <path d="M52 282h118" stroke="#14162a" stroke-width="8" stroke-linecap="round"/>
+          </g>
+          <!-- explosion flash + sparks + smoke -->
+          <g class="explore-lab-intro__flash"><circle cx="150" cy="158" r="86" fill="url(#lab-boom)"/>
+            <path d="M150 58l14 58 52-34-34 52 62 8-58 22 40 44-56-24-6 62-24-56-52 34 30-54-62-6 56-24-38-46 54 26z" fill="#ffe93c" opacity=".9"/></g>
+          <g class="explore-lab-intro__sparks" stroke="#ffd94d" stroke-width="5" stroke-linecap="round">
+            <path d="M196 108l34-24M210 150h42M196 196l36 20M112 92l-22-34M76 140H34"/></g>
+          <g class="explore-lab-intro__smoke" fill="#9aa5ad">
+            <circle cx="150" cy="128" r="30" opacity=".75"/><circle cx="196" cy="104" r="24" opacity=".6"/>
+            <circle cx="112" cy="98" r="20" opacity=".55"/><circle cx="232" cy="140" r="18" opacity=".45"/></g>
+          <!-- Dr. Edbert, back view (explosion) -->
+          <g class="explore-lab-intro__edbert explore-lab-intro__edbert--back">
+            <path d="M238 300l-8-64M272 300l8-64" stroke="#2c2c3e" stroke-width="16" stroke-linecap="round"/>
+            <path d="M222 238q-4-78 33-82 37 4 33 82l8 44H214z" fill="#f5f5f5"/>
+            <path d="M228 190q-34 10-52-16M282 190q30 14 48-6" stroke="#f5f5f5" stroke-width="15" fill="none" stroke-linecap="round"/>
+            <circle cx="255" cy="128" r="30" fill="#e0ac69"/>
+            <path d="M224 126q-6-40 31-42 37 2 31 42-14-18-31-18t-31 18z" fill="#3f9e4d"/>
+            <path d="M232 96l-12-22M255 88V60M278 96l14-22" stroke="#3f9e4d" stroke-width="8" stroke-linecap="round"/>
+          </g>
+          <!-- Dr. Edbert, front soot face + handshake arm -->
+          <g class="explore-lab-intro__edbert explore-lab-intro__edbert--front">
+            <path d="M238 300l-8-64M272 300l8-64" stroke="#2c2c3e" stroke-width="16" stroke-linecap="round"/>
+            <path d="M222 238q-4-78 33-82 37 4 33 82l8 44H214z" fill="#f5f5f5"/>
+            <path d="M244 158h22l-11 54z" fill="#20203a"/>
+            <path d="M228 192q-30 18-44 44" stroke="#f5f5f5" stroke-width="15" fill="none" stroke-linecap="round"/>
+            <g class="explore-lab-intro__arm">
+              <path d="M284 190q44 6 66 34" stroke="#f5f5f5" stroke-width="15" fill="none" stroke-linecap="round"/>
+              <circle cx="356" cy="228" r="12" fill="#e0ac69"/>
+              <path d="M348 220q14-8 20 4M350 234q12 8 20-2" stroke="#c68642" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </g>
+            <circle cx="255" cy="128" r="30" fill="#e0ac69"/>
+            <path d="M224 126q-6-40 31-42 37 2 31 42-14-18-31-18t-31 18z" fill="#3f9e4d"/>
+            <path d="M232 96l-12-22M255 88V60M278 96l14-22" stroke="#3f9e4d" stroke-width="8" stroke-linecap="round"/>
+            <!-- soot smudges -->
+            <g fill="#2c2c3e" opacity=".82"><ellipse cx="238" cy="136" rx="13" ry="9"/><ellipse cx="270" cy="120" rx="11" ry="8"/><ellipse cx="256" cy="150" rx="14" ry="7"/><circle cx="282" cy="142" r="6"/></g>
+            <g fill="none" stroke="#20203a" stroke-width="3.4"><circle cx="243" cy="128" r="10"/><circle cx="269" cy="124" r="10"/><path d="M253 126h6M233 124l-10-6"/></g>
+            <circle cx="243" cy="128" r="3" fill="#20203a"/><circle cx="269" cy="124" r="3" fill="#20203a"/>
+            <g class="explore-lab-intro__brows" stroke="#20203a" stroke-width="3.4" stroke-linecap="round"><path d="M234 114l16-4M276 110l-14 2"/></g>
+            <path class="explore-lab-intro__sweat" d="M292 108q8 12 0 18q-8-6 0-18" fill="#7ec8f7"/>
+            <ellipse class="explore-lab-intro__mouth" cx="256" cy="147" rx="9" ry="7" fill="#5b2a1e"/>
+            <path class="explore-lab-intro__grin" d="M244 144q12 10 24 0" stroke="#8a4a2b" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+          </g>
+          <!-- player silhouette, foreground -->
+          <g class="explore-lab-intro__player">
+            <circle cx="86" cy="306" r="27" fill="#20203a"/>
+            <path d="M58 300q4-30 28-30t28 30-16-12-28 0z" fill="#14142a"/>
+            <path d="M44 384q4-52 42-52t42 52z" fill="#c94f4f"/>
+            <rect x="104" y="336" width="30" height="40" rx="11" fill="#2b6cb0"/>
+          </g>
+          <!-- explaining speech dots -->
+          <g class="explore-lab-intro__dots">
+            <rect x="118" y="238" width="76" height="38" rx="18" fill="#fffdf4"/>
+            <circle cx="140" cy="257" r="6" fill="#4a2f18"/><circle cx="158" cy="257" r="6" fill="#4a2f18"/><circle cx="176" cy="257" r="6" fill="#4a2f18"/>
+          </g>
+          <rect class="explore-lab-intro__fade" width="480" height="384" fill="#0b0d1f"/>
+        </svg>
+        <button type="button" class="game-btn game-btn--ghost explore-intro__skip" data-lab-intro-skip>Skip ▸▸</button>
+        <span class="explore-intro__hint">A ▸ next · B / START skip</span>
+      </div>
       <div class="explore-dialogue" data-explore-dialogue hidden><p data-explore-dialogue-text></p><span class="explore-dialogue__hint">A ▸</span></div>
       <button type="button" class="explore-malawar-popup" data-malawar-popup hidden aria-label="A floating popup window that says click me">
         <span class="explore-malawar-popup__bar"><i></i><i></i><i></i></span>
@@ -670,6 +855,7 @@ export function mountExplore(root, ctx) {
   const dlgEl = root.querySelector('[data-explore-dialogue]');
   const dlgText = root.querySelector('[data-explore-dialogue-text]');
   const introEl = root.querySelector('[data-explore-intro]');
+  const labIntroEl = root.querySelector('[data-lab-intro]');
   const encEl = root.querySelector('[data-explore-encounter]');
   const menuEl = root.querySelector('[data-explore-menu]');
   const gbEl = root.querySelector('[data-gb-controls]');
@@ -755,18 +941,111 @@ export function mountExplore(root, ctx) {
     // player walks out to the waiting neighbor. Mom line kept exact.
     teleport({ map: 'downstairs', x: 4, y: 5, dir: 'down', line: DOWNSTAIRS_LINE });
   }
+  // ------------------------------------------- Secret Lab intro (one-time)
+  const labVoice = createVoicePlayer({
+    onMouth: (open) => labIntroEl.style.setProperty('--mouth', open.toFixed(3)),
+    onStart: () => labIntroEl.classList.add('is-talking'),
+    onStop: () => { labIntroEl.classList.remove('is-talking'); labIntroEl.style.setProperty('--mouth', '0'); },
+  });
+  function playLabIntroScene() {
+    const scene = LAB_INTRO_SEQUENCE[labIntro.idx];
+    labIntroEl.dataset.scene = scene.id;
+    labIntroEl.dataset.expression = scene.expression || 'serious';
+    labVoice.stop();
+    // Voice respects the Options music/voice toggle; reduced-motion
+    // still gets voice (only animation is reduced).
+    if (scene.voice && (!ctx.musicEnabled || ctx.musicEnabled())) labVoice.play(scene.voice);
+    say(scene.lines, () => {
+      if (!labIntro) return;
+      labIntro.idx += 1;
+      if (labIntro.idx >= LAB_INTRO_SEQUENCE.length) endLabIntro(false);
+      else playLabIntroScene();
+    });
+  }
+  function startLabIntro() {
+    if (labIntro) return;
+    labIntro = { idx: 0 };
+    labIntroEl.hidden = false;
+    labIntroEl.classList.remove('is-fading');
+    labIntroEl.classList.toggle('is-reduced', !!(ctx.reducedMotion && ctx.reducedMotion()));
+    areaTag.style.visibility = 'hidden';
+    playLabIntroScene();
+  }
+  function endLabIntro(skipped) {
+    if (!labIntro) return;
+    labIntro = null;
+    labVoice.stop();
+    clearInterval(typeTimer);
+    dialogue = null;
+    dlgEl.hidden = true;
+    if (ctx.setStory) ctx.setStory({ labIntroSeen: true, labFound: true });
+    const reduced = !!(ctx.reducedMotion && ctx.reducedMotion());
+    labIntroEl.classList.add('is-fading');
+    setTimeout(() => {
+      if (destroyed) return;
+      labIntroEl.hidden = true;
+      labIntroEl.classList.remove('is-fading');
+      areaTag.style.visibility = '';
+      setAreaTag();
+    }, reduced ? 60 : 700);
+  }
   if (ctx.introSeen && !ctx.introSeen()) startIntro(false);
   else say('Your room. Morning light through the window. Downstairs is quiet.');
+
+  // Secret Lab theme (Chris's own track, base64 JS asset lazy-imported on
+  // entry — snapshot push rejects the binary MP3). Starts from the door
+  // step (user gesture, autoplay-safe), loops, fades out on exit, and
+  // respects the Options music toggle via ctx.musicEnabled.
+  function fadeLabMusic(to, done) {
+    clearInterval(labFadeTimer);
+    if (!labMusic) { if (done) done(); return; }
+    const from = labMusic.volume; const t0 = Date.now();
+    labFadeTimer = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / 600);
+      labMusic.volume = Math.max(0, Math.min(0.6, from + (to - from) * k));
+      if (k >= 1) { clearInterval(labFadeTimer); if (done) done(); }
+    }, 50);
+  }
+  async function startLabMusic() {
+    labMusicWanted = true;
+    if (ctx.musicEnabled && !ctx.musicEnabled()) return;
+    if (ctx.onLabMusic) ctx.onLabMusic(true);
+    try {
+      if (!labMusic) {
+        const mod = await import('./secret-lab-audio.js?v=1');
+        if (!labMusicWanted || destroyed) return;
+        labMusic = new Audio(mod.secretLabAudioUrl());
+        labMusic.loop = true;
+      }
+      labMusic.volume = 0;
+      await labMusic.play().catch(() => {});
+      if (labMusicWanted) fadeLabMusic(0.6);
+    } catch { /* theme is a bonus; lab still works silent */ }
+  }
+  function stopLabMusic() {
+    labMusicWanted = false;
+    if (ctx.onLabMusic) ctx.onLabMusic(false);
+    if (labMusic && !labMusic.paused) fadeLabMusic(0, () => { labMusic.pause(); labMusic.currentTime = 0; });
+  }
+  function syncLabMusic(mapId) {
+    if (mapId === 'lab') startLabMusic();
+    else if (labMusicWanted || (labMusic && !labMusic.paused)) stopLabMusic();
+  }
 
   function teleport(target) {
     pos = { map: target.map, x: target.x, y: target.y, dir: target.dir || 'down' };
     px = pos.x * TILE; py = pos.y * TILE; moving = null;
     setAreaTag();
+    syncLabMusic(pos.map); // lab theme plays through the intro scene
+    if (pos.map === 'lab' && shouldPlayLabIntro(ctx.getStory ? ctx.getStory() : {})) {
+      startLabIntro();
+      return;
+    }
     if (target.line) say(target.line);
   }
 
   function tryStep(dir) {
-    if (intro || moving || dialogue || encounter || menuOpen) return;
+    if (intro || labIntro || moving || dialogue || encounter || menuOpen) return;
     const res = stepExplore(pos, dir);
     pos.dir = dir;
     if (res.kind === 'move' || res.kind === 'door') {
@@ -775,6 +1054,11 @@ export function mountExplore(root, ctx) {
     }
     if (res.kind === 'boundary') { say(res.line); return; }
     if (res.kind === 'blocked') return;
+    if (res.tile === '6') { // Secret Lab shutter: inert until level 4 + hint
+      const gate = labGateState(ctx.getParty ? ctx.getParty() : [], ctx.getStory ? ctx.getStory() : {});
+      if (!gate.unlocked) { say(LAB_LOCKED_LINE); return; }
+      if (ctx.setStory) ctx.setStory({ labFound: true });
+    }
     moving = { fromX: px, fromY: py, toX: res.pos.x * TILE, toY: res.pos.y * TILE, t: 0, res };
     pos = res.pos;
   }
@@ -810,7 +1094,7 @@ export function mountExplore(root, ctx) {
 
   function interact() {
     if (advanceDialogue()) return;
-    if (intro || encounter || menuOpen || moving) return;
+    if (intro || labIntro || encounter || menuOpen || moving) return;
     const [dx, dy] = DIRS[pos.dir];
     const fx = pos.x + dx, fy = pos.y + dy;
     const npc = npcState.find((n) => n.def.map === pos.map && n.x === fx && n.y === fy);
@@ -846,6 +1130,31 @@ export function mountExplore(root, ctx) {
       });
       return;
     }
+    if (def.id === LAB_HINT_NPC_ID) {
+      const party = ctx.getParty ? ctx.getParty() : [];
+      const story = ctx.getStory ? ctx.getStory() : {};
+      const gate = labGateState(party, story);
+      if (gate.levelOk && !gate.hintHeard) {
+        say(LAB_HINT_LINES, () => { if (ctx.setStory) ctx.setStory({ labHintHeard: true }); });
+        return;
+      }
+      if (gate.hintHeard) {
+        say(['Dr. Sable: Southeast alley, past the vending machine. The shutter knows you now. Floppy discs ready?']);
+        return;
+      }
+      // Below level 4: ordinary lines, no hint yet.
+    }
+    if (def.action === 'lab') {
+      say(def.lines, () => {
+        const info = ctx.labInfo ? ctx.labInfo() : null;
+        showChoices('Secret Lab', info?.message || 'The evolution machine hums, waiting for a floppy disc.',
+          [
+            { label: 'Evolve with a floppy disc', fn: () => say(ctx.labEvolve ? ctx.labEvolve() : 'The machine hums. Nothing happens yet.') },
+            { label: 'Just looking', cls: 'game-btn--ghost', fn: () => say('Dr. Edbert: The alley will keep your secret.') },
+          ]);
+      });
+      return;
+    }
     if (def.action === 'professor') {
       const researchMsg = ctx.researchCheck ? ctx.researchCheck() : null;
       if (researchMsg) { say([researchMsg]); return; }
@@ -872,6 +1181,30 @@ export function mountExplore(root, ctx) {
     }
     const line = def.lines[npc.lineIdx % def.lines.length];
     npc.lineIdx += 1;
+    // Overworld NPC battle challenge (Chris, Dec 9): NPCs challenge the
+    // player; once defeated they only rebattle when asked, for almost no
+    // EXP. Format/party-size RNG lives in battle-rules.js.
+    if (def.challenge && ctx.onNpcBattleEnd) {
+      const defeated = ctx.npcDefeatedCount ? ctx.npcDefeatedCount(def.id) : 0;
+      const party = (ctx.getParty ? ctx.getParty() : []).filter((o) => o.hp > 0);
+      if (!party.length) { say([line, `${def.name}: Come back when your Aeon is standing. No fun beating a nap.`]); return; }
+      if (defeated >= 1) {
+        say([line], () => showChoices(def.name,
+          `${def.name} already lost to you once. Ask for a rebattle? (Almost no EXP — bragging rights only.)`,
+          [
+            { label: 'Ask to rebattle', fn: () => startNpcBattle(def) },
+            { label: 'Just saying hi', cls: 'game-btn--ghost', fn: () => say(`${def.name}: Anytime. I will be here, training.`) },
+          ]));
+        return;
+      }
+      say([def.challenge.line], () => showChoices(def.name,
+        `${def.name} challenges you to an Aeon battle!`,
+        [
+          { label: 'Battle!', fn: () => startNpcBattle(def) },
+          { label: 'Not yet', cls: 'game-btn--ghost', fn: () => say(`${def.name}: Fine. The grass will wait. So will I.`) },
+        ]));
+      return;
+    }
     // One-time NPC gift (Chris, Dec 7): ctx tracks claimed ids in saved
     // state so gifts cannot be farmed; bag-full leaves the gift unclaimed.
     if (def.gift && ctx.claimGift) {
@@ -984,8 +1317,27 @@ export function mountExplore(root, ctx) {
     if (!party.length) { say('Minerva: Rest first. Dreams need a dreamer.'); return; }
     encounter = {
       kind: 'gym', wild: null, species: null, busy: false,
-      battle: createBattle(party, buildMinervaTeam(), '1v1'),
+      battle: createBattle(party, buildMinervaTeam(), '1v1', { trainer: true }),
       message: 'Minerva sends out Lull. A lullaby hums under the library…',
+    };
+    renderEncounter();
+  }
+  // NPC trainer battle (Chris, Dec 9): still avatar, animated only for the
+  // disc throw that summons their Aeon (CSS one-shot in renderEncounter).
+  // Party-size matching + duo RNG + rebattle EXP decay from battle-rules.
+  function startNpcBattle(def) {
+    const partyAll = (ctx.getParty ? ctx.getParty() : []).filter((o) => o.hp > 0);
+    if (!partyAll.length) { say(`${def.name}: Rest first. Then we battle.`); return; }
+    const format = rollNpcFormat(partyAll.length);
+    const party = partyAll.slice(0, format === '2v2' ? 3 : 1); // duo: 2 out + bench
+    const lead = partyAll[0];
+    const wins = ctx.exploreProgress ? (ctx.exploreProgress().wins || 0) : 0;
+    const foeTeam = buildNpcTeam(def.challenge.species, format, lead.level, wins);
+    const defeated = ctx.npcDefeatedCount ? ctx.npcDefeatedCount(def.id) : 0;
+    encounter = {
+      kind: 'npc', npc: def, format, wild: null, species: null, busy: false, justThrew: true,
+      battle: createBattle(party, foeTeam, format, { trainer: true, expMultiplier: expMultiplierForNpc(defeated) }),
+      message: `${def.name} throws a disc — ${foeTeam.map((o) => `${o.name} Lv ${o.level}`).join(' + ')} ${format === '2v2' ? 'burst' : 'bursts'} out! ${format === '2v2' ? 'Duo battle!' : ''}`,
     };
     renderEncounter();
   }
@@ -1003,25 +1355,31 @@ export function mountExplore(root, ctx) {
     const myClone = b ? b.sides[0].party[b.sides[0].active[0] ?? 0] : lead;
     const foeClone = b ? b.sides[1].party[b.sides[1].active[0] ?? 0] : null;
     const isGym = encounter.kind === 'gym';
+    const isNpc = encounter.kind === 'npc';
     const moves = myClone ? availableMoves(myClone, { powerfulActive: true }) : [];
     encEl.hidden = false;
     encEl.innerHTML = `
       <div class="explore-enc__scene">
-        <div class="explore-enc__wild" data-enc-wild><span class="explore-enc__glyph">${isGym ? '☾' : (encounter.species.glyph || encounter.species.name[0])}</span>
+        <div class="explore-enc__wild" data-enc-wild><span class="explore-enc__glyph">${isGym ? '☾' : isNpc ? '◎' : (encounter.species.glyph || encounter.species.name[0])}</span>
           <div>${isGym
             ? `<strong>Minerva</strong> · Nox gym leader<br>${foeClone ? `${foeClone.nickname || foeClone.name} · Lv ${foeClone.level}` : ''}`
-            : `<strong>${encounter.species.name}</strong> · ${encounter.species.type} · Lv ${encounter.wild.level}`}</div></div>
+            : isNpc
+              ? `<strong>${encounter.npc.name}</strong> · trainer${encounter.format === '2v2' ? ' · duo battle' : ''}<br>${foeClone ? `${foeClone.nickname || foeClone.name} · Lv ${foeClone.level}` : ''}`
+              : `<strong>${encounter.species.name}</strong> · ${encounter.species.type} · Lv ${encounter.wild.level}`}</div></div>
+        ${isNpc && encounter.justThrew ? '<div class="explore-enc__npc-throw" aria-hidden="true">◎</div>' : ''}
         <div class="explore-enc__disc" data-enc-disc hidden>◎</div>
       </div>
-      ${encFighterHtml(foeClone, isGym ? `Minerva's ${foeClone?.nickname || foeClone?.name || 'Aeon'}` : `Wild ${encounter.species.name}`)}
+      ${encFighterHtml(foeClone, isGym ? `Minerva's ${foeClone?.nickname || foeClone?.name || 'Aeon'}` : isNpc ? `${encounter.npc.name}'s ${foeClone?.nickname || foeClone?.name || 'Aeon'}` : `Wild ${encounter.species.name}`)}
+      ${b && b.sides[1].active[1] !== undefined ? encFighterHtml(b.sides[1].party[b.sides[1].active[1]], 'Partner Aeon') : ''}
+      ${b && b.sides[0].active[1] !== undefined ? encFighterHtml(b.sides[0].party[b.sides[0].active[1]], 'Your partner (auto-moves)') : ''}
       ${encounter.kind === 'malawar' ? `<div class="explore-enc__install"><span>⚠ INSTALLING MALAWAR… ${encounter.install}%</span><div class="hp-bar"><div class="hp-bar__fill explore-enc__install-fill" style="width:${encounter.install}%"></div></div><small>Electric/water moves or Clarity Mint / Antidote / Full Cure interrupt it.</small></div>` : ''}
       ${encFighterHtml(myClone, myClone ? (myClone.nickname || myClone.name) : 'No Aeon in party')}
       <p class="explore-enc__msg" role="status">${encounter.message}</p>
       <div class="explore-enc__actions">
         ${myClone && myClone.hp > 0 ? moves.map((m) => `<button type="button" class="game-btn game-btn--leaf" data-enc-move="${m.id}" ${encounter.busy || (m.spCost > myClone.sp && !(myClone.spFreeTurns > 0)) ? 'disabled' : ''}>${m.name} · ${m.spCost} SP</button>`).join('') : ''}
-        ${isGym ? '' : `<button type="button" class="game-btn game-btn--wood" data-enc-throw ${encounter.busy || !ctx.discCount() ? 'disabled' : ''}>◎ Throw disc (${ctx.discCount()})</button>`}
+        ${(isGym || isNpc) ? '' : `<button type="button" class="game-btn game-btn--wood" data-enc-throw ${encounter.busy || !ctx.discCount() ? 'disabled' : ''}>◎ Throw disc (${ctx.discCount()})</button>`}
         ${myClone && myClone.hp > 0 && ctx.battleItems && ctx.battleItems().length ? `<span class="explore-enc__items"><select data-enc-item aria-label="Use an item (takes the turn)">${ctx.battleItems().map((i) => `<option value="${i.id}">${i.name} ×${i.qty}</option>`).join('')}</select><button type="button" class="game-btn game-btn--wood" data-enc-use-item ${encounter.busy ? 'disabled' : ''}>Use item</button></span>` : ''}
-        <button type="button" class="game-btn game-btn--ghost" data-enc-run ${encounter.busy ? 'disabled' : ''}>${isGym ? 'Forfeit' : 'Run'}</button>
+        <button type="button" class="game-btn game-btn--ghost" data-enc-run ${encounter.busy ? 'disabled' : ''}>${(isGym || isNpc) ? 'Forfeit' : 'Run'}</button>
       </div>`;
     encEl.querySelectorAll('[data-enc-move]').forEach((btn) => btn.addEventListener('click', () => encMove(btn.dataset.encMove)));
     encEl.querySelector('[data-enc-throw]')?.addEventListener('click', encThrow);
@@ -1030,6 +1388,11 @@ export function mountExplore(root, ctx) {
       if (sel) encUseItem(sel.value);
     });
     encEl.querySelector('[data-enc-run]')?.addEventListener('click', () => {
+      if (encounter?.kind === 'npc' && encounter.battle) {
+        const msg = ctx.onNpcBattleEnd(encounter.npc.id, encounter.battle.sides[0].party, false, encounter.format);
+        encounter = null; renderEncounter(); say(msg);
+        return;
+      }
       if (encounter?.kind === 'gym' && encounter.battle) {
         const msg = ctx.onGymEnd(encounter.battle.sides[0].party, false);
         encounter = null; renderEncounter(); say(msg);
@@ -1044,13 +1407,15 @@ export function mountExplore(root, ctx) {
     if (encounter.battle) return encounter.battle;
     const lead = ctx.getLead();
     const wildInst = createOracleInstance(encounter.wild.speciesId, { level: encounter.wild.level });
-    encounter.battle = createBattle([lead], [wildInst], '1v1', { expMultiplier: 0.5 });
+    encounter.battle = createBattle([lead], [wildInst], '1v1'); // wild = full EXP (Chris, Dec 9)
     return encounter.battle;
   }
   function encMove(moveId) {
     if (!encounter || encounter.busy) return;
     const isGym = encounter.kind === 'gym';
-    const battle = isGym ? encounter.battle : ensureBattle();
+    const isNpc = encounter.kind === 'npc';
+    encounter.justThrew = false;
+    const battle = (isGym || isNpc) ? encounter.battle : ensureBattle();
     const foe = battle.sides[1].party[battle.sides[1].active[0] ?? 0];
     const mine = battle.sides[0].party[battle.sides[0].active[0] ?? 0];
     let foeMove;
@@ -1065,8 +1430,21 @@ export function mountExplore(root, ctx) {
       const foeMoves = affordableMoves(foe, { powerfulActive: true });
       foeMove = foeMoves.length ? foeMoves[Math.floor(Math.random() * foeMoves.length)].id : NUDGE.id;
     }
+    // Duo battles: the player picks slot 0's move; partner Aeons on both
+    // sides auto-pick their strongest affordable move.
+    const autoChoice = (sideIdx, slot) => {
+      const o = battle.sides[sideIdx].party[battle.sides[sideIdx].active[slot]];
+      if (!o || o.hp <= 0) return { slot, moveId: null };
+      const afford = affordableMoves(o, { powerfulActive: true }).filter((m) => m.power > 0);
+      const best = afford.sort((a, b) => b.power - a.power)[0];
+      return { slot, moveId: best ? best.id : NUDGE.id };
+    };
+    const myChoices = battle.sides[0].active.map((_, slot) =>
+      slot === 0 ? (moveId ? { slot, moveId } : { slot, moveId: null }) : autoChoice(0, slot));
+    const foeChoices = battle.sides[1].active.map((_, slot) =>
+      slot === 0 ? { slot, moveId: foeMove } : autoChoice(1, slot));
     const before = battle.log.length;
-    encounter.battle = takeTurn(battle, [moveId ? [{ slot: 0, moveId }] : [], [{ slot: 0, moveId: foeMove }]]);
+    encounter.battle = takeTurn(battle, [myChoices, foeChoices]);
     const events = encounter.battle.log.slice(before);
     const parts = [];
     for (const e of events) {
@@ -1098,6 +1476,18 @@ export function mountExplore(root, ctx) {
         encounter.message += ' INSTALL COMPLETE — your Aeon is confused (50/50 self-hit)!';
       }
     }
+    if (isNpc) {
+      if (b.status === 'finished') {
+        const won = b.winner === 0;
+        const msg = ctx.onNpcBattleEnd(encounter.npc.id, b.sides[0].party, won, encounter.format, b.sides[1].party);
+        encounter.message = msg;
+        encounter.busy = true; renderEncounter();
+        setTimeout(() => { encounter = null; renderEncounter(); }, 2200);
+        return;
+      }
+      renderEncounter();
+      return;
+    }
     if (isGym) {
       if (b.status === 'finished') {
         const won = b.winner === 0;
@@ -1118,8 +1508,8 @@ export function mountExplore(root, ctx) {
     if (foeClone.hp <= 0) {
       if (encounter.kind === 'malawar' && ctx.setStory) ctx.setStory({ malawarResolved: true });
       const exp = 10 + encounter.wild.level * 4; // PROPOSED wild EXP
-      ctx.onBattleEnd(myClone, true, encounter.wild, exp);
-      encounter.message = `Wild ${encounter.species.name} fainted! Your Aeon gained ${exp} EXP.`;
+      const extra = ctx.onBattleEnd(myClone, true, encounter.wild, exp);
+      encounter.message = `Wild ${encounter.species.name} fainted! Your Aeon gained ${exp} EXP.${extra ? ` ${extra}` : ''}`;
       encounter.busy = true; renderEncounter();
       setTimeout(() => { encounter = null; renderEncounter(); }, 1600);
       return;
@@ -1135,7 +1525,7 @@ export function mountExplore(root, ctx) {
   }
   function encUseItem(itemId) {
     if (!encounter || encounter.busy || !ctx.useBattleItem) return;
-    const battle = encounter.kind === 'gym' ? encounter.battle : ensureBattle();
+    const battle = (encounter.kind === 'gym' || encounter.kind === 'npc') ? encounter.battle : ensureBattle();
     const mine = battle.sides[0].party[battle.sides[0].active[0] ?? 0];
     const res = ctx.useBattleItem(itemId, mine);
     if (!res?.ok) { encounter.message = res?.message || 'That item cannot be used now.'; renderEncounter(); return; }
@@ -1208,6 +1598,11 @@ export function mountExplore(root, ctx) {
 
   // ---------------------------------------------------------- input
   function press(btn) {
+    if (labIntro) {
+      if (btn === 'a') advanceDialogue();
+      else if (btn === 'b' || btn === 'start') endLabIntro(true);
+      return;
+    }
     if (intro) {
       if (btn === 'a') advanceDialogue();
       else if (btn === 'b' || btn === 'start') endIntro(true);
@@ -1257,6 +1652,8 @@ export function mountExplore(root, ctx) {
   dlgEl.addEventListener('click', advanceDialogue);
   introEl.querySelector('[data-explore-intro-skip]').addEventListener('click', (e) => { e.stopPropagation(); endIntro(true); });
   introEl.addEventListener('click', () => { if (intro) advanceDialogue(); });
+  labIntroEl.querySelector('[data-lab-intro-skip]').addEventListener('click', (e) => { e.stopPropagation(); endLabIntro(true); });
+  labIntroEl.addEventListener('click', () => { if (labIntro) advanceDialogue(); });
 
   // ---------------------------------------------------------- drawing
   // Deterministic per-tile hash for chunk-asset detail (cobblestones,
@@ -1268,30 +1665,59 @@ export function mountExplore(root, ctx) {
   }
   function drawTile(tile, x, y, t) {
     const X = x * TILE, Y = y * TILE;
-    const indoor = pos.map !== 'town';
-    // base
-    g.fillStyle = indoor ? ((x + y) % 2 ? '#c9a06a' : '#bd9257') : ((x + y) % 2 ? '#7ec850' : '#74bd48');
-    if (tile === '.') g.fillStyle = indoor ? g.fillStyle : '#e3cf9e';
+    const indoor = pos.map !== 'town' && pos.map !== 'forest';
+    const city = pos.map === 'town'; // neo-Shibuya (Chris, Dec 9)
+    const reduced = !!(ctx.reducedMotion && ctx.reducedMotion());
+    const flicker = reduced ? 1 : (0.82 + 0.18 * Math.sin(t / 340 + x * 3 + y * 7));
+    // base — dusk city: indigo pavement, asphalt roads, neon-lit towers.
+    // Canvas-drawn original tiles in a Kenney CC0 urban palette (see
+    // hidden_files/aeons-neo-shibuya-assets-dec9.md for license record).
+    g.fillStyle = indoor ? ((x + y) % 2 ? '#c9a06a' : '#bd9257')
+      : city ? ((x + y) % 2 ? '#3a3f5e' : '#343a56')
+      : ((x + y) % 2 ? '#7ec850' : '#74bd48');
+    if (tile === '.') g.fillStyle = indoor ? g.fillStyle : city ? '#262a3d' : '#e3cf9e';
+    if (tile === 'a') g.fillStyle = '#2c2f45'; // tucked alley pavement
     if (tile === 'R') g.fillStyle = '#a63d5e';
-    if (tile === '~') g.fillStyle = '#3f8fd2';
-    if (tile === 'G') g.fillStyle = '#4e9a3d';
-    if (tile === '#') g.fillStyle = '#8a6a4a';
+    if (tile === '~') g.fillStyle = city ? '#1d4e7a' : '#3f8fd2';
+    if (tile === 'G') g.fillStyle = city ? '#2e6b3a' : '#4e9a3d';
+    if (tile === '#') g.fillStyle = pos.map === 'lab' ? '#23263d' : '#8a6a4a';
     if (tile === 'W') g.fillStyle = '#bfe3f2';
-    if (tile === '^') g.fillStyle = '#b5533c';
-    if (tile === 'H') g.fillStyle = '#f2e2c4';
+    if (tile === '^') g.fillStyle = city ? '#2a2e4a' : '#b5533c';
+    if (tile === 'H') g.fillStyle = city ? '#454b73' : '#f2e2c4';
     g.fillRect(X, Y, TILE, TILE);
     // JRPG shading (Chris, Dec 7): soft top-light + bottom shade on every
     // tile so flat color reads as lit ground; checkerboard kept subtle.
     g.fillStyle = 'rgba(255,255,235,.10)'; g.fillRect(X, Y, TILE, 9);
     g.fillStyle = 'rgba(20,40,20,.10)'; g.fillRect(X, Y + TILE - 8, TILE, 8);
-    if (!indoor && tileHash(x, y, 31) > .72) { // sun-dapple patch
+    if (!indoor && !city && tileHash(x, y, 31) > .72) { // sun-dapple patch (forest)
       g.fillStyle = 'rgba(255,246,180,.13)';
       g.beginPath(); g.ellipse(X + 8 + tileHash(x, y, 32) * 16, Y + 8 + tileHash(x, y, 33) * 16, 9, 6, .4, 0, 7); g.fill();
     }
     g.strokeStyle = 'rgba(0,0,0,.05)'; g.strokeRect(X + .5, Y + .5, TILE - 1, TILE - 1);
     // Chunk detail (Chris, Dec 7): cobblestone walkways, grassy fields,
     // plank floors indoors — code-drawn, deterministic, cheap on mobile.
-    if (tile === '.' && !indoor) { // cobblestone walkway
+    if (city && tile === '.') { // asphalt road: lane dashes + neon curbs
+      g.fillStyle = 'rgba(255,255,255,.75)';
+      if (tileHash(x, y, 5) > .35) g.fillRect(X + 13, Y + 4, 5, 9);
+      if (tileHash(x, y, 6) > .35) g.fillRect(X + 13, Y + 19, 5, 9);
+      g.fillStyle = `rgba(0,229,255,${0.35 * flicker})`; g.fillRect(X, Y, 2, TILE);
+      g.fillStyle = `rgba(255,47,150,${0.30 * flicker})`; g.fillRect(X + TILE - 2, Y, 2, TILE);
+      // crossing stripes near intersections
+      if (tileHash(x, y, 8) > .78) { g.fillStyle = 'rgba(255,255,255,.55)';
+        for (let i = 0; i < 3; i++) g.fillRect(X + 4, Y + 5 + i * 10, TILE - 8, 5); }
+    } else if (city && (tile === ',' || tile === 'a')) { // pavement slabs / alley
+      g.strokeStyle = 'rgba(10,12,28,.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(X, Y + 16); g.lineTo(X + TILE, Y + 16);
+      g.moveTo(X + 16, Y); g.lineTo(X + 16, Y + TILE); g.stroke();
+      if (tileHash(x, y, 21) > .8) { // neon puddle reflection
+        g.fillStyle = tileHash(x, y, 22) > .5 ? `rgba(0,229,255,${0.28 * flicker})` : `rgba(255,47,150,${0.26 * flicker})`;
+        g.beginPath(); g.ellipse(X + 9 + tileHash(x, y, 23) * 14, Y + 10 + tileHash(x, y, 24) * 12, 8, 3.4, .2, 0, 7); g.fill();
+      }
+      if (tile === 'a' && tileHash(x, y, 25) > .55) { // alley graffiti tag stripes
+        g.fillStyle = ['#00e5ff', '#ff2f96', '#ffe93c'][Math.floor(tileHash(x, y, 26) * 3)];
+        g.globalAlpha = .5; g.fillRect(X + 3, Y + 6 + tileHash(x, y, 27) * 16, 10, 3); g.globalAlpha = 1;
+      }
+    } else if (tile === '.' && !indoor) { // cobblestone walkway (forest route)
       for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
         const jx = (tileHash(x, y, r * 3 + c) - .5) * 3, jy = (tileHash(y, x, r * 3 + c) - .5) * 3;
         const sx = X + 6 + c * 10 + (r % 2 ? 3 : -2) + jx, sy = Y + 6 + r * 10 + jy;
@@ -1299,7 +1725,7 @@ export function mountExplore(root, ctx) {
         g.beginPath(); g.ellipse(sx, sy, 5.2, 4.2, tileHash(x, y, c) * .6, 0, 7); g.fill();
         g.strokeStyle = 'rgba(120,95,55,.45)'; g.lineWidth = 1; g.stroke();
       }
-    } else if (tile === ',' && !indoor) { // grassy field texture
+    } else if (tile === ',' && !indoor && !city) { // grassy field texture
       g.strokeStyle = 'rgba(46,107,36,.55)'; g.lineWidth = 1.6;
       for (let i = 0; i < 6; i++) {
         const gx = X + 4 + tileHash(x, y, i) * 24, gy = Y + 8 + tileHash(y, x, i) * 20;
@@ -1313,7 +1739,18 @@ export function mountExplore(root, ctx) {
       const seam = X + 6 + tileHash(x, y, 3) * 20;
       g.beginPath(); g.moveTo(seam, Y); g.lineTo(seam, Y + 10); g.stroke();
     }
-    if (tile === 'H') { // brick walls
+    if (tile === 'H' && city) { // neon tower facade: lit windows + sign strip
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        const lit = tileHash(x * 3 + c, y * 3 + r, 51);
+        g.fillStyle = lit > .72 ? '#ffe93c' : lit > .45 ? 'rgba(0,229,255,.85)' : 'rgba(16,18,36,.9)';
+        g.fillRect(X + 4 + c * 10, Y + 4 + r * 10, 6, 7);
+      }
+      if (tileHash(x, y, 52) > .62) { // vertical neon sign
+        g.fillStyle = ['#ff2f96', '#00e5ff', '#7CFC00'][Math.floor(tileHash(x, y, 53) * 3)];
+        g.globalAlpha = .85 * flicker; g.fillRect(X + TILE - 5, Y + 2, 3, TILE - 4); g.globalAlpha = 1;
+      }
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X, Y + TILE - 4, TILE, 4);
+    } else if (tile === 'H') { // brick walls
       g.strokeStyle = 'rgba(150,90,60,.55)'; g.lineWidth = 1.4;
       for (let r = 0; r < 4; r++) {
         const by = Y + 4 + r * 8;
@@ -1327,7 +1764,14 @@ export function mountExplore(root, ctx) {
       g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(X, Y, TILE, 3);
       g.fillStyle = 'rgba(80,40,20,.28)'; g.fillRect(X, Y + TILE - 6, TILE, 6); // wall foot shadow
     }
-    if (tile === '^') { // roof shingles + ridge light
+    if (tile === '^' && city) { // tower rooftop: neon rim, vents, antenna
+      g.strokeStyle = `rgba(0,229,255,${0.7 * flicker})`; g.lineWidth = 2;
+      g.strokeRect(X + 2, Y + 2, TILE - 4, TILE - 4);
+      g.fillStyle = '#1c1f36'; g.fillRect(X + 7, Y + 9, 9, 8); g.fillRect(X + 19, Y + 18, 8, 7);
+      if (tileHash(x, y, 54) > .6) { g.strokeStyle = '#cfd6ff'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(X + 24, Y + 16); g.lineTo(X + 24, Y + 3); g.stroke();
+        g.fillStyle = `rgba(255,60,60,${flicker})`; g.beginPath(); g.arc(X + 24, Y + 3, 2.2, 0, 7); g.fill(); }
+    } else if (tile === '^') { // roof shingles + ridge light
       g.fillStyle = 'rgba(255,220,190,.28)'; g.fillRect(X, Y, TILE, 5);
       g.fillStyle = 'rgba(60,20,10,.30)'; g.fillRect(X, Y + TILE - 5, TILE, 5);
       g.strokeStyle = 'rgba(90,35,20,.5)'; g.lineWidth = 1.6;
@@ -1339,7 +1783,7 @@ export function mountExplore(root, ctx) {
       }
     }
     const cx = X + TILE / 2, cy = Y + TILE / 2;
-    if (tile === 'T' && !indoor) { // lantern tree, layered JRPG canopy
+    if (tile === 'T' && !indoor) { // lantern tree / city planter tree, layered canopy
       g.fillStyle = 'rgba(20,50,20,.30)';
       g.beginPath(); g.ellipse(cx + 3, Y + TILE - 4, 13, 4, 0, 0, 7); g.fill();
       g.fillStyle = '#5a3a1e'; g.fillRect(cx - 3, cy, 6, 12);
@@ -1354,7 +1798,7 @@ export function mountExplore(root, ctx) {
     else if (tile === 'G') {
       g.strokeStyle = '#2e6b24'; g.lineWidth = 2;
       for (let i = 0; i < 5; i++) {
-        const gx = X + 5 + i * 6, sway = Math.sin(t / 500 + x + i) * 2;
+        const gx = X + 5 + i * 6, sway = reduced ? 0 : Math.sin(t / 500 + x + i) * 2;
         g.beginPath(); g.moveTo(gx, Y + TILE - 3); g.lineTo(gx + sway, Y + 8 + (i % 2) * 5); g.stroke();
       }
     } else if (tile === 'F') {
@@ -1378,7 +1822,48 @@ export function mountExplore(root, ctx) {
     } else if (tile === 'C') { g.fillStyle = '#7a4a6b'; g.fillRect(X + 2, Y + 6, TILE - 4, TILE - 10); }
     else if (tile === 'K') { g.fillStyle = '#9aa5ad'; g.fillRect(X + 2, Y + 4, TILE - 4, TILE - 8); }
     else if (tile === 'P') { g.fillStyle = '#b5533c'; g.fillRect(cx - 6, cy + 2, 12, 10); g.fillStyle = '#2e7d32'; g.beginPath(); g.arc(cx, cy - 4, 9, 0, 7); g.fill(); }
-    else if (tile === 'L') { g.fillStyle = '#4a4a55'; g.fillRect(cx - 2, Y + 8, 4, TILE - 8); g.fillStyle = '#ffd97a'; g.beginPath(); g.arc(cx, Y + 8, 6, 0, 7); g.fill(); }
+    else if (tile === 'L') { // neon street lamp (cyan/pink alternating)
+      g.fillStyle = '#20223c'; g.fillRect(cx - 2, Y + 8, 4, TILE - 8);
+      const lampCol = (x + y) % 2 ? '#00e5ff' : '#ff2f96';
+      g.fillStyle = lampCol; g.globalAlpha = .35 * flicker;
+      g.beginPath(); g.arc(cx, Y + 8, 11, 0, 7); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = '#fff8e7'; g.beginPath(); g.arc(cx, Y + 8, 4.5, 0, 7); g.fill();
+    }
+    else if (tile === 'V') { // glowing vending machine (alley landmark)
+      g.fillStyle = '#14162a'; g.fillRect(X + 4, Y + 2, TILE - 8, TILE - 3);
+      g.fillStyle = `rgba(0,229,255,${0.9 * flicker})`; g.fillRect(X + 6, Y + 4, TILE - 16, 12);
+      const drinkCols = ['#ff2f96', '#ffe93c', '#7CFC00', '#ff7a1a'];
+      for (let i = 0; i < 4; i++) { g.fillStyle = drinkCols[i]; g.fillRect(X + 8 + i * 4, Y + 7, 3, 7); }
+      g.fillStyle = '#ffe93c'; g.fillRect(X + TILE - 9, Y + 5, 3, 16);
+      g.fillStyle = 'rgba(0,229,255,.25)'; g.fillRect(X + 2, Y + TILE - 3, TILE - 4, 3);
+    } else if (tile === '6') { // Secret Lab shutter — plain until unlocked
+      const gate = labGateState(ctx.getParty ? ctx.getParty() : [], ctx.getStory ? ctx.getStory() : {});
+      g.fillStyle = '#1a1c30'; g.fillRect(X + 2, Y, TILE - 4, TILE);
+      g.strokeStyle = 'rgba(190,200,255,.35)'; g.lineWidth = 1.6;
+      for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(X + 4, Y + 5 + i * 6); g.lineTo(X + TILE - 4, Y + 5 + i * 6); g.stroke(); }
+      if (gate.unlocked) {
+        g.fillStyle = `rgba(124,252,0,${0.9 * flicker})`;
+        g.font = 'bold 9px sans-serif'; g.textAlign = 'center';
+        g.fillText('LAB', X + TILE / 2, Y + 13);
+        g.fillStyle = 'rgba(124,252,0,.30)'; g.fillRect(X + 2, Y + TILE - 4, TILE - 4, 4);
+      }
+    } else if (tile === '7') { // forest route gate (neon torii-ish arch)
+      g.fillStyle = '#123524'; g.fillRect(X, Y, TILE, TILE);
+      g.fillStyle = '#2e7d32'; g.beginPath(); g.arc(X + 6, Y + 10, 9, 0, 7); g.arc(X + TILE - 6, Y + 10, 9, 0, 7); g.fill();
+      g.fillStyle = '#b03a2e'; g.fillRect(X + 5, Y + 8, 4, TILE - 8); g.fillRect(X + TILE - 9, Y + 8, 4, TILE - 8);
+      g.fillRect(X + 2, Y + 4, TILE - 4, 5);
+      g.fillStyle = `rgba(255,233,60,${0.9 * flicker})`;
+      g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
+      g.fillText('ROUTE', X + TILE / 2, Y + 22);
+    } else if (['1', '2', '3', '4', '5'].includes(tile)) { // storefront doors
+      const shops = { 1: ['DINER', '#ff7a1a'], 2: ['LIBRARY', '#00e5ff'], 3: ['PODS', '#7CFC00'], 4: ['GYM', '#b388ff'], 5: ['RESEARCH', '#ffe93c'] };
+      const [label, col] = shops[tile];
+      g.fillStyle = '#14162a'; g.fillRect(X + 3, Y + 6, TILE - 6, TILE - 6);
+      g.fillStyle = 'rgba(160,230,255,.85)'; g.fillRect(X + 7, Y + 12, TILE - 14, 12);
+      g.fillStyle = col; g.globalAlpha = .9 * flicker; g.fillRect(X + 2, Y + 2, TILE - 4, 7); g.globalAlpha = 1;
+      g.fillStyle = '#14162a'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center';
+      g.fillText(tile === '5' ? 'RESEARCH' : label, X + TILE / 2, Y + 8);
+    }
     else if (tile === 'D' || tile === 'M' || tile === 'N') {
       g.fillStyle = 'rgba(255,205,110,.30)'; g.fillRect(X + 3, Y, TILE - 6, TILE);
       g.fillStyle = tile === 'M' ? '#2b6cb0' : '#6b4423';
@@ -1392,9 +1877,19 @@ export function mountExplore(root, ctx) {
       for (let i = 0; i < 4; i++) g.fillRect(X + 3, Y + 4 + i * 7, TILE - 6, 5);
     } else if (tile === 'd') { g.fillStyle = '#6b4423'; g.fillRect(X + 4, Y + 8, TILE - 8, 14); }
     else if (tile === 's') { g.fillStyle = '#f2e2c4'; g.fillRect(X, Y, TILE, TILE); g.fillStyle = '#6b4423'; g.fillRect(X + 7, Y + 4, TILE - 14, TILE - 4); }
-    else if (tile === '!') { // boundary: trees / path fading out
-      g.fillStyle = pos.map === 'town' ? '#74bd48' : '#c9a06a'; g.fillRect(X, Y, TILE, TILE);
-      g.fillStyle = '#2e7d32'; g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill();
+    else if (tile === '!') { // boundary: city towers / forest edge
+      if (city) {
+        g.fillStyle = '#22263f'; g.fillRect(X, Y, TILE, TILE);
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
+          if (tileHash(x * 2 + c, y * 3 + r, 61) > .45) {
+            g.fillStyle = tileHash(x, y, 62) > .5 ? 'rgba(255,233,60,.8)' : 'rgba(0,229,255,.8)';
+            g.fillRect(X + 6 + c * 13, Y + 5 + r * 10, 5, 6);
+          }
+        }
+      } else {
+        g.fillStyle = pos.map === 'forest' ? '#74bd48' : '#c9a06a'; g.fillRect(X, Y, TILE, TILE);
+        g.fillStyle = '#2e7d32'; g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill();
+      }
     }
   }
 
@@ -1507,9 +2002,13 @@ export function mountExplore(root, ctx) {
     if (mh < canvas.height) camY = (mh - canvas.height) / 2;
     // Blue cloudy sky backdrop (Chris, Dec 7) around/above the map;
     // warm dark surround indoors. Clouds drift slowly, parallax-lite.
-    if (pos.map === 'town') {
+    if (pos.map === 'town') { // neo-Shibuya dusk
       const sky = g.createLinearGradient(0, 0, 0, canvas.height);
-      sky.addColorStop(0, '#6ec1f2'); sky.addColorStop(.55, '#a8dff7'); sky.addColorStop(1, '#dff4ff');
+      sky.addColorStop(0, '#141433'); sky.addColorStop(.5, '#3a2a6b'); sky.addColorStop(.8, '#8a2a6b'); sky.addColorStop(1, '#1d4e7a');
+      g.fillStyle = sky;
+    } else if (pos.map === 'forest') {
+      const sky = g.createLinearGradient(0, 0, 0, canvas.height);
+      sky.addColorStop(0, '#6ec1f2'); sky.addColorStop(1, '#dff4ff');
       g.fillStyle = sky;
     } else {
       const wall = g.createLinearGradient(0, 0, 0, canvas.height);
@@ -1517,7 +2016,22 @@ export function mountExplore(root, ctx) {
       g.fillStyle = wall;
     }
     g.fillRect(0, 0, canvas.width, canvas.height);
-    if (pos.map === 'town') {
+    if (pos.map === 'town') { // skyline silhouettes + neon dots (static if reduced motion)
+      const drift = (ctx.reducedMotion && ctx.reducedMotion()) ? 0 : ts * 0.004;
+      for (let i = 0; i < 12; i++) {
+        const bw = 46 + (i % 4) * 18, bh = 90 + ((i * 53) % 130);
+        const bx = ((i * 97 - camX * 0.18 - drift) % (canvas.width + 140)) - 70;
+        g.fillStyle = 'rgba(12,13,32,.88)';
+        g.fillRect(bx, canvas.height - bh, bw, bh);
+        for (let wy = 0; wy < 6; wy++) for (let wx = 0; wx < 3; wx++) {
+          if (((i * 31 + wy * 7 + wx * 13) % 5) < 2) {
+            g.fillStyle = (wy + wx) % 2 ? 'rgba(0,229,255,.75)' : 'rgba(255,233,60,.75)';
+            g.fillRect(bx + 7 + wx * 13, canvas.height - bh + 10 + wy * 17, 5, 7);
+          }
+        }
+      }
+    }
+    if (pos.map === 'forest') {
       g.fillStyle = 'rgba(255,255,255,.92)';
       for (let i = 0; i < 7; i++) {
         const speed = 0.008 + i * 0.002;
@@ -1551,6 +2065,8 @@ export function mountExplore(root, ctx) {
   return {
     destroy() {
       destroyed = true;
+      labVoice.stop();
+      stopLabMusic();
       cancelAnimationFrame(raf);
       clearInterval(typeTimer);
       window.removeEventListener('keydown', onKeyDown);

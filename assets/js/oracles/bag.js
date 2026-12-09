@@ -43,6 +43,10 @@ export const ITEM_DEFS = {
   'rusty-bear-trap': { id: 'rusty-bear-trap', name: 'Rusty Bear Trap', kind: 'held', description: 'Physical attackers have a 25% chance to get trapped and lose a turn. SPD -10%.' },
   // Capture disc (Dec 7, 2026) — NAME UNCONFIRMED placeholder, Chris confirms.
   'fleet-sheeted-disc': { id: 'fleet-sheeted-disc', name: 'Fleet Sheeted Disc', kind: 'capture', description: 'Throw it over a wild Aeon — whatever it lands under teleports to your storage pod, if there is room.' },
+  // Floppy discs (Chris, Dec 9, 2026) — Secret Lab evolution media. Rare:
+  // overworld finds, battle drops, or a rare NPC after a battle.
+  'briar-floppy': { id: 'briar-floppy', name: 'Briar Floppy Disc', kind: 'evolution', description: 'Old media humming with briar data. In the Secret Lab it can evolve a Sproutle into Briarback.' },
+  'dread-floppy': { id: 'dread-floppy', name: 'Dread Floppy Disc', kind: 'evolution', description: 'A haunted floppy that whispers in popup windows. In the Secret Lab it can evolve a Malawar into Dreadwindow.' },
 };
 
 

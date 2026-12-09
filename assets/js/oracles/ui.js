@@ -22,7 +22,8 @@ import { getAttitude } from './data/attitudes.js';
 import { getMovesForSpecies, getMoveById, NUDGE, knownMovesForLevel } from './data/moves.js';
 import { weaknessesOf, perfectOppositeOf, effectiveness } from './data/types.js';
 import { DISC_ITEM_ID, podUsed, podCapacity, attemptCapture, normalizePod, nextPodUpgrade, upgradePod } from './capture.js';
-import { mountExplore, GYM_REWARDS, RESEARCH_TIERS, researchTierFor } from './explore.js';
+import { mountExplore, GYM_REWARDS, RESEARCH_TIERS, researchTierFor, NPCS } from './explore.js';
+import { lucrePayout, teamReward, rollFloppyDrop, evolveInLab, evolutionFor, FLOPPY_DISCS } from './battle-rules.js';
 import { setOwned, registerSight, recordBattle, entryTier, entrySymbol } from './dex.js';
 import { TIER_SYMBOLS, TIER_LABELS } from './data/compatibility.js';
 import { MALL_SHOPS, itemsForShop, getMallItem, SLOT_LABELS } from './data/mall.js';
@@ -1646,6 +1647,8 @@ function finishBattle() {
 
   copyBattleBack(battle);
   if (isBot && winner === 0) state.botWins = (state.botWins || 0) + 1;
+  const botLucre = (isBot && winner === 0) ? lucrePayout('npc') : 0; // PROPOSED amounts
+  if (botLucre) state.lucre += botLucre;
   // Level-10 town celebration (Chris, Dec 7, 2026): first time an Aeon
   // crosses level 10, the whole town celebrates. Once per Aeon.
   const celebration = [];
@@ -1691,7 +1694,7 @@ function finishBattle() {
   battleResult = {
     winner, isBot, expGained, expLines, expBars, lucreDelta, streakBonus, streakAfter,
     candyAwarded, totalPvpWins: state.totalPvpWins, wager: meta.wager,
-    celebration: newCelebrants, botWins: state.botWins || 0,
+    celebration: newCelebrants, botWins: state.botWins || 0, botLucre,
     foeName: meta.foeName, format: meta.format,
   };
   save();
@@ -1954,7 +1957,7 @@ function renderPvp() {
       ${Object.entries(BOT_DIFFICULTIES).map(([key, d]) => `<button class="btn ${pvpUi.difficulty === key ? '' : 'ghost'}" data-pvp-difficulty="${key}" type="button">${d.label}</button>`).join('')}
     </p>
     <p><button class="btn" data-pvp-start-bot type="button">Start practice battle</button></p>
-    <p class="muted">Bot battles give a little EXP only (half the normal win amount) — <strong>no Dex entries, no Lucre, no wager, no streak</strong>. For learning and testing, not for profit.</p>
+    <p class="muted">Trainer battles give half EXP and pay a little Lucre when you win — <strong>no Dex entries, no wager, no streak</strong>.</p>
     <p class="muted">NPC record: <strong>${state.botWins || 0} wins</strong> — trainers level up as you beat them (+1 level per 3 wins, up to +5 on Normal/Hard).</p>
   </div>
   ${wildEncounterHtml()}`;
@@ -2083,7 +2086,7 @@ function renderBattle() {
       <h3>EXP gained</h3>
       ${won && r.expBars?.length ? `<div class="battle-exp-bars">${r.expBars.map(expBarHtml).join('')}</div>` : ''}
       <ul class="move-list">${r.expLines.length ? r.expLines.map((l) => `<li>${esc(l)}</li>`).join('') : '<li class="muted">No EXP this time.</li>'}</ul>
-      ${r.isBot ? `<p class="muted">Practice battle — a little EXP only. No Lucre, no wager, no streak, no Dex entries from bot battles.</p>` : `
+      ${r.isBot ? `<p class="muted">Trainer battle — half EXP${r.botLucre ? `, +${r.botLucre} Lucre` : ''}. No wager, no streak, no Dex entries.</p>` : `
       <h3>Lucre</h3>
       <p>${r.lucreDelta > 0 ? `+${r.lucreDelta} Lucre — ${r.wager} wager${r.streakBonus ? ` + ${r.streakBonus} win-streak bonus` : ''}.` : r.lucreDelta < 0 ? `${r.lucreDelta} Lucre — the ${r.wager} Lucre wager goes to ${esc(r.foeName)}.` : 'No Lucre changed hands (friendly battle, 0 wager).'}</p>
       <p>Win streak: <strong>${r.streakAfter}</strong> — your next win vs a real player pays <strong>${streakBonusFor(Math.max(1, r.streakAfter + 1))} Lucre</strong>.</p>
@@ -2160,7 +2163,7 @@ function renderBattle() {
 
   return `<h2>PvP — ${esc(meta.format)} vs ${esc(meta.foeName)}</h2>
   <div class="neon-card battle-arena">
-    <p class="muted">Round ${battle.round + 1} · ${esc(isBot ? `Practice bot (${BOT_DIFFICULTIES[meta.difficulty]?.label || meta.difficulty})` : 'Real PvP')} · Wager: ${meta.wager ? `${meta.wager} Lucre` : 'friendly (0 Lucre)'}${isBot ? ' · Bot battles pay a little EXP only — no Lucre, no Dex, no streak.' : ''}</p>
+    <p class="muted">Round ${battle.round + 1} · ${esc(isBot ? `Practice bot (${BOT_DIFFICULTIES[meta.difficulty]?.label || meta.difficulty})` : 'Real PvP')} · Wager: ${meta.wager ? `${meta.wager} Lucre` : 'friendly (0 Lucre)'}${isBot ? ' · Trainer battles pay half EXP + a little Lucre on a win — no Dex, no streak.' : ''}</p>
     <div class="battle-layout">
       <div class="battle-scene battle-scene--${arena}">
         ${battleArenaSceneHtml(arena)}
@@ -2859,6 +2862,29 @@ function syncExploreMount() {
     onProfessorMet: () => { state.story = { ...state.story, professorMet: true }; save(); },
     getStory: () => ({ ...state.story }),
     setStory: (patch) => { state.story = { ...state.story, ...patch }; save(); },
+    musicEnabled: () => shouldPlayMusic(state.options),
+    onLabMusic: (on) => { labMusicActive = !!on; syncAreaMusic(); },
+    labInfo: () => {
+      const target = state.oracles.find((o) => evolutionFor(o, state.bag));
+      const discs = (state.bag.items || []).filter((i) => FLOPPY_DISCS[i.id] && i.qty > 0);
+      return { message: target
+        ? `<strong>${target.nickname || target.name}</strong> can evolve here with the <strong>${ITEM_DEFS[evolutionFor(target, state.bag).id]?.name}</strong> in your Bag.`
+        : discs.length
+          ? 'You carry a floppy disc, but no Aeon you own matches it yet. The machine waits.'
+          : 'No floppy discs in your Bag. They are rare — battle drops, rare NPCs, hidden places.' };
+    },
+    labEvolve: () => {
+      const target = state.oracles.find((o) => evolutionFor(o, state.bag));
+      if (!target) return 'Dr. Edbert: No matching Aeon and disc. Bring both, and the machine does the rest.';
+      const res = evolveInLab(target, state.bag);
+      if (!res.ok) return 'Dr. Edbert: The machine hums, then stops. Something is missing.';
+      state.bag = res.bag;
+      const i = state.oracles.findIndex((o) => o.id === target.id);
+      state.oracles[i] = res.oracle;
+      state.dex = setOwned(state.dex, res.oracle.speciesId, true);
+      save();
+      return `The disc spins up, pink and blue eggs glow… ${target.nickname || target.name} evolved into ${res.oracle.name}!`;
+    },
     exploreProgress: () => ({ wins: state.botWins || 0, badges: (state.badges || []).length }),
     onPreviewSighting: (speciesId) => { state.dex = registerSight(state.dex, speciesId, 'battle'); save(); },
     logText: () => {
@@ -2869,6 +2895,8 @@ function syncExploreMount() {
     questText: () => {
       if (!state.story?.neighborMet) return 'Objective: head outside and meet your neighbor.';
       if (!state.story?.malawarResolved) return 'Objective: study the Breachlings. Watch the grass for a popup that says CLICK ME…';
+      if (!state.story?.labHintHeard && state.oracles.some((o) => o.level >= 4)) return 'Objective: Dr. Sable at the Research Center wants a word — your Aeon looks ready.';
+      if (state.story?.labHintHeard && !state.story?.labFound) return 'Objective: southeast alley, past the vending machine. Look for the shutter.';
       if (!state.gym?.minervaCleared) return 'Objective: a gym leader hides somewhere in town. Ask around.';
       return 'Objective: keep studying them — every sighting brings them closer to home.';
     },
@@ -2963,7 +2991,68 @@ function syncExploreMount() {
         if (won && exp) applyExp(real, exp);
       }
       state.dex = registerSight(state.dex, wild.speciesId);
+      // Battles pay species/level-scaled Lucre + item drop (Chris, Dec 9)
+      // around his approved base ranges, plus the rare floppy roll.
+      let extra = '';
+      if (won) {
+        const reward = teamReward([{ speciesId: wild.speciesId, level: wild.level }], 'wild');
+        state.lucre += reward.lucre;
+        extra = `+${reward.lucre} Lucre.`;
+        for (const itemId of reward.items) {
+          const addedItem = addItem(state.bag, itemId, 1);
+          if (addedItem.ok) { state.bag = addedItem.bag; extra += ` It dropped a ${ITEM_DEFS[itemId]?.name || itemId}!`; }
+        }
+        const drop = rollFloppyDrop('wild');
+        if (drop) {
+          const added = addItem(state.bag, drop, 1);
+          if (added.ok) { state.bag = added.bag; extra += ` It dropped a ${ITEM_DEFS[drop]?.name || drop}!`; }
+        }
+      }
       save();
+      return extra;
+    },
+    npcDefeatedCount: (npcId) => state.npcBattles?.[npcId]?.defeated || 0,
+    onNpcBattleEnd: (npcId, partyClones, won, format, foeTeam) => {
+      for (const clone of partyClones || []) {
+        const real = state.oracles.find((o) => o.id === clone.id);
+        if (!real) continue;
+        real.hp = Math.max(0, clone.hp); real.sp = Math.max(0, clone.sp);
+        real.exp = clone.exp; real.level = clone.level;
+        real.maxHp = clone.maxHp; real.maxSp = clone.maxSp;
+        real.stats = clone.stats; real.knownMoves = clone.knownMoves;
+        real.equippedMoves = clone.equippedMoves;
+        real.status = null; real.statusTurns = 0;
+      }
+      const def = NPCS.find((n) => n.id === npcId);
+      const name = def?.name || 'Trainer';
+      if (!won) { save(); return `${name}: Good battle! Heal up and challenge me again anytime.`; }
+      if (!state.npcBattles) state.npcBattles = {};
+      const rec = state.npcBattles[npcId] || { defeated: 0 };
+      const firstWin = rec.defeated === 0;
+      rec.defeated += 1;
+      state.npcBattles[npcId] = rec;
+      state.botWins = (state.botWins || 0) + 1;
+      const reward = teamReward(foeTeam?.length ? foeTeam : [{ speciesId: def?.challenge?.species?.[0], level: lead()?.level || 1 }], 'npc');
+      const lucre = firstWin ? reward.lucre : Math.max(1, Math.round(reward.lucre * 0.25));
+      state.lucre += lucre;
+      let msg = `${name}: You win${format === '2v2' ? ' the duo battle' : ''}! +${lucre} Lucre${firstWin ? '' : ' (rebattle — almost no EXP, as agreed)'}.`;
+      if (firstWin) for (const itemId of reward.items) {
+        const addedItem = addItem(state.bag, itemId, 1);
+        if (addedItem.ok) { state.bag = addedItem.bag; msg += ` Dropped a ${ITEM_DEFS[itemId]?.name || itemId}!`; }
+      }
+      // Rare NPC hands over a floppy disc after their first defeat (Chris, Dec 9).
+      const drop = def?.challenge?.rareDisc && firstWin ? rollFloppyDrop('rareNpc') : rollFloppyDrop('npc');
+      if (drop) {
+        const added = addItem(state.bag, drop, 1);
+        if (added.ok) {
+          state.bag = added.bag;
+          msg += def?.challenge?.rareDisc && firstWin
+            ? ` ${name}: A deal is a deal — the ${ITEM_DEFS[drop]?.name || drop} is yours. The Secret Lab will know what to do with it.`
+            : ` They dropped a ${ITEM_DEFS[drop]?.name || drop}!`;
+        } else msg += ' Your Bag is full, so the floppy disc stays with them for now.';
+      }
+      save();
+      return msg;
     },
   });
 }
@@ -3371,6 +3460,21 @@ document.addEventListener('click', (e) => {
   if (t.dataset.partyRemove) {
     state.party = state.party.filter((id) => id !== t.dataset.partyRemove);
     save(); render(); return;
+  }
+  if (t.dataset.useItem && FLOPPY_DISCS[t.dataset.useItem]) {
+    // Secret Lab evolution (Chris, Dec 9): floppy disc evolves its Aeon.
+    const target = state.oracles.find((o) => evolutionFor(o, state.bag)?.id === t.dataset.useItem);
+    if (!target) { alert('No Aeon you own can evolve with this disc yet. Keep it safe — floppies are rare.'); return; }
+    const res = evolveInLab(target, state.bag);
+    if (res.ok) {
+      state.bag = res.bag;
+      const i = state.oracles.findIndex((o) => o.id === target.id);
+      state.oracles[i] = res.oracle;
+      state.dex = setOwned(state.dex, res.oracle.speciesId, true);
+      save(); render();
+      alert(`In the Secret Lab the disc spins up… ${target.nickname || target.name} evolved into ${res.oracle.name}!`);
+    }
+    return;
   }
   if (t.dataset.useItem) {
     const res = useItem(state.bag, t.dataset.useItem);
@@ -4312,6 +4416,7 @@ window.RCROracles = {
 // on every route change, so entering/leaving an area switches the track.
 // Browsers block sound until the user interacts, so the first tap/click on
 // the page starts it; the toggle pauses/resumes it after that.
+let labMusicActive = false;
 function syncAreaMusic() {
   const battleActive = activeBattle && !battleResult;
   const wantPlay = shouldPlayMusic(state.options);
@@ -4319,7 +4424,7 @@ function syncAreaMusic() {
   // outside a battle (result screen, back to PvP, route change) stops it.
   if (!battleActive) stopBattleMusic();
   const ids = ['ranchMusic', 'mallMusic', 'lobbyMusic'];
-  if (!wantPlay || battleActive) {
+  if (!wantPlay || battleActive || labMusicActive) {
     // Music OFF, or a battle is running: the chiptune loop owns the audio
     // while a battle runs — pause every area track so the two never
     // overlap. The area music resumes when the battle ends (render calls

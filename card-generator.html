@@ -74,9 +74,9 @@
         <p class="rcr-step">Step 2 — Take the picture</p>
         <p class="rcr-note" id="genStep2Hint">Fill in a name, HP, and type above to unlock the photo step.</p>
         <p style="margin:0">
-          <label class="btn" for="genPhotoCamera" style="cursor:pointer">Take a photo</label>
+          <button type="button" class="btn" onclick="document.getElementById('genPhotoCamera').click()">Take a photo</button>
           <input id="genPhotoCamera" type="file" accept="image/*" capture="environment" hidden onchange="genPhotoPicked(this)">
-          <label class="btn ghost" for="genPhotoUpload" style="cursor:pointer">Upload a photo</label>
+          <button type="button" class="btn ghost" onclick="document.getElementById('genPhotoUpload').click()">Upload a photo</button>
           <input id="genPhotoUpload" type="file" accept="image/*" hidden onchange="genPhotoPicked(this)">
         </p>
         <p class="rcr-note">Your photo fills the art window and is cropped to fit — take it landscape or portrait, it works either way.</p>
@@ -132,6 +132,6 @@
 </footer>
 
 <script src="assets/js/site.js?v=polish34"></script>
-<script src="assets/js/rcr-tools.js?v=2"></script>
+<script src="assets/js/rcr-tools.js?v=3"></script>
 </body>
 </html>

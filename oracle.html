@@ -674,9 +674,9 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
    Themed game UI only; overlay opacity is a saved Options setting. */
 .explore-entry{display:inline-block;text-decoration:none;font-size:18px}
 .explore-wrap{max-width:640px;margin:0 auto}
-.explore-stage{position:relative;border:4px solid #4a2f18;border-radius:18px;overflow:hidden;background:#5da244;box-shadow:0 6px 0 rgba(74,47,24,.5)}
+.explore-stage{position:relative;border:4px solid #23263d;border-radius:18px;overflow:hidden;background:#141433;box-shadow:0 6px 0 rgba(0,229,255,.35),0 0 22px rgba(255,47,150,.25)}
 .explore-canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
-.explore-area-tag{position:absolute;top:10px;left:10px;background:linear-gradient(180deg,#fff8e7,#ffeec9);color:#4a2f18;border:3px solid #8b6f47;border-radius:12px;padding:4px 12px;font-weight:900;box-shadow:0 3px 0 rgba(74,47,24,.5)}
+.explore-area-tag{position:absolute;top:10px;left:10px;background:rgba(16,18,40,.88);color:#aef4ff;border:2px solid #00e5ff;border-radius:12px;padding:4px 12px;font-weight:900;box-shadow:0 0 12px rgba(0,229,255,.45)}
 .explore-dialogue{position:absolute;left:12px;right:12px;bottom:12px;background:linear-gradient(180deg,#fffdf4,#fff3d0);color:#4a2f18;border:4px solid #8b6f47;border-radius:16px;padding:14px 18px;font-size:17px;line-height:1.45;box-shadow:0 5px 0 rgba(74,47,24,.55);cursor:pointer;z-index:6}
 .explore-dialogue p{margin:0;min-height:1.45em}
 .explore-dialogue__hint{position:absolute;right:14px;bottom:8px;font-weight:900;color:#b03a2e;animation:explore-blink 1s steps(2,end) infinite}
@@ -720,6 +720,63 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 .explore-intro__skip{position:absolute;top:10px;right:10px;z-index:2}
 .explore-intro__hint{position:absolute;top:14px;left:12px;background:rgba(20,16,31,.72);color:#fff8e7;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.04em}
 @media (prefers-reduced-motion:reduce){.explore-intro__world,.explore-intro__boy,.explore-intro__screen{transition:none}.explore-intro__boy--bored,.explore-intro__boy--run,.explore-intro__critter,.explore-intro__cloud,.explore-intro__zzz,.explore-intro__motion{animation:none}}
+/* Secret Lab intro (Chris, Dec 9): one-time anime scene — explosion,
+   slow soot-faced turn, handshake, fade out. Original SVG only. */
+.explore-lab-intro{position:absolute;inset:0;z-index:4;overflow:hidden;background:#14162a;cursor:pointer;transition:opacity .7s ease}
+.explore-lab-intro[hidden]{display:none}
+.explore-lab-intro.is-fading{opacity:0;pointer-events:none}
+.explore-lab-intro__svg{display:block;width:100%;height:100%}
+.explore-lab-intro__fade{opacity:0;transition:opacity .7s ease;pointer-events:none}
+.explore-lab-intro.is-fading .explore-lab-intro__fade{opacity:1}
+.explore-lab-intro__flash,.explore-lab-intro__sparks{opacity:0;transform-box:fill-box;transform-origin:center}
+.explore-lab-intro[data-scene="explosion"] .explore-lab-intro__flash{animation:lab-boom .95s ease-out both}
+.explore-lab-intro[data-scene="explosion"] .explore-lab-intro__sparks{animation:lab-sparks .95s ease-out both}
+@keyframes lab-boom{0%{opacity:0;transform:scale(.35)}18%{opacity:1;transform:scale(1.15)}55%{opacity:.9}100%{opacity:.25;transform:scale(1.35)}}
+@keyframes lab-sparks{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.explore-lab-intro__smoke{opacity:.25;animation:lab-smoke 3.2s ease-in-out infinite alternate}
+.explore-lab-intro[data-scene="explosion"] .explore-lab-intro__smoke,.explore-lab-intro[data-scene="turn"] .explore-lab-intro__smoke{opacity:1}
+@keyframes lab-smoke{from{transform:translateY(4px)}to{transform:translateY(-10px) translateX(6px)}}
+.explore-lab-intro__edbert{transition:opacity 1.5s ease,transform 1.5s ease;transform-box:fill-box;transform-origin:center}
+.explore-lab-intro__edbert--front{opacity:0;transform:scaleX(.25)}
+.explore-lab-intro[data-scene="turn"] .explore-lab-intro__edbert--back,
+.explore-lab-intro[data-scene="handshake"] .explore-lab-intro__edbert--back,
+.explore-lab-intro[data-scene="explaining"] .explore-lab-intro__edbert--back,
+.explore-lab-intro[data-scene="explain"] .explore-lab-intro__edbert--back{opacity:0;transform:scaleX(.25)}
+.explore-lab-intro[data-scene="turn"] .explore-lab-intro__edbert--front,
+.explore-lab-intro[data-scene="handshake"] .explore-lab-intro__edbert--front,
+.explore-lab-intro[data-scene="explaining"] .explore-lab-intro__edbert--front,
+.explore-lab-intro[data-scene="explain"] .explore-lab-intro__edbert--front{opacity:1;transform:scaleX(1)}
+.explore-lab-intro__arm{transform-box:fill-box;transform-origin:8% 30%;transform:rotate(38deg);transition:transform .8s ease}
+.explore-lab-intro[data-scene="handshake"] .explore-lab-intro__arm,
+.explore-lab-intro[data-scene="explaining"] .explore-lab-intro__arm,
+.explore-lab-intro[data-scene="explain"] .explore-lab-intro__arm{transform:rotate(0deg)}
+.explore-lab-intro__dots{opacity:0;transition:opacity .4s ease}
+.explore-lab-intro[data-scene="explaining"] .explore-lab-intro__dots{opacity:1;animation:intro-bob 1.4s ease-in-out infinite}
+.explore-lab-intro__rig{animation:lab-rig-shake .5s ease-in-out 2}
+.explore-lab-intro__mouth{transform-box:fill-box;transform-origin:center;transform:scaleY(calc(.12 + var(--mouth,0)*1.15));opacity:0}
+.explore-lab-intro.is-talking .explore-lab-intro__mouth{opacity:1}
+.explore-lab-intro.is-talking .explore-lab-intro__grin{opacity:0}
+.explore-lab-intro__grin{transition:opacity .15s}
+.explore-lab-intro__sweat{opacity:0}
+.explore-lab-intro[data-expression="shock"] .explore-lab-intro__sweat,.explore-lab-intro[data-expression="cough"] .explore-lab-intro__sweat{opacity:1;animation:lab-sweat .8s ease-in-out infinite alternate}
+@keyframes lab-sweat{from{transform:translateY(0)}to{transform:translateY(5px)}}
+.explore-lab-intro[data-expression="serious"] .explore-lab-intro__brows{transform:translateY(3px)}
+.explore-lab-intro[data-expression="grin"] .explore-lab-intro__brows{transform:translateY(-3px)}
+.explore-lab-intro[data-expression="listening"] .explore-lab-intro__edbert--front{transform:scaleX(1) rotate(-2deg)}
+
+@keyframes lab-rig-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){
+.explore-lab-intro,.explore-lab-intro__fade,.explore-lab-intro__edbert,.explore-lab-intro__arm,.explore-lab-intro__dots{transition:none}
+.explore-lab-intro__flash,.explore-lab-intro__sparks,.explore-lab-intro__smoke,.explore-lab-intro__dots,.explore-lab-intro__rig{animation:none}
+.explore-lab-intro__edbert--back{display:none}
+.explore-lab-intro__edbert--front{opacity:1;transform:none}
+.explore-lab-intro__arm{transform:none}
+.explore-lab-intro__smoke{opacity:.5}
+}
+.explore-lab-intro.is-reduced .explore-lab-intro__flash,.explore-lab-intro.is-reduced .explore-lab-intro__sparks,.explore-lab-intro.is-reduced .explore-lab-intro__smoke,.explore-lab-intro.is-reduced .explore-lab-intro__dots,.explore-lab-intro.is-reduced .explore-lab-intro__rig{animation:none}
+.explore-lab-intro.is-reduced .explore-lab-intro__edbert--back{display:none}
+.explore-lab-intro.is-reduced .explore-lab-intro__edbert--front{opacity:1;transform:none;transition:none}
+.explore-lab-intro.is-reduced .explore-lab-intro__arm{transform:none;transition:none}
 .explore-encounter{position:absolute;inset:0;z-index:7;background:linear-gradient(180deg,#7ec8f7 0%,#a8dff7 42%,#8fd07a 42.5%,#5da244 100%);padding:16px;overflow-y:auto;color:#33302a}
 .explore-encounter[hidden]{display:none}
 .explore-enc__scene{position:relative;text-align:center;margin:8px 0}
@@ -731,6 +788,9 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 .explore-enc__disc--throw{animation:disc-throw .55s ease-out forwards}
 @keyframes disc-throw{0%{transform:translate(0,0) rotate(0)}55%{transform:translate(120px,-110px) rotate(300deg)}100%{transform:translate(190px,-52px) rotate(540deg)}}
 .explore-enc__disc--shake{left:auto;right:38%;bottom:26px;animation:disc-shake .35s ease-in-out 3}
+/* NPC trainer: avatar still, animated only throwing their disc (Chris Dec 9) */
+.explore-enc__npc-throw{position:absolute;left:18%;bottom:30px;font-size:34px;color:#a63d5e;text-shadow:0 2px 0 #fff;animation:npc-disc-throw .8s ease-out forwards;pointer-events:none}
+@keyframes npc-disc-throw{0%{transform:translate(0,0) rotate(0)}60%{transform:translate(120px,-46px) rotate(300deg)}100%{transform:translate(170px,-8px) rotate(540deg);opacity:0}}
 @keyframes disc-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg)}75%{transform:rotate(18deg)}}
 .explore-enc__fighter{background:rgba(255,253,244,.9);border:3px solid #8b6f47;border-radius:12px;padding:8px 12px;margin:8px 0}
 .explore-enc__msg{background:linear-gradient(180deg,#fffdf4,#fff3d0);border:3px solid #8b6f47;border-radius:12px;padding:10px 14px;font-weight:700}
@@ -768,7 +828,7 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 .explore-enc__install{background:rgba(42,26,74,.92);color:#f5f0ff;border:3px solid #b03a2e;border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:800}
 .explore-enc__install-fill{background:linear-gradient(90deg,#ff5a5a,#b03a2e)!important}
 @media (prefers-reduced-motion:reduce){.explore-malawar-popup{animation:none}}
-@media (prefers-reduced-motion:reduce){.explore-dialogue__hint,.explore-enc__disc--throw,.explore-enc__disc--shake{animation:none}}
+@media (prefers-reduced-motion:reduce){.explore-dialogue__hint,.explore-enc__disc--throw,.explore-enc__disc--shake,.explore-enc__npc-throw{animation:none}}
 @media (prefers-reduced-motion:reduce){.mall-intro__lantern,.mall-intro__jets,.mall-intro__shop,.jimbob-shelf,.jimbob-shelf__item,.jimbob-owner,.town-celebration__confetti span{animation:none}}
 </style>
 </head>
@@ -888,6 +948,6 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 </footer>
 
 <script src="assets/js/site.js?v=polish34"></script>
-<script type="module" src="assets/js/oracles/ui.js?v=16"></script>
+<script type="module" src="assets/js/oracles/ui.js?v=21"></script>
 </body>
 </html>

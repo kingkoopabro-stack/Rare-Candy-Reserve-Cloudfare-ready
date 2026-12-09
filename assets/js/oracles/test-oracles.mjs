@@ -9,7 +9,7 @@ import { ATTITUDES, tiltedChr } from './data/attitudes.js';
 import { BLANK_MOVE_TABLE, NUDGE, getMovesForSpecies, getMoveById, knownMovesForLevel, EFFECT_TAGS } from './data/moves.js';
 import { WREN_LINES } from './data/wren.js';
 import {
-  createOracleInstance, createBattle, takeTurn, applyExp, expForLevel,
+  createOracleInstance, createBattle, takeTurn, applyExp, expForLevel, expYieldFor, baseExpYield, battlesToLevel,
   maxHpFor, spPoolFor, critWithstandChance, LEVEL_CAP, damageCalc,
   PERFECT_CRIT_CHANCE, PERFECT_CRIT_MULTIPLIER, applyConsumableEffect, affordableMoves,
 } from './engine.js';
@@ -22,8 +22,13 @@ import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldPlaySfx, s
 import { MALL_SHOPS, MALL_ITEMS, OPEN_SHOPS, LOCKED_SHOPS, getShop, getMallItem, itemsForShop } from './data/mall.js';
 import { createMallState, buyCosmetic, equipCosmetic, unequipCosmetic, equippedFor, isEquipped, ownsItem, isShopLocked } from './mall.js';
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
-import { MAPS, stepExplore, rollEncounter, pickWild, isWalkable, DOWNSTAIRS_LINE, BOUNDARY_LINE, ENCOUNTER_RATE, NPCS, npcsOnMap, MINERVA_TEAM, GYM_REWARDS, buildMinervaTeam, chooseGymMove, DOOR_TARGETS, INTRO_SEQUENCE, NEIGHBOR_INTRO_LINES, PROFESSOR_LINES, PROFESSOR_REPEAT_LINES, PROFESSOR_NAME, NEIGHBOR_NAME, TOUR_STOPS, nextInstall, malawarLevel, researchTierFor, RESEARCH_TIERS, EARLY_SPECIES, PREVIEW_SPECIES } from './explore.js';
+import { MAPS, stepExplore, rollEncounter, pickWild, isWalkable, DOWNSTAIRS_LINE, BOUNDARY_LINE, ENCOUNTER_RATE, NPCS, npcsOnMap, MINERVA_TEAM, GYM_REWARDS, buildMinervaTeam, chooseGymMove, DOOR_TARGETS, INTRO_SEQUENCE, NEIGHBOR_INTRO_LINES, PROFESSOR_LINES, PROFESSOR_REPEAT_LINES, PROFESSOR_NAME, NEIGHBOR_NAME, TOUR_STOPS, nextInstall, malawarLevel, researchTierFor, RESEARCH_TIERS, EARLY_SPECIES, PREVIEW_SPECIES, labGateState, LAB_UNLOCK_LEVEL, LAB_HINT_LINES, LAB_INTRO_SEQUENCE, shouldPlayLabIntro } from './explore.js';
+import { VOICE_PROFILES, mouthOpenFromRms } from './cutscene-voice.js';
+import { VOICE_CLIPS } from './cutscene-voice-audio.js';
+import { LUCRE_PAYOUTS_PROPOSED, lucrePayout, speciesReward, teamReward, rollNpcFormat, npcTeamSize, npcLevelFor, expMultiplierForNpc, rollFloppyDrop, evolutionFor, evolveInLab, buildNpcTeam } from './battle-rules.js';
 import { createStoragePod, normalizePod, nextPodUpgrade, upgradePod, podUsed, podCapacity, podHasRoom, attemptCapture, POD_START_CAPACITY, POD_UPGRADE_COST, POD_UPGRADE_INCREMENT } from './capture.js';
+import { SECRET_LAB_AUDIO_META, secretLabAudioBytes } from './secret-lab-audio.js';
+import { createHash } from 'node:crypto';
 import { shouldPlayIntro, reducedMotionActive, hasSeenIntro, markIntroSeen, clearIntroSeen, INTRO_SEEN_KEY, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
 
 let passed = 0;
@@ -67,7 +72,8 @@ function seqRng(values) {
   check('explore stairs lead downstairs with the exact line',
     stairs.kind === 'door' && stairs.target.map === 'downstairs' && stairs.target.line === DOWNSTAIRS_LINE
     && DOWNSTAIRS_LINE === 'damn I miss moms. Wonder where she is?');
-  const bound = stepExplore({ map: 'town', x: 12, y: 1, dir: 'up' }, 'up');
+  const bound = stepExplore({ map: 'town', x: 1, y: 10, dir: 'left' }, 'left');
+  check('explore north gate leads to forest route', stepExplore({ map: 'town', x: 12, y: 1, dir: 'up' }, 'up').target.map === 'forest');
   check('explore boundary blocks with the exact line',
     bound.kind === 'boundary' && bound.line === BOUNDARY_LINE
     && BOUNDARY_LINE === "I better turn back or someone will go looking for me... won't be my mom though.");
@@ -194,11 +200,11 @@ check('perfect crit chance is 15%, multiplier x2.0', PERFECT_CRIT_CHANCE === 0.1
 
 console.log('== Moves ==');
 check('16 effect tags (sleep/lag/corruption added Dec 7)', EFFECT_TAGS.length === 16 && EFFECT_TAGS.includes('sleep') && EFFECT_TAGS.includes('lag') && EFFECT_TAGS.includes('corruption'));
-check('blank table has 6 rows at levels 1/1/1/5/10/15', eq(BLANK_MOVE_TABLE.map((r) => r.levelLearned), [1, 1, 1, 5, 10, 15]));
+check('blank table learns every couple levels 1/1/3/5/7/10 (Chris Dec 9)', eq(BLANK_MOVE_TABLE.map((r) => r.levelLearned), [1, 1, 3, 5, 7, 10]));
 check('every species has a 6-move placeholder list', SPECIES.every((s) => getMovesForSpecies(s.id).length === 6));
 check('placeholder powers 0-90, acc 85-100', SPECIES.every((s) => getMovesForSpecies(s.id).every((m) => m.power >= 0 && m.power <= 90 && m.accuracy >= 85 && m.accuracy <= 100)));
-check('level 1 knows 3 moves', knownMovesForLevel('boulderbit', 1).length === 3);
-check('level 15 knows all 6', knownMovesForLevel('boulderbit', 15).length === 6);
+check('level 1 knows 2 moves, level 3 learns third', knownMovesForLevel('boulderbit', 1).length === 2 && knownMovesForLevel('boulderbit', 3).length === 3);
+check('level 10 knows all 6', knownMovesForLevel('boulderbit', 10).length === 6);
 check('Nudge: Neutral/Physical/20/100%/0 SP', NUDGE.type === 'Neutral' && NUDGE.category === 'Physical' && NUDGE.power === 20 && NUDGE.accuracy === 100 && NUDGE.spCost === 0);
 
 console.log('== Wren ==');
@@ -208,7 +214,7 @@ console.log('== Engine: instance + formulas ==');
 const boulder = createOracleInstance('boulderbit', { attitude: 'Bold' });
 check('Max HP = 20 + End*3 at level 1', boulder.maxHp === 20 + 14 * 3 && maxHpFor(1, 10) === 50);
 check('SP pool = 10 + level', boulder.sp === 11 && spPoolFor(50) === 60 && spPoolFor(100) === 110);
-check('EXP curve L^3', expForLevel(2) === 8 && expForLevel(10) === 1000 && expForLevel(25) === 15625 && expForLevel(50) === 125000 && expForLevel(100) === 1000000);
+check('EXP curve medium-slow (Chris Dec 9)', expForLevel(1) === 0 && expForLevel(2) === 9 && expForLevel(4) === 96 && expForLevel(10) === 560 && expForLevel(20) === 5460 && expForLevel(30) === 21760 && expForLevel(50) === 117360 && expForLevel(100) === 1059860);
 check('crit withstand: End 10 -> 5%', critWithstandChance(10) === 0.05);
 check('crit withstand: End 15 -> 10%', critWithstandChance(15) === 0.10);
 check('crit withstand caps at 25%', critWithstandChance(40) === 0.25);
@@ -232,8 +238,8 @@ console.log('== Engine: scripted 1v1 to KO (fixed RNG 0.5) ==');
   check('finished in few rounds', rounds <= 5, `rounds=${rounds}`);
   check('log has damage events', state.log.some((e) => e.type === 'damage'));
   check('log has battle-end', state.log.some((e) => e.type === 'battle-end'));
-  check('winner gained EXP', state.log.some((e) => e.type === 'exp' && e.side === 1 && e.amount === 10));
-  check('loser gained consolation EXP', state.log.some((e) => e.type === 'exp' && e.side === 0 && e.amount === 3));
+  check('winner gained EXP', state.log.some((e) => e.type === 'exp' && e.side === 1 && e.amount === 9));
+  check('loser gained consolation EXP', state.log.some((e) => e.type === 'exp' && e.side === 0 && e.amount === 2));
 }
 
 console.log('== Engine: SP exhaustion -> Nudge ==');
@@ -306,8 +312,8 @@ console.log('== Engine: EXP / level-up math ==');
 {
   const o = createOracleInstance('bloopfin', { id: 'lvl1' });
   const before = { ...o.stats };
-  const res = applyExp(o, 8); // exactly level 2 (2^3)
-  check('8 EXP -> level 2', o.level === 2 && res.levelsGained === 1);
+  const res = applyExp(o, 9); // exactly level 2 (medium-slow)
+  check('9 EXP -> level 2', o.level === 2 && res.levelsGained === 1);
   check('level-up: +3 Max HP', o.maxHp === before.end * 3 + 20 + 3);
   check('level-up: +1 to both growth stats', o.stats.spAtk === before.spAtk + 1 && o.stats.spDef === before.spDef + 1);
   check('level-up: SP refills', o.sp === o.maxSp);
@@ -652,7 +658,7 @@ console.log('== Engine: loser EXP is 3x FOE level (doc §5 regression) ==');
     rounds += 1;
   }
   check('L20 Ironkit beats L1 Murmlet', state.winner === 1, `winner=${state.winner}`);
-  check('loser gained 3x FOE level (3x20=60), not 3x own level', state.log.some((e) => e.type === 'exp' && e.side === 0 && e.amount === 60), JSON.stringify(state.log.filter((e) => e.type === 'exp')));
+  check('loser consolation scales with FOE level/species, not own level', state.log.some((e) => e.type === 'exp' && e.side === 0 && e.amount === Math.floor(expYieldFor({ speciesId: 'ironkit', level: 20 }, 1) * 0.3)), JSON.stringify(state.log.filter((e) => e.type === 'exp')));
 }
 
 console.log('== Engine: direct creation above level 1 unlocks moves (regression) ==');
@@ -743,7 +749,7 @@ console.log('== Intro player: first-hatch cinematic (doc v11 §16) ==');
   check('combo AI sleeps first', chooseGymMove(team[1], player, () => 0) === 'nox-night-nip');
   const sleeper = { ...player, status: 'asleep' };
   check('combo AI hits the sleeper hard', getMoveById(chooseGymMove(team[1], sleeper, () => 0)).power >= 55);
-  check('gym rewards proposed', GYM_REWARDS.firstClearLucre === 150 && GYM_REWARDS.badge === 'pin1');
+  check('gym rewards proposed 30/10 (Chris tap pending)', GYM_REWARDS.firstClearLucre === 30 && GYM_REWARDS.rematchLucre === 10 && GYM_REWARDS.badge === 'pin1');
   // Sleep in engine: asleep Aeon loses turns, wakes by turn 3 at latest.
   let battle = createBattle([createOracleInstance('lumenpup', { level: 10 })],
     [createOracleInstance('murmlet', { level: 11 })], '1v1');
@@ -836,7 +842,7 @@ console.log('== Intro player: first-hatch cinematic (doc v11 §16) ==');
   check('professor placeholder name flagged in code', PROFESSOR_NAME === 'Dr. Birch');
   const fresh = createDefaultState();
   check('default state story flags', eq(fresh.story,
-    { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0 }));
+    { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, labHintHeard: false, labFound: false, labIntroSeen: false }));
   const legacy = loadOrCreate({ load: () => ({ oracles: [] }), save: () => {} });
   check('legacy save gains story flags, nothing lost',
     legacy.story.introSeen === false && Array.isArray(legacy.oracles));
@@ -896,6 +902,116 @@ console.log('== Intro player: first-hatch cinematic (doc v11 §16) ==');
     .every((id) => !!getSpecies(id).glyph));
   check('second stages evolveFrom set', getSpecies('briarback').evolvesFrom === 'sproutle'
     && getSpecies('dreadwindow').evolvesFrom === 'malawar');
+}
+
+console.log('== Battle rules Dec 9 (Chris) ==');
+{
+  // No-OHKO guarantee: parity + super-effective + crit still cannot one-hit.
+  const atk = createOracleInstance('driplet', { level: 10 });
+  const def = createOracleInstance('cindercub', { level: 10 });
+  const tidal = getMoveById('neptune-tidal-wave');
+  let maxSeen = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = damageCalc(atk, def, tidal, mulberry32(i + 1));
+    maxSeen = Math.max(maxSeen, r.damage);
+  }
+  check('no OHKO at parity even super-effective crit', maxSeen < def.maxHp, `max ${maxSeen}/${def.maxHp}`);
+  check('single hit caps at 85% max HP below +10 levels', maxSeen <= Math.floor(def.maxHp * 0.85));
+  const bigAtk = createOracleInstance('driplet', { level: 35 });
+  const smallDef = createOracleInstance('cindercub', { level: 5 });
+  const bigHit = damageCalc(bigAtk, smallDef, tidal, () => 0.99);
+  check('OHKO allowed 20+ levels over', bigHit.damage >= smallDef.maxHp, `${bigHit.damage}/${smallDef.maxHp}`);
+  // Duo RNG + party-size matching
+  check('1 Aeon = always 1v1', rollNpcFormat(1, () => 0) === '1v1' && rollNpcFormat(0, () => 0) === '1v1');
+  check('2 Aeons unlocks duo RNG', rollNpcFormat(2, () => 0.1) === '2v2' && rollNpcFormat(2, () => 0.99) === '1v1');
+  check('npc team size matches format', npcTeamSize('1v1') === 1 && npcTeamSize('2v2') === 2);
+  check('npc level playing field', npcLevelFor(5, 0) === 5 && npcLevelFor(5, 100) === 7);
+  const duo = buildNpcTeam(['sparkit', 'bloopfin'], '2v2', 5, 0, () => 0);
+  check('duo team built at lead level, ace +1', duo.length === 2 && duo[0].level === 5 && duo[1].level === 6);
+  // Rebattle EXP decay
+  check('rebattle EXP almost none', expMultiplierForNpc(0) === 1 && expMultiplierForNpc(1) === 0.05);
+  // Lucre payouts proposed ranges
+  check('lucre wild 1-2 npc 3-5 proposed', lucrePayout('wild', () => 0) === 1 && lucrePayout('wild', () => 0.99) === 2
+    && lucrePayout('npc', () => 0) === 3 && lucrePayout('npc', () => 0.99) === 5
+    && LUCRE_PAYOUTS_PROPOSED.minervaFirst === 30 && LUCRE_PAYOUTS_PROPOSED.minervaRematch === 10);
+  // Floppy discs + lab evolution
+  check('floppy drop rare, rareNpc guaranteed', rollFloppyDrop('wild', () => 0.99) === null && !!rollFloppyDrop('rareNpc', () => 0.5));
+  const sprout = createOracleInstance('sproutle', { level: 8, nickname: 'Buddy' });
+  const bag0 = createBag();
+  check('no evolution without disc', evolutionFor(sprout, bag0) === null && !evolveInLab(sprout, bag0).ok);
+  const withDisc = addItem(bag0, 'briar-floppy', 1).bag;
+  const evo = evolveInLab(sprout, withDisc);
+  check('lab evolution consumes disc, keeps identity', evo.ok && evo.oracle.speciesId === 'briarback'
+    && evo.oracle.nickname === 'Buddy' && evo.oracle.level === 8 && !evo.bag.items.some((i) => i.id === 'briar-floppy'));
+  check('npc challenge data present', NPCS.filter((n) => n.challenge).length === 4
+    && NPCS.some((n) => n.challenge?.rareDisc));
+  // Medium-slow leveling (Chris, Dec 9): not easy, higher = much harder.
+  const b14 = battlesToLevel(1, 4), b410 = battlesToLevel(4, 10);
+  const b1020 = battlesToLevel(10, 20), b2030 = battlesToLevel(20, 30);
+  console.log(`   battles (wild, parity): 1->4=${b14} 4->10=${b410} 10->20=${b1020} 20->30=${b2030}`);
+  check('level 4 lab trigger reachable not trivial', b14 >= 5 && b14 <= 10, `${b14}`);
+  check('higher levels much harder', b2030 > b1020 * 1.5 && b1020 > b410 * 2, `${b410}/${b1020}/${b2030}`);
+  check('exp to next rises steeply', (expForLevel(31) - expForLevel(30)) > (expForLevel(11) - expForLevel(10)) * 8);
+  // Species/level-scaled rewards: stronger + rarer pays more, outleveling pays little.
+  check('base yield rare > common, stage2 highest',
+    baseExpYield('sproutle') === 64 && baseExpYield('briarback') === 128
+    && SPECIES.some((sp) => sp.rarity === 'rare' && baseExpYield(sp.id) === 96));
+  check('same species higher level pays more EXP',
+    expYieldFor({ speciesId: 'sproutle', level: 20 }, 20) > expYieldFor({ speciesId: 'sproutle', level: 5 }, 5) * 3);
+  check('outleveling weak foe pays little',
+    expYieldFor({ speciesId: 'sproutle', level: 5 }, 30) < expYieldFor({ speciesId: 'sproutle', level: 30 }, 30) / 5);
+  check('trainer bonus 1.5x EXP',
+    expYieldFor({ speciesId: 'sproutle', level: 10 }, 10, { trainer: true })
+    > expYieldFor({ speciesId: 'sproutle', level: 10 }, 10));
+  const lowReward = speciesReward({ speciesId: 'sproutle', level: 2 }, 'wild', () => 0.99);
+  const highReward = speciesReward({ speciesId: 'briarback', level: 25 }, 'wild', () => 0.99);
+  check('lucre scales level+species, sane economy', lowReward.lucre <= 3 && highReward.lucre >= 6 && highReward.lucre <= 12,
+    `${lowReward.lucre} vs ${highReward.lucre}`);
+  check('species item drop table', speciesReward({ speciesId: 'sproutle', level: 5 }, 'wild', () => 0).itemId === 'berry-juice'
+    && speciesReward({ speciesId: 'sproutle', level: 5 }, 'wild', () => 0.99).itemId === null);
+  check('duo team reward sums per foe',
+    teamReward([{ speciesId: 'sproutle', level: 10 }, { speciesId: 'sproutle', level: 10 }], 'npc', () => 0).lucre
+    > speciesReward({ speciesId: 'sproutle', level: 10 }, 'npc', () => 0).lucre);
+  // Secret Lab gate: level 4+ AND NPC hint heard, both required.
+  check('lab locked below level 4 even with hint', !labGateState([{ level: 3 }], { labHintHeard: true }).unlocked);
+  check('lab locked at level 4 without hint', !labGateState([{ level: 4 }], {}).unlocked);
+  check('lab unlocked level 4 + hint', labGateState([{ level: 2 }, { level: LAB_UNLOCK_LEVEL }], { labHintHeard: true }).unlocked);
+  check('lab hint lines mention alley', LAB_HINT_LINES.join(' ').includes('alley'));
+  check('lab + forest maps exist, doors wired',
+    !!MAPS.lab && !!MAPS.forest && DOOR_TARGETS['town:6'].map === 'lab'
+    && DOOR_TARGETS['town:7'].map === 'forest' && DOOR_TARGETS['lab:E'].map === 'town');
+  // Secret Lab theme: Chris's track base64 asset decodes byte-identical.
+  const labBytes = secretLabAudioBytes();
+  check('lab theme bytes match meta', labBytes.length === SECRET_LAB_AUDIO_META.bytes);
+  check('lab theme sha256 matches original MP3',
+    createHash('sha256').update(labBytes).digest('hex') === SECRET_LAB_AUDIO_META.sha256);
+  check('lab theme is MP3 frame sync', labBytes[0] === 0xff && (labBytes[1] & 0xe0) === 0xe0 || labBytes[0] === 0x49);
+  // One-time Dr. Edbert lab intro (Chris, Dec 9).
+  check('lab intro scene order', eq(LAB_INTRO_SEQUENCE.map((x) => x.id),
+    ['explosion', 'turn', 'handshake', 'explaining', 'explain']));
+  const labIntroText = LAB_INTRO_SEQUENCE.flatMap((x) => x.lines).join(' ');
+  check('lab intro Edbert exact intro line', labIntroText.includes(
+    "I'm Dr. Edbert, or Edbert E. Lution is my full name not that YOU need it, who sent you by the way?"));
+  check('lab intro bond/radiation line (dictation fixed)', labIntroText.includes(
+    'magical bond between low dose radiation and the Aeons we have entering our world in droves, let me explain')
+    && !labIntroText.includes('radiatino'));
+  check('lab intro one-time flag', shouldPlayLabIntro({}) && shouldPlayLabIntro({ labFound: true })
+    && !shouldPlayLabIntro({ labIntroSeen: true }));
+  check('lab intro voice per scene', eq(LAB_INTRO_SEQUENCE.map((x) => x.voice),
+    [null, 'edbert-cough', 'edbert-intro', 'player-mumble', 'edbert-explain']));
+  check('lab intro expressions per scene', eq(LAB_INTRO_SEQUENCE.map((x) => x.expression),
+    ['shock', 'cough', 'grin', 'listening', 'serious']));
+  check('voice clips embedded MP3', ['edbert-cough','edbert-intro','edbert-explain','player-mumble']
+    .every((id) => VOICE_CLIPS[id] && VOICE_CLIPS[id].bytes > 10000
+      && Buffer.from(VOICE_CLIPS[id].chunks.join(''), 'base64').length === VOICE_CLIPS[id].bytes));
+  check('voice profiles kokoro stock voices', VOICE_PROFILES.edbert.voice === 'bm_george'
+    && VOICE_PROFILES.edbert.engine === 'kokoro-82m-onnx');
+  check('mouth flap from amplitude', mouthOpenFromRms(0) === 0 && mouthOpenFromRms(0.01) === 0
+    && mouthOpenFromRms(0.1) > 0.4 && mouthOpenFromRms(1) === 1);
+  check('lab NPC is Dr. Edbert', NPCS.find((n) => n.id === 'lab-keeper').name === 'Dr. Edbert');
+  check('alley vending + lab shutter on town map',
+    MAPS.town.rows.some((r) => r.includes('V')) && MAPS.town.rows.some((r) => r.includes('6'))
+    && MAPS.town.rows.some((r) => r.includes('a')));
 }
 
 console.log(`\n${passed} passed, ${failed} failed.`);

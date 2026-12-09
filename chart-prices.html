@@ -106,9 +106,9 @@
     <form onsubmit="return snapGradeSubmit(event)">
       <div class="rcr-grid-2">
         <div class="rcr-field"><label>Card photo</label>
-          <p style="margin:0 0 8px"><label class="btn" for="snapPhotoUpload" style="cursor:pointer">Upload a photo</label>
+          <p style="margin:0 0 8px"><button type="button" class="btn" onclick="document.getElementById('snapPhotoUpload').click()">Upload a photo</button>
           <input id="snapPhotoUpload" type="file" accept="image/*" hidden onchange="snapPhotoPicked(this)"></p>
-          <p style="margin:0"><label class="btn ghost" for="snapPhotoCamera" style="cursor:pointer">Take a photo</label>
+          <p style="margin:0"><button type="button" class="btn ghost" onclick="document.getElementById('snapPhotoCamera').click()">Take a photo</button>
           <input id="snapPhotoCamera" type="file" accept="image/*" capture="environment" hidden onchange="snapPhotoPicked(this)"></p>
           <img id="snapPreview" class="rcr-photo-preview" alt="Your card photo" style="display:none">
           <p class="rcr-note" id="snapPhotoNote">Your photo is a visual reference only — the grade comes from the condition you pick below, not from the photo.</p>
@@ -230,6 +230,6 @@
 </footer>
 
 <script src="assets/js/site.js?v=polish34"></script>
-<script src="assets/js/rcr-tools.js?v=2"></script>
+<script src="assets/js/rcr-tools.js?v=3"></script>
 </body>
 </html>

@@ -21,6 +21,32 @@ import { json, noDb, getDb, readJson, profileByDevice, imageUrl, iso, nowMs, cre
 
 const DM_TTL_MS = 24 * 60 * 60 * 1000;
 
+// Block / silence (Dec 8, Chris: block/silence any user right in the
+// inbox). One row per (me, other): kind 'block' stops IMs both ways,
+// kind 'silence' keeps messages but kills notifications + unread nag.
+// Table is created lazily so no separate migration run is needed.
+async function ensureBlocks(db) {
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS member_blocks (profile_id INTEGER NOT NULL, other_id INTEGER NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (profile_id, other_id, kind))",
+  ).run();
+}
+async function blockKinds(db, meId, otherId) {
+  try {
+    await ensureBlocks(db);
+    const { results } = await db.prepare(
+      "SELECT profile_id, kind FROM member_blocks WHERE (profile_id = ? AND other_id = ?) OR (profile_id = ? AND other_id = ?)",
+    ).bind(meId, otherId, otherId, meId).all();
+    const out = { iBlocked: false, theyBlocked: false, iSilenced: false, theySilenced: false };
+    for (const r of (results || [])) {
+      if (r.profile_id === meId && r.kind === "block") out.iBlocked = true;
+      if (r.profile_id === otherId && r.kind === "block") out.theyBlocked = true;
+      if (r.profile_id === meId && r.kind === "silence") out.iSilenced = true;
+      if (r.profile_id === otherId && r.kind === "silence") out.theySilenced = true;
+    }
+    return out;
+  } catch { return { iBlocked: false, theyBlocked: false, iSilenced: false, theySilenced: false }; }
+}
+
 function dmShape(r, meId) {
   const attachment = r.attachment_key ? {
     url: imageUrl(r.attachment_key),
@@ -78,12 +104,14 @@ export async function onRequestGet({ env, request }) {
         const unread = await db.prepare(
           "SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 0",
         ).bind(p.partner_id, me.id).first();
+        const bk = await blockKinds(db, me.id, p.partner_id);
         inbox.push({
           partner_id: other.id, partner_username: other.username,
           partner_avatar_url: imageUrl(other.avatar_blob_key),
           last_body: last ? last.body : "", last_from_me: last ? last.sender_id === me.id : false,
           last_at: last ? iso(last.created_at) : null,
-          unread: unread?.n ?? 0,
+          unread: bk.iSilenced ? 0 : (unread?.n ?? 0),
+          blocked: bk.iBlocked, silenced: bk.iSilenced,
         });
       }
       return json({ inbox });
@@ -144,6 +172,22 @@ export async function onRequestPost({ env, request }) {
   const a = await readJson(request);
   const me = await profileByDevice(db, String(a.device_id || ""));
   if (!me) return json({ ok: false, error: "Create your account first to send instant messages." });
+  // Block / silence toggles from the inbox (Dec 8).
+  if (a.action === "block" || a.action === "unblock" || a.action === "silence" || a.action === "unsilence") {
+    const otherId = Number(a.to || 0);
+    if (!otherId || otherId === me.id) return json({ ok: false, error: "Pick someone else." });
+    const other = await db.prepare("SELECT id, username FROM profiles WHERE id = ? LIMIT 1").bind(otherId).first();
+    if (!other) return json({ ok: false, error: "That member doesn't exist." });
+    const kind = (a.action === "block" || a.action === "unblock") ? "block" : "silence";
+    await ensureBlocks(db);
+    if (a.action === "block" || a.action === "silence") {
+      await db.prepare("INSERT OR IGNORE INTO member_blocks (profile_id, other_id, kind, created_at) VALUES (?, ?, ?, ?)").bind(me.id, otherId, kind, nowMs()).run();
+    } else {
+      await db.prepare("DELETE FROM member_blocks WHERE profile_id = ? AND other_id = ? AND kind = ?").bind(me.id, otherId, kind).run();
+    }
+    const bk = await blockKinds(db, me.id, otherId);
+    return json({ ok: true, blocked: bk.iBlocked, silenced: bk.iSilenced });
+  }
   const toId = Number(a.to || 0);
   const body = String(a.body || "").trim();
   if (!toId || toId === me.id) return json({ ok: false, error: "Pick someone else to message." });
@@ -152,6 +196,9 @@ export async function onRequestPost({ env, request }) {
   if (body.length > 500) return json({ ok: false, error: "Write a message (up to 500 characters)." });
   const other = await db.prepare("SELECT id, username FROM profiles WHERE id = ? LIMIT 1").bind(toId).first();
   if (!other) return json({ ok: false, error: "That member doesn't exist." });
+  const bk = await blockKinds(db, me.id, toId);
+  if (bk.iBlocked) return json({ ok: false, error: "You blocked @" + other.username + " — unblock them in your Inbox to message them." });
+  if (bk.theyBlocked) return json({ ok: false, error: "This member isn't accepting messages from you." });
   // Optional attachment: images ≤ 2.5 MB, other files ≤ 10 MB (see
   // _lib.js putFileAttachment). Same R2 bucket, "dm-attachments/".
   let attKey = null, attName = "", attMime = "", attSize = 0;
@@ -179,8 +226,9 @@ export async function onRequestPost({ env, request }) {
         "INSERT INTO direct_messages (sender_id, recipient_id, body, is_read, created_at) VALUES (?, ?, ?, 0, ?)",
       ).bind(me.id, toId, body, now).run();
     }
-    // Notification (v3.8) — skips quietly if the table isn't there yet.
-    await createNotification(db, {
+    // Notification (v3.8) — skips quietly if the table isn't there yet,
+    // and never fires for a silenced sender (Dec 8).
+    if (!bk.theySilenced) await createNotification(db, {
       profile_id: toId, actor_profile_id: me.id, kind: "message",
       ref_type: "direct_message", ref_id: r.meta.last_row_id,
       text: `@${me.username} sent you a message`,

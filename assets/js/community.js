@@ -1137,7 +1137,7 @@ function fileDownloadUrl(url) {
 
 // ---------- routing ----------
 var NAV = [
-  ["street", "💗 Heart Rise"], ["chat", "💬 Live Chat"], ["market", "Flea Market"],
+  ["street", "💗 Heart Rise"], ["inbox", "📨 Inbox"], ["chat", "💬 Live Chat"], ["market", "Flea Market"],
   // ["trade", "⇄ Up for Trade"], // HIDDEN 2026-11-21 — trade system not built yet; re-add this line to bring the button back.
   ["flea", "🔨 Auction House"], ["cardcheck", "🔍 Card Check"],
   ["adult", "🌙 After Dark 18+"], ["find", "✨ Find Seller / Buyer"], ["headlines", "🔥 Headlines"], ["receipts", "🧾 My receipts"], ["orders", "📦 My Orders"], ["payouts", "💰 Payouts"],
@@ -1564,14 +1564,14 @@ function taffySVG(cls, uid) {
 function taffyHelpHTML(inPhone) {
   return '<div class="taffy-help">' +
     '<button type="button" class="btn ghost small" onclick="DWC.go(\'reports\')">🚩 File a report</button>' +
-    '<button type="button" class="btn ghost small" onclick="DWC.go(\'reports\')">🚫 Block a member</button>' +
+    '<button type="button" class="btn ghost small" onclick="DWC.go(\'inbox\')">🚫 Block / 🔇 silence a member</button>' +
     '<button type="button" class="btn ghost small" onclick="DWC.go(\'rules\')">❓ FAQ</button>' +
     '<button type="button" class="btn ghost small" onclick="DWC.imMember(1, \'RareCandyReserve\')">💬 Contact support</button>' +
     '<a class="btn ghost small" href="mailto:TheRarecandyreserve@proton.me?subject=Community%20%E2%80%94%20contact%20an%20admin%20or%20mod">✉️ Email an admin / mod</a>' +
     (inPhone ? "" : '<button type="button" class="btn ghost small" onclick="DWC.phoneOpen()">📱 Open Taffy’s phone</button>') +
     '</div>' +
     '<p class="taffy-help-note">Flag and report any comment or profile, as well as messages or content you see, if it does not belong — an admin will see it and action will be taken. For further issues unresolved, reach out to TheRarecandyreserve@proton.me or leave a message for the owner of this website or its agents or employees.</p>' +
-    '<p class="taffy-help-note">Blocking happens through reports — report someone and Chris (the operator) can remove them. Contact support messages Chris directly. Email an admin / mod goes to TheRarecandyreserve@proton.me. Comments live on the posts — Chris sees them in the Community; email forwarding of every comment isn’t set up yet.</p>';
+    '<p class="taffy-help-note">Block or silence anyone right in your 📨 Inbox — 🚫 Block stops IMs both ways, 🔇 Silence kills notifications. Reports still go to Chris (the operator) for removal. Contact support messages Chris directly. Email an admin / mod goes to TheRarecandyreserve@proton.me. Comments live on the posts — Chris sees them in the Community; email forwarding of every comment isn’t set up yet.</p>';
 }
 
 function copyTextToClipboard(text) {
@@ -2975,7 +2975,7 @@ function taffyReply(raw) {
     return { text: taffyPick(["Okay, one: why did the Game Boy go to therapy? It had too many unresolved pixels. …I'll stick to layouts.", "What do you call a candy that fixes your page? Taffy — that's literally my job. …Okay, I'll keep the day job."]), emoji: taffyPickEmoji(["😄", "🤣"]), working: false };
   // Report / flag / block / bothering
   if (has(/\breport|flag|block|bother|harass|spam|scam|abuse|rude|mean to me|stalking\b/))
-    return { text: taffyPick(["Got it — flag it and an admin will see it. Tap \u201cFile a report\u201d below (or head to Reports), and tell them the comment, profile, or message that doesn't belong. For anything still unresolved, email TheRarecandyreserve@proton.me.", "Say no more — that's what Reports is for. Tap \u201cFile a report\u201d, say what happened and where, and Chris will see it in the operator inbox. Blocking happens through reports too."]), emoji: taffyPickEmoji(["🛡️", "🚩"]), working: false };
+    return { text: taffyPick(["Got it — flag it and an admin will see it. Tap \u201cFile a report\u201d below (or head to Reports), and tell them the comment, profile, or message that doesn't belong. For anything still unresolved, email TheRarecandyreserve@proton.me.", "Say no more — that's what Reports is for. Tap \u201cFile a report\u201d, say what happened and where, and Chris will see it in the operator inbox. You can also 🚫 Block or 🔇 Silence them right in your Inbox."]), emoji: taffyPickEmoji(["🛡️", "🚩"]), working: false };
   // Contact admin / support / email / mod — get a human.
   // We don't do AI customer support here: Taffy hands you to a real person.
   if (has(/\b(admin|support|contact|email|mod|moderator|owner|human|someone real|real person|live chat)\b/) || has(/talk to (a |someone|somebody)|speak to (a |someone|somebody)|need (a )?human|need real help|get (me )?(a )?(human|person)|real.{0,25}person/))
@@ -7618,6 +7618,7 @@ function renderView() {
     return viewMember(el, meId, isPreview);
   }
   if (r.name === "memberSlug") return viewMemberBySlug(el, r.slug);
+  if (r.name === "inbox") return viewInbox(el);
   if (r.name === "chat") return viewChat(el);
   if (r.name === "find") return viewFind(el);
   if (r.name === "headlines") return viewHeadlines(el);
@@ -10789,6 +10790,29 @@ function presenceControlsHTML() {
     '<button type="button" class="btn ghost small" onclick="DWC.saveAwayMessage()">Save away message</button>' +
     "</div>";
 }
+// ---------- Inbox (Dec 7) ----------
+// Chris: "still see no inbox" — it existed only as "Recent IMs" buried
+// in Live Chat, and private chats only on the Find page. One front
+// door now: IMs + private chats, reusing the same loaders.
+async function viewInbox(el) {
+  if (!state.profile) { el.innerHTML = needProfileHTML(); return; }
+  el.innerHTML =
+    '<section class="card" aria-label="Inbox"><h2 style="margin-top:0">📨 Inbox</h2>' +
+    '<p style="color:var(--muted)">Your messages, all in one place. IMs auto-delete after a day; private chats delete when closed.</p>' +
+    '<h3>💬 Instant messages</h3><div id="dwc-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
+    '<h3>🔒 Private chats</h3><div id="dwc-eph-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
+    '<p style="margin-top:14px"><button type="button" class="btn ghost small" onclick="DWC.go(\'chat\')">💬 Live Chat & buddy list →</button> ' +
+    '<button type="button" class="btn ghost small" onclick="DWC.go(\'receipts\')">🧾 My receipts →</button></p>' +
+    '<div id="dwc-imwins"></div></section>';
+  syncIMShells();
+  try {
+    var ib = await apiGet("/direct-messages?device_id=" + encodeURIComponent(deviceId()) + "&inbox=1");
+    if (ib && ib.inbox) { state.inbox = ib.inbox; renderInbox(); }
+    else { var h = $("dwc-inbox"); if (h) h.innerHTML = '<p style="color:var(--muted)">Couldn’t load IMs — try again in a moment.</p>'; }
+  } catch (e) { var h2 = $("dwc-inbox"); if (h2) h2.innerHTML = '<p style="color:var(--muted)">Couldn’t load IMs — try again in a moment.</p>'; }
+  try { loadMenuRequests(); } catch (e) {}
+  try { await loadEphInbox(); } catch (e) { var ei = $("dwc-eph-inbox"); if (ei) ei.innerHTML = '<p style="color:var(--muted)">Couldn’t load private chats — try again in a moment.</p>'; }
+}
 async function viewChat(el) {
   el.innerHTML =
     '<section class="card" aria-label="Live chat — AIM style"><h2 style="margin-top:0">💬 Live Chat — The Street, live</h2>' +
@@ -10882,18 +10906,26 @@ function renderBuddies() {
     (groups.offline.length ? "<p class=\"dwc-minihead\">⚫ OFFLINE (" + groups.offline.length + ")</p>" + groups.offline.map(row).join("") : "");
   host.innerHTML = html || '<p style="color:var(--muted)">No buddies yet.</p>';
 }
+function blockSilenceBtns(c) {
+  // Easy block/silence right in the inbox (Dec 8, Chris).
+  return '<span style="display:inline-flex;gap:6px;margin-left:auto">' +
+    '<button type="button" class="btn ghost small" title="' + (c.silenced ? "Unsilence" : "Silence — no notifications or unread nag") + '" onclick="event.stopPropagation();DWC.toggleBlockSilence(' + c.partner_id + ',\'' + (c.silenced ? "unsilence" : "silence") + '\')">' + (c.silenced ? "🔔 Unsilence" : "🔇 Silence") + "</button>" +
+    '<button type="button" class="btn ghost small" title="' + (c.blocked ? "Unblock" : "Block — stops IMs both ways") + '" onclick="event.stopPropagation();DWC.toggleBlockSilence(' + c.partner_id + ',\'' + (c.blocked ? "unblock" : "block") + '\')">' + (c.blocked ? "✅ Unblock" : "🚫 Block") + "</button></span>";
+}
 function renderInbox() {
   var host = $("dwc-inbox");
   if (!host) return;
   if (!state.inbox.length) { host.innerHTML = '<p style="color:var(--muted)">No IMs yet — click a buddy to say hi.</p>'; return; }
   host.innerHTML = state.inbox.map(function (c) {
-    return '<button type="button" class="dwc-buddy" onclick="DWC.openIM(' + c.partner_id + ', \'' + esc(c.partner_username.replace(/'/g, "")) + '\')">' +
-      (c.partner_avatar_url ? '<a href="#/member/' + c.partner_id + '" onclick="event.stopPropagation()"><img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.partner_avatar_url) + '" alt=""></a>' : '<a href="#/member/' + c.partner_id + '" onclick="event.stopPropagation()">' + rcrAvatarHTML(" dwc-avatar-sm") + '</a>') +
-      '<span class="dwc-buddy-name">@' + esc(c.partner_username) + "</span>" +
+    return '<div class="dwc-buddy" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap' + (c.blocked ? ";opacity:.55" : "") + '">' +
+      '<button type="button" class="dwc-linklike" style="display:inline-flex;align-items:center;gap:8px;text-align:left" onclick="DWC.openIM(' + c.partner_id + ', \'' + esc(c.partner_username.replace(/'/g, "")) + '\')">' +
+      (c.partner_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.partner_avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) +
+      '<span class="dwc-buddy-name">@' + esc(c.partner_username) + (c.blocked ? " 🚫" : "") + (c.silenced ? " 🔇" : "") + "</span>" +
       (menuReqOpenFor(c.partner_id) ? '<span class="dwc-req-badge">Request</span>' : "") +
       (c.unread ? '<span class="dwc-unread">' + c.unread + " new</span>" : "") +
-      '<span class="dwc-buddy-away">' + esc((c.last_from_me ? "You: " : "") + (c.last_body || "").slice(0, 60)) + "</span>" +
-      "</button>";
+      '<span class="dwc-buddy-away">' + esc((c.last_from_me ? "You: " : "") + (c.last_body || "").slice(0, 60)) + "</span></button>" +
+      blockSilenceBtns(c) +
+      "</div>";
   }).join("");
 }
 // Brand-button DM draft (Create page): a visitor taps "build your own
@@ -11283,11 +11315,15 @@ async function loadEphInbox() {
   state.ephInbox = inbox;
   if (!inbox.length) { host.innerHTML = '<p style="color:var(--muted)">No private chats open — start one from a creator post or a Find result.</p>'; return; }
   host.innerHTML = inbox.map(function (c) {
-    return '<button type="button" class="dwc-buddy" onclick="DWC.openEphemeral(' + c.partner_id + ", '" + esc(c.partner_username.replace(/'/g, "")) + "', " + (c.post_id || "null") + ')">' +
-      (c.partner_avatar_url ? '<a href="#/member/' + c.partner_id + '" onclick="event.stopPropagation()"><img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.partner_avatar_url) + '" alt=""></a>' : '<a href="#/member/' + c.partner_id + '" onclick="event.stopPropagation()">' + rcrAvatarHTML(" dwc-avatar-sm") + '</a>') +
-      '<span class="dwc-buddy-name">@' + esc(c.partner_username) + "</span>" +
-      '<span class="dwc-buddy-away">🔒 ' + esc((c.last_from_me ? "You: " : "") + (c.last_body || "").slice(0, 60)) + "</span>" +
-      "</button>";
+    var im = (state.inbox || []).filter(function (x) { return x.partner_id === c.partner_id; })[0] || {};
+    c.blocked = !!im.blocked; c.silenced = !!im.silenced;
+    return '<div class="dwc-buddy" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap' + (c.blocked ? ";opacity:.55" : "") + '">' +
+      '<button type="button" class="dwc-linklike" style="display:inline-flex;align-items:center;gap:8px;text-align:left" onclick="DWC.openEphemeral(' + c.partner_id + ", '" + esc(c.partner_username.replace(/'/g, "")) + "', " + (c.post_id || "null") + ')">' +
+      (c.partner_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.partner_avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) +
+      '<span class="dwc-buddy-name">@' + esc(c.partner_username) + (c.blocked ? " 🚫" : "") + (c.silenced ? " 🔇" : "") + "</span>" +
+      '<span class="dwc-buddy-away">🔒 ' + esc((c.last_from_me ? "You: " : "") + (c.last_body || "").slice(0, 60)) + "</span></button>" +
+      blockSilenceBtns(c) +
+      "</div>";
   }).join("");
 }
 
@@ -17746,6 +17782,15 @@ window.DWC = {
     state.openIMs = state.openIMs.filter(function (im) { return im.id !== id; });
     delete state.imCache[id];
     syncIMShells();
+  },
+  toggleBlockSilence: async function (id, action) {
+    if (action === "block" && !window.confirm("Block this member? IMs stop both ways until you unblock them here in your Inbox.")) return;
+    var data = await apiPost("/direct-messages", { device_id: deviceId(), to: id, action: action });
+    if (!data || !data.ok) { setNotice((data && data.error) || "Couldn't do that — try again."); return; }
+    (state.inbox || []).forEach(function (c) { if (c.partner_id === id) { c.blocked = !!data.blocked; c.silenced = !!data.silenced; if (c.silenced) c.unread = 0; } });
+    renderInbox();
+    try { await loadEphInbox(); } catch (e) {}
+    setNotice(action === "block" ? "🚫 Blocked — IMs stopped both ways." : action === "unblock" ? "✅ Unblocked." : action === "silence" ? "🔇 Silenced — no notifications or unread nag." : "🔔 Unsilenced.");
   },
   sendIM: async function (form, toId) {
     var fd = new FormData(form);

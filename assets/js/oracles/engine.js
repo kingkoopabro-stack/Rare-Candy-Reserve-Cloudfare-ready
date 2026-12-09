@@ -7,7 +7,9 @@
 // Turn order: SPD -> level -> random. SP pool 10 + level; Nudge when all SP spent.
 // Powerful Oracles (Apollo/Trivia): +20% ATK/Sp ATK/SPD + 2 temp moves while out,
 // move_limit 1|2, timeout 1|2 turns with no move, recall permanent for that battle.
-// EXP: win 10 x defeated foe level per foe, loss 3 x foe level; curve total EXP = L^3, cap 100 (decided v9, doc §15).
+// EXP (Chris, Dec 9): Pokemon medium-slow curve; yield = species base yield
+// x foe level / 7, scaled down when outleveling the foe (Gen V style),
+// trainer battles x1.5. Cap 100.
 // Level-up: +3 Max HP, +1 to the species' 2 growth stats, SP refills fully.
 // RNG is injectable (default Math.random) so tests are deterministic.
 // PLACEHOLDER (doc silent): heal restores 25% Max HP; flinch chance is 30%.
@@ -60,9 +62,44 @@ export function spPoolFor(level) {
   return 10 + level;
 }
 
-// Total EXP needed to REACH level L (medium-fast curve, doc §5).
+// Total EXP needed to REACH level L — Pokemon MEDIUM-SLOW curve
+// (Chris, Dec 9: not easy to level, higher levels much harder):
+//   total(L) = floor(6/5 L^3 - 15 L^2 + 100 L - 140), L1 = 0.
+// L2=9 L4=96 L10=560 L20=5460 L30=21760 L50=117360 L100=1059860.
 export function expForLevel(level) {
-  return level * level * level;
+  const L = Math.max(1, Math.min(LEVEL_CAP, Math.floor(level) || 1));
+  if (L <= 1) return 0;
+  return Math.floor((6 / 5) * L ** 3 - 15 * L * L + 100 * L - 140);
+}
+// Species base EXP yield (Chris, Dec 9): rarer / evolved species pay more.
+export function baseExpYield(speciesId) {
+  const sp = getSpecies(speciesId);
+  if (!sp) return 64;
+  if (sp.evolvesFrom) return 128; // second stage
+  return sp.rarity === 'rare' ? 96 : 64;
+}
+// EXP for defeating `foe` by a recipient at `recipientLevel`.
+// Classic formula baseYield * foeLevel / 7, trainer x1.5, then the
+// scaled-EXP factor ((2*foe+10)/(foe+recipient+10))^2.5 so farming weak
+// foes at high level pays almost nothing and stronger foes pay properly.
+export function expYieldFor(foe, recipientLevel, { trainer = false } = {}) {
+  const foeLevel = Math.max(1, foe?.level || 1);
+  const mine = Math.max(1, recipientLevel || 1);
+  const scale = ((2 * foeLevel + 10) / (foeLevel + mine + 10)) ** 2.5;
+  const raw = (baseExpYield(foe?.speciesId) * foeLevel / 7) * scale * (trainer ? 1.5 : 1);
+  return Math.max(1, Math.floor(raw));
+}
+// Playtest math: wild battles (common species, foe at your level; early
+// grass foes cycle Lv1-3) needed to go from one level to another.
+export function battlesToLevel(fromLevel, toLevel, { trainer = false } = {}) {
+  let exp = expForLevel(fromLevel), level = fromLevel, battles = 0;
+  while (level < toLevel && battles < 100000) {
+    const foeLevel = level < 4 ? [1, 2, 3, 2][battles % 4] : level;
+    exp += expYieldFor({ speciesId: 'sproutle', level: foeLevel }, level, { trainer });
+    battles += 1;
+    while (level < LEVEL_CAP && exp >= expForLevel(level + 1)) level += 1;
+  }
+  return battles;
 }
 
 export function critWithstandChance(end) {
@@ -178,7 +215,7 @@ export function applyExp(oracle, amount) {
     oracle.level += 1;
     levelsGained += 1;
     applyLevelUpGains(oracle);
-    // Move unlocks at 5/10/15 (doc §5).
+    // Move unlocks every couple levels: 3/5/7/10 (Chris, Dec 9, 2026).
     const newlyKnown = knownMovesForLevel(oracle.speciesId, oracle.level)
       .map((m) => m.id)
       .filter((id) => !oracle.knownMoves.includes(id));
@@ -229,11 +266,11 @@ export function effectiveStat(oracle, stat, powerfulActive = false) {
 }
 
 // The 2 temporary moves a powerful Oracle gains while out (doc §5).
-// PLACEHOLDER: drawn from the species' extended list — its level 10 + 15 moves.
+// PLACEHOLDER: drawn from the species' extended list — its level 7 + 10 moves.
 export function tempMovesFor(oracle) {
   if (!isPowerfulOracle(oracle)) return [];
   const all = getMovesForSpecies(oracle.speciesId);
-  return all.filter((m) => m.levelLearned >= 10 && !oracle.knownMoves.includes(m.id));
+  return all.filter((m) => m.levelLearned >= 7 && !oracle.knownMoves.includes(m.id));
 }
 
 // Moves the Oracle can pick right now: equipped (affordable or not) + temp moves
@@ -336,14 +373,17 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
   const typeBoost = heldMods(attacker).typeBoost?.[move.type] || 1;
   const raw = base * typeMult * stab * (crit ? critMult : 1) * typeBoost * (attacker.damageBoost || 1) * randomFactor; // damageBoost: Malawar install 2x turn
   let damage = Math.max(1, Math.floor(raw));
-  // No-OHKO guard (Chris's rule): a full-HP defender cannot be one-hit
-  // unless the attacker is way higher level (10+) or hitting a super
-  // weakness (typeMult >= 1.5). Capped at maxHp - 1 in those cases.
+  // No-OHKO guarantee (Chris, Dec 9, 2026): a full-HP defender is NEVER
+  // one-hit KO'd unless the attacker is 10-20 levels over them — and even
+  // then only rarely (a crit at +10..19, anything at +20). Type advantage
+  // alone never earns a one-hit. Below that bar a single hit caps at 85%
+  // of max HP, so parity fights always run at least two hits.
   let ohkoGuarded = false;
-  if (defender.hp >= defender.maxHp && damage >= defender.maxHp
-      && attacker.level - defender.level < 10 && typeMult < 1.5) {
-    damage = defender.maxHp - 1;
-    ohkoGuarded = true;
+  const levelGap = attacker.level - defender.level;
+  const ohkoAllowed = levelGap >= 20 || (levelGap >= 10 && crit);
+  if (defender.hp >= defender.maxHp && !ohkoAllowed) {
+    const cap = Math.max(1, Math.floor(defender.maxHp * 0.85));
+    if (damage > cap) { damage = cap; ohkoGuarded = true; }
   }
   // Divers Suit (Dec 6, 2026): the holder takes half damage from WATER
   // (Neptune) moves. Halves the final damage, floored, minimum 0.
@@ -377,6 +417,7 @@ export function createBattle(partyA, partyB, format, opts = {}) {
     round: 0,
     winner: null, // 0 | 1 | null (draw)
     expMultiplier: opts.expMultiplier ?? 1,
+    trainer: !!opts.trainer, // trainer/NPC/gym battles pay 1.5x EXP (Chris, Dec 9)
     sides: [makeSide(partyA), makeSide(partyB)],
     log: [{ type: 'battle-start', format }],
   };
@@ -728,9 +769,10 @@ function applyDamageSideEffect(state, side, oracle, foeSide, defender, move, log
   }
 }
 
-// EXP awards on battle end (doc §5). Winners: 10 x each defeated foe's level,
-// per foe, to every Oracle that fought. Losers: 3 x each foe's level.
-// Practice-bot battles pass expMultiplier 0.5 via createBattle opts.
+// EXP awards on battle end (Chris, Dec 9). Winners: species/level-scaled
+// yield per defeated foe (expYieldFor), to every Oracle that fought.
+// Losers: 30% of the same yield vs the winner's party. Practice-bot and
+// rebattle multipliers still apply via createBattle opts.
 function awardExp(state, log) {
   if (state.winner === null) return; // draw: no EXP (doc: streak breaks; no award specced)
   const winnerSide = state.winner;
@@ -740,7 +782,7 @@ function awardExp(state, log) {
   // (doc §5). Do not use the loser's own party here. Snapshot the winner's
   // levels BEFORE awarding any EXP: the winner's own level-up must not
   // inflate the loser's consolation (levels are as fought, not as leveled).
-  const winnerLevels = state.sides[winnerSide].party.map((o) => o.level);
+  const winnerParty = state.sides[winnerSide].party.map((o) => ({ speciesId: o.speciesId, level: o.level }));
   const fought = (sideIdx) => {
     const side = state.sides[sideIdx];
     const foughtIdx = new Set([...side.active, ...side.recalled]);
@@ -751,7 +793,7 @@ function awardExp(state, log) {
   };
   for (const oracle of fought(winnerSide)) {
     let gain = 0;
-    for (const foe of defeatedFoes) gain += 10 * foe.level;
+    for (const foe of defeatedFoes) gain += expYieldFor(foe, oracle.level, { trainer: state.trainer });
     gain = Math.floor(gain * state.expMultiplier);
     if (gain > 0) {
       const { levelsGained, events } = applyExp(oracle, gain);
@@ -761,7 +803,7 @@ function awardExp(state, log) {
   }
   for (const oracle of fought(loserSide)) {
     let gain = 0;
-    for (const lv of winnerLevels) gain += 3 * lv;
+    for (const foe of winnerParty) gain += Math.floor(expYieldFor(foe, oracle.level) * 0.3);
     gain = Math.floor(gain * state.expMultiplier);
     if (gain > 0) {
       const { levelsGained, events } = applyExp(oracle, gain);

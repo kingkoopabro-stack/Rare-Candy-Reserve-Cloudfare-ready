@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RCR Alerts — Rare Candy Reserve</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12081f">
+<link rel="manifest" href="/alerts-manifest.webmanifest">
+<link rel="icon" href="/alerts-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RCR Alerts">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#12081f;color:#fff7fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px 16px 40px}
+  main{max-width:520px;margin:0 auto}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff8fc7;font-weight:800}
+  h1{font-size:32px;line-height:1.1;margin:8px 0 10px}
+  p{color:#d9cbe8;line-height:1.55;font-size:16px}
+  .card{background:#1d0f33;border:1px solid #3b2560;border-radius:18px;padding:18px;margin:16px 0}
+  label{display:block;font-size:13px;font-weight:800;color:#ffb9dc;margin:14px 0 6px}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid #4a3178;background:#0a0516;color:#fff;font-size:17px}
+  button{width:100%;padding:16px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff2d95,#8b5cf6);color:#fff;font-size:18px;font-weight:900;margin-top:16px;cursor:pointer}
+  button.secondary{background:#2a1850;border:1px solid #4a3178;font-size:16px;padding:13px}
+  button:disabled{opacity:.45;cursor:default}
+  #status{font-size:15px;min-height:24px}
+  ol{color:#d9cbe8;line-height:1.6;padding-left:22px}
+  .ok{color:#7dffb2}.warn{color:#ffd37d}.err{color:#ff9db1}
+  .small{font-size:13px;color:#a893c4}
+  @media (max-width:380px){h1{font-size:27px}body{padding:16px 12px 32px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Rare Candy Reserve · Private</div>
+  <h1>🔔 RCR Alerts</h1>
+  <p>Deposit, order, and inbox alerts straight to this phone — no App Store install. This page is private: it only turns on with Chris's enrollment code.</p>
+
+  <div class="card">
+    <p id="status">Checking this device…</p>
+    <label for="enroll">Enrollment code (Chris only)</label>
+    <input id="enroll" type="password" autocomplete="off" placeholder="Type the code Chris set">
+    <label for="label">Device name</label>
+    <input id="label" type="text" maxlength="60" value="Chris iPhone">
+    <button id="enable" type="button">Enable alerts</button>
+    <button id="testLocal" class="secondary" type="button">Send myself a test alert</button>
+    <button id="disable" class="secondary" type="button">Turn alerts off on this phone</button>
+    <p class="small">Sensitive amounts stay off the lock screen — alerts say what happened, details live in Pushbullet on the Anbernic / email.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;font-size:20px">First time on iPhone</h2>
+    <ol>
+      <li>Open this page in <strong>Safari</strong>.</li>
+      <li>Tap <strong>Share</strong> → <strong>Add to Home Screen</strong> → <strong>Add</strong>.</li>
+      <li>Close Safari. Open the new <strong>RCR Alerts</strong> icon.</li>
+      <li>Type the enrollment code, tap <strong>Enable alerts</strong>, tap <strong>Allow</strong>.</li>
+      <li>Tap <strong>Send myself a test alert</strong> to prove it works.</li>
+    </ol>
+    <p class="small">Needs iOS 16.4 or newer. Chris's iPhone SE (2nd gen) on iOS 18.6.2 qualifies — no update needed.</p>
+  </div>
+</main>
+<script src="/assets/js/alerts.js?v=alerts1"></script>
+</body>
+</html>

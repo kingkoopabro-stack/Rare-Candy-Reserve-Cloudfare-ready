@@ -564,3 +564,16 @@ CREATE TABLE IF NOT EXISTS shop_sales (
   qty INTEGER NOT NULL DEFAULT 1, source TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- Private Web Push alerts (RCR Alerts PWA, 2026-12-09)
+-- Chris's iPhone Home-Screen web app subscriptions. Endpoint also creates
+-- this table at runtime; documented here for fresh-DB parity.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT 'Chris iPhone',
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL
+);

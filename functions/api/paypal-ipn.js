@@ -14,6 +14,8 @@
 // editor's Mark sold tap, same as Cash App.
 import { getDb } from "./_lib.js";
 import { decrementStock } from "./_stock.js";
+import { sendMail } from "./_mail.js";
+import { albumDownloadUrl } from "./album-download.js";
 
 // Same business email the buttons pay (site.js PAYPAL_EMAIL, Chris
 // 2026-11-10). Env var overrides if he ever changes accounts.
@@ -54,6 +56,23 @@ export async function onRequestPost({ env, request }) {
   }
   for (const [id, qty] of Object.entries(items)) {
     if (ID_RE.test(id)) await decrementStock(db, id, qty, "paypal", "paypal-" + txn + "-" + id);
+  }
+  // Instant digital delivery (Chris 2026-12-09): album/single buys get
+  // a signed 7-day download link emailed to the PayPal payer. Needs
+  // env ALBUM_DOWNLOAD_SECRET + ZIP in R2 albums/<id>.zip (see
+  // album-download.js). Cash App stays manual-confirm.
+  const payer = String(p.get("payer_email") || "").trim();
+  if (payer && env.ALBUM_DOWNLOAD_SECRET) {
+    for (const id of Object.keys(items)) {
+      if (/^(album|single)-/.test(id)) {
+        const url = await albumDownloadUrl(env, id, payer, new URL(request.url).origin);
+        await sendMail(env, {
+          to: payer,
+          subject: "Your A Steady Heart download — Rare Candy Reserve",
+          text: "Thank you for buying direct from Rare Candy Reserve — the money goes to Chris, not a distributor.\n\nYour instant download (link works for 7 days):\n" + url + "\n\nLink expired or file not ready yet? Just reply to this email and Chris will send it right over. — Rare Candy Reserve / Vita Nova Records",
+        });
+      }
+    }
   }
   return new Response("ok", { status: 200 });
 }

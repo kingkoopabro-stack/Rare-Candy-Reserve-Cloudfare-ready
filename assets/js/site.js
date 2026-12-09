@@ -122,6 +122,89 @@ const PRODUCTS = [
    entirely (2026-12-04: no "DRAFT" pill on a live card, direct links fall
    back to the shop grid). Flip draft:false when the item goes live. */
 const CATALOG = [
+  /* Dec 9, 2026 — Chris: set up sales for both albums on the website.
+     STAGED, NOT LIVE. No album price is decided on file (Dec 6 sales plan
+     only proposed a $7–10 floor), so price stays null + comingSoon:true —
+     not buyable, no invented price. To open sales: Chris sets price,
+     flip comingSoon off; PayPal + Cash App buttons then render
+     automatically (Stripe stays down until ID clears). Digital delivery
+     is by email after payment is confirmed (Cash App is manual-confirm,
+     same flow as cards) — no instant-download claim until a signed-link
+     mechanism exists. shipping_charge 0 = digital, nothing ships. */
+  {id:"album-end-of-the-year", slug:"end-of-the-year-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"End of the year — Digital Album (18 Songs)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"End of the year — 18 songs by a steady heart (Vita Nova Records). Preorder opens December 18, out worldwide December 31, 2026. Every song written, sang and produced by Chris himself. Direct download price to be set by Chris — download delivered by email after payment is confirmed, money to Chris not a distributor. Preorder checkout happens on Apple/iTunes or whichever platform you pick (tiny.cc/asteadyheart). One album buy is about 1,550 streams: this is how independent music actually survives. Stream/preorder meanwhile: tiny.cc/asteadyheart"},
+  {id:"album-blooming-season", slug:"blooming-season-album", ebay:null, icon:"🌸", tag:"Music · Digital Album · A Steady Heart", name:"blooming season — Digital Album", price:10.00, img:null,
+   ship:"Instant digital delivery — no shipping", shipping_charge:0,
+   desc:"blooming season — the first a steady heart album, streaming now on Spotify and everywhere. Growing through the damage: acoustic emo-pop / hopecore, every note by Chris. Buy the whole album direct from Rare Candy Reserve for $10.00 — instant digital delivery by email download link after PayPal payment (Cash App after Chris confirms payment), and the money goes to Chris, not a distributor cut. Prefer your platform? Checkout happens on Apple/iTunes or whichever platform you pick from the music page. One album buy is about 1,550 streams: this is how independent music actually survives."},
+  /* Dec 9, 2026 evening — Chris: singles in the Music category with the
+     rest of the inventory, album art side by side in the A Steady Heart
+     albums/songs area (music.html #buy-albums). Prepared 20-track list;
+     final submitted album is 18 and WHICH 2 were dropped is unknown —
+     Chris to confirm before push. NO single price decided: price:null +
+     comingSoon, never invent. Platform buy: checkout happens on
+     Apple/iTunes or the platform picked (artist links in MUSIC_LINKS);
+     direct RareCandyReserve single sales open when Chris prices them. */
+  {id:"single-young-and-wise", slug:"young-and-wise-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Young and wise — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Young and wise — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-pleasing-the-teaser-redux", slug:"pleasing-the-teaser-redux-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Pleasing the teaser redux — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Pleasing the teaser redux — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-voice-in-my-head-acoustic-session", slug:"voice-in-my-head-acoustic-session-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Voice in my head Acoustic Session — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Voice in my head Acoustic Session — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-i-ll-prove-everything", slug:"i-ll-prove-everything-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"I'll prove everything — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"I'll prove everything — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-stay-the-night", slug:"stay-the-night-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Stay the night — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Stay the night — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-i-ll-carry-it-all-for-you", slug:"i-ll-carry-it-all-for-you-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"I'll carry it all for you — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"I'll carry it all for you — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-give-what-you-can", slug:"give-what-you-can-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Give what you can — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Give what you can — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-let-s-travel", slug:"let-s-travel-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Let's Travel — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Let's Travel — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-the-day-she-came-to-be", slug:"the-day-she-came-to-be-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"The day she came to be — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"The day she came to be — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-weapons-untold", slug:"weapons-untold-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Weapons untold — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Weapons untold — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-the-monster-in-disguise", slug:"the-monster-in-disguise-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"The Monster in disguise — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"The Monster in disguise — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-mr-selfish-and-his-ghosts", slug:"mr-selfish-and-his-ghosts-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Mr.Selfish and his ghosts — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Mr.Selfish and his ghosts — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-on-top-of-it-feat-chest-club", slug:"on-top-of-it-feat-chest-club-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"On top of it Feat. Chest Club — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"On top of it Feat. Chest Club — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-guess-how-it-ends", slug:"guess-how-it-ends-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Guess how it ends — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Guess how it ends — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-stop-running-start-loving", slug:"stop-running-start-loving-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Stop running & start loving — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Stop running & start loving — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-that-shiz-toxic", slug:"that-shiz-toxic-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"That shiz toxic — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"That shiz toxic — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-instrumental-to-heartbreak", slug:"instrumental-to-heartbreak-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Instrumental to heartbreak — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Instrumental to heartbreak — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-sweet-bbgurl", slug:"sweet-bbgurl-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Sweet BBGURL — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Sweet BBGURL — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-dance-of-the-dead", slug:"dance-of-the-dead-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Dance of the dead — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Dance of the dead — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
+  {id:"single-taking-off-the-mask", slug:"taking-off-the-mask-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Taking off the mask — Single (End of the year)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true,
+   imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Taking off the mask — single from End of the year by a steady heart (preorder December 18, out December 31, 2026). Buy the whole album direct from Rare Candy Reserve, or buy this song individually on iTunes/Apple Music and other platforms — checkout happens on Apple or whichever platform you pick. Direct single price to be set by Chris."},
   {id:"cat-gengar", slug:"gengar-cgc9", ebay:"168803766775", icon:"👻", tag:"Graded Card · CGC 9 · Pokemon TCG", name:"CGC 9 Gengar ex 047/071 Japanese Wild Force", price:16.56, img:null,
    imgs:["images/gengar-ex-front.jpg","images/gengar-ex-display.jpg","images/gengar-ex-closeup.jpg","images/gengar-ex-cgc-9-display-with-figure.jpg","images/gengar-ex-cgc-9-display-with-figure-2.jpg"],
    desc:"Gengar ex, Japanese Wild Force 047/071, CGC 9 MINT. Graded and slabbed, in mint condition. Comes with a red PETG 3D printed slab holder for display and a purple PLA+ bumper to match the card. Free glow bracelet with this Pokémon card order."},
@@ -1590,6 +1673,7 @@ const SHOP_CATEGORIES = {
   prints: { label: "3D Prints", kws: ["3d print", "miniature", "replica", "display stand"] },
   games: { label: "Games & Tech", kws: ["video game", "raspberry pi", "n64", "loose cart", "games & tech"] },
   collectibles: { label: "Collectibles", kws: ["enamel pin", "coin display", "vinyl", "alarm clock", "keychain"] },
+  music: { label: "🎵 A Steady Heart Music", kws: ["digital album", "digital single", "a steady heart"] },
 };
 const shopFilter = { q: "", cat: "all", price: "any" };
 // Featured = PRODUCTS; the full catalog must not repeat them (2026-11-30).

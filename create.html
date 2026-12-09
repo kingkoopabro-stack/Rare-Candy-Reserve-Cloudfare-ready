@@ -1121,7 +1121,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish34"></script>
+<script src="assets/js/site.js?v=polish36"></script>
 <script>
 function showLearnTab(id, btn){
   document.querySelectorAll('.learn-panel').forEach(function(p){p.classList.remove('active')});
@@ -1195,7 +1195,7 @@ function createShareSkill(sel){
 function createShareLoadCommunity(cb){
   if(window.DWC && DWC.submitPost){ cb(); return; }
   var s = document.createElement("script");
-  s.src = "assets/js/community.js?v=editor24";
+  s.src = "assets/js/community.js?v=editor27";
   s.onload = function(){ cb(); };
   s.onerror = function(){ cb(new Error("community failed to load")); };
   document.head.appendChild(s);

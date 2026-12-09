@@ -1274,7 +1274,7 @@ function render() {
     return '<button type="button" class="dwc-pill' + (active === item[0] ? " active" : "") + (item[0] === "find" ? " dwc-pill-find" : "") + '" onclick="DWC.go(\'' + item[0] + '\')">' + esc(label) + "</button>";
   };
   var moreItems = gatedNav.filter(function (item) {
-    return ["chat", "flea", "cardcheck", "find", "orders", "payouts", "members", "reports", "rules", "admin", "team"].indexOf(item[0]) >= 0;
+    return ["inbox", "chat", "flea", "cardcheck", "find", "orders", "payouts", "members", "reports", "rules", "admin", "team"].indexOf(item[0]) >= 0;
   });
   html += '<div class="dwc-big-nav" role="navigation" aria-label="Main sections">' +
     '<button type="button" class="btn' + (active === "street" ? " active" : "") + '" onclick="DWC.go(\'street\')">🏠 Feed</button>' +

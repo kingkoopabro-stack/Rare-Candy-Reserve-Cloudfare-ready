@@ -135,8 +135,26 @@ const CATALOG = [
    imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
    desc:"End of the year — 18 songs by a steady heart (Vita Nova Records). Preorder opens December 18, out worldwide December 31, 2026. Every song written, sang and produced by Chris himself. Direct download price to be set by Chris — download delivered by email after payment is confirmed, money to Chris not a distributor. Preorder checkout happens on Apple/iTunes or whichever platform you pick (tiny.cc/asteadyheart). One album buy is about 1,550 streams: this is how independent music actually survives. Stream/preorder meanwhile: tiny.cc/asteadyheart"},
   {id:"album-blooming-season", slug:"blooming-season-album", ebay:null, icon:"🌸", tag:"Music · Digital Album · A Steady Heart", name:"blooming season — Digital Album", price:10.00, img:null,
-   ship:"Instant digital delivery — no shipping", shipping_charge:0,
-   desc:"blooming season — the first a steady heart album, streaming now on Spotify and everywhere. Growing through the damage: acoustic emo-pop / hopecore, every note by Chris. Buy the whole album direct from Rare Candy Reserve for $10.00 — instant digital delivery by email download link after PayPal payment (Cash App after Chris confirms payment), and the money goes to Chris, not a distributor cut. Prefer your platform? Checkout happens on Apple/iTunes or whichever platform you pick from the music page. One album buy is about 1,550 streams: this is how independent music actually survives."},
+   ship:"Digital delivery by email — no shipping", shipping_charge:0,
+   desc:"blooming season — the first a steady heart album, streaming now on Spotify and everywhere. Growing through the damage: acoustic emo-pop / hopecore, every note by Chris. Buy the whole album direct from Rare Candy Reserve for $10.00 — digital delivery by email after payment is confirmed (download-link setup being finished; Cash App after Chris confirms payment), and the money goes to Chris, not a distributor cut. Prefer your platform? Checkout happens on Apple/iTunes or whichever platform you pick from the music page. One album buy is about 1,550 streams: this is how independent music actually survives."},
+  /* Dec 9, 2026 — verified Apple/iTunes catalog (iTunes lookup artist
+     1870402975): select which album / EP / single to buy on platform.
+     Direct RCR price unset (comingSoon); Apple price in desc is
+     Apple's, checkout happens on Apple. Artwork: Apple CDN. */
+  {id:"album-self-titled", slug:"self-titled-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"Self titled — Digital Album (14 Songs)", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/f8/00/a9f80063-5914-c2d2-70b1-433046779e04/artwork.jpg/600x600bb.jpg", comingSoon:true, ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Self titled — 14 songs by a steady heart. Buy on iTunes/Apple Music for $9.99 (checkout happens on Apple), pick another platform from the dropdown, or direct RCR price coming soon."},
+  {id:"ep-blooming-season", slug:"blooming-season-ep", ebay:null, icon:"🌸", tag:"Music · Digital EP · A Steady Heart", name:"Blooming Season — EP (4 Songs)", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a6/d2/2e/a6d22e70-b8f5-5699-0d56-ef989078b5e5/artwork.jpg/600x600bb.jpg", comingSoon:true, ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Blooming Season EP — 4 songs by a steady heart. Buy on iTunes/Apple Music for $3.36 (checkout happens on Apple), pick another platform from the dropdown, or direct RCR price coming soon."},
+  {id:"single-ilybwtlwd", slug:"ilybwtlwd-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"ILYBWTLWD — Single", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/31/49/d2/3149d2b0-607d-9d95-6a6b-73eb416ba671/artwork.jpg/600x600bb.jpg", comingSoon:true, ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"ILYBWTLWD — single by a steady heart. Buy on iTunes/Apple Music for $0.69 (checkout happens on Apple) or pick another platform from the dropdown."},
+  {id:"single-grew-in-the-wrong-direction", slug:"grew-in-the-wrong-direction-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Grew in the wrong direction — Single", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/d5/49/4dd54924-6d73-7ebb-8da8-6be5f9bcee9f/artwork.jpg/600x600bb.jpg", comingSoon:true, ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Grew in the wrong direction — single by a steady heart. Buy on iTunes/Apple Music for $0.99 (checkout happens on Apple) or pick another platform from the dropdown."},
+  {id:"single-made-it-out-alive", slug:"made-it-out-alive-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Made it out alive — Single", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/45/18/67/4518672b-4609-0be2-c75c-5a29c41f44bf/artwork.jpg/600x600bb.jpg", comingSoon:true, ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Made it out alive — single by a steady heart. Buy on iTunes/Apple Music for $0.99 (checkout happens on Apple) or pick another platform from the dropdown."},
+  {id:"single-gas-station-dope", slug:"gas-station-dope-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Gas station dope — Single", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/4a/fa/4d4afa42-d802-0293-c97b-76bbd32decde/artwork.jpg/600x600bb.jpg", comingSoon:true, ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Gas station dope — single by a steady heart. Buy on iTunes/Apple Music for $0.99 (checkout happens on Apple) or pick another platform from the dropdown."},
+  {id:"single-leaving-it-all-behind", slug:"leaving-it-all-behind-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"Leaving it all behind — Single", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3b/dd/af/3bddaf5a-ce58-7576-f06e-3254417c8a69/artwork.jpg/600x600bb.jpg", comingSoon:true, ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Leaving it all behind — single by a steady heart. Buy on iTunes/Apple Music for $0.69 (checkout happens on Apple) or pick another platform from the dropdown."},
   /* Dec 9, 2026 — Chris clarify: music displays like all inventory
      listings on the shopping screen, own Music category (digital
      downloads / CDs etc.), lower down on the All tab. CD format
@@ -1569,6 +1587,43 @@ function productCard(p){
     ${shopDrawerHasContent(p) ? cardDrawerHTML(p) : ""}
   </div>`;
 }
+/* Dec 9, 2026 — Chris: dropdown menu on each song, platform buy
+   options easier. Verified Apple release URLs (iTunes lookup);
+   End of the year per-track Apple links don't exist until preorder
+   Dec 18, so those use the artist page + tiny.cc preorder. Checkout
+   happens on Apple / whichever platform is picked. */
+const MUSIC_APPLE_RELEASES = {
+  "album-blooming-season": "https://music.apple.com/us/album/blooming-season-album-redux/1888096863",
+  "album-self-titled": "https://music.apple.com/us/album/self-titled/1870402974",
+  "ep-blooming-season": "https://music.apple.com/us/album/blooming-season-ep/1878149756",
+  "single-ilybwtlwd": "https://music.apple.com/us/album/ilybwtlwd-single/6774425050",
+  "single-grew-in-the-wrong-direction": "https://music.apple.com/us/album/grew-in-the-wrong-direction-single/6776191951",
+  "single-made-it-out-alive": "https://music.apple.com/us/album/made-it-out-alive-single/1874646517",
+  "single-gas-station-dope": "https://music.apple.com/us/album/gas-station-dope-single/6786620376",
+  "single-leaving-it-all-behind": "https://music.apple.com/us/album/leaving-it-all-behind-single/6773158830"
+};
+function musicPlatformHTML(c){
+  if(!/a steady heart/i.test((c.name || "") + " " + (c.tag || ""))) return "";
+  const apple = MUSIC_APPLE_RELEASES[c.id] || MUSIC_LINKS.apple;
+  const isEnd = /end of the year/i.test(c.name || "");
+  return `<div style="margin-top:8px;text-align:left">
+    <label for="plat-${c.id}" style="font-size:13px;color:var(--muted)">Buy on platform:</label>
+    <div style="display:flex;gap:6px;margin-top:4px">
+      <select id="plat-${c.id}" style="flex:1;min-width:0">
+        <option value="${apple}">🍎 iTunes / Apple Music</option>
+        <option value="${MUSIC_LINKS.spotify}">🟢 Spotify</option>
+        ${isEnd ? `<option value="http://tiny.cc/asteadyheart">♥ Preorder — all platforms</option>` : ""}
+        <option value="https://allmylinks.com/ashmusic">🔗 All platforms (AllMyLinks)</option>
+      </select>
+      <button type="button" class="btn ghost" onclick="openPlatformBuy('${c.id}')">Go →</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin:4px 0 0">Checkout happens on Apple or whichever platform you pick.</p>
+  </div>`;
+}
+function openPlatformBuy(id){
+  const sel = document.getElementById("plat-" + id);
+  if(sel && sel.value) window.open(sel.value, "_blank", "noopener");
+}
 function catalogCard(c){
   const photo = (c.imgs && c.imgs.length)
     ? photoHTML(c,0)
@@ -1613,6 +1668,7 @@ function catalogCard(c){
     <div class="tag" style="margin-top:8px">${c.tag}</div>
     <h3><a href="shop.html?item=${c.id}" style="color:var(--ink);text-decoration:none">${c.name}</a></h3>
     ${priceLine}
+    ${musicPlatformHTML(c)}
     <div class="card-foot">
     ${shopDrawerHasContent(c) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${c.id}')" aria-expanded="false" aria-controls="drawer-${c.id}">More info ▾</button>` : ""}
     <p class="card-actions">${buyBtn}${c.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>

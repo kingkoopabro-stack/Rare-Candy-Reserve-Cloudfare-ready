@@ -8561,7 +8561,7 @@ async function viewPayouts(el) {
 // with it — that box already lives in Edit Profile > About Me
 // (Layout Converter), which is where members edit code.
 // =====================================================================
-var PUCK_EDITOR_VERSION = "v13"; // bump when assets/js/puck-editor.js is rebuilt
+var PUCK_EDITOR_VERSION = "v14"; // bump when assets/js/puck-editor.js is rebuilt
 function designOpenEditor() {
   location.hash = "#/design";
 }

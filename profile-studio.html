@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit Profile — Profile Studio · Rare Candy Reserve</title>
+<link rel="stylesheet" href="assets/css/profile-studio.css?v=studio2"></head>
+<body>
+<!-- Wix-style organization: top bar / left rail / canvas / inspector.
+     Tools studied: GrapesJS (BSD, framework-agnostic embed) + Puck (MIT, React)
+     are the best Linux-friendly embeddable builders; this site is vanilla JS on
+     Cloudflare, so we keep the same JSON-block model without a React rewrite. -->
+<header class="ps-topbar">
+  <strong>♥ Profile Studio</strong>
+  <nav class="ps-modes" role="tablist" aria-label="Setup mode">
+    <button data-mode="dragdrop" class="on">Drag &amp; Drop</button>
+    <button data-mode="code">Custom Code</button>
+    <button data-mode="merchant">Merchant only</button>
+  </nav>
+  <div class="ps-top-actions">
+    <button class="ps-btn" id="ps-undo" title="Undo">↩</button>
+    <button class="ps-btn" id="ps-redo" title="Redo">↪</button>
+    <button class="ps-btn" id="ps-device" title="Phone / desktop preview">📱</button>
+    <button class="ps-btn" id="ps-hide" title="Hide controls">👁</button>
+    <button class="ps-btn" id="ps-preview-btn">Preview</button>
+    <button class="ps-btn ps-save" id="ps-save">Save</button>
+  </div>
+</header>
+<p class="ps-status" id="ps-status">Pick a starting look on the left, drag sections on the canvas — preview is your profile exactly as visitors see it.</p>
+
+<div class="ps-shell" id="ps-shell">
+  <nav class="ps-rail" aria-label="Editor panels">
+    <button data-panel="presets" class="on"><span>◐</span>Looks</button>
+    <button data-panel="add"><span>＋</span>Add</button>
+    <button data-panel="layers"><span>☰</span>Layers</button>
+    <button data-panel="styles"><span>🎨</span>Styles</button>
+    <button data-panel="privacy"><span>🔒</span>Privacy</button>
+    <button data-panel="creator"><span>★</span>Creator</button>
+    <button data-panel="inbox"><span>✉</span>Inbox<span class="ps-badge" id="ps-inbox-badge" hidden>0</span></button>
+    <button data-panel="help"><span>?</span>Help</button>
+  </nav>
+
+  <aside class="ps-drawer" id="ps-drawer"></aside>
+
+  <main class="ps-canvas-wrap">
+    <div class="ps-canvas" id="ps-canvas">
+      <section class="ps-preview" id="ps-preview" aria-label="Live profile preview"></section>
+    </div>
+    <div class="ps-crumbs" id="ps-crumbs">Profile › Canvas</div>
+  </main>
+
+  <aside class="ps-inspector" id="ps-inspector" aria-label="Inspector"></aside>
+</div>
+
+<div class="ps-overlay" id="ps-overlay"><div class="ps-sheet" id="ps-sheet"></div></div>
+<div class="ps-viewer" id="ps-viewer"><div class="stage" id="ps-stage"></div></div>
+<script src="assets/js/profile-studio-core.js?v=studio2"></script>
+<script src="assets/js/profile-studio.js?v=studio2"></script>
+</body></html>

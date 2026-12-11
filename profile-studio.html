@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Edit Profile — Profile Studio · Rare Candy Reserve</title>
-<link rel="stylesheet" href="assets/css/profile-studio.css?v=studio2"></head>
+<link rel="stylesheet" href="assets/css/profile-studio.css?v=studio5"></head>
 <body>
 <!-- Wix-style organization: top bar / left rail / canvas / inspector.
      Tools studied: GrapesJS (BSD, framework-agnostic embed) + Puck (MIT, React)
@@ -15,6 +15,7 @@
     <button data-mode="merchant">Merchant only</button>
   </nav>
   <div class="ps-top-actions">
+    <button class="ps-btn ps-newpage" id="ps-newpage" title="Start a brand-new page with the intro setup">✦ New page from scratch</button>
     <button class="ps-btn" id="ps-undo" title="Undo">↩</button>
     <button class="ps-btn" id="ps-redo" title="Redo">↪</button>
     <button class="ps-btn" id="ps-device" title="Phone / desktop preview">📱</button>
@@ -35,6 +36,7 @@
     <button data-panel="creator"><span>★</span>Creator</button>
     <button data-panel="inbox"><span>✉</span>Inbox<span class="ps-badge" id="ps-inbox-badge" hidden>0</span></button>
     <button data-panel="help"><span>?</span>Help</button>
+    <button data-panel="admin"><span>🛡</span>Admin</button>
   </nav>
 
   <aside class="ps-drawer" id="ps-drawer"></aside>
@@ -50,7 +52,11 @@
 </div>
 
 <div class="ps-overlay" id="ps-overlay"><div class="ps-sheet" id="ps-sheet"></div></div>
+<!-- Intro onboarding: first profile setup / Drag & Drop / New page from scratch -->
+<div class="ps-intro" id="ps-intro" hidden role="dialog" aria-modal="true" aria-label="Set up your profile">
+  <div class="ps-intro-card" id="ps-intro-card"></div>
+</div>
 <div class="ps-viewer" id="ps-viewer"><div class="stage" id="ps-stage"></div></div>
-<script src="assets/js/profile-studio-core.js?v=studio2"></script>
-<script src="assets/js/profile-studio.js?v=studio2"></script>
+<script src="assets/js/profile-studio-core.js?v=studio5"></script>
+<script src="assets/js/profile-studio.js?v=studio5"></script>
 </body></html>

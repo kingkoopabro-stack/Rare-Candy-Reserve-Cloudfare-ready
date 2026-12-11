@@ -18,8 +18,12 @@
 // NO CHAT ARCHIVING, for privacy: no archive table, no export of old
 // chats, no "archived chats" view — expired DMs are deleted, not kept.
 import { json, noDb, getDb, readJson, profileByDevice, imageUrl, iso, nowMs, createNotification, putFileAttachment, deleteBlob } from "./_lib.js";
+import { SELF_DESTRUCT_MS, detectOffsiteSale, raiseAdminFlag } from "./_moderation.js";
 
 const DM_TTL_MS = 24 * 60 * 60 * 1000;
+// Optional self-destruct (Chris, Dec 10 2026): sender ticks it, popup
+// warns first, message + attachment delete 5 hours after sending
+// instead of the normal 24h. Same purge path, shorter fuse.
 
 // Block / silence (Dec 8, Chris: block/silence any user right in the
 // inbox). One row per (me, other): kind 'block' stops IMs both ways,
@@ -59,7 +63,9 @@ function dmShape(r, meId) {
     id: r.id, from_me: r.sender_id === meId,
     sender_id: r.sender_id, sender_username: r.sender_username,
     body: r.body, is_read: r.is_read === 1, created_at: iso(r.created_at),
-    expires_at: iso(r.expires_at ?? null), attachment,
+    expires_at: iso(r.expires_at ?? null),
+    self_destruct: !!(r.expires_at && r.created_at && r.expires_at - r.created_at <= SELF_DESTRUCT_MS + 60000),
+    attachment,
   };
 }
 
@@ -188,6 +194,23 @@ export async function onRequestPost({ env, request }) {
     const bk = await blockKinds(db, me.id, otherId);
     return json({ ok: true, blocked: bk.iBlocked, silenced: bk.iSilenced });
   }
+  // Report from inside the thread (Chris, Dec 10 2026): lands in the
+  // admin panel queue + pings the team. Reason required, deduped while open.
+  if (a.action === "report") {
+    const otherId = Number(a.to || 0);
+    const reason = String(a.reason || "").trim().slice(0, 300);
+    if (!otherId || otherId === me.id) return json({ ok: false, error: "Pick someone else." });
+    if (!reason) return json({ ok: false, error: "Say what happened — a blank report helps nobody." });
+    const other = await db.prepare("SELECT id, username FROM profiles WHERE id = ? LIMIT 1").bind(otherId).first();
+    if (!other) return json({ ok: false, error: "That member doesn't exist." });
+    const flag = await raiseAdminFlag(db, me, {
+      kind: "report", severity: "high", subjectProfileId: otherId,
+      contextType: "dm", contextId: Number(a.message_id || 0) || null,
+      detail: `@${me.username} reported @${other.username} in inbox: ${reason}`,
+      dedupeKey: `report:dm:${me.id}:${otherId}`,
+    });
+    return json({ ok: true, reported: true, flag_id: flag.id });
+  }
   const toId = Number(a.to || 0);
   const body = String(a.body || "").trim();
   if (!toId || toId === me.id) return json({ ok: false, error: "Pick someone else to message." });
@@ -212,11 +235,12 @@ export async function onRequestPost({ env, request }) {
   }
   try {
     const now = nowMs();
+    const ttl = a.self_destruct ? SELF_DESTRUCT_MS : DM_TTL_MS;
     let r;
     try {
       r = await db.prepare(
         "INSERT INTO direct_messages (sender_id, recipient_id, body, is_read, created_at, attachment_key, attachment_name, attachment_mime, attachment_size, expires_at) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
-      ).bind(me.id, toId, body, now, attKey, attName, attMime, attSize, now + DM_TTL_MS).run();
+      ).bind(me.id, toId, body, now, attKey, attName, attMime, attSize, now + ttl).run();
     } catch (e) {
       if (!/no such column/i.test(String((e && e.message) || e))) throw e;
       // The chat migration hasn't run yet — save the text without the
@@ -228,6 +252,15 @@ export async function onRequestPost({ env, request }) {
     }
     // Notification (v3.8) — skips quietly if the table isn't there yet,
     // and never fires for a silenced sender (Dec 8).
+    // Off-site sale attempt? Flag for the admin panel + ping the team.
+    // The message still sends — review, not auto-punishment.
+    const offsite = detectOffsiteSale(body);
+    if (offsite.flagged) await raiseAdminFlag(db, me, {
+      kind: "offsite-sale", severity: offsite.severity, subjectProfileId: me.id,
+      contextType: "dm", contextId: r.meta.last_row_id,
+      detail: `@${me.username} may be taking a sale off-site (${offsite.reasons.join(", ")}): “${body.slice(0, 140)}”`,
+      dedupeKey: `offsite-sale:dm:${r.meta.last_row_id}`,
+    });
     if (!bk.theySilenced) await createNotification(db, {
       profile_id: toId, actor_profile_id: me.id, kind: "message",
       ref_type: "direct_message", ref_id: r.meta.last_row_id,
@@ -236,7 +269,7 @@ export async function onRequestPost({ env, request }) {
     });
     return json({
       ok: true, error: null,
-      message: { id: r.meta.last_row_id, from_me: true, sender_id: me.id, sender_username: me.username, body, is_read: false, created_at: iso(now), expires_at: iso(now + DM_TTL_MS), attachment: attKey ? { url: imageUrl(attKey), name: attName, mime: attMime, size: attSize, is_image: attMime.startsWith("image/") } : null },
+      message: { id: r.meta.last_row_id, from_me: true, sender_id: me.id, sender_username: me.username, body, is_read: false, created_at: iso(now), expires_at: iso(now + ttl), self_destruct: !!a.self_destruct, attachment: attKey ? { url: imageUrl(attKey), name: attName, mime: attMime, size: attSize, is_image: attMime.startsWith("image/") } : null },
     });
   } catch (e) {
     if (/no such table/i.test(String((e && e.message) || e))) return notSetup();

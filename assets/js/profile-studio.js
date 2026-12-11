@@ -10,6 +10,9 @@
 
   var state = { settings: C.defaultSettings(), layout: C.presetLayout("social"), panel: "presets", selected: null, menuLinks: [], catalogues: [], purchases: [], storageUsed: 0, buyerUsed: 0 };
   try { var saved = JSON.parse(localStorage.getItem("ps-draft") || "null"); if (saved && saved.settings) state = Object.assign(state, saved); } catch (e) {}
+  /* Older drafts predate onboarding — fill defaults, never lose work. */
+  state.settings = Object.assign(C.defaultSettings(), state.settings);
+  state.settings.onboarding = Object.assign(C.defaultSettings().onboarding, state.settings.onboarding || {});
   var history = [], future = [];
   function snapshot() { history.push(JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks })); if (history.length > 40) history.shift(); future = []; }
   function restore(json) { var s = JSON.parse(json); state.settings = s.settings; state.layout = s.layout; state.menuLinks = s.menuLinks || []; renderAll(); }
@@ -50,7 +53,10 @@
     var pfpStyle = "width:" + s.pfp.size + "px;height:" + s.pfp.size + "px;border-color:" + esc(s.pfp.frameColor);
     html += '<div class="ps-idrow" style="' + (s.pfp.placement === "overlap-center" ? "flex-direction:column;align-items:center;text-align:center" : s.pfp.placement === "below-left" ? "margin-top:12px" : "") + '">' +
       '<div class="ps-pfp ' + s.pfp.shape + (s.pfp.frame ? "" : " noframe") + '" style="' + pfpStyle + '">♥</div>' +
-      '<div><p class="ps-name">Your Name ' + (adult ? '<span class="ps-18" style="position:static">18+</span>' : "") + '</p><p class="ps-bio">@username · ' + esc(C.PRESETS[state.layout.preset].label) + " profile · bio goes here</p></div></div>";
+      '<div><p class="ps-name">Your Name ' + (adult ? '<span class="ps-18" style="position:static">18+</span>' : "") +
+      (C.setupStatusLabel(s) ? '<span class="ps-setup-chip"><span class="pulse"></span>' + esc(C.setupStatusLabel(s)) + "</span>" : "") +
+      '</p><p class="ps-bio">@username · ' + esc(C.PRESETS[state.layout.preset].label) + " profile · " +
+      esc(s.onboarding.about || "bio goes here") + "</p></div></div>";
     if (!s.buttons.hideDefault)
       html += '<div class="ps-actions"><button class="ps-btn ps-btn-follow" id="pv-follow">＋ Follow</button><button class="ps-btn">Add friend</button><button class="ps-btn">✉ Message</button></div>';
     html += menuHtml();
@@ -61,7 +67,9 @@
       return '<section class="ps-block' + (view.blurred ? " ps-blurred" : "") + '" data-block="' + idx + '">' +
         '<span class="grip" data-grip="' + idx + '" title="Drag to move">⠿</span><h4>' + C.BLOCKS[b.type].icon + " " + C.BLOCKS[b.type].label + "</h4>" +
         blockBody(b) +
-        '<div class="tools">' + ["public","followers","friends"].map(function (a) {
+        '<div class="tools"><button class="ps-chip ps-move" data-move="' + idx + ':-1" aria-label="Move section up"' + (idx === 0 ? " disabled" : "") + '>↑ Up</button>' +
+        '<button class="ps-chip ps-move" data-move="' + idx + ':1" aria-label="Move section down"' + (idx === state.layout.blocks.length - 1 ? " disabled" : "") + '>↓ Down</button>' +
+        ["public","followers","friends"].map(function (a) {
           return '<button class="ps-chip' + (b.audience === a ? " on" : "") + '" data-aud="' + idx + ":" + a + '">' + a + "</button>";
         }).join("") +
         '<button class="ps-chip' + (b.blurred ? " on" : "") + '" data-blur="' + idx + '">blur</button>' +
@@ -83,42 +91,83 @@
         else status(label + " — page section.");
       };
     });
+    document.querySelectorAll("[data-move]").forEach(function (btn) { btn.onclick = function (e) { e.stopPropagation(); var p = btn.dataset.move.split(":"), from = +p[0], to = from + (+p[1]); if (to < 0 || to >= state.layout.blocks.length) return; snapshot(); state.layout.blocks = C.moveBlock(state.layout.blocks, from, to); state.selected = to; renderAll(); status("Section moved " + (+p[1] < 0 ? "up" : "down") + ". Save when it looks right."); }; });
     document.querySelectorAll("[data-aud]").forEach(function (btn) { btn.onclick = function () { snapshot(); var p = btn.dataset.aud.split(":"); state.layout.blocks[+p[0]].audience = p[1]; renderAll(); }; });
     document.querySelectorAll("[data-blur]").forEach(function (btn) { btn.onclick = function () { snapshot(); var b = state.layout.blocks[+btn.dataset.blur]; b.blurred = !b.blurred; renderAll(); }; });
     document.querySelectorAll("[data-pay]").forEach(function (btn) { btn.onclick = function () { snapshot(); var b = state.layout.blocks[+btn.dataset.pay]; b.paywalled = !b.paywalled; renderAll(); }; });
     document.querySelectorAll("[data-del]").forEach(function (btn) { btn.onclick = function () { snapshot(); state.layout.blocks.splice(+btn.dataset.del, 1); renderAll(); }; });
     document.querySelectorAll(".ps-block").forEach(function (el) {
-      el.addEventListener("click", function () { state.selected = +el.dataset.block; renderInspector(); renderLayersSel(); });
+      el.addEventListener("click", function (e) { state.selected = +el.dataset.block; renderInspector(); sheetChrome($("#ps-inspector"), "Inspector"); renderLayersSel(); if (isMobile() && !e.target.closest("button,a,input,select,textarea,.grip")) openSheetPanel("inspector"); });
     });
-    dragify(document.querySelectorAll("[data-grip]"), function (el) { return +el.dataset.grip; });
+    dragify(document.querySelectorAll("[data-grip]"), function (el) { return +el.dataset.grip; }, "#ps-preview .ps-block", "block");
   }
-  /* Pointer drag reorder (mouse + touch), shared by canvas grips + layers. */
-  function dragify(handles, indexOf) {
+  /* Pointer drag reorder (mouse + touch), shared by canvas grips + layers.
+     Lite on phones: big grip, edge auto-scroll, plus tap ↑/↓ buttons. */
+  function dragify(handles, indexOf, rowSel, rowKey) {
     handles.forEach(function (h) {
       h.addEventListener("pointerdown", function (ev) {
-        ev.preventDefault(); var from = indexOf(h), startY = ev.clientY, moved = false;
-        var rows = Array.prototype.slice.call(document.querySelectorAll("#ps-preview .ps-block"));
+        ev.preventDefault(); ev.stopPropagation();
+        var from = indexOf(h), startY = ev.clientY, moved = false;
+        var scroller = h.closest(".ps-canvas-wrap, .ps-drawer") || document.scrollingElement;
         function move(e) {
-          if (Math.abs(e.clientY - startY) < 8) return; moved = true;
+          if (Math.abs(e.clientY - startY) < 6) return; moved = true;
+          if (scroller && scroller.scrollHeight > scroller.clientHeight) {
+            var sr = scroller.getBoundingClientRect();
+            if (e.clientY < sr.top + 56) scroller.scrollTop -= 14;
+            else if (e.clientY > sr.bottom - 56) scroller.scrollTop += 14;
+          }
           var to = from;
-          rows.forEach(function (r, i) { var rect = r.getBoundingClientRect(); if (e.clientY > rect.top && e.clientY < rect.bottom) to = i; });
-          if (to !== from) { state.layout.blocks = C.moveBlock(state.layout.blocks, from, to); from = to; renderPreview(); renderDrawer(); }
+          document.querySelectorAll(rowSel).forEach(function (r) {
+            var rect = r.getBoundingClientRect();
+            if (e.clientY > rect.top && e.clientY < rect.bottom) to = +r.dataset[rowKey];
+          });
+          if (to !== from) { state.layout.blocks = C.moveBlock(state.layout.blocks, from, to); state.selected = to; from = to; renderPreview(); if (state.panel === "layers") renderDrawer(); }
+          document.querySelectorAll(rowSel).forEach(function (r) { r.classList.toggle("dragging", +r.dataset[rowKey] === from); });
         }
-        function up() { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); if (moved) { persist(); status("Section moved. Save when it looks right."); } }
+        function up() { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+          document.querySelectorAll(".dragging").forEach(function (r) { r.classList.remove("dragging"); });
+          if (moved) { persist(); status("Section moved. Save when it looks right."); } }
         snapshot();
-        document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+        document.addEventListener("pointermove", move); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
       });
     });
   }
 
+  /* ---------- mobile lite: bottom nav + panels as bottom sheets ----------
+     Same editor, phone-shaped: canvas fills the screen (no long page
+     scroll), the rail becomes a bottom nav, drawer/inspector slide up
+     as sheets over the canvas and close with ✕, swipe-down, or re-tap. */
+  var mqMobile = window.matchMedia("(max-width:760px)");
+  function isMobile() { return mqMobile.matches; }
+  function closeSheets() { document.querySelectorAll(".ps-drawer,.ps-inspector").forEach(function (el) { el.classList.remove("sheet-open"); }); }
+  function openSheetPanel(which) {
+    if (!isMobile()) return;
+    var el = which === "inspector" ? $("#ps-inspector") : $("#ps-drawer");
+    var other = which === "inspector" ? $("#ps-drawer") : $("#ps-inspector");
+    other.classList.remove("sheet-open"); el.classList.add("sheet-open"); el.scrollTop = 0;
+  }
+  function sheetChrome(el, label) {
+    if (!el || el.querySelector(".ps-sheet-bar")) return;
+    var bar = document.createElement("div"); bar.className = "ps-sheet-bar";
+    bar.innerHTML = '<span class="ps-sheet-grip" aria-hidden="true"></span><strong>' + esc(label) + '</strong><button class="ps-sheet-close" aria-label="Close panel">✕</button>';
+    el.insertBefore(bar, el.firstChild);
+    bar.querySelector(".ps-sheet-close").onclick = closeSheets;
+    var y0 = null;
+    bar.addEventListener("pointerdown", function (e) { y0 = e.clientY; });
+    bar.addEventListener("pointermove", function (e) { if (y0 != null && e.clientY - y0 > 44) { closeSheets(); y0 = null; } });
+    bar.addEventListener("pointerup", function () { y0 = null; });
+  }
+
   /* ---------- drawer panels (left rail) ---------- */
   var HELP = [
-    ["How do I rearrange my profile?", "Drag & Drop mode: grab the ⠿ handle on any section and drag it up or down. Layers panel does the same."],
+    ["How do I rearrange my profile?", "Drag & Drop mode: grab the ⠿ handle on any section and drag it up or down — or tap its ↑ Up / ↓ Down buttons (easiest on phones). Layers panel does the same. On mobile, panels slide up from the bottom nav."],
     ["Follow vs friend — what's the difference?", "Followers only see your posts and page. Friends can also see your friends list, comments and activity — only what you allow in Privacy."],
     ["How does the paywall / blur work?", "Creator panel: blur previews, or paywall a section. Even friends can be paywalled if you turn that on. Buyers unlock the full set."],
     ["Adult content sales — rules?", "ID-verified adults only can see the page. Turning it on gives 10 GB storage and locks ON for 3 months before you can turn it off."],
     ["Catalogues & PPV?", "A catalogue holds 10–40 pics + 5–10 videos, samples stay censored. PPV is single pics/videos. Purchases live in the buyer's inventory, watermarked to them."],
-    ["Inbox: block or silence someone?", "Open the thread in Inbox → Block stops them contacting you; Silence mutes without them knowing. Report anything unsafe."],
+    ["Inbox: block or silence someone?", "Open the thread in Inbox → 🚫 Block stops them contacting you; 🔇 Silence mutes without them knowing; 🚩 Report sends it to the admin panel."],
+    ["Self-destruct messages?", "Tick ⏳ Self-destruct in a thread — a popup warns you first, then the message deletes itself in 5 hours. Screenshots are still possible. Normal messages delete after a day."],
+    ["Sending files / off-site sales?", "📎 Send files attaches pics/files in any thread. Taking a sale off-site (other apps, avoiding fees) gets flagged for admins — keep deals here so you're protected."],
     ["Custom code help?", "Custom Code mode has a reference book — tap it to enlarge. Copy a line, change the color/size, watch the preview."],
     ["I need a human", "Message Rare Candy Reserve from the Inbox panel — help is for everyone, buyer, seller or creator."]
   ];
@@ -126,11 +175,13 @@
     var d = $("#ps-drawer"), s = state.settings;
     if (state.panel === "presets") {
       d.innerHTML = "<h2>Starting looks</h2><p class='ps-note'>Tap a circle — your page reshapes instantly with placeholder content you replace.</p>" +
+        '<p><button class="ps-btn ps-newpage" id="ps-newpage-2" style="width:100%">✦ New page from scratch</button></p>' +
         '<div class="ps-presets" style="flex-wrap:wrap">' + Object.keys(C.PRESETS).map(function (k) {
           var p = C.PRESETS[k];
           return '<button class="ps-preset' + (state.layout.preset === k ? " on" : "") + '" data-preset="' + k + '"><span class="dot" style="background:' + p.color + '">' + p.label[0] + "</span>" + esc(p.label) + "<small>" + esc(p.blurb) + "</small></button>";
         }).join("") + "</div>";
       d.querySelectorAll("[data-preset]").forEach(function (b) { b.onclick = function () { snapshot(); state.layout = C.presetLayout(b.dataset.preset); s.preset = b.dataset.preset; if (b.dataset.preset === "adult") status("Adult look applied — enable adult sales in Creator (ID-verified viewers, 3-month lock)."); renderAll(); }; });
+      var np2 = $("#ps-newpage-2"); if (np2) np2.onclick = function () { openIntro(true); };
     } else if (state.panel === "add") {
       d.innerHTML = "<h2>Add a section</h2>" + Object.keys(C.BLOCKS).map(function (t) {
         return '<div class="ps-row"><label>' + C.BLOCKS[t].icon + " " + C.BLOCKS[t].label + '</label><button class="ps-btn" data-add="' + t + '">＋ Add</button></div>';
@@ -138,12 +189,15 @@
       d.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = function () { snapshot(); state.layout.blocks.push({ id: b.dataset.add + "-" + Date.now(), type: b.dataset.add, visible: true, audience: "public", blurred: false, paywalled: b.dataset.add === "ppv" }); renderAll(); }; });
     } else if (state.panel === "layers") {
       d.innerHTML = "<h2>Layers</h2><p class='ps-note'>Drag to reorder, eye to hide.</p>" + state.layout.blocks.map(function (b, i) {
-        return '<div class="ps-layer' + (state.selected === i ? " sel" : "") + '" data-layer="' + i + '">⠿ ' + C.BLOCKS[b.type].label +
-          '<button class="ps-chip" data-eye="' + i + '">' + (b.visible ? "👁" : "🚫") + "</button></div>";
+        return '<div class="ps-layer' + (state.selected === i ? " sel" : "") + '" data-layer="' + i + '"><span class="ps-layer-grip">⠿</span> ' + C.BLOCKS[b.type].label +
+          '<span class="ps-layer-tools"><button class="ps-chip ps-move" data-lmove="' + i + ':-1" aria-label="Move up"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+          '<button class="ps-chip ps-move" data-lmove="' + i + ':1" aria-label="Move down"' + (i === state.layout.blocks.length - 1 ? " disabled" : "") + '>↓</button>' +
+          '<button class="ps-chip" data-eye="' + i + '" aria-label="Show or hide">' + (b.visible ? "👁" : "🚫") + "</button></span></div>";
       }).join("");
+      d.querySelectorAll("[data-lmove]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var p = b.dataset.lmove.split(":"), from = +p[0], to = from + (+p[1]); if (to < 0 || to >= state.layout.blocks.length) return; snapshot(); state.layout.blocks = C.moveBlock(state.layout.blocks, from, to); state.selected = to; renderAll(); }; });
       d.querySelectorAll("[data-eye]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); snapshot(); var blk = state.layout.blocks[+b.dataset.eye]; blk.visible = !blk.visible; renderAll(); }; });
-      d.querySelectorAll("[data-layer]").forEach(function (el) { el.onclick = function () { state.selected = +el.dataset.layer; renderInspector(); renderDrawer(); }; });
-      dragify(d.querySelectorAll("[data-layer]"), function (el) { return +el.dataset.layer; });
+      d.querySelectorAll("[data-layer]").forEach(function (el) { el.onclick = function (e) { if (e.target.closest("button")) return; state.selected = +el.dataset.layer; renderInspector(); renderDrawer(); }; });
+      dragify(d.querySelectorAll(".ps-layer-grip"), function (el) { return +el.closest("[data-layer]").dataset.layer; }, ".ps-layer", "layer");
     } else if (state.panel === "styles") {
       d.innerHTML = "<h2>Styles</h2>" +
         row("Header placement", sel("header-place", ["top","behind","hidden"], s.header.placement)) +
@@ -208,9 +262,27 @@
         "<h3>Quick replies</h3>" + ["Thanks! Shipping today ❤️","Yes, still available!","Custom orders open — tell me your idea"].map(function (q) {
           return '<button class="ps-chip" data-quick="' + esc(q) + '">' + esc(q) + "</button> ";
         }).join("") +
-        '<p class="ps-note">In any thread: Block stops contact, Silence mutes quietly, Report flags it for review.</p>';
-      d.querySelectorAll("[data-thread]").forEach(function (b) { b.onclick = function () { openSheet("<h2>" + esc(b.dataset.thread) + "</h2><p class='ps-note'>Thread opens here in the live inbox. Block · Silence · Report live at the top of every thread.</p><textarea placeholder='Write a message…'></textarea><p><button class='ps-btn ps-save'>Send</button></p>"); }; });
+        '<p class="ps-note">Every thread has 🚫 Block, 🔇 Silence, 🚩 Report up top, 📎 Send files, and a ⏳ self-destruct option (deletes in 5 hours).</p>';
+      d.querySelectorAll("[data-thread]").forEach(function (b) { b.onclick = function () { openThread(b.dataset.thread); }; });
       d.querySelectorAll("[data-quick]").forEach(function (b) { b.onclick = function () { status("Quick reply ready: " + b.dataset.quick); }; });
+    } else if (state.panel === "admin") {
+      /* Team-only in live (operator/admin/mod + Chris). Preview shows the
+         queue shape with examples. Live: GET /api/moderation. */
+      var examples = [
+        { kind: "nudity", severity: "high", detail: "Nudity detected without a verified legal sale — held for admin review.", legal: false, idv: false },
+        { kind: "offsite-sale", severity: "high", detail: "May be taking a sale off-site (other-app, leave-platform).", legal: false, idv: false },
+        { kind: "report", severity: "high", detail: "Member reported in inbox — reason attached.", legal: false, idv: false },
+        { kind: "nudity", severity: "low", detail: "Nudity detected in a legal sale by an ID-verified adult seller.", legal: true, idv: true }
+      ];
+      d.innerHTML = "<h2>🛡 Admin panel</h2><p class='ps-note'>Team only. Nudity detections, off-site sales, reports and anything noteworthy land here — medium+ also pings the team. Verified legal sales stay up but are listed.</p>" +
+        examples.map(function (f) {
+          return '<div class="ps-flag sev-' + f.severity + '"><strong>' + esc(f.kind) + " · " + f.severity + "</strong>" +
+            "<small>" + esc(f.detail) + "</small>" +
+            '<span class="ps-chip' + (f.legal ? " on" : "") + '">legal sale: ' + (f.legal ? "yes" : "no") + "</span> " +
+            '<span class="ps-chip' + (f.idv ? " on" : "") + '">ID-verified: ' + (f.idv ? "yes" : "no") + "</span>" +
+            '<div><button class="ps-chip" data-flag-done>✓ Reviewed</button> <button class="ps-chip" data-flag-done>Dismiss</button></div></div>';
+        }).join("");
+      d.querySelectorAll("[data-flag-done]").forEach(function (b) { b.onclick = function () { b.closest(".ps-flag").style.opacity = "0.45"; status("Flag closed — recorded with who reviewed it."); }; });
     } else if (state.panel === "help") {
       d.innerHTML = "<h2>Help — for everyone</h2><input type='text' id='help-q' placeholder='Search help…' style='width:100%;margin-bottom:10px'><div id='help-list'></div>";
       var renderHelp = function (q) {
@@ -220,6 +292,7 @@
       };
       renderHelp(""); $("#help-q").oninput = function (e) { renderHelp(e.target.value); };
     }
+    sheetChrome(d, { presets: "Looks", add: "Add", layers: "Layers", styles: "Styles", privacy: "Privacy", creator: "Creator", inbox: "Inbox", help: "Help", admin: "Admin" }[state.panel] || "Panel");
   }
   function row(label, control) { return '<div class="ps-row"><label>' + label + "</label>" + control + "</div>"; }
   function sel(id, opts, val) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o + '"' + (o === val ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>"; }
@@ -257,6 +330,7 @@
       $("#in-html").oninput = function (e) { s.customHtml = e.target.value; renderPreview(); persist(); };
       $("#in-css").oninput = function (e) { s.customCss = e.target.value; renderPreview(); persist(); };
       $("#in-ref").onclick = openReference;
+      sheetChrome(el, "Custom Code");
       return;
     }
     var b = state.selected != null ? state.layout.blocks[state.selected] : null;
@@ -276,6 +350,67 @@
       $("#in-pay").onchange = function (e) { snapshot(); b.paywalled = e.target.checked; renderAll(); };
       $("#in-del").onclick = function () { snapshot(); state.layout.blocks.splice(state.selected, 1); state.selected = null; renderAll(); };
     }
+    sheetChrome(el, "Inspector");
+  }
+
+  /* ---------- inbox thread: Block / Silence / Report / files / self-destruct ----------
+     Live wiring: POST /api/direct-messages actions block|silence|report,
+     send {body, attachment, self_destruct}. Preview keeps local state so
+     every control can be tried before publish. */
+  var threadState = { blocked: {}, silenced: {}, msgs: {} };
+  function openThread(name) {
+    var blocked = !!threadState.blocked[name], silenced = !!threadState.silenced[name];
+    var msgs = threadState.msgs[name] || (threadState.msgs[name] = []);
+    var now = Date.now();
+    msgs = threadState.msgs[name] = msgs.filter(function (m) { return !C.isExpired(m.expiresAt, now); });
+    openSheet("<h2>" + esc(name) + "</h2>" +
+      '<div class="ps-thread-tools">' +
+      '<button class="ps-chip' + (blocked ? " on" : "") + '" id="th-block">🚫 ' + (blocked ? "Blocked — tap to unblock" : "Block") + "</button>" +
+      '<button class="ps-chip' + (silenced ? " on" : "") + '" id="th-silence">🔇 ' + (silenced ? "Silenced" : "Silence") + "</button>" +
+      '<button class="ps-chip" id="th-report">🚩 Report</button></div>' +
+      '<div class="ps-thread-msgs" id="th-msgs">' + (msgs.length ? msgs.map(function (m) {
+        return '<div class="ps-msg"><span>' + esc(m.body) + "</span>" +
+          (m.file ? '<small>📎 ' + esc(m.file) + "</small>" : "") +
+          '<small class="ps-msg-exp">⏳ ' + C.timeLeftLabel(m.expiresAt, now) + "</small></div>";
+      }).join("") : "<p class='ps-note'>No messages yet. Normal messages delete after a day.</p>") + "</div>" +
+      (blocked ? "<p class='ps-note'>You blocked this member — unblock to message them.</p>" : "") +
+      "<textarea id='th-body' placeholder='Write a message…' " + (blocked ? "disabled" : "") + "></textarea>" +
+      '<div class="ps-thread-tools">' +
+      '<label class="ps-chip" for="th-file">📎 Send files</label><input type="file" id="th-file" hidden>' +
+      '<span class="ps-note" id="th-file-name"></span>' +
+      '<label class="ps-chip"><input type="checkbox" id="th-destruct"> ⏳ Self-destruct (5h)</label>' +
+      '<button class="ps-btn ps-save" id="th-send" ' + (blocked ? "disabled" : "") + ">Send</button></div>");
+    var fileName = "";
+    $("#th-block").onclick = function () { threadState.blocked[name] = !blocked; status(threadState.blocked[name] ? "Blocked — they can't message you, you can't message them." : "Unblocked."); openThread(name); };
+    $("#th-silence").onclick = function () { threadState.silenced[name] = !silenced; status(threadState.silenced[name] ? "Silenced — no notifications from them, they aren't told." : "Silence off."); openThread(name); };
+    $("#th-report").onclick = function () {
+      openSheet("<h2>🚩 Report " + esc(name) + "</h2><p class='ps-note'>Goes straight to the admin panel — Chris and the team see it.</p>" +
+        "<textarea id='rp-reason' placeholder='What happened?'></textarea>" +
+        '<p><button class="ps-btn ps-save" id="rp-send">Send report</button></p>');
+      $("#rp-send").onclick = function () {
+        if (!$("#rp-reason").value.trim()) return status("Say what happened first — a blank report helps nobody.");
+        status("Report sent to the admin panel ✓"); openThread(name);
+      };
+    };
+    $("#th-file").onchange = function (e) { fileName = e.target.files[0] ? e.target.files[0].name : ""; $("#th-file-name").textContent = fileName; };
+    /* Short popup warning before self-destruct is armed. */
+    $("#th-destruct").onchange = function (e) {
+      if (!e.target.checked) return;
+      openSheet("<h2>⏳ Self-destruct message</h2><p>" + esc(C.SELF_DESTRUCT_WARNING) + "</p>" +
+        '<p><button class="ps-btn ps-save" id="sd-yes">Got it — 5 hours</button> <button class="ps-btn" id="sd-no">Cancel</button></p>');
+      $("#sd-yes").onclick = function () { openThread(name); setTimeout(function () { var c = $("#th-destruct"); if (c) c.checked = true; }, 0); };
+      $("#sd-no").onclick = function () { openThread(name); };
+    };
+    $("#th-send").onclick = function () {
+      var body = $("#th-body").value.trim();
+      if (!body && !fileName) return status("Write a message or attach a file.");
+      var sd = $("#th-destruct").checked, sentAt = Date.now();
+      var off = C.detectOffsiteSale(body);
+      msgs.push({ body: body, file: fileName, expiresAt: C.messageExpiry(sentAt, sd), selfDestruct: sd });
+      status(sd ? "Sent — self-destructs in 5 hours ⏳" : "Sent — deletes after a day." +
+        (off.flagged ? " (Off-site sale wording gets flagged for admins.)" : ""));
+      openThread(name);
+    };
   }
 
   /* ---------- overlays: catalogue, reference, PPV viewer ---------- */
@@ -331,24 +466,154 @@
     api("catalogue-create", item);
   }
 
+  /* ---------- intro onboarding (Wix-like, our colors) ----------
+     Shown on first profile setup, on Drag & Drop click before setup is
+     done, and from "New page from scratch" (top bar + Looks panel).
+     While setting up, visitors see "Setting up their profile…" —
+     saving flips setupStatus to live and the chip disappears. */
+  var intro = { step: 1, answers: null };
+  function openIntro(fresh) {
+    var ob = state.settings.onboarding;
+    intro = { step: 1, answers: fresh
+      ? { about: "", type: "", goals: [], scheme: "candy" }
+      : { about: ob.about || "", type: ob.type || "", goals: (ob.goals || []).slice(), scheme: ob.scheme || "candy" } };
+    state.settings.setupStatus = "setting-up";
+    $("#ps-intro").hidden = false;
+    renderIntro();
+  }
+  function closeIntro() { $("#ps-intro").hidden = true; }
+  function introHead(step, title, sub) {
+    return '<div class="ps-intro-brand"><span class="heart">♥</span> Rare Candy Reserve · Profile Studio</div>' +
+      "<h1>" + title + '</h1><p class="sub">' + sub + "</p>" +
+      '<div class="ps-steps">' + [1,2,3].map(function (i) { return '<i class="' + (i <= step ? "on" : "") + '"></i>'; }).join("") + "</div>";
+  }
+  function renderIntro() {
+    var a = intro.answers, card = $("#ps-intro-card");
+    if (intro.step === 1) {
+      card.innerHTML = introHead(1, 'What is your page <span class="grad">all about?</span>',
+        "Tell us in your own words — we will shape your profile around it. You can change everything later, nothing is locked in.") +
+        '<textarea id="in-about" placeholder="e.g. I sell Pokémon cards and 3D-printed stands, custom orders welcome…">' + esc(a.about) + "</textarea>" +
+        '<p class="ps-intro-err" id="in-err"></p>' +
+        '<div class="ps-intro-actions"><button class="ps-btn" id="in-skip">Skip setup</button><span class="spacer"></span>' +
+        '<button class="ps-btn ps-save" id="in-next">Next — pick a page type →</button></div>';
+      $("#in-about").oninput = function (e) { a.about = e.target.value; };
+      $("#in-next").onclick = function () { intro.step = 2; renderIntro(); };
+      $("#in-skip").onclick = skipIntro;
+    } else if (intro.step === 2) {
+      card.innerHTML = introHead(2, 'What kind of <span class="grad">page</span> are you making?',
+        "Pick the closest one — your page starts with real sections and placeholder content in that style, ready to drag around.") +
+        '<div class="ps-type-grid">' + C.PAGE_TYPES.map(function (t) {
+          return '<button class="ps-type' + (a.type === t.id ? " on" : "") + '" data-type="' + t.id + '">' +
+            '<span class="ic" style="background:' + t.color + '">' + t.icon + "</span><strong>" + esc(t.label) +
+            (t.adult ? ' <span class="ps-18" style="position:static">18+</span>' : "") + "</strong><small>" + esc(t.blurb) + "</small></button>";
+        }).join("") + "</div>" +
+        '<p class="ps-intro-err" id="in-err"></p>' +
+        '<div class="ps-intro-actions"><button class="ps-btn" id="in-back">← Back</button><span class="spacer"></span>' +
+        '<button class="ps-btn ps-save" id="in-next">Next — goals + colors →</button></div>';
+      card.querySelectorAll("[data-type]").forEach(function (b) {
+        b.onclick = function () { a.type = a.type === b.dataset.type ? "" : b.dataset.type; renderIntro(); };
+      });
+      $("#in-back").onclick = function () { intro.step = 1; renderIntro(); };
+      $("#in-next").onclick = function () {
+        var v = C.validateOnboarding(a);
+        if (!v.ok) { $("#in-err").textContent = v.errors.join(" "); return; }
+        intro.step = 3; renderIntro();
+      };
+    } else if (intro.step === 3) {
+      card.innerHTML = introHead(3, 'Last bit — <span class="grad">goals + colors</span>',
+        "What do you want this page to do for you? Pick any that fit, then choose your colors.") +
+        '<div class="ps-goals">' + C.PAGE_GOALS.map(function (g) {
+          return '<button class="ps-goal' + (a.goals.indexOf(g[0]) >= 0 ? " on" : "") + '" data-goal="' + g[0] + '">' + esc(g[1]) + "</button>";
+        }).join("") + "</div><h3>Your colors</h3>" +
+        '<div class="ps-schemes">' + Object.keys(C.COLOR_SCHEMES).map(function (k) {
+          var sc = C.COLOR_SCHEMES[k];
+          return '<button class="ps-scheme' + (a.scheme === k ? " on" : "") + '" data-scheme="' + k + '">' +
+            '<span class="sw" style="background:' + sc.gradient + ';display:block"></span>' + esc(sc.label) + "</button>";
+        }).join("") + "</div>" +
+        '<div class="ps-intro-actions"><button class="ps-btn" id="in-back">← Back</button><span class="spacer"></span>' +
+        '<button class="ps-btn ps-save" id="in-create">✦ Create my page</button></div>';
+      card.querySelectorAll("[data-goal]").forEach(function (b) {
+        b.onclick = function () {
+          var i = a.goals.indexOf(b.dataset.goal);
+          if (i >= 0) a.goals.splice(i, 1); else a.goals.push(b.dataset.goal);
+          renderIntro();
+        };
+      });
+      card.querySelectorAll("[data-scheme]").forEach(function (b) {
+        b.onclick = function () { a.scheme = b.dataset.scheme; renderIntro(); };
+      });
+      $("#in-back").onclick = function () { intro.step = 2; renderIntro(); };
+      $("#in-create").onclick = finishIntro;
+    }
+  }
+  function skipIntro() {
+    state.settings.onboarding.done = true;
+    closeIntro(); renderAll();
+    status("No problem — pick a starting look on the left, or tap ✦ New page from scratch any time. Visitors see “Setting up their profile…” until you Save.");
+  }
+  function finishIntro() {
+    var a = intro.answers, preset = C.recommendPreset(a), scheme = C.COLOR_SCHEMES[a.scheme] || C.COLOR_SCHEMES.candy;
+    var steps = ["Setting up your profile…", "Laying out your " + C.PRESETS[preset].label + " page…",
+      "Painting it " + scheme.label + "…", "Ready — drag anything where you want it ♥"];
+    $("#ps-intro-card").innerHTML = introHead(3, 'Building your <span class="grad">page</span>', "One sec — shaping it around your answers.") +
+      '<div class="ps-building">' + steps.map(function (s, i) {
+        return '<div data-build="' + i + '"><span class="tick">♥</span>' + esc(s) + "</div>";
+      }).join("") + "</div>";
+    steps.forEach(function (_, i) {
+      setTimeout(function () {
+        var el = document.querySelector('[data-build="' + i + '"]'); if (el) el.classList.add("on");
+      }, 260 * (i + 1));
+    });
+    setTimeout(function () {
+      snapshot();
+      state.layout = C.presetLayout(preset);
+      state.settings.preset = preset;
+      state.settings.mode = "dragdrop";
+      state.settings.accent = scheme.accent;
+      state.settings.pfp.frameColor = scheme.accent;
+      state.settings.onboarding = { done: true, about: a.about.trim(), type: a.type, goals: a.goals.slice(), scheme: a.scheme };
+      state.settings.setupStatus = "setting-up"; /* until first Save */
+      document.documentElement.style.setProperty("--ps-accent", scheme.accent);
+      document.querySelectorAll(".ps-modes button").forEach(function (x) { x.classList.toggle("on", x.dataset.mode === "dragdrop"); });
+      state.panel = "presets";
+      document.querySelectorAll(".ps-rail button").forEach(function (x) { x.classList.toggle("on", x.dataset.panel === "presets"); });
+      closeIntro(); renderAll();
+      var t = C.pageType(a.type);
+      status("Your " + C.PRESETS[preset].label + " page is ready — drag sections by their ⠿ handle, replace the placeholders, then Save to go live." +
+        (t && t.adult ? " Adult sales still need turning on in Creator (ID-verified viewers, 3-month lock)." : ""));
+    }, 260 * steps.length + 320);
+  }
+  $("#ps-newpage").onclick = function () { openIntro(true); };
+
   /* ---------- top bar / rail / save ---------- */
   document.querySelectorAll(".ps-modes button").forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll(".ps-modes button").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on");
       state.settings.mode = b.dataset.mode;
+      /* First time into Drag & Drop = intro setup, like Wix asks first. */
+      if (b.dataset.mode === "dragdrop" && !state.settings.onboarding.done) openIntro(false);
       if (b.dataset.mode === "merchant") { snapshot(); state.layout = C.presetLayout(state.settings.creator.adultEnabled ? "adult" : "merchant"); state.panel = "creator"; }
       if (b.dataset.mode === "code") status("Custom Code: header area + reference book in the Inspector.");
       renderAll();
+      if (isMobile() && b.dataset.mode === "code") openSheetPanel("inspector");
+      else if (isMobile() && b.dataset.mode === "merchant") openSheetPanel("drawer");
+      else if (isMobile()) closeSheets();
     };
   });
   document.querySelectorAll(".ps-rail button").forEach(function (b) {
-    b.onclick = function () { document.querySelectorAll(".ps-rail button").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); state.panel = b.dataset.panel; renderDrawer(); };
+    b.onclick = function () {
+      var wasOpen = isMobile() && state.panel === b.dataset.panel && $("#ps-drawer").classList.contains("sheet-open");
+      document.querySelectorAll(".ps-rail button").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on");
+      state.panel = b.dataset.panel; renderDrawer(); sheetChrome($("#ps-drawer"), b.textContent.trim());
+      if (wasOpen) closeSheets(); else openSheetPanel("drawer");
+      b.scrollIntoView({ block: "nearest", inline: "center" });
+    };
   });
   $("#ps-undo").onclick = function () { if (history.length) { future.push(JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks })); restore(history.pop()); } };
   $("#ps-redo").onclick = function () { if (future.length) { history.push(JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks })); restore(future.pop()); } };
   $("#ps-device").onclick = function () { var c = $("#ps-canvas"); c.classList.toggle("phone"); this.textContent = c.classList.contains("phone") ? "🖥" : "📱"; };
-  $("#ps-hide").onclick = function () { $("#ps-shell").classList.toggle("hide-controls"); };
-  $("#ps-preview-btn").onclick = function () { $("#ps-shell").classList.add("hide-controls"); status("Preview — exactly what visitors see. 👁 brings controls back."); };
+  $("#ps-hide").onclick = function () { $("#ps-shell").classList.toggle("hide-controls"); closeSheets(); };
+  $("#ps-preview-btn").onclick = function () { $("#ps-shell").classList.add("hide-controls"); closeSheets(); status("Preview — exactly what visitors see. 👁 brings controls back."); };
   function api(action, payload) {
     if (!deviceId) return Promise.resolve(null);
     return fetch("/api/profile-studio", { method: "POST", headers: { "content-type": "application/json" },
@@ -356,13 +621,21 @@
       .then(function (r) { return r.json(); }).catch(function () { return null; });
   }
   $("#ps-save").onclick = function () {
-    persist();
+    state.settings.setupStatus = "live"; /* visitors stop seeing "setting up" */
+    state.settings.onboarding.done = true;
+    renderPreview(); persist();
     api("save", { settings: state.settings, layout: state.layout, menuLinks: state.menuLinks }).then(function (r) {
       status(r && r.ok ? "Saved to your profile ✓" : "Draft saved on this device — sign in on Heart Rise to publish it to your profile.");
     });
   };
-  function renderAll() { renderPreview(); renderDrawer(); renderInspector(); persist(); }
+  function renderAll() { renderPreview(); renderDrawer(); renderInspector(); sheetChrome($("#ps-drawer"), "Panel"); sheetChrome($("#ps-inspector"), state.settings.mode === "code" ? "Custom Code" : "Inspector"); persist(); }
+  $("#ps-status").onclick = function () { this.classList.toggle("expanded"); };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
+  if (mqMobile.addEventListener) mqMobile.addEventListener("change", closeSheets);
+  if (state.settings.accent) document.documentElement.style.setProperty("--ps-accent", state.settings.accent);
   renderAll();
+  /* First profile setup (or ?setup=1) opens the intro right away. */
+  if (!state.settings.onboarding.done || /[?&]setup=1/.test(location.search)) openIntro(false);
   if (deviceId) fetch("/api/profile-studio?device_id=" + encodeURIComponent(deviceId)).then(function (r) { return r.json(); }).then(function (r) {
     if (r && r.ok && r.layout) { state.settings = Object.assign(C.defaultSettings(), r.settings || {}); state.layout = r.layout; state.menuLinks = r.menuLinks || []; state.catalogues = r.catalogues || []; state.purchases = r.purchases || []; renderAll(); }
   }).catch(function () {});

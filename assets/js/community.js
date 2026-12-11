@@ -4486,7 +4486,8 @@ function signupStep1HTML(p) {
     '<div class="dwc-challenge-group"><label>Human check \u2014 prove you\u2019re human</label>' +
     '<div id="dwc-challenge" class="dwc-challenge">Loading human check\u2026</div>' +
     '<input name="bot_answer" type="number" min="0" max="999" placeholder="Your answer" required></div>') +
-    '<label><input type="checkbox" name="terms_agreed" required style="width:auto"' + (hasAccount ? " checked" : "") + '> I agree to the street rules \u2014 be kind, no scams, no stolen stuff, and 18+ areas need an ID check. (Full rules: <a href="#/rules">Rules &amp; After Dark</a>.)</label>' +
+    '<div class="tos-disclosure" style="border:1px solid var(--border,#444);border-radius:10px;padding:12px;margin:12px 0;font-size:13px"><p>By creating an account you agree to the <a href="/tos.html" target="_blank" rel="noopener">Rare Candy Reserve Terms of Service</a> (TOS-2026-12-11-v1) and understand what the owner/admin can see:</p><ul><li><strong>Owner:</strong> profiles, listings/photos, orders, sales, offers, cashout/payout notices, customer notes, shipping/tracking, reports, disputes, moderation flags, badges, and team permissions.</li><li><strong>Allow Admin Rights members:</strong> seller panels (inventory, orders, offers/sales, reports, cashouts, content review, team/moderator).</li><li><strong>Chat-only members:</strong> chat + signed badges only \u2014 no seller content, orders, sales, cashouts, reports, or customer notes.</li><li><strong>Moderators:</strong> members, reports/flags, and reported/flagged content or messages.</li><li><strong>Messages:</strong> site DMs auto-delete after 24 hours; safety checks may flag messages for review.</li><li><strong>Your responsibility:</strong> 18+ only; your account, content, listings, sales, taxes, shipping, and refunds are yours; Service is \"as is\" with liability limits, indemnification, Florida law, and individual arbitration/class waiver in the full Terms.</li></ul><p><strong>Only the owner can permanently delete seller content.</strong></p></div>' +
+    '<label><input type="checkbox" name="terms_agreed" value="TOS-2026-12-11-v1" required style="width:auto"' + (hasAccount ? " checked" : "") + '> I agree to the Terms of Service (TOS-2026-12-11-v1), the street rules \u2014 be kind, no scams, no stolen stuff, 18+ areas need an ID check \u2014 and understand what the owner/admin can see. (<a href="#/rules">Rules &amp; After Dark</a>)</label>' +
     '<p class="dwc-form-err" data-err hidden></p>' +
     '<p style="margin-top:14px"><button class="btn" type="submit">' + (hasAccount ? "Update and continue \u2192" : "Continue \u2192") + '</button> ' +
     '<button type="button" class="btn ghost" onclick="DWC.cancelProfileForm()">Cancel</button></p>' +
@@ -9404,7 +9405,7 @@ function coverNameHTML(m) {
   return '<div class="dwc-cover-name"><h2 style="margin:0">@' + esc(m.username) + " " + presenceDot(m) + " " + badgeHTML(m) + achBadgeIconsHTML(m.badges) + "</h2></div>";
 }
 function coverBannerHTML(m, th) {
-  if (!m || !m.banner_url) return "";
+  if (!m || !m.banner_url) return bannerHTML(m, th); // default header, same as visitor view
   var pos = th && (th.cover_name === "left" || th.cover_name === "right") ? th.cover_name : "";
   if (!pos) return bannerHTML(m, th);
   return '<div class="dwc-cover-row dwc-cover-name-' + pos + '">' + coverNameHTML(m) + bannerHTML(m, th) + "</div>";
@@ -9864,7 +9865,7 @@ function websiteSectionsHTML(m, mth, preview) {
 // a welcome line) scrolling above the page instead.
 function vibeTickerHTML(m, th) {
   if (!th || (th.effects || []).indexOf("ticker-effect") < 0) return "";
-  if (m.ticker_enabled && m.ticker_text) return ""; // their own ticker already renders
+  if (m.ticker_enabled) return ""; // custom/BTC ticker already renders — never duplicate
   var text = (m.bio || "").split("\n")[0].trim() || "Welcome to my page!";
   var color = /^#[0-9a-fA-F]{6}$/.test(m.ticker_color || "") ? m.ticker_color : "#00e5ff";
   // (2026-12-01, preview fix) same seamless marquee as tickerHTML:
@@ -10245,7 +10246,7 @@ function renderMemberPage(el, m, opts) {
   var headTop = '<section class="dwc-mypage-top">' + profileHeadInnerHTML(m, mth) + navRow + "</section>";
   var isBtcTicker = mth.ticker_source === "btc";
   var bannerOnly = isWebsite ? websiteBannerHTML(m, mth) : coverBannerHTML(m, mth);
-  var tickerPart = tickerHTML(m, mth) + (isBtcTicker ? "" : vibeTickerHTML(m, mth));
+  var tickerPart = tickerHTML(m, mth) || vibeTickerHTML(m, mth); // exactly one ticker (BTC/custom/vibe)
   var topBanner = bannerOnly + tickerPart;
   // Header on the side (2026-11-23) — the banner + head sit in a side
   // column; the ticker stays full-width below them.
@@ -10422,6 +10423,11 @@ function renderMemberPage(el, m, opts) {
   // dwc-connect-card exists exactly once on the page.
   if (blocksHasSocial && actionsHTML) mainColBlocks = mainColBlocks.replace(actionsHTML, "");
   var sideColBlocks = (blocksHasChat && commentsSection) ? sideCol.replace(commentsSection, "") : sideCol;
+  // Blocks pages still need the info column (About / What I sell / GIF
+  // anchors / radio) — it was omitted, so those sections vanished for
+  // visitors. Drop its catalogue mount if a catalogue block carries one.
+  var blocksHasCatalogue = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "catalogue"; });
+  var infoColBlocks = blocksHasCatalogue ? infoCol.replace('<div id="dwc-profile-menu"></div>', "") : infoCol;
   // Dec 5 (spec §2.1) — honest empty state: a member with nothing set
   // up yet (no blocks, no Top Friends, no bio, no links, nothing to
   // sell) used to render as bare white space under the header and read
@@ -10441,6 +10447,7 @@ function renderMemberPage(el, m, opts) {
       // where the blocks end and the rest of the page begins.
       '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div>' +
       '<div class="dwc-blocks-below">' +
+      '<div class="dwc-member-col dwc-member-col-info">' + infoColBlocks + "</div>" +
       '<div class="dwc-member-col dwc-member-col-main">' + mainColBlocks + "</div>" +
       '<div class="dwc-member-col dwc-member-col-side">' + sideColBlocks + "</div>" +
       "</div></div>"
@@ -10482,7 +10489,7 @@ function renderMemberPage(el, m, opts) {
   // Banner auto-fit for cached images (the onload may already have fired).
   var bannerImg = el.querySelector(".dwc-banner img");
   if (bannerImg && bannerImg.complete) bannerFit(bannerImg);
-  if (!hasCustomPage) loadMemberFeed(m.id);
+  if (!hasCustomPage) loadMemberFeed(m.id, el);
   else state.feedLoader = null; // custom page has no feed — a stale
   // "Load more" from the last member's page must never fire here.
   if (isWebsite && !hidden("listings")) loadMemberListings(m.id);
@@ -10562,9 +10569,12 @@ async function loadPageComments(profileId, isMine, isFriend) {
 // server-enforced (feed_visible:false → a plain private note, never
 // an error). News posts show here too — no category filter, so
 // @WallMarketNews's feed reads directly on his page.
-async function loadMemberFeed(memberId) {
-  var list = $("dwc-member-feed-list");
-  var moreHost = $("dwc-member-feed-more");
+async function loadMemberFeed(memberId, root) {
+  // Scope to this render's root: preview + live page can both contain
+  // the feed id, and a global lookup filled the wrong copy, leaving
+  // the visible one on "Loading posts…" forever.
+  var list = root ? root.querySelector("#dwc-member-feed-list") : $("dwc-member-feed-list");
+  var moreHost = root ? root.querySelector("#dwc-member-feed-more") : $("dwc-member-feed-more");
   if (!list) return;
   // Tag the list with the member it belongs to. A load that resolves
   // after the viewer has moved on to another member's page must never
@@ -10584,7 +10594,12 @@ async function loadMemberFeed(memberId) {
     if (feed.before) q += "&before=" + feed.before;
     var data = await apiGet(q);
     feed.loading = false;
-    if (!data) return;
+    if (!data) {
+      if (feed.loaded === 0 && list.isConnected) list.innerHTML = '<p style="color:var(--muted)">Posts couldn’t load right now — refresh to try again.</p>';
+      if (moreHost) moreHost.innerHTML = "";
+      feed.hasMore = false;
+      return;
+    }
     // Re-check after the await — the viewer may have navigated while
     // this page was in flight.
     if (!list.isConnected || list.getAttribute("data-feed-member") !== String(memberId)) { feed.hasMore = false; return; }
@@ -10602,6 +10617,7 @@ async function loadMemberFeed(memberId) {
       feed.hasMore = false;
       return;
     }
+    if (!posts.length) { feed.hasMore = false; if (moreHost) moreHost.innerHTML = ""; return; }
     if (feed.loaded === 0) list.innerHTML = "";
     list.innerHTML += posts.map(postCardHTML).join("");
     feed.loaded += posts.length;
@@ -17626,6 +17642,11 @@ window.DWC = {
         sign: !!fd.get("website_show_sign"),
         accomplishments: !!fd.get("website_show_accomplishments")
       },
+      seller_types: Array.from(form.querySelectorAll('input[name="seller_types"]:checked')).map(function (cb) { return cb.value; }),
+      seller_tags: get("seller_tags").split(",").map(function (t) { return t.trim(); }).filter(Boolean),
+      seller_open_to: get("seller_open_to").trim(),
+      seller_price_min_cents: Math.round((parseFloat(get("seller_price_min")) || 0) * 100),
+      seller_price_max_cents: Math.round((parseFloat(get("seller_price_max")) || 0) * 100),
       my_links: links,
       top_friend_ids: tfIds,
       top_friends: tfFriends

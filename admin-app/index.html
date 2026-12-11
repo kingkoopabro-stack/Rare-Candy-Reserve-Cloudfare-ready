@@ -1,0 +1,931 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RCR Admin — Rare Candy Reserve</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ff4fa3">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#14101f;color:#f5f0ff}
+header{background:linear-gradient(90deg,#ff4fa3,#ffb84f,#4fd8ff);color:#1a0f2e;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#2a2145;color:#fff}
+button.primary{background:#ff4fa3}button.gold{background:#ffb84f;color:#231400}button.danger{background:#c62828}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #4a3d75;background:#1e1836;color:#fff;font-size:16px}
+main{padding:14px;max-width:1200px;margin:auto}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input{flex:1;min-width:160px;width:auto}
+table{width:100%;border-collapse:collapse;background:#1e1836}th,td{padding:8px;border-bottom:1px solid #332a57;text-align:left;vertical-align:middle}th{background:#2a2145}
+td img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#332a57}
+.badge{background:#4fd8ff;color:#06222e;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:800}
+.soldout{color:#ff8a80;font-weight:900}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.card{background:#1e1836;border:1px solid #332a57;border-radius:14px;padding:14px;margin-bottom:14px}
+label{font-size:13px;color:#cbbfff;display:block;margin:10px 0 4px}
+.photos{display:flex;gap:8px;flex-wrap:wrap}.photos figure{margin:0;text-align:center}.photos img{width:110px;height:110px;object-fit:cover;border-radius:10px}
+.switch{display:flex;align-items:center;gap:10px;font-size:16px;color:#fff}.switch input{width:auto;transform:scale(1.6)}
+canvas#editCanvas{max-width:100%;border-radius:12px;background:#000}
+.paylinks a{display:block;margin:6px 0;padding:12px;border-radius:10px;text-align:center;font-weight:900;text-decoration:none}
+.pp{background:#0070ba;color:#fff}.ca{background:#00d632;color:#052b0d}.offer{background:#ffb84f;color:#231400}
+small{color:#b7a8e8}.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2a2145;padding:12px 18px;border-radius:12px;display:none;z-index:9}
+
+/* v1.1 mobile + intro + auth + team/mod */
+body{padding-bottom:76px}header{position:sticky;top:0;z-index:20}
+.brandwrap{flex:1;min-width:220px;text-align:left}.brandwrap h1{font-size:30px;letter-spacing:.5px}
+.version{margin-left:auto;font-weight:900;background:#1a0f2e;color:#fff;padding:6px 10px;border-radius:99px}
+.subtitle{width:100%;text-align:center;font-weight:900;font-size:17px}.quote{width:100%;text-align:center;font-style:italic;color:#2a1040}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(20,16,31,.97);border-top:1px solid #4a3d75;padding:6px env(safe-area-inset-bottom)}
+.bottomnav button{flex:1;background:transparent;font-size:12px;padding:9px 2px;border-radius:12px}.bottomnav button.active{background:#ff4fa3}
+@media(max-width:700px){main{padding:10px}header button{display:none}.brandwrap h1{font-size:26px}table{font-size:14px}th:nth-child(4),td:nth-child(4),th:nth-child(7),td:nth-child(7){display:none}button{min-height:46px}}
+#intro{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;padding:20px;animation:blackfade 1.2s ease both}
+@keyframes blackfade{from{background:#2a2145}to{background:#000}}
+#loaderIcon{width:130px;height:130px;animation:spin 1.4s linear infinite;filter:drop-shadow(0 0 18px #4fd8ff)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.introRCR{font-size:clamp(34px,9vw,76px);font-weight:1000;line-height:1.05;background:linear-gradient(90deg,#ff4fa3,#ffb84f,#fff35c,#52ff8a,#4fd8ff,#b45cff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px rgba(255,79,163,.25);animation:dropbounce 1.15s cubic-bezier(.2,1.4,.4,1) .8s both}
+@keyframes dropbounce{0%{transform:translateY(-110vh)}62%{transform:translateY(0)}78%{transform:translateY(-34px)}92%{transform:translateY(0)}96%{transform:translateY(-10px)}100%{transform:translateY(0)}}
+.introTeam{margin-top:26px;color:#fff;font-size:clamp(20px,5vw,38px);font-weight:1000;-webkit-text-stroke:1px #4fd8ff;text-shadow:2px 0 #4fd8ff,-2px 0 #4fd8ff,0 2px #4fd8ff,0 -2px #4fd8ff;animation:racecar 1.5s cubic-bezier(.15,.8,.25,1) 2.35s both}
+@keyframes racecar{0%{transform:translateX(-120vw)}55%{transform:translateX(46px) skewX(-8deg)}68%{transform:translateX(20px)}82%{transform:translateX(-14px)}100%{transform:translateX(0)}}
+#intro small{margin-top:22px;color:#cbbfff}
+#authGate{position:fixed;inset:0;z-index:90;background:rgba(8,5,18,.97);display:flex;align-items:center;justify-content:center;padding:16px}
+.authcard{width:min(460px,100%);background:#1e1836;border:1px solid #4a3d75;border-radius:20px;padding:22px;box-shadow:0 20px 60px #000}
+.member,.reviewitem{border:1px solid #332a57;border-radius:12px;padding:12px;margin:10px 0;background:#18122c}
+.member button,.reviewitem button{margin:4px 4px 0 0;padding:8px 10px}
+.done{text-decoration:line-through;opacity:.65}
+@media(prefers-reduced-motion:reduce){#loaderIcon,.introRCR,.introTeam{animation-duration:.01s}}
+/* v1.2 chat, badges, access gate, iCloud bulk photos */
+.chatTabs{display:flex;gap:8px;margin:10px 0}.chatTabs button{flex:1}.chatTabs button.active{background:#ff4fa3}
+.chatThread{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px}
+.msg{max-width:88%;padding:10px 12px;border-radius:16px;background:#2a2145;align-self:flex-start;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:#7b1e57}.msg small{display:block;margin-top:4px}
+.memberBadge{display:inline-flex;align-items:center;gap:4px;background:#ffb84f;color:#231400;border-radius:99px;padding:2px 8px 2px 3px;font-size:12px;font-weight:900;vertical-align:middle}
+.memberBadge img{width:22px;height:22px;border-radius:50%;object-fit:cover;background:#fff}
+.unread{background:#ff4fa3;color:#fff;border-radius:99px;padding:1px 7px;font-size:12px;font-weight:900}
+#previewBanner{position:sticky;top:0;z-index:40;background:#ffb84f;color:#231400;padding:10px 14px;font-weight:900;display:none;align-items:center;gap:10px;flex-wrap:wrap}
+#previewBanner button{background:#231400;color:#fff}
+.accessNote{border:1px solid #ffb84f;border-radius:12px;padding:10px;background:#2a1d08}
+.bulkGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.bulkGrid{grid-template-columns:1fr}.bottomnav button{font-size:11px;padding:8px 0}}
+.badgePreview{width:54px;height:54px;border-radius:50%;object-fit:cover;vertical-align:middle;background:#332a57}
+/* v1.3 global search + push notifications + seller-content gate */
+.globalSearch{border:2px solid #4fd8ff;background:linear-gradient(180deg,#211843,#18122c)}
+.globalSearch h2{margin:4px 0 8px}.searchGrid{display:grid;grid-template-columns:1fr 170px 160px auto;gap:8px}@media(max-width:760px){.searchGrid{grid-template-columns:1fr}.searchGrid>*{width:100%}}
+.searchResult{width:100%;text-align:left;margin:7px 0;padding:12px;background:#241a45;border:1px solid #4a3d75;line-height:1.35}
+.searchResult small{display:block}.searchGroup{margin:16px 0 4px;color:#4fd8ff}.scopeChips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.scopeChips button{padding:7px 10px;font-size:13px}.scopeChips button.active{background:#ff4fa3}
+#notifyGate{position:fixed;inset:0;z-index:95;background:rgba(5,3,14,.82);display:flex;align-items:center;justify-content:center;padding:16px}
+#notifyGate[hidden]{display:none}.notifyCard{width:min(520px,100%);max-height:92vh;overflow:auto;background:#1e1836;border:2px solid #ff4fa3;border-radius:22px;padding:22px;box-shadow:0 24px 70px #000}
+.notifyCard h2{margin-top:0}.notifyPrefs label{font-size:16px;color:#fff}.notifyStatus{border:1px solid #4a3d75;border-radius:12px;padding:10px;background:#14101f}
+.highlightFlash{outline:3px solid #ffb84f!important;box-shadow:0 0 0 5px rgba(255,184,79,.25)}
+
+
+/* v1.4 GameBoy title screen + TOS acceptance */
+#titleGate{position:fixed;inset:0;z-index:92;background:#20241f;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+#titleGate[hidden]{display:none}
+.gbShell{position:relative;width:min(560px,100%);background:linear-gradient(160deg,#c9cbb8,#a9ab98 55%,#8f917f);border-radius:18px 18px 64px 18px;padding:20px 20px 26px;box-shadow:inset 0 2px 0 #e6e8d8,inset 0 -6px 14px rgba(0,0,0,.35),0 24px 70px #000;color:#2b2e26}
+.gbTop{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;letter-spacing:2px;color:#5a5d4f;margin-bottom:10px}
+.gbTop .dot{width:9px;height:9px;border-radius:50%;background:#8a2be2;box-shadow:0 0 6px #8a2be2}
+#gbMute{position:absolute;top:12px;right:14px;z-index:5;background:#3a3d33;color:#e8ead8;border:2px solid #22241e;border-radius:8px;padding:6px 10px;font-size:15px;line-height:1}
+.gbBezel{background:linear-gradient(165deg,#4a4d45,#33362f 60%,#262922);border-radius:14px 14px 46px 14px;padding:16px 16px 12px;box-shadow:inset 0 2px 8px #000,inset 0 -1px 0 #6a6e60}
+.gbBezelLabel{display:flex;justify-content:space-between;color:#b9bcab;font-size:10px;font-weight:900;letter-spacing:2px;margin-bottom:8px}
+.gbBezelLabel .lines{flex:1;margin:4px 10px 0;height:6px;border-top:2px solid #7a2d4d;border-bottom:2px solid #2d4d7a}
+#gbCanvas{display:block;width:100%;aspect-ratio:10/9;background:#9bbc0f;border-radius:6px;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:inset 0 0 24px rgba(15,56,15,.55)}
+.gbMenu{text-align:center;padding:14px 4px 2px;font-family:"Courier New",ui-monospace,monospace}
+.gbTitle{font-size:clamp(22px,6vw,34px);font-weight:900;letter-spacing:2px;color:#22241e;text-shadow:2px 2px 0 #e6e8d8}
+.gbSub{font-size:12px;font-weight:900;letter-spacing:3px;color:#4a4d40;margin:2px 0 12px}
+.gbBtn{display:block;width:min(340px,92%);margin:10px auto;padding:14px 10px;background:#22241e;color:#e8ead8;border:3px solid #101208;border-radius:6px;font-family:inherit;font-size:19px;font-weight:900;letter-spacing:3px;box-shadow:0 4px 0 #101208}
+.gbBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #101208}
+.gbBtn:disabled{opacity:.45}
+#pressStartBtn{animation:gbFlash 1.6s steps(1,end) infinite}
+@keyframes gbFlash{0%,55%{background:#101208;color:#fff}56%,100%{background:#f4f4e8;color:#101208}}
+.gbHint{font-size:12px;font-weight:700;color:#3a3d33;min-height:16px}
+#titleAuth{margin-top:12px;background:#e8ead8;border:3px solid #22241e;border-radius:10px;padding:14px;text-align:left;color:#22241e}
+#titleAuth[hidden]{display:none}
+#titleAuth h2{margin:0 0 6px;font-size:19px}
+#titleAuth label{color:#3a3d33}
+#titleAuth input,#titleAuth select{background:#f7f7ec;color:#161810;border:2px solid #6a6e60}
+#titleAuth small{color:#4a4d40}
+#titleAuth .switch{color:#22241e;font-size:14px;align-items:flex-start}
+#titleAuth .switch input{margin-top:3px}
+.gbControls{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:0 6px}
+.gbDPad{position:relative;width:74px;height:74px}
+.gbDPad:before,.gbDPad:after{content:"";position:absolute;background:#262922;border-radius:6px;box-shadow:inset 0 2px 0 #4a4d45}
+.gbDPad:before{left:25px;top:0;width:24px;height:74px}
+.gbDPad:after{left:0;top:25px;width:74px;height:24px}
+.gbAB{display:flex;gap:14px;transform:rotate(-18deg)}
+.gbAB span{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c94f7c,#7a1f45);color:#f7dbe6;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 4px 0 #4d1229}
+.gbPills{display:flex;gap:18px;justify-content:center;margin-top:14px;color:#5a5d4f;font-size:10px;font-weight:900;letter-spacing:2px}
+.gbPills i{display:block;width:44px;height:10px;border-radius:99px;background:#6a6e60;transform:rotate(-18deg);margin:0 auto 3px;box-shadow:inset 0 2px 0 #8f917f}
+@media(max-height:760px){.gbControls,.gbPills{display:none}.gbShell{padding:14px 14px 18px}}
+@media(prefers-reduced-motion:reduce){#pressStartBtn{animation-duration:3.2s}}
+.tosScroll{max-height:46vh;overflow:auto;border:1px solid #4a3d75;border-radius:10px;padding:12px;background:#14101f}
+</style></head><body>
+<header><div class="brandwrap"><h1>Pro Liberis</h1><span id="conn" class="badge">Local mode</span></div><span class="version">v1.4</span><div class="subtitle">Admin panel app<br>For<br>Rare Candy Reserve team</div><div class="quote" id="dailyQuote"></div>
+<button onclick="showSheet()">📋 Inventory</button><button class="primary" onclick="newListing()">＋ New listing</button>
+<button onclick="showOrders()">🧾 Orders <span id="orderCount"></span></button>
+<button onclick="showOffers()">🔨 Offers <span id="offerCount"></span></button>
+<button onclick="syncSite()">↻ Sync site</button><button onclick="showChat()">💬 Chat <span id="chatUnread"></span></button><button onclick="showTeam()">👥 Team</button><button onclick="showMod()">🛡 Moderator panel</button><button onclick="openNotifyPopup(true)">🔔 Alerts</button><button onclick="showTOS()">📜 TOS</button><button onclick="lockApp()">🔒 Lock</button></header>
+<div id="previewBanner"></div><div id="intro" onclick="skipIntro()"><div id="loaderSlot"><svg id="loaderIcon" viewBox="0 0 100 100" aria-label="loading"><path d="M5 50 Q50 5 95 50 Q50 88 5 50Z" fill="none" stroke="#ffb84f" stroke-width="6"/><circle cx="50" cy="48" r="17" fill="#4fd8ff"/><circle cx="50" cy="48" r="7" fill="#14101f"/><path d="M35 72 Q38 92 55 88 M62 70 L78 88" stroke="#ffb84f" stroke-width="6" fill="none"/></svg></div><div class="introRCR">Rare Candy<br>Reserve</div><div class="introTeam">Pro Libera &amp; Vita Nova Studios Team</div><small>Loading… tap to skip</small></div>
+<div id="titleGate" hidden role="dialog" aria-label="Rare Candy Reserve title screen">
+<div class="gbShell">
+<button id="gbMute" onclick="toggleTitleMusic()" aria-label="Mute title music" title="Title music on/off">🔊</button>
+<div class="gbTop"><span class="dot"></span> DOT MATRIX WITH STEREO SOUND</div>
+<div class="gbBezel"><div class="gbBezelLabel"><span>BATTERY</span><span class="lines"></span><span>PRO LIBERIS</span></div>
+<canvas id="gbCanvas" width="320" height="288" aria-label="8-bit runner animation: hero running and jumping, throwing spears at skeletons and zombies, collecting coins"></canvas></div>
+<div class="gbMenu">
+<div class="gbTitle">RARE CANDY RESERVE</div>
+<div class="gbSub">ADMIN QUEST · v1.4</div>
+<button class="gbBtn" id="pressStartBtn" onclick="pressStart()">▶ PRESS START</button>
+<button class="gbBtn" id="twoPlayerBtn" onclick="pressTwoPlayer()" disabled>👥 2-PLAYER</button>
+<div class="gbHint" id="titleHint">PRESS START to sign in</div>
+<div id="titleAuth" hidden><h2 id="authTitle">🔐 Admin login</h2><div id="authBody"></div>
+<p><small>Credentials are salted + hashed on this device (PBKDF2). Nothing is stored or backed up in plaintext.</small></p></div>
+</div>
+<div class="gbControls" aria-hidden="true"><div class="gbDPad"></div><div class="gbAB"><span>B</span><span>A</span></div></div>
+<div class="gbPills" aria-hidden="true"><span><i></i>SELECT</span><span><i></i>START</span></div>
+</div></div>
+<div id="notifyGate" hidden role="dialog" aria-modal="true" aria-labelledby="notifyTitle"><div class="notifyCard">
+<h2 id="notifyTitle">🔔 Turn on push notifications?</h2>
+<p>Get a phone/computer alert when <b>someone messages you</b>, a <b>sale or new order comes in</b>, someone makes an <b>offer</b>, or an <b>important site notification</b> lands.</p>
+<div class="notifyPrefs">
+<label class="switch"><input type="checkbox" id="np_messages" checked> 💬 Messages</label>
+<label class="switch" data-seller-notify><input type="checkbox" id="np_sales" checked> 🧾 Sales + new orders</label>
+<label class="switch" data-seller-notify><input type="checkbox" id="np_offers" checked> 🔨 Offers</label>
+<label class="switch"><input type="checkbox" id="np_important" checked> 🚨 Important site notifications</label>
+</div>
+<div data-seller-notify><label>Push enrollment code (only if Chris gave you one — for true server push)</label>
+<input id="notifyEnrollCode" type="password" autocomplete="off" placeholder="Leave blank for in-app alerts"></div>
+<p class="notifyStatus" id="notifyStatus"><small>Tap Enable and allow notifications in the browser popup. For lock-screen push, install this app to the Home Screen first (iPhone especially).</small></p>
+<p><button class="primary" onclick="enableNotifications()">🔔 Enable notifications</button>
+<button onclick="testNotification()">Send test</button>
+<button onclick="dismissNotifyPopup()">Not now</button></p>
+<p><small>Seller alerts (sales, orders, offers, cashouts) only go to the owner or members with <b>Allow Admin Rights</b> ticked. Chat-only members can only get message alerts.</small></p>
+</div></div><main>
+<section id="sheetView" data-admin-only>
+<div class="card globalSearch"><h2>🔎 Search everything</h2>
+<p><small>Search inventory, orders, reports, sales, cashout notices, offers, chat, team and tasks. Seller results are admin-only.</small></p>
+<div class="searchGrid"><input id="q" type="search" placeholder="Search by SKU, #, name, category, or date" aria-label="Search by SKU, number, name, category, or date" oninput="globalSearch()">
+<select id="searchScope" aria-label="Search scope" onchange="globalSearch()"><option value="all">Everything</option><option value="inventory">Inventory</option><option value="orders">Orders</option><option value="reports">Reports</option><option value="sales">Sales</option><option value="cashouts">Cashout notices</option><option value="offers">Offers</option><option value="chat">Chat</option><option value="team">Team</option><option value="tasks">Tasks</option></select>
+<input id="searchDate" type="date" aria-label="Search date" onchange="globalSearch()">
+<button onclick="clearGlobalSearch()">Clear</button></div>
+<div class="scopeChips" id="scopeChips"></div>
+<p><button onclick="syncSearchData(true)">↻ Sync reports, sales &amp; cashouts</button> <span id="searchSyncMsg"><small>Site sync needs operator sign-in (device ID). Local records search instantly.</small></span></p>
+<div id="globalResults" aria-live="polite"><p><small>Type a SKU, order #, name, category, or date — for example a SKU, “cashout”, “shipped”, or 2026-12-11.</small></p></div>
+<details><summary><b>＋ Add a report / sale / cashout notice</b></summary>
+<div class="grid"><div><label>Type</label><select id="noticeType"><option value="cashouts">Cashout notice</option><option value="reports">Report</option><option value="sales">Sale</option></select>
+<label>Title / name</label><input id="noticeTitle" placeholder="PayPal cashout, marketplace payout…"></div>
+<div><label>Amount $ (optional)</label><input id="noticeAmount" type="number" step="0.01" min="0">
+<label>Date</label><input id="noticeDate" type="date"></div></div>
+<label>Note / reference #</label><input id="noticeNote" placeholder="Reference, platform, buyer, category…">
+<p><button class="primary" onclick="addLocalNotice()">Save notice</button></p></details></div>
+<div class="bar">
+<select id="catFilter" onchange="renderSheet()" style="width:auto"><option value="">All categories</option></select>
+<button onclick="exportCSV()">Export CSV</button></div>
+<div style="overflow:auto"><table><thead><tr><th>Photo</th><th>SKU</th><th>Name</th><th>Category</th><th>Price</th><th>Qty</th><th>Variables</th><th>Status</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<p><small>Tap a row to edit. SKU auto-assigned (RCR-0001…). “Currently Sold Out!” toggle is here and in the editor.</small></p>
+<div class="card"><h3>☁️ iCloud / Photos — bulk pictures</h3>
+<p><small>Pull pictures in bulk with the file picker: on iPhone/iPad choose <b>Photos</b> or <b>iCloud Drive</b>; on PC choose your iCloud Drive folder; on the RG476H choose Files/Downloads. A web/PWA app cannot silently read or write your iCloud account — Apple requires you to pick files coming in and use the share sheet going out, so there is no background iCloud sync.</small></p>
+<div class="bulkGrid"><div><label>Bulk pull from iCloud / Photos</label><input type="file" id="bulkPhotoInput" accept="image/*" multiple onchange="bulkPullPhotos(event)">
+<label>What to do with pulled pictures</label><select id="bulkMode"><option value="drafts">Make one draft listing per picture</option><option value="current">Add all to listing currently open in editor</option><option value="first">Add all to first / selected listing below</option></select>
+<label>Selected listing (for “add all”)</label><select id="bulkListing"></select></div>
+<div><label>Bulk send back to iCloud / Files</label><p><button class="primary" onclick="bulkSharePhotos()">☁️ Share listing photos…</button> <button onclick="bulkDownloadPhotos()">⬇ Download photos</button></p>
+<p><small>Share opens your device share sheet — pick <b>Save to Files → iCloud Drive</b> (iPhone/iPad/Mac) or your files app. If sharing files is not supported, Download saves them one by one. Remote site photos that block download are listed so you can open them instead.</small></p><div id="bulkMsg"></div></div></div></div>
+</section>
+<section id="editView" data-admin-only hidden>
+<button onclick="showSheet()">← Back to inventory</button>
+<div class="grid"><div class="card"><h2 id="editTitle">Listing</h2>
+<label>Name</label><input id="f_name"><label>SKU</label><input id="f_sku">
+<div class="grid"><div><label>Price $</label><input id="f_price" type="number" step="0.01" min="0"></div>
+<div><label>Qty</label><input id="f_qty" type="number" min="0"></div></div>
+<label>Category</label><input id="f_category" list="cats"><datalist id="cats"></datalist>
+<label>Tags (comma separated)</label><input id="f_tags">
+<label>Description</label><textarea id="f_desc" rows="4"></textarea>
+<label>Variables — one per line: Label | price</label><textarea id="f_vars" rows="4"></textarea>
+<label class="switch"><input type="checkbox" id="f_soldout"> Mark for “Currently Sold Out!”</label>
+<label class="switch"><input type="checkbox" id="f_offer" checked> Enable “Make an Offer” 🔨</label>
+<p><button class="primary" onclick="saveListing()">💾 Save listing</button>
+<button class="danger" data-owner-only onclick="deleteListing()">🗑 Delete (owner only)</button></p>
+<p id="saveMsg"><small></small></p></div>
+<div><div class="card"><h3>Photos (all of them)</h3><div class="photos" id="photoList"></div>
+<label>Add photos — bulk pick from iCloud Drive / Photos / Files</label><input type="file" id="photoInput" accept="image/*" multiple onchange="addPhotos(event)"><p><small>Pick many at once. On Apple devices the picker can browse Photos + iCloud Drive; the app itself has no direct iCloud account access.</small></p>
+<label>Or photo URL</label><input id="photoUrl" placeholder="https://…"><button onclick="addPhotoUrl()">Add URL</button>
+<h3>Photo editor</h3><canvas id="editCanvas" width="640" height="640"></canvas>
+<div class="bar" style="margin-top:8px">
+<button onclick="applyFilter('none')">Original</button><button onclick="applyFilter('vivid')">Vivid</button>
+<button onclick="applyFilter('vivid-cool')">Vivid Cool</button><button onclick="applyFilter('vivid-warm')">Vivid Warm</button>
+<button onclick="applyFilter('dramatic')">Dramatic</button><button onclick="applyFilter('mono')">Mono</button>
+<button class="gold" onclick="autoFix()">✨ Auto Fix</button>
+<button onclick="cropSquare()">✂ Crop square</button><button onclick="autoFit()">⛶ Auto-fit listing</button>
+<button class="primary" onclick="useEditedPhoto()">Use edited photo</button></div>
+<p><small>Tap a photo to load it here. iPhone SE-style Vivid / Vivid Cool; Auto Fix balances light + contrast.</small></p></div>
+<div class="card paylinks"><h3>Pay links (auto-made on save)</h3><div id="payLinks"></div>
+<label>PayPal email (for PayPal link)</label><input id="cfg_paypal" placeholder="you@example.com" onchange="saveCfg()">
+<label>Cash App $cashtag</label><input id="cfg_cash" onchange="saveCfg()">
+<label>Offer alert email</label><input id="cfg_email" placeholder="alerts go here" onchange="saveCfg()">
+<p><small>Cash App links can't pre-fill a note — buyer writes the SKU in the note. PayPal link carries item + SKU.</small></p></div>
+</div></div></section>
+<section id="ordersView" data-admin-only hidden><button onclick="showSheet()">← Back</button>
+<div class="card"><h2>🧾 Orders</h2><p id="orderSummary"></p>
+<p><button onclick="syncOrders()">↻ Sync site orders</button> <button class="primary" onclick="addOrder()">＋ Add order</button></p>
+<div id="orderList"></div>
+<p><small>Tracking auto-updates once a shipping label is printed — coming later; for now type carrier + tracking by hand.</small></p></div></section>
+<section id="offersView" data-admin-only hidden><button onclick="showSheet()">← Back</button>
+<div class="card"><h2>🔨 Make an Offer inbox</h2><div id="offerList"></div>
+<h3>Test the buyer button</h3><div class="paylinks"><a class="offer" href="#" onclick="buyerOffer(event)">🔨 Make an Offer</a></div></div></section>
+
+<section id="chatView" hidden><button onclick="showSheet()" data-admin-only>← Back</button>
+<div class="card"><h2>💬 Team chat</h2><p id="chatIdentity"></p>
+<div class="chatTabs"><button id="chatTabInbox" onclick="setChatTab('inbox')">📥 Inbox (DMs) <span id="inboxUnread"></span></button><button id="chatTabPublic" onclick="setChatTab('public')">🌐 Public member chat</button></div>
+<div id="dmPane"><label>Message member</label><select id="dmPartner" onchange="renderChat()"></select><div id="dmThread" class="chatThread"></div>
+<label>Direct message</label><textarea id="dmText" rows="3" maxlength="1000" placeholder="Small inbox message…"></textarea><p><button class="primary" onclick="sendDM()">Send DM</button> <button onclick="syncSiteDMs()">↻ Sync site DM inbox</button></p><div id="siteDmList"></div></div>
+<div id="publicPane" hidden><div id="publicThread" class="chatThread"></div>
+<label>Public message — your signed badge shows beside your name</label><textarea id="publicText" rows="3" maxlength="1000" placeholder="Say it to the members…"></textarea><p><button class="primary" onclick="sendPublic()">Post to public chat</button> <button onclick="syncSitePublic()">↻ Sync site public chat</button></p></div>
+<p><small>Chat in this app is saved on this device and works offline. Optional site sync uses the existing site DM/public-chat APIs when operator/member device sign-in is present; site DMs auto-delete after 24 hours by site rule. Badges are uploaded + signed by the owner in Team management.</small></p></div></section>
+<section id="teamView" data-admin-only hidden><button onclick="showSheet()">← Back</button>
+<div class="card"><h2>👥 Team management</h2><p><small>Invite by email — they still need the app login you set / a one-time code you issue in the Moderator panel. Invite codes are shown once; only their hash is kept.</small></p>
+<label>Member display name</label><input id="inviteName" placeholder="Name shown in chat"><label>Invite email</label><input id="inviteEmail" type="email" placeholder="teammate@example.com">
+<label>Role</label><select id="inviteRole"><option>member</option><option>mod</option><option>admin</option></select>
+<p><button class="primary" onclick="inviteTeam()">✉ Invite by email</button></p>
+<div class="accessNote"><b>🔐 Full-control access rule:</b> members can use Chat (small DM inbox + public member chat) only. Inventory, Orders, Offers/sales, content review, Team and Moderator panels stay hidden unless you tick <b>“Allow Admin Rights”</b> on that member below. Use <b>Preview as member</b> to see exactly what they see. This gate is enforced in this app; for members on their own devices, the site/server must also enforce the same permission before real sales/content data is sent to them.</div>
+<h3>🏅 Your owner badge</h3><p id="ownerBadgePreview"></p><label>Badge name</label><input id="ownerBadgeLabel" placeholder="Owner / Founder"><label>Upload badge picture</label><input type="file" accept="image/*" onchange="uploadOwnerBadge(event)"><p><button onclick="signOwnerBadge()">✍ Sign + save owner badge</button> <button class="danger" onclick="removeOwnerBadge()">Remove</button></p>
+<div id="teamList"></div></div>
+<div class="card"><h2>✅ Taken care of</h2><div class="bar"><input id="taskText" placeholder="New task / thing to take care of"><input id="taskWho" placeholder="Who (optional)" style="flex:0 1 150px"><button class="primary" onclick="addTask()">Add</button></div><div id="taskList"></div></div>
+<div class="card"><h2>⚙ User options</h2><p id="whoAmI"></p>
+<label>Current password / PIN (to change login)</label><input id="set_current" type="password" autocomplete="current-password">
+<label>New username</label><input id="set_user">
+<label>Login type</label><select id="set_mode"><option value="password">Password</option><option value="pin">4-digit PIN</option></select>
+<label>New password / PIN</label><input id="set_secret" type="password" autocomplete="new-password">
+<label>New secret recovery phrase</label><input id="set_phrase" type="password">
+<p><button class="primary" onclick="changeLogin()">Save login changes</button> <button onclick="exportHashedBackup()">⬇ Hashed backup (no plaintext)</button> <button onclick="lockApp()">🔒 Lock now</button></p>
+<p><small>No plaintext Drive backup — that would hand anyone the keys. Keep your phrase in your own password manager.</small></p></div></section>
+<section id="modView" data-admin-only hidden><button onclick="showSheet()">← Back</button>
+<div class="card"><h2>🛡 Moderator panel</h2>
+<p><button onclick="syncMembers()">↻ Sync site members</button> <button onclick="syncFlags()">↻ Review queue (site flags)</button></p>
+<p id="modMsg"><small>Site actions use the existing operator/team APIs and need operator sign-in (device ID). Server enforces role caps + audit log.</small></p>
+<h3>Members</h3><div id="memberList"><p><small>Sync to load members. Silence / unsilence / reset profile layout / delete profile / set role run server-side when signed in.</small></p></div>
+<h3>Review queue — sales, submissions &amp; content</h3><div id="flagList"></div>
+<div class="bar"><input id="revText" placeholder="Add sale/submission to review (what they claim)"><button class="primary" onclick="addReview()">Add</button></div><div id="reviewList"></div>
+<p><small>Approve keeps it up; Remove takes it down locally and flags it for site removal. Deleting a member's posts on the site happens via profile delete / ban (posts stop showing server-side) until a per-post API is wired.</small></p></div></section>
+<section id="tosView" hidden><button onclick="showChat()">← Back</button>
+<div class="card"><h2>📜 Terms of Service — app + site (staged, TOS-2026-12-11-v1)</h2>
+<p><b>Best-effort protective draft.</b> Full text ships with this app as <b>LEGAL-TOS-APP-AND-SITE-STAGED.md</b> and is summarized below. It is staged for the live site signup later (after this app is complete) and is not live until Chris approves/pushes it. It is not legal advice, and no TOS can eliminate all liability — fraud, willful misconduct, and non-waivable consumer/personal-injury claims cannot be waived by contract. Florida attorney review recommended before relying on it.</p>
+<div class="tosScroll">
+<h3>Key protective terms</h3>
+<ul>
+<li><b>Agreement + eligibility:</b> creating an account, signing in, or checking the Terms box accepts the Terms; 18+ only; adult/creator areas need separate verification where offered.</li>
+<li><b>Your account, your responsibility:</b> all activity under your login/PIN/invite code/device is yours; keep credentials secret; team/admin access is a revocable privilege.</li>
+<li><b>No misuse:</b> no illegal, counterfeit, stolen, deceptive, or unsafe goods/content; no harassment, scams, spam, bots, fake engagement, fee evasion, security bypass, paywall/age-gate evasion, or IP/privacy violations. Zero tolerance for anything involving minors sexually/exploitatively.</li>
+<li><b>Your content, your liability:</b> you keep ownership, grant RCR a license to host/display/promote it to run the Service, and warrant you have the rights. We may review, flag, hold, hide, or remove content anytime without liability. Only the owner permanently deletes seller content.</li>
+<li><b>Marketplace is a venue:</b> unless RCR is expressly the seller, each sale is buyer↔seller only. Sellers own listings, authenticity, taxes, shipping, returns, refunds. We do not guarantee users, items, payments, or completion, and are not liable for user disputes or in-person interactions, to the fullest extent permitted by law.</li>
+<li><b>Payments are third-party:</b> PayPal/Cash App/Stripe/carriers have their own terms; holds, chargebacks, fees, and outages are theirs. Payouts may be delayed/withheld for fraud, disputes, or legal holds. You handle your taxes.</li>
+<li><b>Adult/creator (if offered):</b> verified adults only, lawful jurisdictions only; creators verify consent/adulthood of everyone depicted and keep required records; submissions may be scanned/reviewed/held/removed.</li>
+<li><b>IP:</b> RCR names, design, software, and materials are protected; no copying/reverse-engineering beyond what law permits. Copyright notice process in full text.</li>
+<li><b>“As is” + liability cap:</b> no warranties; not liable for indirect/consequential/lost-profit/data damages; total liability capped at the greater of amounts paid to RCR in prior 12 months or $50 — except liability that cannot be limited by law.</li>
+<li><b>Release + indemnity:</b> you assume risk of user interactions/transactions and indemnify RCR/owner/team/moderators for claims from your use, content, sales, violations, taxes, and user disputes.</li>
+<li><b>Removal/termination:</b> we may silence, suspend, limit, or terminate accounts/listings/access anytime, with or without notice.</li>
+<li><b>Disputes:</b> 30-day informal resolution first; Florida law; binding individual arbitration in Florida (small-claims and IP/injunction exceptions), jury + class/collective waiver, 30-day arbitration opt-out by email. Non-waivable rights preserved.</li>
+</ul>
+</div>
+<h3>What the owner/admin can see</h3>
+<ul>
+<li><b>Owner (Chris):</b> everything needed to run the shop/community — profiles, listings and photos, orders, sales, offers, cashout/payout notices, customer notes, shipping/tracking, reports, disputes, moderation flags, badges, and team permissions.</li>
+<li><b>Members with “Allow Admin Rights” ticked:</b> seller panels — inventory, orders, offers/sales, reports, cashouts, content review, team and moderator tools.</li>
+<li><b>Chat-only team members:</b> chat and signed badges only. They cannot see seller content, orders, sales, cashouts, reports, or customer notes.</li>
+<li><b>Moderators:</b> member list, reports/flags, and reported or flagged content/messages so they can silence, flag, approve, or hold content for the owner.</li>
+<li><b>Messages:</b> site DMs auto-delete after 24 hours. DMs are not a private vault: automated safety checks may flag messages (for example off-site payment steering), and reported/flagged messages can be reviewed by the owner/moderators for safety, fraud, disputes, or legal reasons.</li>
+<li><b>Creator/adult content:</b> verification status, catalogue/PPV submissions, and nudity/safety flags can be reviewed before/after posting.</li>
+</ul>
+<h3>Only the owner deletes seller content</h3>
+<p>Only the owner can permanently delete seller content — listings, listing photos, orders, sales/submissions, offers, and cashout notices. Admins/moderators may hide, silence, flag, approve, or hold content pending owner review, but they cannot permanently delete seller content.</p>
+<h3>Signup agreement</h3>
+<p>By creating an account you agree to these Terms and understand the admin visibility above. Push notifications are optional and only for categories you allow. Cookies/local storage keep you signed in and remember device/alert settings.</p>
+<p><label class="switch"><input type="checkbox" id="tosAgree" onchange="acceptTOS(this.checked)"> I agree to the Terms of Service (TOS-2026-12-11-v1) and understand what the owner/admin can see.</label></p><p id="tosAcceptState"><small></small></p>
+<p><small>Staged draft — add this checkbox + link on the live signup form only after Chris taps to push.</small></p>
+</div></section>
+<div class="card"><h3>🍪 Cookies &amp; sign-in — plain answer</h3>
+<p>Yes — enable cookies for rarecandyreserve.org. The site uses them (and local storage) to keep you signed in as operator, remember your device for the admin APIs, load faster, and keep alert settings. Without cookies you'd sign in every time and saves/alerts can fail. This app stores inventory locally on the device and only talks to the site APIs when you tap Sync/Save while signed in.</p></div>
+</main><nav class="bottomnav"><button data-nav="sheet" data-admin-only onclick="showSheet()">📋<br>Inventory</button><button data-admin-only onclick="newListing()">＋<br>New</button><button data-nav="orders" data-admin-only onclick="showOrders()">🧾<br>Orders</button><button data-nav="offers" data-admin-only onclick="showOffers()">🔨<br>Offers</button><button data-nav="chat" onclick="showChat()">💬<br>Chat</button><button data-nav="team" data-admin-only onclick="showTeam()">👥<br>Team</button><button data-nav="mod" data-admin-only onclick="showMod()">🛡<br>Mod</button></nav><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);const SITE='https://rarecandyreserve.org';
+let cfg=JSON.parse(localStorage.getItem('rcr_cfg')||'{"cash":"$Rarecandyreserve","paypal":"","email":""}');
+let items=JSON.parse(localStorage.getItem('rcr_items')||'null');
+let offers=JSON.parse(localStorage.getItem('rcr_offers')||'[]');
+let orders=JSON.parse(localStorage.getItem('rcr_orders')||'[]');
+if(!items){items=[
+ {id:'dicks-gift-card-80',sku:'RCR-0001',name:"$80 Dick's Sporting Goods Digital Gift Card — 35% Off",category:'Gift Cards',tags:'gift card,digital',price:52,qty:1,soldout:false,offer:true,desc:'Digital delivery only.',vars:[],photos:[SITE+'/images/dicks-gift-card-80.svg']},
+ {id:'tsp',sku:'RCR-0002',name:'TSP — Modded Trimui Smart Pro (CrossMix, 128GB)',category:'Handhelds',tags:'trimui,modded',price:101.20,qty:3,soldout:false,offer:true,desc:'Modded to order.',vars:[{label:'Fully decked out',price:101.20},{label:'Machine only',price:87.40}],photos:[SITE+'/images/trimui-smart-pro-black.jpg',SITE+'/images/trimui-smart-pro.jpg']},
+ {id:'enamel-pins',sku:'RCR-0003',name:'Enamel Pins — Choose Your Pin',category:'Collectibles',tags:'pins,retro',price:5,qty:40,soldout:false,offer:true,desc:'Retro $9 / regular $5.',vars:[{label:'Regular pin',price:5},{label:'Retro pin',price:9}],photos:[SITE+'/images/dec5-46-pins-default.jpg']},
+ {id:'starter-ornaments',sku:'RCR-0004',name:'Starter Trio Ornaments — Set of 3',category:'3D Prints',tags:'christmas,ornament,silk',price:16,qty:10,soldout:false,offer:true,desc:'Your choice of 3, curved hooks + replacements.',vars:[],photos:[]}
+];persist();}
+let cur=null,editImg=null;
+function persist(){localStorage.setItem('rcr_items',JSON.stringify(items));localStorage.setItem('rcr_offers',JSON.stringify(offers));localStorage.setItem('rcr_orders',JSON.stringify(orders));const oc=$('orderCount');if(oc)oc.textContent=orders.filter(o=>!o.shipped).length?'('+orders.filter(o=>!o.shipped).length+' to ship)':'';}
+function saveCfg(){cfg={paypal:$('cfg_paypal').value.trim(),cash:$('cfg_cash').value.trim()||'$Rarecandyreserve',email:$('cfg_email').value.trim()};localStorage.setItem('rcr_cfg',JSON.stringify(cfg));renderPay();}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200);}
+function money(n){return '$'+Number(n||0).toFixed(2);}
+function nextSku(){let m=0;items.forEach(i=>{const n=parseInt((i.sku||'').replace(/\D/g,''));if(n>m)m=n;});return 'RCR-'+String(m+1).padStart(4,'0');}
+function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'listing-'+Date.now();}
+function hideAll(){['sheetView','editView','offersView','ordersView','teamView','modView','chatView','tosView'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});}
+function showSheet(){if(!requireAdmin())return;hideAll();$('sheetView').hidden=false;renderSheet();renderBulkListings();}
+function renderSheet(){if(!canAdmin()){const r=$('rows');if(r)r.innerHTML='';return;}const cats=[...new Set(items.map(i=>i.category).filter(Boolean))];
+ $('catFilter').innerHTML='<option value="">All categories</option>'+cats.map(c=>'<option '+( $('catFilter').value===c?'selected':'')+'>'+c+'</option>').join('');
+ $('cats').innerHTML=cats.map(c=>'<option value="'+c+'">').join('');
+ const q=$('q').value.toLowerCase(),cf=$('catFilter').value;
+ $('rows').innerHTML=items.filter(i=>(!cf||i.category===cf)&&(!q||JSON.stringify(i).toLowerCase().includes(q))).map(i=>
+ '<tr onclick="editListing(\''+i.id+'\')" style="cursor:pointer"><td>'+(i.photos&&i.photos[0]?'<img src="'+i.photos[0]+'">':'🍬')+'</td><td>'+(i.sku||'')+'</td><td><b>'+i.name+'</b><br><small>'+(i.tags||'')+'</small></td><td>'+(i.category||'')+'</td><td>'+money(i.price)+'</td><td>'+(i.qty??'')+'</td><td>'+((i.vars||[]).length||'—')+'</td><td>'+(i.soldout?'<span class="soldout">Currently Sold Out!</span>':'<span class="badge">Live</span>')+'<br><label class="switch" onclick="event.stopPropagation()"><input type="checkbox" '+(i.soldout?'checked':'')+' onchange="toggleSold(\''+i.id+'\',this.checked)"> Sold out</label></td><td><button>Edit</button></td></tr>').join('')||'<tr><td colspan="9">No listings yet.</td></tr>';
+ $('offerCount').textContent=offers.length?'('+offers.length+')':'';renderBulkListings();}
+function toggleSold(id,v){const i=items.find(x=>x.id===id);i.soldout=v;persist();renderSheet();pushSite(i);}
+function newListing(){if(!requireAdmin())return;cur={id:'',sku:nextSku(),name:'',category:'',tags:'',price:0,qty:1,soldout:false,offer:true,desc:'',vars:[],photos:[]};openEditor();}
+function editListing(id){cur=JSON.parse(JSON.stringify(items.find(x=>x.id===id)));openEditor();}
+function openEditor(){hideAll();$('editView').hidden=false;
+ $('editTitle').textContent=cur.name||'New listing';
+ $('f_name').value=cur.name;$('f_sku').value=cur.sku||nextSku();$('f_price').value=cur.price;$('f_qty').value=cur.qty??1;
+ $('f_category').value=cur.category||'';$('f_tags').value=cur.tags||'';$('f_desc').value=cur.desc||'';
+ $('f_vars').value=(cur.vars||[]).map(v=>v.label+' | '+v.price).join('\n');
+ $('f_soldout').checked=!!cur.soldout;$('f_offer').checked=cur.offer!==false;
+ $('cfg_paypal').value=cfg.paypal||'';$('cfg_cash').value=cfg.cash||'$Rarecandyreserve';$('cfg_email').value=cfg.email||'';
+ renderPhotos();renderPay();window.scrollTo(0,0);}
+function collect(){cur.name=$('f_name').value.trim();cur.sku=$('f_sku').value.trim()||nextSku();
+ cur.price=parseFloat($('f_price').value)||0;cur.qty=parseInt($('f_qty').value)||0;
+ cur.category=$('f_category').value.trim();cur.tags=$('f_tags').value.trim();cur.desc=$('f_desc').value;
+ cur.vars=$('f_vars').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|');return{label:(p[0]||'').trim(),price:parseFloat(p[1])||cur.price};});
+ cur.soldout=$('f_soldout').checked;cur.offer=$('f_offer').checked;if(!cur.id)cur.id=slug(cur.name);return cur;}
+async function saveListing(){collect();if(!cur.name){toast('Give it a name first');return;}
+ const ix=items.findIndex(x=>x.id===cur.id);if(ix>=0)items[ix]=JSON.parse(JSON.stringify(cur));else items.push(JSON.parse(JSON.stringify(cur)));
+ persist();renderPay();toast('Saved ✔ Pay links updated');$('saveMsg').innerHTML='<small>Saved on this device. Pushing to site…</small>';await pushSite(cur);}
+function deleteListing(){if(!requireOwnerDelete('listings'))return;if(!confirm('Delete this listing? Owner only.'))return;items=items.filter(x=>x.id!==cur.id);persist();showSheet();toast('Deleted');}
+function paypalLink(i){if(!cfg.paypal)return null;const p=new URLSearchParams({cmd:'_xclick',business:cfg.paypal,item_name:i.name+' ('+i.sku+')',item_number:i.sku,amount:Number(i.price).toFixed(2),currency_code:'USD'});return 'https://www.paypal.com/cgi-bin/webscr?'+p;}
+function cashLink(i){return 'https://cash.app/'+(cfg.cash||'$Rarecandyreserve').replace(/^\$?/,'$')+'/'+Number(i.price).toFixed(2);}
+function renderPay(){if(!cur)return;collect();const pp=paypalLink(cur);
+ $('payLinks').innerHTML=(pp?'<a class="pp" target="_blank" href="'+pp+'">PayPal — '+money(cur.price)+'</a>':'<p><small>Add your PayPal email below to auto-make the PayPal link.</small></p>')
+ +'<a class="ca" target="_blank" href="'+cashLink(cur)+'">Cash App '+cfg.cash+' — '+money(cur.price)+'</a>'
+ +(cur.offer?'<a class="offer" href="#" onclick="buyerOffer(event)">🔨 Make an Offer</a>':'');}
+function renderPhotos(){$('photoList').innerHTML=(cur.photos||[]).map((p,ix)=>'<figure><img src="'+p+'" onclick="loadToCanvas(cur.photos['+ix+'])"><br><button onclick="makeDefault('+ix+')">★ Default</button>'+(isOwner()?' <button class="danger" onclick="delPhoto('+ix+')">✕</button>':'')+'</figure>').join('')||'<small>No photos yet.</small>';}
+function makeDefault(ix){const p=cur.photos.splice(ix,1)[0];cur.photos.unshift(p);renderPhotos();}
+function delPhoto(ix){if(!requireOwnerDelete('listing photos'))return;cur.photos.splice(ix,1);renderPhotos();}
+function addPhotoUrl(){const u=$('photoUrl').value.trim();if(u){cur.photos.push(u);$('photoUrl').value='';renderPhotos();}}
+function addPhotos(ev){[...ev.target.files].forEach(f=>{const r=new FileReader();r.onload=()=>{cur.photos.push(r.result);renderPhotos();loadToCanvas(r.result);};r.readAsDataURL(f);});}
+function loadToCanvas(src){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{editImg=img;drawFit(img,'none');};img.onerror=()=>toast('Photo blocked cross-origin editing — upload the file instead');img.src=src;}
+function drawFit(img,filter){const c=$('editCanvas'),x=c.getContext('2d');const s=Math.min(640/img.width,640/img.height);
+ c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);x.filter=filter;x.drawImage(img,0,0,c.width,c.height);}
+const FILTERS={none:'none',vivid:'saturate(1.6) contrast(1.12) brightness(1.05)','vivid-cool':'saturate(1.55) contrast(1.12) brightness(1.04) hue-rotate(-12deg)','vivid-warm':'saturate(1.55) contrast(1.1) brightness(1.06) sepia(0.28)',dramatic:'contrast(1.35) saturate(1.2) brightness(0.96)',mono:'grayscale(1) contrast(1.15)'};
+function applyFilter(f){if(editImg)drawFit(editImg,FILTERS[f]);}
+function autoFix(){if(!editImg)return;drawFit(editImg,'none');const c=$('editCanvas'),x=c.getContext('2d');
+ const d=x.getImageData(0,0,c.width,c.height),px=d.data;let lo=255,hi=0,sum=0,n=0;
+ for(let i=0;i<px.length;i+=16){const l=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];lo=Math.min(lo,l);hi=Math.max(hi,l);sum+=l;n++;}
+ const mean=sum/n,bright=Math.min(1.25,Math.max(0.8,128/Math.max(mean,1))),range=Math.max(hi-lo,1);
+ for(let i=0;i<px.length;i+=4){for(let k=0;k<3;k++){let v=(px[i+k]-lo)*255/range;v=128+(v-128)*1.08;px[i+k]=Math.max(0,Math.min(255,v*bright));}}
+ x.putImageData(d,0,0);toast('✨ Auto Fix applied');}
+function cropSquare(){const c=$('editCanvas'),s=Math.min(c.width,c.height),t=document.createElement('canvas');t.width=t.height=s;
+ t.getContext('2d').drawImage(c,(c.width-s)/2,(c.height-s)/2,s,s,0,0,s,s);c.width=c.height=s;c.getContext('2d').drawImage(t,0,0);}
+function autoFit(){cropSquare();const c=$('editCanvas'),t=document.createElement('canvas');t.width=t.height=1200;
+ t.getContext('2d').drawImage(c,0,0,1200,1200);c.width=c.height=1200;c.getContext('2d').drawImage(t,0,0);toast('Auto-fit 1200×1200 listing square');}
+function useEditedPhoto(){cur.photos.unshift($('editCanvas').toDataURL('image/jpeg',0.9));renderPhotos();toast('Edited photo set as default ✔');}
+function ding(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();
+ o.frequency.value=1320;g.gain.setValueAtTime(0.25,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.7);
+ o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+0.7);}catch(e){}}
+function askNotify(){openNotifyPopup(true);}
+function buyerOffer(ev){ev.preventDefault();const name=prompt('Your name?');if(!name)return;
+ const amt=prompt('Your offer $ ?');if(!amt)return;const contact=prompt('Email or phone so Chris can reply?')||'';
+ const o={id:Date.now(),item:cur?cur.name:'(listing)',sku:cur?cur.sku:'',name:name,amount:parseFloat(amt)||0,contact:contact,at:new Date().toLocaleString()};
+ offers.unshift(o);persist();ding();
+ notifyAdmin('offers','🔨 New offer!',name+' offered $'+o.amount+' on '+o.item,'offers');
+ if(cfg.email)location.href='mailto:'+cfg.email+'?subject='+encodeURIComponent('🔨 Offer: '+o.item)+'&body='+encodeURIComponent(name+' offered $'+o.amount+' ('+o.sku+'). Contact: '+contact);
+ toast('Offer sent 🔨');renderSheet();}
+function showOffers(){if(!requireAdmin())return;hideAll();$('offersView').hidden=false;
+ $('offerList').innerHTML=offers.map((o,ix)=>'<p>🔨 <b>$'+o.amount+'</b> — '+esc(o.item)+' ('+esc(o.sku)+')<br><small>'+esc(o.name)+' · '+esc(o.contact)+' · '+esc(o.at)+'</small>'+(isOwner()?' <button class="danger" onclick="deleteOffer('+ix+')">Delete (owner)</button>':' <small>Delete: owner only</small>')+'</p>').join('')||'<p>No offers yet.</p>';}
+function deleteOffer(ix){if(!requireOwnerDelete('offers'))return;if(!confirm('Delete this offer? Owner only.'))return;offers.splice(ix,1);persist();showOffers();}
+function deleteNotice(id){if(!requireOwnerDelete('cashout/report/sale notices'))return;if(!confirm('Delete this notice? Owner only.'))return;localNotices=localNotices.filter(n=>n.id!==id);persistSearch();globalSearch();}
+
+function esc(x){return String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function showOrders(){if(!requireAdmin())return;hideAll();$('ordersView').hidden=false;renderOrders();}
+function renderOrders(){if(!canAdmin()){const el=$('orderList');if(el)el.innerHTML='';return;}const un=orders.filter(o=>!o.shipped).length;
+ $('orderSummary').innerHTML='<b>'+orders.length+'</b> orders · <b>'+un+'</b> waiting to ship · <b>'+(orders.length-un)+'</b> shipped';
+ $('orderList').innerHTML=orders.map((o,ix)=>'<div class="card" id="order-'+esc(o.id||ix)+'"><b>'+esc(o.id||('Order '+(ix+1)))+'</b> · '+esc(o.at||'')+' · '+money(o.total||0)+(o.coupon?' · 🎄 '+esc(o.coupon):'')+
+ '<br>'+(o.lines||[]).map(l=>'• '+esc(l.name)+(l.varLabel?' — '+esc(l.varLabel):'')+' ×'+(l.qty||1)).join('<br>')+
+ (o.note?'<br>💬 Customer note: <i>'+esc(o.note)+'</i>':'')+
+ '<br><label class="switch"><input type="checkbox" '+(o.shipped?'checked':'')+' onchange="orders['+ix+'].shipped=this.checked;persist();renderOrders()"> Shipped</label> '+
+ '<input placeholder="Carrier (USPS/UPS…)" value="'+esc(o.carrier||'')+'" onchange="orders['+ix+'].carrier=this.value;persist()" style="width:130px"> '+
+ '<input placeholder="Tracking # (auto after label — later)" value="'+esc(o.tracking||'')+'" onchange="orders['+ix+'].tracking=this.value;persist()" style="width:220px"> '+
+ (isOwner()?'<button class="danger" onclick="deleteOrder('+ix+')">✕ Delete (owner)</button>':'<small>Delete: owner only</small>')+'</div>').join('')||'<p>No orders yet — Sync site orders or add one.</p>';}
+function deleteOrder(ix){if(!requireOwnerDelete('orders'))return;if(!confirm('Delete this order? Owner only.'))return;orders.splice(ix,1);persist();renderOrders();}
+function addOrder(){const name=prompt('Item name?');if(!name)return;const qty=parseInt(prompt('Qty?','1'))||1;
+ const varLabel=prompt('Variable/option (blank if none)?')||'';const total=parseFloat(prompt('Total paid $?','0'))||0;
+ const note=prompt('Customer note (blank if none)?')||'';
+ orders.unshift({id:'RCR-ORD-'+Date.now().toString(36).toUpperCase(),at:new Date().toLocaleString(),total:total,note:note,shipped:false,carrier:'',tracking:'',lines:[{name:name,varLabel:varLabel,qty:qty}]});
+ persist();renderOrders();toast('Order added 🧾');}
+async function syncOrders(){try{const device_id=localStorage.getItem('rcr_device_id')||'';
+  if(!device_id){toast('Site orders need operator sign-in (device ID) — local orders shown');return;}
+  const r=await fetch(SITE+'/api/orders?team=1&device_id='+encodeURIComponent(device_id));const j=await r.json();
+  if(!j.ok){toast(j.error||'Could not sync orders');return;}
+  let newSiteOrders=0;(j.orders||[]).forEach(o=>{const id='SITE-'+o.id;if(orders.some(x=>x.id===id))return;newSiteOrders++;
+   orders.unshift({id:id,at:o.created_at?new Date(o.created_at).toLocaleString():'',total:(o.amount_cents||0)/100,note:o.customer_note||o.note||'',coupon:o.coupon||'',shipped:o.status==='shipped'||o.status==='delivered',carrier:o.carrier||'',tracking:o.tracking_number||o.tracking||'',lines:[{name:o.listing_name||o.title||'Site order',varLabel:o.variant||'',qty:o.qty||1}]});});
+  persist();renderOrders();toast('Orders synced 🧾');if(newSiteOrders)notifyAdmin('sales','🧾 New order!',newSiteOrders+' new site order(s) came in.','orders');
+ }catch(e){toast('Offline — local orders shown');}}
+
+function exportCSV(){const rows=[['SKU','Name','Category','Tags','Price','Qty','SoldOut','PayPal','CashApp']].concat(items.map(i=>[i.sku,i.name,i.category,i.tags,i.price,i.qty,i.soldout?'Currently Sold Out!':'Live',paypalLink(i)||'',cashLink(i)]));
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='rcr-inventory.csv';a.click();}
+async function pushSite(i){try{const device_id=localStorage.getItem('rcr_device_id')||'';
+  if(!device_id){const el=$('saveMsg');if(el)el.innerHTML='<small>Saved locally. Site auto-upload needs operator sign-in (device ID) — nothing pushed yet, local copy is safe.</small>';return;}
+  const r=await fetch(SITE+'/api/shop-listings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:device_id,id:i.id,name:i.name,price:i.price,description:i.desc,photos:(i.photos||[]).filter(p=>/^https:/.test(p)).slice(0,4),options:i.vars&&i.vars.length?[{label:'Choose',options:i.vars.map(v=>({label:v.label,price_delta:+(v.price-i.price).toFixed(2)}))}]:[],out_of_stock:i.soldout?1:0})});
+  const j=await r.json().catch(()=>({}));
+  await fetch(SITE+'/api/shop-stock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:device_id,action:'set',id:i.id,qty:i.qty})}).catch(()=>{});
+  const el=$('saveMsg');if(el)el.innerHTML='<small>'+(j.ok?'✔ Uploaded to site — listing, photos, price, sold-out + qty updated.':'Site said: '+(j.error||'not saved')+' — local copy kept.')+'</small>';
+  if(j.ok)$('conn').textContent='Connected to site';
+ }catch(e){const el=$('saveMsg');if(el)el.innerHTML='<small>Offline — saved locally.</small>';}}
+async function syncSite(){try{const r=await fetch(SITE+'/api/shop-listings');const j=await r.json();
+ (j.listings||[]).forEach(l=>{const ix=items.findIndex(x=>x.id===l.id);
+  const m={id:l.id,sku:(items[ix]||{}).sku||nextSku(),name:l.name,category:(items[ix]||{}).category||'',tags:(items[ix]||{}).tags||'',price:l.price,qty:(items[ix]||{}).qty??1,soldout:!!l.out_of_stock,offer:true,desc:l.description||'',vars:[],photos:l.photos||[]};
+  if(ix>=0)items[ix]=m;else items.push(m);});
+ persist();renderSheet();$('conn').textContent='Connected to site';toast('Synced '+(j.listings||[]).length+' site listings');
+ }catch(e){toast('Could not reach site — local inventory shown');}}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ===== v1.1 intro, auth, team, moderator ===== */
+const QUOTES=["Small team, big heart — ship it kind.","Candy for the people, care in every box.","Grow, thrive, and set each other free.","Done is a team sport.","Make it sweet, make it honest.","One listing, one customer, one good day at a time.","Pro Liberis — for the free ones, by the free ones."];
+$('dailyQuote').textContent='“'+QUOTES[Math.floor(Date.now()/86400000)%QUOTES.length]+'”';
+const ANUBIS='<svg id="loaderIcon" viewBox="0 0 100 100" aria-label="loading"><path d="M28 8 L38 38 L62 38 L72 8 L78 42 Q82 66 62 78 L58 96 L42 96 L38 78 Q18 66 22 42Z" fill="#1a0f2e" stroke="#ffb84f" stroke-width="4"/><circle cx="40" cy="55" r="4" fill="#4fd8ff"/><circle cx="60" cy="55" r="4" fill="#4fd8ff"/><path d="M42 76 Q50 82 58 76" stroke="#ffb84f" fill="none" stroke-width="4"/></svg>';
+const LEAF='<svg id="loaderIcon" viewBox="0 0 100 100" aria-label="loading"><g fill="#52c94f"><path d="M50 4 Q58 34 50 58 Q42 34 50 4Z"/><path d="M18 22 Q42 36 50 58 Q28 52 18 22Z"/><path d="M82 22 Q58 36 50 58 Q72 52 82 22Z"/><path d="M8 54 Q34 54 50 62 Q28 70 8 54Z"/><path d="M92 54 Q66 54 50 62 Q72 70 92 54Z"/></g><path d="M50 60 L50 94" stroke="#2e7d32" stroke-width="5"/></svg>';
+(function(){const r=Math.random();if(r<0.01)$('loaderSlot').innerHTML=LEAF;else if(r<0.505)$('loaderSlot').innerHTML=ANUBIS;})();
+function brakeSound(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(2400,a.currentTime);o.frequency.exponentialRampToValueAtTime(700,a.currentTime+0.45);g.gain.setValueAtTime(0.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(0.06,a.currentTime+0.05);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.5);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+0.55);}catch(e){}}
+setTimeout(brakeSound,2900);
+let introDone=false;
+function skipIntro(){if(introDone)return;introDone=true;$('intro').style.display='none';showTitle();}
+setTimeout(skipIntro,4600);
+/* --- secure login: PBKDF2 salted hashes only --- */
+const enc=new TextEncoder();
+function b64(buf){return btoa(String.fromCharCode(...new Uint8Array(buf)));}
+function unb64(x){return Uint8Array.from(atob(x),c=>c.charCodeAt(0));}
+async function hashSecret(secret,saltB64){const salt=saltB64?unb64(saltB64):crypto.getRandomValues(new Uint8Array(16));
+ const key=await crypto.subtle.importKey('raw',enc.encode(secret),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},key,256);
+ return{salt:b64(salt),hash:b64(bits)};}
+async function verifySecret(secret,rec){if(!rec)return false;const h=await hashSecret(secret,rec.salt);return h.hash===rec.hash;}
+/* Username + password/PIN: EXACT, case-sensitive (username end-spaces trimmed only; password never trimmed/lowered).
+   Secret recovery phrase: exact words/punctuation, but case-insensitive — normalized before hashing/verifying. */
+function normalizePhrase(x){return String(x).normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();}
+function getAuth(){try{return JSON.parse(localStorage.getItem('rcr_auth_v2')||'null');}catch(e){return null;}}
+let unlocked=sessionStorage.getItem('rcr_unlocked')==='1';
+function authFields(mode){return '<label>Username</label><input id="a_user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="">'
+ +'<label>Login type</label><select id="a_mode"><option value="password">Password</option><option value="pin">4-digit PIN</option></select>'
+ +'<label id="a_secret_label">Password</label><input id="a_secret" type="password" autocomplete="'+(mode==='setup'?'new-password':'current-password')+'">'
+ +(mode==='setup'?'<label>Confirm password / PIN</label><input id="a_confirm" type="password"><label>Secret recovery phrase (for Forgot password)</label><input id="a_phrase" type="password"><p><small>Pick your own username, password/PIN and phrase here on first run — enter them exactly as you want them: username and password are case-sensitive. The secret recovery phrase is NOT case-sensitive (upper/lower case both work), but the words and punctuation must match. They are never written into the app or backed up in plaintext.</small></p>':'');}
+const TOS_VERSION='TOS-2026-12-11-v1';
+function tosAccepted(){try{const t=JSON.parse(localStorage.getItem('rcr_tos_accepted')||'null');return !!(t&&t.version===TOS_VERSION);}catch(e){return false;}}
+function acceptTOS(checked){if(checked){localStorage.setItem('rcr_tos_accepted',JSON.stringify({version:TOS_VERSION,at:new Date().toISOString()}));}else localStorage.removeItem('rcr_tos_accepted');renderTOSState();}
+function renderTOSState(){const b=$('tosAgree'),m=$('tosAcceptState');if(b)b.checked=tosAccepted();if(m)m.innerHTML='<small>'+(tosAccepted()?'✔ Terms accepted on this device ('+TOS_VERSION+').':'Terms not yet accepted on this device — sign-in/setup requires the checkbox.')+'</small>';}
+function tosCheckboxHTML(){return '<label class="switch"><input type="checkbox" id="a_tos" '+(tosAccepted()?'checked':'')+'> <span>I agree to the <b>Terms of Service</b> ('+TOS_VERSION+') and understand what the owner/admin can see, including safety-flagged DM review and owner-only seller-content deletion. <a href="#" onclick="event.preventDefault();enterApp(\'tos\')">Read Terms</a></span></label>';}
+function requireTOS(){const b=$('a_tos');if(b&&b.checked){acceptTOS(true);return true;}if(tosAccepted())return true;toast('📜 Please agree to the Terms of Service first');return false;}
+let titleEntered=false;
+function showTitle(){titleEntered=false;$('titleGate').hidden=false;startGB();updateTitleMenu();}
+function updateTitleMenu(){const two=$('twoPlayerBtn'),hint=$('titleHint'),auth=$('titleAuth');
+ if(unlocked){two.disabled=false;hint.textContent='PRESS START = admin · 2-PLAYER = your personal inbox';if(auth)auth.hidden=true;}
+ else{two.disabled=true;hint.textContent='PRESS START to sign in · 2-PLAYER unlocks after sign-in';}}
+function pressStart(){startTitleMusic();
+ if(unlocked){enterApp();return;}
+ const auth=$('titleAuth');if(auth.hidden){showAuth();auth.hidden=false;const u=$('a_user');if(u)u.focus();}
+ else{const b=document.querySelector('#authBody button.primary');if(b)b.click();}}
+function pressTwoPlayer(){startTitleMusic();
+ if(!unlocked){toast('🔐 Sign in first — 2-PLAYER is your personal inbox');pressStart();return;}
+ enterApp('inbox');}
+function enterApp(dest){titleEntered=true;stopGB();stopTitleMusic();$('titleGate').hidden=true;closeNotifyPopup();
+ if(dest==='tos'){showTOS();renderTOSState();return;}
+ if(dest==='inbox'){setChatTab('inbox');showChat();toast('👥 2-PLAYER — your personal inbox 📥');}
+ else if(canAdmin())showSheet();else showChat();
+ maybeShowNotifyPopup();}
+function showAuth(){if(unlocked){updateTitleMenu();return;}
+ $('titleGate').hidden=false;startGB();const auth=getAuth();
+ if(!auth){$('authTitle').textContent='🔐 First-run setup';$('authBody').innerHTML=authFields('setup')+tosCheckboxHTML()+'<p><button class="primary" onclick="setupAuth()">Create login</button></p>';}
+ else{$('authTitle').textContent='🔐 Admin login';$('authBody').innerHTML='<label>Username</label><input id="a_user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><label>'+(auth.mode==='pin'?'4-digit PIN':'Password')+'</label><input id="a_secret" type="password" autocomplete="current-password">'+tosCheckboxHTML()+'<p><button class="primary" onclick="loginAuth()">Unlock</button> <button onclick="forgotAuth()">Forgot password?</button></p>';}
+ $('titleAuth').hidden=false;updateTitleMenu();}
+function validSecret(mode,secret){return mode==='pin'?/^\d{4}$/.test(secret):secret.length>=6;}
+async function setupAuth(){if(!requireTOS())return;const user=$('a_user').value.trim(),mode=$('a_mode').value,secret=$('a_secret').value,phrase=$('a_phrase').value.trim();
+ if(!user)return toast('Pick a username');if(!validSecret(mode,secret))return toast(mode==='pin'?'PIN must be 4 digits':'Password needs 6+ characters');
+ if(secret!==$('a_confirm').value)return toast('Password/PIN does not match confirm');if(phrase.length<8)return toast('Recovery phrase needs 8+ characters');
+ const rec={user:user,mode:mode,secret:await hashSecret(secret),phrase:await hashSecret(normalizePhrase(phrase)),created:new Date().toISOString()};
+ localStorage.setItem('rcr_auth_v2',JSON.stringify(rec));unlock(user);}
+async function loginAuth(){if(!requireTOS())return;const auth=getAuth();const ok=auth&&$('a_user').value.trim()===auth.user&&await verifySecret($('a_secret').value,auth.secret);
+ if(!ok)return toast('Wrong username or '+(auth&&auth.mode==='pin'?'PIN':'password'));unlock(auth.user);}
+function unlock(user){unlocked=true;sessionStorage.setItem('rcr_unlocked','1');toast('Welcome, '+user+' 🍬');const w=$('whoAmI');if(w)w.textContent='Signed in as '+user;applyAccess();startNotifyPolling();if(!titleEntered){showTitle();toast('✔ Signed in — PRESS START, or 2-PLAYER for your inbox');}}
+function lockApp(){unlocked=false;sessionStorage.removeItem('rcr_unlocked');closeNotifyPopup();stopNotifyPolling();showTitle();}
+function forgotAuth(){$('authTitle').textContent='🔑 Forgot password';$('authBody').innerHTML='<label>Secret recovery phrase</label><input id="a_phrase" type="password">'+authFields('setup').replace('id="a_phrase"','id="a_newphrase"')+tosCheckboxHTML()+'<p><button class="primary" onclick="resetAuth()">Reset login</button> <button onclick="showAuth()">Back</button></p>';}
+async function resetAuth(){if(!requireTOS())return;const auth=getAuth();if(!auth||!await verifySecret(normalizePhrase($('a_phrase').value),auth.phrase))return toast('That phrase does not match');
+ const user=$('a_user').value.trim(),mode=$('a_mode').value,secret=$('a_secret').value,newPhrase=$('a_newphrase').value.trim();
+ if(!user||!validSecret(mode,secret)||secret!==$('a_confirm').value)return toast('Check new username + password/PIN');
+ auth.user=user;auth.mode=mode;auth.secret=await hashSecret(secret);if(newPhrase.length>=8)auth.phrase=await hashSecret(normalizePhrase(newPhrase));
+ localStorage.setItem('rcr_auth_v2',JSON.stringify(auth));unlock(user);toast('Login reset ✔');}
+async function changeLogin(){const auth=getAuth();if(!auth)return;
+ if(!await verifySecret($('set_current').value,auth.secret))return toast('Current password/PIN is wrong');
+ const user=$('set_user').value.trim(),mode=$('set_mode').value,secret=$('set_secret').value,phrase=$('set_phrase').value.trim();
+ if(user)auth.user=user;if(secret){if(!validSecret(mode,secret))return toast(mode==='pin'?'PIN must be 4 digits':'Password needs 6+ characters');auth.mode=mode;auth.secret=await hashSecret(secret);}
+ if(phrase){if(phrase.length<8)return toast('Phrase needs 8+ characters');auth.phrase=await hashSecret(normalizePhrase(phrase));}
+ localStorage.setItem('rcr_auth_v2',JSON.stringify(auth));toast('Login updated ✔');showTeam();}
+function exportHashedBackup(){const auth=getAuth();if(!auth)return toast('Set up login first');
+ const blob=new Blob([JSON.stringify({app:'RCR Admin',version:'1.4',note:'Salted PBKDF2 hashes only — no plaintext password, PIN, or phrase.',auth:auth},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rcr-admin-hashed-backup.json';a.click();}
+/* --- team + taken-care --- */
+let team=JSON.parse(localStorage.getItem('rcr_team')||'[]'),tasks=JSON.parse(localStorage.getItem('rcr_tasks')||'[]'),reviews=JSON.parse(localStorage.getItem('rcr_reviews')||'[]');
+function persistTeam(){localStorage.setItem('rcr_team',JSON.stringify(team));localStorage.setItem('rcr_tasks',JSON.stringify(tasks));localStorage.setItem('rcr_reviews',JSON.stringify(reviews));}
+function showTeam(){if(!requireAdmin())return;hideAll();renderOwnerBadge();$('teamView').hidden=false;const auth=getAuth();if(auth)$('whoAmI').textContent='Signed in as '+auth.user+' ('+(auth.mode==='pin'?'PIN':'password')+' login)';renderTeam();}
+async function inviteTeam(){const email=$('inviteEmail').value.trim(),role=$('inviteRole').value;if(!email.includes('@'))return toast('Enter their email');
+ const code='RCR-'+Math.random().toString(36).slice(2,8).toUpperCase();const rec=await hashSecret(code);
+ team.unshift({id:'member-'+Date.now().toString(36),name:$('inviteName').value.trim()||email.split('@')[0],email:email,role:role,status:'invited',at:new Date().toLocaleString(),codeHash:rec,allowAdminRights:false,badge:null});persistTeam();renderTeam();applyAccess();
+ location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('🍬 Join the Rare Candy Reserve team')+'&body='+encodeURIComponent('You are invited to the Rare Candy Reserve Admin app as '+role+'.\n\nOne-time invite code: '+code+'\n\nChris will give you the app login / issue your code in the Moderator panel. Pro Liberis!');}
+function renderTeam(){ensureTeamIds();$('teamList').innerHTML=team.map((m,ix)=>'<div class="member">👤 <b>'+esc(m.name||m.email)+'</b> '+badgeHTML(m)+' · '+esc(m.email)+' · '+esc(m.role)+' · '+esc(m.status)+'<br><small>'+esc(m.at)+'</small>'
+ +'<br><label class="switch"><input type="checkbox" '+(m.allowAdminRights?'checked':'')+' onchange="setAdminRights('+ix+',this.checked)"> 🔐 Allow Admin Rights <small>(inventory, orders/sales, content, team + moderator)</small></label>'
+ +'<br><button onclick="team['+ix+'].status=\'active\';persistTeam();renderTeam()">Mark active</button><button onclick="previewAs(\''+m.id+'\')">👁 Preview as member</button><button class="danger" onclick="removeTeamMember('+ix+')">Remove</button>'
+ +'<h4>🏅 Signed member badge (owner uploads + signs)</h4>'+(m.badge?'<img class="badgePreview" src="'+m.badge.img+'"> <b>'+esc(m.badge.label)+'</b><br><small>Signed by '+esc(m.badge.signedBy)+' · '+esc(m.badge.signedAt)+'</small>':'<small>No badge yet.</small>')
+ +'<label>Badge name</label><input id="badgeLabel'+ix+'" value="'+esc(m.badge?m.badge.label:'')+'" placeholder="Trusted Seller / Team / Mod">'
+ +'<label>Upload badge picture</label><input type="file" accept="image/*" onchange="uploadMemberBadge(event,'+ix+')">'
+ +'<p><button onclick="signMemberBadge('+ix+')">✍ Sign + save badge</button> <button class="danger" onclick="removeMemberBadge('+ix+')">Remove badge</button></p></div>').join('')||'<p><small>No team invites yet.</small></p>';
+ $('taskList').innerHTML=tasks.map((t,ix)=>'<div class="member"><label class="switch"><input type="checkbox" '+(t.done?'checked':'')+' onchange="tasks['+ix+'].done=this.checked;persistTeam();renderTeam()"> <span class="'+(t.done?'done':'')+'">'+esc(t.text)+(t.who?' — '+esc(t.who):'')+'</span></label><small>'+(t.done?'✅ Taken care of':'⏳ Open')+' · '+esc(t.at)+'</small> <button class="danger" onclick="tasks.splice('+ix+',1);persistTeam();renderTeam()">✕</button></div>').join('')||'<p><small>Nothing on the list.</small></p>';}
+function addTask(){const text=$('taskText').value.trim();if(!text)return;tasks.unshift({text:text,who:$('taskWho').value.trim(),done:false,at:new Date().toLocaleString()});$('taskText').value='';$('taskWho').value='';persistTeam();renderTeam();}
+/* --- moderator panel --- */
+let members=[];
+function showMod(){if(!requireAdmin())return;hideAll();$('modView').hidden=false;renderReviews();}
+function deviceId(){return localStorage.getItem('rcr_device_id')||'';}
+async function syncMembers(){if(!deviceId()){$('modMsg').innerHTML='<small>Sign in as operator on the site first (device ID) — member actions are server-gated.</small>';return;}
+ try{const r=await fetch(SITE+'/api/admin?device_id='+encodeURIComponent(deviceId()));const j=await r.json();
+  if(!j.ok){$('modMsg').innerHTML='<small>'+esc(j.error||'Could not load members')+'</small>';return;}
+  members=j.members||[];renderMembers();toast(members.length+' members loaded 🛡');}catch(e){toast('Offline');}}
+function renderMembers(){$('memberList').innerHTML=members.map(m=>'<div class="member">👤 <b>'+esc(m.username)+'</b> · '+esc(m.role)+(m.banned?' · ⛔ banned':'')+(m.muted_until?' · 🔇 silenced':'')+'<br>'
+ +'<button onclick="modAction('+m.id+',\'silence\')">🔇 Silence 1w</button><button onclick="modAction('+m.id+',\'unsilence\')">Unsilence</button>'
+ +'<button onclick="issueCode('+m.id+',\''+esc(m.username)+'\')">🎟 Issue login code</button>'
+ +'<button onclick="resetMemberPw('+m.id+',\''+esc(m.username)+'\')">Reset password</button>'
+ +'<button onclick="if(confirm(\'Reset this profile layout?\'))modAction('+m.id+',\'reset-layout\')">Reset profile</button>'
+ +'<button onclick="setRole('+m.id+')">Set role</button>'
+ +(isOwner()?'<button class="danger" onclick="if(confirm(\'Delete this profile? Their posts stop showing. Owner only.\'))modAction('+m.id+',\'delete-profile\')">Delete profile/posts (owner)</button>':'<small>Delete profile/posts: owner only</small>')+'</div>').join('')||'<p><small>No members.</small></p>';}
+async function modAction(id,action,extra){if(action==='delete-profile'&&!requireOwnerDelete('profiles/posts'))return;if(!deviceId())return toast('Operator sign-in needed');
+ const body=Object.assign({device_id:deviceId(),action:action,profile_id:id},extra||{});
+ if(action==='silence'){body.duration='1w';body.reason=prompt('Reason (optional)?')||'';}
+ try{const r=await fetch(SITE+'/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
+  toast(j.ok?'Done ✔ '+action:(j.error||'Site refused'));if(j.ok)syncMembers();}catch(e){toast('Offline — nothing changed');}}
+function setRole(id){const role=prompt('Role: admin / mod / member');if(role)modAction(id,'set-role',{role:role.trim()});}
+async function issueCode(id,name){const code='RCR-'+Math.random().toString(36).slice(2,10).toUpperCase();
+ const rec=await hashSecret(code);const codes=JSON.parse(localStorage.getItem('rcr_login_codes')||'[]');
+ codes.unshift({profile_id:id,username:name,codeHash:rec,expires:Date.now()+86400000,used:false});localStorage.setItem('rcr_login_codes',JSON.stringify(codes));
+ prompt('One-time login code for '+name+' (24h, shown once — only its hash is kept):',code);}
+function resetMemberPw(id,name){toast('Site has no member-password API yet — issue them a login code instead');issueCode(id,name);}
+async function syncFlags(){if(!deviceId()){$('flagList').innerHTML='<p><small>Operator/team sign-in needed for site flags.</small></p>';return;}
+ try{const r=await fetch(SITE+'/api/moderation?device_id='+encodeURIComponent(deviceId()));const j=await r.json();
+  $('flagList').innerHTML=(j.flags||[]).map(f=>'<div class="reviewitem">🚩 <b>'+esc(f.kind)+'</b> · '+esc(f.severity)+' · '+esc(f.status)+'<br><small>'+esc(f.subject_username||'')+' '+esc(f.detail||'')+'</small><br><button onclick="resolveFlag('+f.id+',\'reviewed\')">✔ Reviewed / approve</button>'+(isOwner()?'<button class="danger" onclick="resolveFlag('+f.id+',\'dismissed\')">Remove / dismiss (owner)</button>':'<small>Remove: owner only</small>')+'</div>').join('')||'<p><small>No site flags.</small></p>';
+ }catch(e){toast('Offline');}}
+async function resolveFlag(id,status){if(status==='dismissed'&&!requireOwnerDelete('flagged seller content'))return;try{const r=await fetch(SITE+'/api/moderation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:deviceId(),action:'resolve',flag_id:id,status:status})});
+ const j=await r.json().catch(()=>({}));toast(j.ok?'Flag '+status+' ✔':(j.error||'Refused'));if(j.ok)syncFlags();}catch(e){toast('Offline');}}
+function addReview(){const text=$('revText').value.trim();if(!text)return;reviews.unshift({text:text,status:'pending',at:new Date().toLocaleString()});$('revText').value='';persistTeam();renderReviews();}
+function removeReview(ix){if(!requireOwnerDelete('sales/submissions'))return;reviews[ix].status='removed by owner';persistTeam();renderReviews();}
+function deleteReview(ix){if(!requireOwnerDelete('sales/submissions'))return;reviews.splice(ix,1);persistTeam();renderReviews();}
+function renderReviews(){const el=$('reviewList');if(!el)return;
+ el.innerHTML=reviews.map((r,ix)=>'<div class="reviewitem">🧾 '+esc(r.text)+'<br><small>'+esc(r.status)+' · '+esc(r.at)+'</small><br><button onclick="reviews['+ix+'].status=\'approved — verified as claimed\';persistTeam();renderReviews()">✔ Approve</button>'+(isOwner()?'<button class="danger" onclick="removeReview('+ix+')">Remove (owner)</button><button onclick="deleteReview('+ix+')">✕</button>':'<small>Remove/delete: owner only</small>')+'</div>').join('')||'<p><small>No local sales/submissions waiting.</small></p>';}
+
+
+/* ===== v1.2 chat inbox/public, signed badges, Allow Admin Rights, iCloud bulk ===== */
+let chat=JSON.parse(localStorage.getItem('rcr_chat')||'{"dms":[],"public":[]}');
+let ownerBadge=JSON.parse(localStorage.getItem('rcr_owner_badge')||'null');
+let pendingOwnerBadgeImg='',pendingMemberBadgeImgs={};
+let chatTab='inbox';
+function persistChat(){localStorage.setItem('rcr_chat',JSON.stringify(chat));updateChatUnread();}
+function ensureTeamIds(){let changed=false;team.forEach((m,ix)=>{if(!m.id){m.id='member-'+ix+'-'+String(m.email||'').replace(/[^a-z0-9]/gi,'');changed=true;}if(!m.name){m.name=String(m.email||'Member').split('@')[0];changed=true;}if(typeof m.allowAdminRights!=='boolean'){m.allowAdminRights=false;changed=true;}});if(changed)persistTeam();}
+function ownerIdentity(){const a=getAuth();return{id:'owner',name:a?a.user:'Owner',email:'',role:'owner',allowAdminRights:true,badge:ownerBadge};}
+function identities(){ensureTeamIds();return[ownerIdentity()].concat(team);}
+function identityById(id){return identities().find(x=>x.id===id)||{id:id,name:'Former member',badge:null,allowAdminRights:false};}
+function previewId(){return sessionStorage.getItem('rcr_preview_as')||'';}
+function currentIdentity(){const pid=previewId();if(pid){const m=team.find(x=>x.id===pid);if(m)return m;sessionStorage.removeItem('rcr_preview_as');}return ownerIdentity();}
+function canAdmin(){const me=currentIdentity();return me.id==='owner'||!!me.allowAdminRights;}
+function requireAdmin(){if(canAdmin())return true;toast('🔐 Admin panels are owner-only unless Allow Admin Rights is ticked for you');showChat();return false;}
+function isOwner(){return currentIdentity().id==='owner'&&!previewId();}
+function requireOwnerDelete(what){if(isOwner())return true;toast('👑 Only the owner can delete '+(what||'seller content')+' — flag/hide it for owner review instead');return false;}
+function showTOS(){hideAll();$('tosView').hidden=false;renderTOSState();window.scrollTo(0,0);}
+function previewAs(id){sessionStorage.setItem('rcr_preview_as',id);applyAccess();const me=currentIdentity();toast('Previewing as '+(me.name||me.email));if(canAdmin())showSheet();else showChat();}
+function exitPreview(){sessionStorage.removeItem('rcr_preview_as');applyAccess();showTeam();toast('Back to owner view 👑');}
+function applyAccess(){ensureTeamIds();const me=currentIdentity(),admin=canAdmin(),preview=!!previewId();
+ document.querySelectorAll('[data-admin-only]').forEach(el=>{el.style.display=admin?'':'none';});
+ document.querySelectorAll('header button').forEach(b=>{const t=b.textContent;if(/Inventory|New listing|Orders|Offers|Sync site|Team|Moderator/.test(t))b.style.display=admin?'':'none';});
+ const banner=$('previewBanner');
+ if(preview){banner.style.display='flex';banner.innerHTML='👁 Previewing as <b>'+esc(me.name||me.email)+'</b> — '+(admin?'Allow Admin Rights is ON':'Chat only; admin/sales/content hidden')+' <button onclick="exitPreview()">Exit preview</button>';}
+ else{banner.style.display='none';banner.innerHTML='';}
+ if(!admin){['sheetView','editView','offersView','ordersView','teamView','modView'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});
+  /* Seller content must not sit in the DOM for chat-only members. */
+  ['rows','globalResults','orderList','offerList','reviewList','flagList','memberList','teamList'].forEach(id=>{const e=$(id);if(e)e.innerHTML='';});
+  const q=$('q');if(q)q.value='';}
+ document.querySelectorAll('[data-seller-notify]').forEach(el=>{el.style.display=admin?'':'none';});
+ document.querySelectorAll('[data-owner-only]').forEach(el=>{el.style.display=isOwner()?'':'none';});
+ updateChatUnread();}
+function setAdminRights(ix,v){team[ix].allowAdminRights=!!v;persistTeam();renderTeam();applyAccess();toast(v?'🔐 Admin Rights allowed for '+(team[ix].name||team[ix].email):'🔒 Admin Rights removed — chat only');}
+function removeTeamMember(ix){if(!requireOwnerDelete('team members'))return;const m=team[ix];if(!confirm('Remove '+(m.name||m.email)+'?'))return;if(previewId()===m.id)sessionStorage.removeItem('rcr_preview_as');team.splice(ix,1);persistTeam();renderTeam();applyAccess();}
+function badgeHTML(person){if(!person||!person.badge)return '';const b=person.badge;return '<span class="memberBadge" title="Signed by '+esc(b.signedBy)+' · '+esc(b.signedAt)+'">'+(b.img?'<img src="'+b.img+'" alt="">':'🏅')+esc(b.label)+'</span>';}
+function readImageFile(file,cb,max){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const s=Math.min(1,(max||256)/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/png'));};img.onerror=()=>toast('Could not read that badge picture');img.src=r.result;};r.readAsDataURL(file);}
+function uploadOwnerBadge(ev){const f=ev.target.files[0];if(f)readImageFile(f,img=>{pendingOwnerBadgeImg=img;renderOwnerBadge();toast('Badge picture ready — tap Sign + save');},256);}
+function renderOwnerBadge(){const el=$('ownerBadgePreview');if(!el)return;const img=pendingOwnerBadgeImg||(ownerBadge&&ownerBadge.img)||'';el.innerHTML=(img?'<img class="badgePreview" src="'+img+'"> ':'')+(ownerBadge?badgeHTML(ownerIdentity())+' <small>Signed by '+esc(ownerBadge.signedBy)+' · '+esc(ownerBadge.signedAt)+'</small>':'<small>No owner badge yet.</small>');const l=$('ownerBadgeLabel');if(l&&ownerBadge&&!l.value)l.value=ownerBadge.label;}
+function signOwnerBadge(){const label=$('ownerBadgeLabel').value.trim()||'Owner';const img=pendingOwnerBadgeImg||(ownerBadge&&ownerBadge.img)||'';if(!img)return toast('Upload a badge picture first');ownerBadge={label:label,img:img,signedBy:ownerIdentity().name,signedAt:new Date().toLocaleString()};pendingOwnerBadgeImg='';localStorage.setItem('rcr_owner_badge',JSON.stringify(ownerBadge));renderOwnerBadge();toast('🏅 Owner badge signed ✔');}
+function removeOwnerBadge(){if(!requireOwnerDelete('the owner badge'))return;ownerBadge=null;pendingOwnerBadgeImg='';localStorage.removeItem('rcr_owner_badge');renderOwnerBadge();}
+function uploadMemberBadge(ev,ix){const f=ev.target.files[0];if(f)readImageFile(f,img=>{pendingMemberBadgeImgs[ix]=img;toast('Badge picture ready — tap Sign + save badge');},256);}
+function signMemberBadge(ix){const label=($('badgeLabel'+ix).value||'').trim()||'Team Member';const img=pendingMemberBadgeImgs[ix]||(team[ix].badge&&team[ix].badge.img)||'';if(!img)return toast('Upload a badge picture first');team[ix].badge={label:label,img:img,signedBy:ownerIdentity().name,signedAt:new Date().toLocaleString()};delete pendingMemberBadgeImgs[ix];persistTeam();renderTeam();toast('🏅 Badge signed for '+(team[ix].name||team[ix].email));}
+function removeMemberBadge(ix){if(!requireOwnerDelete('member badges'))return;team[ix].badge=null;delete pendingMemberBadgeImgs[ix];persistTeam();renderTeam();}
+function unreadFor(meId){return chat.dms.filter(m=>m.to===meId&&!(m.readBy||[]).includes(meId)).length;}
+function updateChatUnread(){const n=unreadFor(currentIdentity().id);const a=$('chatUnread'),b=$('inboxUnread');if(a)a.innerHTML=n?'<span class="unread">'+n+'</span>':'';if(b)b.innerHTML=n?'<span class="unread">'+n+'</span>':'';}
+function showChat(){hideAll();$('chatView').hidden=false;applyAccess();renderChat();}
+function setChatTab(tab){chatTab=tab;renderChat();}
+function msgHTML(m,meId){const from=identityById(m.from);return '<div class="msg'+(m.from===meId?' mine':'')+'"><b>'+esc(from.name||from.email)+'</b> '+badgeHTML(from)+'<br>'+esc(m.text)+'<small>'+esc(m.at)+'</small></div>';}
+function renderChat(){const me=currentIdentity();$('chatIdentity').innerHTML='Chatting as <b>'+esc(me.name||me.email)+'</b> '+badgeHTML(me)+(me.id==='owner'?' 👑 owner':(me.allowAdminRights?' · 🔐 Admin Rights allowed':' · 💬 chat-only member'));
+ $('chatTabInbox').classList.toggle('active',chatTab==='inbox');$('chatTabPublic').classList.toggle('active',chatTab==='public');
+ $('dmPane').hidden=chatTab!=='inbox';$('publicPane').hidden=chatTab!=='public';
+ const others=identities().filter(x=>x.id!==me.id);const sel=$('dmPartner');const keep=sel.value;
+ sel.innerHTML=others.map(x=>{const u=chat.dms.filter(m=>m.from===x.id&&m.to===me.id&&!(m.readBy||[]).includes(me.id)).length;return '<option value="'+x.id+'">'+esc(x.name||x.email)+(x.badge?' 🏅 '+esc(x.badge.label):'')+(u?' ('+u+' unread)':'')+'</option>';}).join('')||'<option value="">No members yet — invite in Team</option>';
+ if(others.some(x=>x.id===keep))sel.value=keep;
+ const partner=sel.value;
+ if(partner){let changed=false;chat.dms.forEach(m=>{if(m.from===partner&&m.to===me.id){m.readBy=m.readBy||[];if(!m.readBy.includes(me.id)){m.readBy.push(me.id);changed=true;}}});if(changed)localStorage.setItem('rcr_chat',JSON.stringify(chat));}
+ const thread=partner?chat.dms.filter(m=>(m.from===me.id&&m.to===partner)||(m.from===partner&&m.to===me.id)):[];
+ $('dmThread').innerHTML=thread.map(m=>msgHTML(m,me.id)).join('')||'<p><small>No DMs here yet.</small></p>';
+ $('publicThread').innerHTML=chat.public.map(m=>msgHTML(m,me.id)).join('')||'<p><small>No public messages yet.</small></p>';
+ $('dmThread').scrollTop=$('dmThread').scrollHeight;$('publicThread').scrollTop=$('publicThread').scrollHeight;updateChatUnread();}
+function sendDM(){const me=currentIdentity(),to=$('dmPartner').value,text=$('dmText').value.trim();if(!to)return toast('Invite a member first');if(!text)return;
+ chat.dms.push({id:Date.now(),from:me.id,to:to,text:text,at:new Date().toLocaleString(),readBy:[me.id]});$('dmText').value='';persistChat();renderChat();ding();}
+function sendPublic(){const me=currentIdentity(),text=$('publicText').value.trim();if(!text)return;
+ chat.public.push({id:Date.now(),from:me.id,text:text,at:new Date().toLocaleString()});$('publicText').value='';persistChat();renderChat();
+ if(me.id==='owner'&&deviceId()){fetch(SITE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:deviceId(),body:text})}).then(r=>r.json()).then(j=>toast(j.ok?'Posted here + site public chat 🌐':'Posted here; site said '+(j.error||'no'))).catch(()=>toast('Posted here; site offline'));}
+ else toast('Posted to public member chat 🌐');}
+async function syncSitePublic(){try{const r=await fetch(SITE+'/api/chat?limit=60');const j=await r.json();const msgs=j.messages||[];
+ $('publicThread').innerHTML=msgs.map(m=>'<div class="msg"><b>'+esc(m.author_name)+'</b> '+((m.author_badges||[]).map(b=>'<span class="memberBadge">'+esc(b.icon||'🏅')+' '+esc(b.label)+'</span>').join(' '))+'<br>'+esc(m.body)+'<small>'+esc(m.created_at?new Date(m.created_at).toLocaleString():'')+' · site public chat</small></div>').join('')||'<p><small>No site public messages.</small></p>';toast('Site public chat synced 🌐');}catch(e){toast('Could not reach site chat — local chat shown');renderChat();}}
+async function syncSiteDMs(){if(!deviceId()){$('siteDmList').innerHTML='<p><small>Site DM sync needs member/operator device sign-in. Local inbox above still works on this device.</small></p>';return;}
+ try{const r=await fetch(SITE+'/api/direct-messages?inbox=1&device_id='+encodeURIComponent(deviceId()));const j=await r.json();
+  if(j.error){$('siteDmList').innerHTML='<p><small>'+esc(j.error)+'</small></p>';return;}
+  $('siteDmList').innerHTML='<h3>Site DM inbox</h3>'+((j.inbox||[]).map(x=>'<div class="member">👤 <b>'+esc(x.partner_username)+'</b>'+(x.unread?' <span class="unread">'+x.unread+'</span>':'')+'<br><small>'+esc(x.last_from_me?'You: ':'')+esc(x.last_body||'')+' · '+esc(x.last_at?new Date(x.last_at).toLocaleString():'')+'</small></div>').join('')||'<p><small>No site DMs.</small></p>');
+  toast('Site DM inbox synced 📥');}catch(e){toast('Offline — local inbox shown');}}
+/* iCloud / Photos bulk pictures */
+function renderBulkListings(){const sel=$('bulkListing');if(!sel)return;const keep=sel.value;sel.innerHTML=items.map(i=>'<option value="'+esc(i.id)+'">'+esc(i.sku||'')+' — '+esc(i.name)+'</option>').join('');if(items.some(i=>i.id===keep))sel.value=keep;}
+function fileToDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});}
+async function bulkPullPhotos(ev){const files=[...ev.target.files].filter(f=>f.type.startsWith('image/'));if(!files.length)return toast('Pick image files');
+ const mode=$('bulkMode').value;let added=0;
+ for(const f of files){const data=await fileToDataURL(f);
+  if(mode==='drafts'){const name=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').trim()||'New listing';items.push({id:slug(name)+'-'+Date.now().toString(36)+added,sku:nextSku(),name:name,category:'',tags:'',price:0,qty:1,soldout:false,offer:true,desc:'',vars:[],photos:[data]});}
+  else if(mode==='current'&&cur){cur.photos=cur.photos||[];cur.photos.push(data);}
+  else{const target=items.find(i=>i.id===$('bulkListing').value)||items[0];if(!target){toast('Add a listing first');return;}target.photos=target.photos||[];target.photos.push(data);}
+  added++;}
+ persist();renderSheet();if(cur&&mode==='current')renderPhotos();
+ $('bulkMsg').innerHTML='<p>☁️ Pulled <b>'+added+'</b> picture(s) '+(mode==='drafts'?'into '+added+' draft listing(s) — tap each to price + save.':'into the selected listing — open it and Save.')+'</p>';toast('☁️ '+added+' pictures pulled in');ev.target.value='';}
+async function photoToFile(src,name){if(src.startsWith('data:')){const r=await fetch(src);const b=await r.blob();return new File([b],name,{type:b.type||'image/jpeg'});}
+ const r=await fetch(src);if(!r.ok)throw new Error('fetch failed');const b=await r.blob();return new File([b],name,{type:b.type||'image/jpeg'});}
+async function collectPhotoFiles(){const files=[],blocked=[];let n=0;
+ for(const item of items){for(const src of (item.photos||[])){n++;const ext=(src.match(/\.(png|webp|gif|jpe?g)(\?|$)/i)||[])[1]||'jpg';const name=(item.sku||item.id||'listing')+'-'+n+'.'+ext.replace('jpeg','jpg');
+  try{files.push(await photoToFile(src,name));}catch(e){blocked.push({name:name,src:src});}}}
+ return{files:files,blocked:blocked};}
+async function bulkSharePhotos(){const{files,blocked}=await collectPhotoFiles();
+ if(!files.length){$('bulkMsg').innerHTML='<p>No downloadable listing photos yet.</p>';return;}
+ if(navigator.canShare&&navigator.canShare({files:files})){try{await navigator.share({files:files,title:'Rare Candy Reserve listing photos',text:'Save to iCloud Drive / Files'});$('bulkMsg').innerHTML='<p>☁️ Share sheet opened for <b>'+files.length+'</b> photo(s) — choose Save to Files → iCloud Drive.</p>';return;}catch(e){if(e.name==='AbortError')return;}}
+ $('bulkMsg').innerHTML='<p>This browser cannot share files directly — downloading instead. Then move them into iCloud Drive / Photos.</p>';downloadFiles(files);showBlocked(blocked);}
+function downloadFiles(files){files.forEach((f,ix)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);},ix*350));}
+function showBlocked(blocked){if(blocked.length)$('bulkMsg').innerHTML+='<p><small>'+blocked.length+' remote photo(s) blocked direct download: '+blocked.map(b=>'<a target="_blank" href="'+esc(b.src)+'">'+esc(b.name)+'</a>').join(' · ')+'</small></p>';}
+async function bulkDownloadPhotos(){const{files,blocked}=await collectPhotoFiles();if(!files.length)return toast('No downloadable photos yet');downloadFiles(files);$('bulkMsg').innerHTML='<p>⬇ Downloading <b>'+files.length+'</b> photo(s). Move them into iCloud Drive / Photos to finish.</p>';showBlocked(blocked);}
+
+/* ===== v1.3 global search, push notifications, seller-content gate =====
+   Seller data = inventory, orders, offers, reports, sales, cashouts.
+   Chat-only members (Allow Admin Rights OFF) never see it: panels hidden,
+   seller DOM cleared in applyAccess(), every search/sync/poll path below
+   re-checks canAdmin(), and seller push categories are forced off. */
+let localNotices=JSON.parse(localStorage.getItem('rcr_notices')||'[]');
+let searchCache=JSON.parse(localStorage.getItem('rcr_search_cache')||'{"reports":[],"wallet":[],"notifications":[],"flags":[],"syncedAt":""}');
+function persistSearch(){localStorage.setItem('rcr_notices',JSON.stringify(localNotices));localStorage.setItem('rcr_search_cache',JSON.stringify(searchCache));}
+const SEARCH_SCOPES=[['all','Everything'],['inventory','📋 Inventory'],['orders','🧾 Orders'],['reports','🚩 Reports'],['sales','💵 Sales'],['cashouts','💸 Cashouts'],['offers','🔨 Offers'],['chat','💬 Chat'],['team','👥 Team'],['tasks','✅ Tasks']];
+function renderScopeChips(){const el=$('scopeChips');if(!el)return;const cur=$('searchScope').value;
+ el.innerHTML=SEARCH_SCOPES.map(x=>'<button class="'+(cur===x[0]?'active':'')+'" onclick="setSearchScope(\''+x[0]+'\')">'+x[1]+'</button>').join('');}
+function setSearchScope(v){$('searchScope').value=v;globalSearch();}
+function clearGlobalSearch(){$('q').value='';$('searchDate').value='';$('searchScope').value='all';globalSearch();$('q').focus();}
+function searchText(v,depth){depth=depth||0;if(v==null||depth>5)return '';
+ if(Array.isArray(v))return v.map(x=>searchText(x,depth+1)).join(' ');
+ if(typeof v==='object'){return Object.entries(v).filter(([k])=>!['photos','img','badge','codeHash','secret','phrase','auth'].includes(k)).map(([k,x])=>k+' '+searchText(x,depth+1)).join(' ');}
+ return String(v);}
+function dateVariants(v){const raw=String(v||'');const out=[raw];const d=new Date(raw);
+ if(!isNaN(d)){out.push(d.toISOString().slice(0,10),d.toLocaleDateString(),d.toLocaleString(),
+  d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),
+  d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}));}
+ return out.join(' ');}
+function recordDate(r){return r.at||r.created_at||r.date||r.sold_date||r.resolved_at||'';}
+function matchesSearch(r,q,dateVal){const hay=(searchText(r)+' '+dateVariants(recordDate(r))).toLowerCase();
+ const tokens=q.toLowerCase().replace(/^#/,'').split(/\s+/).filter(Boolean);
+ if(tokens.length&&!tokens.every(t=>hay.includes(t.replace(/^#/,''))))return false;
+ if(dateVal){const dv=dateVariants(recordDate(r));if(!dv.includes(dateVal))return false;}
+ return true;}
+function searchRecords(){const recs=[];
+ items.forEach(i=>recs.push({scope:'inventory',icon:'📋',id:i.id,title:(i.sku?i.sku+' — ':'')+i.name,sub:[i.category,i.tags,money(i.price),'Qty '+(i.qty??''),i.soldout?'Currently Sold Out!':'Live'].filter(Boolean).join(' · '),date:recordDate(i),raw:i}));
+ orders.forEach(o=>recs.push({scope:'orders',icon:'🧾',id:o.id,title:'Order '+(o.id||'')+' — '+money(o.total||0),sub:[o.at,o.shipped?'Shipped':'Waiting to ship',o.carrier,o.tracking,o.coupon,(o.lines||[]).map(l=>l.name+(l.varLabel?' '+l.varLabel:'')+' x'+(l.qty||1)).join(', '),o.note].filter(Boolean).join(' · '),date:o.at||'',raw:o}));
+ offers.forEach(o=>recs.push({scope:'offers',icon:'🔨',id:o.id,title:'Offer '+money(o.amount)+' — '+o.item,sub:[o.sku,o.name,o.contact,o.at].filter(Boolean).join(' · '),date:o.at||'',raw:o}));
+ reviews.forEach((r,ix)=>recs.push({scope:/sale|sold/i.test(r.text)?'sales':'reports',icon:'🧾',id:'review-'+ix,title:r.text,sub:[r.status,r.at].filter(Boolean).join(' · '),date:r.at||'',raw:r}));
+ (searchCache.reports||[]).forEach(r=>recs.push({scope:'reports',icon:'🚩',id:'report-'+r.id,title:'Report #'+r.id+' — '+(r.target_label||r.target_type||''),sub:[r.status,r.reason,r.detail,r.reporter_username,r.created_at].filter(Boolean).join(' · '),date:r.created_at||'',raw:r}));
+ (searchCache.flags||[]).forEach(f=>recs.push({scope:'reports',icon:'🚩',id:'flag-'+f.id,title:'Flag #'+f.id+' — '+(f.kind||''),sub:[f.severity,f.status,f.subject_username,f.detail,f.created_at].filter(Boolean).join(' · '),date:f.created_at||'',raw:f}));
+ (searchCache.wallet||[]).forEach(e=>{const cash=e.kind==='payout_request';
+  recs.push({scope:cash?'cashouts':'sales',icon:cash?'💸':'💵',id:'wallet-'+e.id,title:(cash?'Cashout notice':'Sale credit')+' #'+e.id+' — '+money((e.amount_cents||0)/100),sub:[e.status,e.note,e.created_at].filter(Boolean).join(' · '),date:e.created_at||'',raw:e});});
+ localNotices.forEach(n=>recs.push({scope:n.type,icon:n.type==='cashouts'?'💸':n.type==='sales'?'💵':'🚩',id:n.id,title:n.title+(n.amount?' — '+money(n.amount):''),sub:[n.note,n.date].filter(Boolean).join(' · '),date:n.date||n.at||'',raw:n}));
+ (searchCache.notifications||[]).forEach(n=>recs.push({scope:'reports',icon:'🔔',id:'notif-'+n.id,title:'Site notification — '+(n.kind||''),sub:[n.text,n.actor_username,n.created_at].filter(Boolean).join(' · '),date:n.created_at||'',raw:n}));
+ chat.dms.forEach(m=>recs.push({scope:'chat',icon:'💬',id:'dm-'+m.id,title:'DM — '+(identityById(m.from).name||''),sub:[m.text,m.at].filter(Boolean).join(' · '),date:m.at||'',raw:m}));
+ chat.public.forEach(m=>recs.push({scope:'chat',icon:'🌐',id:'pub-'+m.id,title:'Public chat — '+(identityById(m.from).name||''),sub:[m.text,m.at].filter(Boolean).join(' · '),date:m.at||'',raw:m}));
+ team.forEach(m=>recs.push({scope:'team',icon:'👥',id:m.id,title:(m.name||m.email)+' — '+m.role,sub:[m.email,m.status,m.allowAdminRights?'Allow Admin Rights ON':'Chat only',m.at].filter(Boolean).join(' · '),date:m.at||'',raw:m}));
+ tasks.forEach((t,ix)=>recs.push({scope:'tasks',icon:'✅',id:'task-'+ix,title:t.text,sub:[t.done?'Taken care of':'Open',t.who,t.at].filter(Boolean).join(' · '),date:t.at||'',raw:t}));
+ return recs;}
+function globalSearch(){renderScopeChips();
+ if(!canAdmin()){const el=$('globalResults');if(el)el.innerHTML='';return;}
+ renderSheet();
+ const q=($('q').value||'').trim(),scope=$('searchScope').value,dateVal=$('searchDate').value;
+ const el=$('globalResults');if(!el)return;
+ if(!q&&!dateVal&&scope==='all'){el.innerHTML='<p><small>Type a SKU, order #, name, category, or date — searches inventory, orders, reports, sales and cashout notices together.</small></p>';return;}
+ let hits=searchRecords().filter(r=>(scope==='all'||r.scope===scope)&&matchesSearch(r.raw,q,dateVal));
+ /* Exact SKU / # jumps first. */
+ const ql=q.toLowerCase().replace(/^#/,'');
+ hits.sort((a,b)=>((b.title.toLowerCase().includes(ql)?1:0)-(a.title.toLowerCase().includes(ql)?1:0)));
+ hits=hits.slice(0,80);
+ if(!hits.length){el.innerHTML='<p>No matches for <b>'+esc(q||dateVal)+'</b>. Try a SKU, #, name, category, or date — or Sync reports, sales &amp; cashouts.</p>';return;}
+ const groups={};hits.forEach(h=>{(groups[h.scope]=groups[h.scope]||[]).push(h);});
+ el.innerHTML='<p><b>'+hits.length+'</b> result(s)</p>'+Object.entries(groups).map(([g,list])=>
+  '<h3 class="searchGroup">'+esc((SEARCH_SCOPES.find(x=>x[0]===g)||[g,g])[1])+' ('+list.length+')</h3>'+
+  list.map(h=>'<button class="searchResult" onclick="openSearchResult(\''+h.scope+'\',\''+esc(String(h.id)).replace(/'/g,"\\'")+'\')">'+h.icon+' <b>'+esc(h.title)+'</b><small>'+esc(h.sub)+'</small></button>'+(isOwner()&&String(h.id).startsWith('notice-')?'<button class="danger" onclick="deleteNotice(\''+h.id+'\')">Delete notice (owner)</button>':'')).join('')).join('');}
+function flashEl(id){setTimeout(()=>{const e=document.getElementById(id);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.add('highlightFlash');setTimeout(()=>e.classList.remove('highlightFlash'),2200);}},80);}
+function openSearchResult(scope,id){if(!requireAdmin())return;
+ if(scope==='inventory'){editListing(id);return;}
+ if(scope==='orders'||scope==='sales'||scope==='cashouts'){showOrders();flashEl('order-'+id);return;}
+ if(scope==='offers'){showOffers();return;}
+ if(scope==='reports'){showMod();return;}
+ if(scope==='chat'){showChat();return;}
+ if(scope==='team'||scope==='tasks'){showTeam();return;}
+ showSheet();}
+function addLocalNotice(){if(!requireAdmin())return;const title=$('noticeTitle').value.trim();if(!title)return toast('Give the notice a title');
+ localNotices.unshift({id:'notice-'+Date.now().toString(36),type:$('noticeType').value,title:title,amount:parseFloat($('noticeAmount').value)||0,date:$('noticeDate').value||new Date().toISOString().slice(0,10),note:$('noticeNote').value.trim(),at:new Date().toLocaleString()});
+ persistSearch();$('noticeTitle').value='';$('noticeAmount').value='';$('noticeNote').value='';toast('Notice saved — now searchable ✔');globalSearch();}
+async function syncSearchData(manual){if(!requireAdmin())return;
+ const msg=$('searchSyncMsg');const did=deviceId();
+ if(!did){if(msg)msg.innerHTML='<small>Local records searchable now. Site reports/sales/cashouts need operator sign-in (device ID).</small>';if(manual)toast('Operator sign-in needed for site sync');return;}
+ if(msg)msg.innerHTML='<small>Syncing reports, sales &amp; cashouts…</small>';
+ const get=async path=>{try{const r=await fetch(SITE+path+(path.includes('?')?'&':'?')+'device_id='+encodeURIComponent(did));return await r.json();}catch(e){return{};}};
+ const [rep,wallet,notif,flags]=await Promise.all([get('/api/reports'),get('/api/wallet'),get('/api/notifications'),get('/api/moderation')]);
+ if(Array.isArray(rep.reports))searchCache.reports=rep.reports;
+ if(Array.isArray(wallet.entries))searchCache.wallet=wallet.entries;
+ if(Array.isArray(notif.notifications))searchCache.notifications=notif.notifications;
+ if(Array.isArray(flags.flags))searchCache.flags=flags.flags;
+ searchCache.syncedAt=new Date().toLocaleString();persistSearch();
+ if(msg)msg.innerHTML='<small>Synced '+esc(searchCache.syncedAt)+' — '+(searchCache.reports.length)+' reports, '+(searchCache.wallet.length)+' sale/cashout entries, '+(searchCache.notifications.length)+' site notifications.</small>';
+ globalSearch();if(manual)toast('Reports, sales & cashouts synced 🔎');}
+/* --- push notifications: permission popup on the front, prefs, polling fallback, true Web Push when server is configured --- */
+function notifyPrefs(){const p=JSON.parse(localStorage.getItem('rcr_notify_prefs')||'{"messages":true,"sales":true,"offers":true,"important":true}');
+ if(!canAdmin()){p.sales=false;p.offers=false;}return p;}
+function saveNotifyPrefs(){const p={messages:$('np_messages').checked,sales:canAdmin()&&$('np_sales').checked,offers:canAdmin()&&$('np_offers').checked,important:$('np_important').checked};
+ localStorage.setItem('rcr_notify_prefs',JSON.stringify(p));return p;}
+function loadNotifyPrefs(){const p=notifyPrefs();$('np_messages').checked=!!p.messages;$('np_sales').checked=!!p.sales;$('np_offers').checked=!!p.offers;$('np_important').checked=!!p.important;
+ document.querySelectorAll('[data-seller-notify]').forEach(el=>{el.style.display=canAdmin()?'':'none';});}
+function notifyStatusText(){if(!('Notification'in window))return 'This browser does not support notifications. Install the app in Chrome/Edge, or add it to the Home Screen.';
+ const perm=Notification.permission;const push=localStorage.getItem('rcr_push_endpoint')?' Server push subscription saved on this device.':'';
+ if(perm==='granted')return '✅ Notifications allowed on this device.'+push+' Alerts fire for your ticked categories while the app is open/installed; true lock-screen server push also needs the site VAPID + enrollment setup.';
+ if(perm==='denied')return '⛔ Notifications are blocked in browser settings for this site — allow them there, then tap Enable again.';
+ return 'Tap Enable and allow notifications in the browser popup. For lock-screen push, install this app to the Home Screen first (iPhone especially).';}
+function openNotifyPopup(force){if(!unlocked)return;loadNotifyPrefs();$('notifyStatus').innerHTML='<small>'+esc(notifyStatusText())+'</small>';$('notifyGate').hidden=false;}
+function closeNotifyPopup(){const g=$('notifyGate');if(g)g.hidden=true;}
+function dismissNotifyPopup(){saveNotifyPrefs();localStorage.setItem('rcr_notify_dismissed',String(Date.now()));closeNotifyPopup();}
+function maybeShowNotifyPopup(){if(!unlocked||!('Notification'in window))return;
+ if(Notification.permission==='granted')return;
+ const dismissed=Number(localStorage.getItem('rcr_notify_dismissed')||0);
+ if(dismissed&&Date.now()-dismissed<7*86400000)return;
+ openNotifyPopup();}
+function urlB64ToUint8(base64){const pad='='.repeat((4-base64.length%4)%4);const raw=atob((base64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+async function tryServerPush(){/* True Web Push via existing /api/alerts. Needs VAPID keys + enrollment code on the server. */
+ try{const r=await fetch(SITE+'/api/alerts');const j=await r.json();
+  if(!j.vapidPublicKey||!j.enrollConfigured)return{ok:false,reason:'server-not-configured'};
+  const code=($('notifyEnrollCode').value||'').trim();
+  if(!code)return{ok:false,reason:'needs-enroll-code'};
+  if(!('serviceWorker'in navigator)||!('PushManager'in window))return{ok:false,reason:'no-push-manager'};
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8(j.vapidPublicKey)});
+  const res=await fetch(SITE+'/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({action:'subscribe',enroll_code:code,label:(canAdmin()?'RCR Admin':'RCR Chat')+' — '+navigator.platform,subscription:sub.toJSON()})});
+  const out=await res.json().catch(()=>({}));
+  if(out.ok){localStorage.setItem('rcr_push_endpoint',sub.endpoint);return{ok:true};}
+  return{ok:false,reason:out.message||out.error||'subscribe refused'};
+ }catch(e){return{ok:false,reason:'offline'};}}
+async function enableNotifications(){saveNotifyPrefs();
+ if(!('Notification'in window)){$('notifyStatus').innerHTML='<small>'+esc(notifyStatusText())+'</small>';return;}
+ let perm=Notification.permission;
+ if(perm==='default')perm=await Notification.requestPermission();
+ if(perm!=='granted'){$('notifyStatus').innerHTML='<small>'+esc(notifyStatusText())+'</small>';toast('Notifications: '+perm);return;}
+ const push=await tryServerPush();
+ $('notifyStatus').innerHTML='<small>✅ Notifications allowed.'+(push.ok?' 🔔 True server push is ON for this device.':' In-app alerts are ON. Lock-screen server push is not finished on the site yet ('+esc(push.reason)+') — VAPID keys + enrollment code still need setting in Cloudflare, then tap Enable here again.')+'</small>';
+ toast('🔔 Notifications on');startNotifyPolling();
+ setTimeout(()=>notifyAdmin('important','🔔 RCR alerts are on','Messages'+(canAdmin()?', sales, orders, offers':'')+' and important site notifications will alert here.','chat',true),350);}
+function testNotification(){saveNotifyPrefs();notifyAdmin('important','🔔 Test alert','If you can see this, RCR notifications work on this device.','chat',true);}
+async function notifyAdmin(kind,title,body,view,force){const prefs=notifyPrefs();
+ if(!force&&prefs[kind]===false)return;
+ if((kind==='sales'||kind==='offers')&&!canAdmin())return; /* seller alerts never to chat-only members */
+ ding();toast(title+' — '+body);
+ if(!('Notification'in window)||Notification.permission!=='granted')return;
+ const opts={body:body,icon:'icon.svg',badge:'icon.svg',tag:'rcr-'+kind+'-'+Date.now(),data:{view:view||'sheet'}};
+ try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,opts);return;}}catch(e){}
+ try{new Notification(title,opts);}catch(e){}}
+let notifyTimer=null;
+function seenIds(key){try{return new Set(JSON.parse(localStorage.getItem(key)||'[]'));}catch(e){return new Set();}}
+function saveSeen(key,set){localStorage.setItem(key,JSON.stringify([...set].slice(-300)));}
+async function pollNotifications(){if(!unlocked||document.hidden)return;const did=deviceId();if(!did)return;
+ const prefs=notifyPrefs();
+ try{/* Important site notifications + messages */
+  const r=await fetch(SITE+'/api/notifications?device_id='+encodeURIComponent(did));const j=await r.json();
+  const seen=seenIds('rcr_seen_notifs');let first=seen.size===0;
+  (j.notifications||[]).forEach(n=>{const id=String(n.id);if(seen.has(id))return;seen.add(id);if(first||n.read)return;
+   const isMsg=/message|dm|chat/i.test(n.kind||'');
+   notifyAdmin(isMsg?'messages':'important',isMsg?'💬 New message':'🚨 Important site notification',n.text||n.kind||'Open RCR Admin','chat');});
+  saveSeen('rcr_seen_notifs',seen);
+ }catch(e){}
+ if(!canAdmin())return; /* seller polling stops here for chat-only members */
+ try{/* New orders = sales alert */
+  const r=await fetch(SITE+'/api/orders?team=1&device_id='+encodeURIComponent(did));const j=await r.json();
+  if(j.ok&&Array.isArray(j.orders)){const seen=seenIds('rcr_seen_orders');let first=seen.size===0;let fresh=0;
+   j.orders.forEach(o=>{const id=String(o.id);if(!seen.has(id)){seen.add(id);if(!first)fresh++;}});
+   saveSeen('rcr_seen_orders',seen);
+   if(fresh)notifyAdmin('sales','🧾 New order / sale!',fresh+' new order(s) came in on the site.','orders');}
+ }catch(e){}}
+function startNotifyPolling(){stopNotifyPolling();if(!unlocked)return;pollNotifications();notifyTimer=setInterval(pollNotifications,60000);}
+function stopNotifyPolling(){if(notifyTimer){clearInterval(notifyTimer);notifyTimer=null;}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollNotifications();});
+
+
+/* ===== v1.4 GameBoy title: 8-bit runner + original djent-chiptune dance loop =====
+   Original animation + original composition. No copied game art or melody. */
+const GB={raf:0,t:0,last:0,coins:0,lives:3,muted:localStorage.getItem('rcr_title_muted')==='1',audio:null,musicTimer:0,step:0};
+const GB_PAL=['#0f380f','#306230','#8bac0f','#9bbc0f'];
+function gbPx(ctx,x,y,w,h,c){ctx.fillStyle=GB_PAL[c];ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function gbSprite(ctx,rows,x,y,scale){rows.forEach((row,ry)=>{[...row].forEach((ch,rx)=>{if(ch!=='.')gbPx(ctx,x+rx*scale,y+ry*scale,scale,scale,Number(ch));});});}
+const GB_HERO=['..000...','.03330..','.03030..','..000...','.22220..','0222200.','.2222...','..22....','.2..2...','2....2..'];
+const GB_HERO_JUMP=['..000...','.03330..','.03030..','..000...','022220..','.222200.','..222...','.2..2...','2....2..','........'];
+const GB_SKEL=['.3333.','303303','333333','.3003.','..33..','333333','3.33.3','.3..3.','3....3'];
+const GB_ZOMB=['.2222.','200002','222222','.2222.','022220','222222','.2222.','.2..2.','2....2'];
+function drawGB(now){const cv=$('gbCanvas');if(!cv||$('titleGate').hidden){GB.raf=0;return;}
+ const ctx=cv.getContext('2d');const dt=Math.min(50,now-(GB.last||now));GB.last=now;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ GB.t+=reduced?dt*0.15:dt;const t=GB.t/1000,W=320,H=288,ground=238;
+ ctx.imageSmoothingEnabled=false;
+ gbPx(ctx,0,0,W,H,3);
+ /* sky bands + moon + far hills/castle silhouettes */
+ gbPx(ctx,0,0,W,54,2);gbPx(ctx,262,18,30,30,3);gbPx(ctx,268,24,18,18,2);
+ for(let i=0;i<6;i++){const hx=((i*74-(t*9)%74)+W)%W-30;gbPx(ctx,hx,150,58,88,2);gbPx(ctx,hx+10,132,38,20,2);}
+ gbPx(ctx,18,92,34,72,1);gbPx(ctx,12,82,12,18,1);gbPx(ctx,40,82,12,18,1);gbPx(ctx,28,112,8,14,3);
+ /* scrolling brick ground */
+ gbPx(ctx,0,ground,W,H-ground,1);gbPx(ctx,0,ground,W,6,0);
+ for(let x=-((t*95)%32);x<W;x+=32){gbPx(ctx,x,ground+16,26,5,2);gbPx(ctx,x+14,ground+32,26,5,2);}
+ /* platforms */
+ [[52,176],[168,150],[252,184]].forEach((pl,i)=>{const px=((pl[0]-(t*95)%360)+360)%360-30;gbPx(ctx,px,pl[1],54,8,1);gbPx(ctx,px,pl[1],54,3,0);});
+ /* coins: spin + collect sparkle near hero */
+ for(let i=0;i<5;i++){const cx=((i*72+40-(t*95)%360)+360)%360-20,cy=196-((i%2)*34),spin=Math.abs(Math.sin(t*5+i));
+  if(cx>62&&cx<92&&cy>170){if(Math.floor(t*2)!==GB._coinTick){GB._coinTick=Math.floor(t*2);GB.coins=(GB.coins+1)%100;}
+   gbPx(ctx,cx-4,cy-8,3,3,0);gbPx(ctx,cx+8,cy-8,3,3,0);gbPx(ctx,cx+2,cy-14,3,3,0);}
+  else gbPx(ctx,cx+5-5*spin,cy,Math.max(2,10*spin),13,0),gbPx(ctx,cx+7-3*spin,cy+3,Math.max(1,6*spin),7,3);}
+ /* enemies walk toward hero */
+ const ex1=((330-(t*58)%430)+430)%430-40,ex2=((520-(t*58)%430)+430)%430-40;
+ const bob1=Math.abs(Math.sin(t*7))*3,bob2=Math.abs(Math.cos(t*6))*3;
+ gbSprite(ctx,GB_SKEL,ex1,ground-45-bob1,5);
+ gbSprite(ctx,GB_ZOMB,ex2,ground-45-bob2,5);
+ /* hero runs, jumps over ground enemy zone, throws spear */
+ const jumpPhase=(t%2.4)/2.4,jump=jumpPhase<0.42?Math.sin(jumpPhase/0.42*Math.PI)*58:0;
+ const hx=64,hy=ground-50-jump,runBob=jump>2?0:Math.abs(Math.sin(t*11))*4;
+ gbSprite(ctx,jump>2?GB_HERO_JUMP:GB_HERO,hx,hy-runBob,5);
+ const spearPhase=t%1.6;
+ if(spearPhase<0.55){const sx=hx+42+spearPhase*330,sy=hy+18-spearPhase*22;
+  gbPx(ctx,sx,sy,30,4,0);gbPx(ctx,sx+30,sy-3,10,10,0);gbPx(ctx,sx-8,sy-2,8,8,1);}
+ /* HUD: score/coins left, extra life top-right */
+ ctx.fillStyle=GB_PAL[0];ctx.font='bold 15px "Courier New",monospace';ctx.textBaseline='top';
+ ctx.fillText('SCORE '+String(1200+GB.coins*100).padStart(6,'0'),10,8);
+ ctx.fillText('●×'+String(GB.coins).padStart(2,'0'),10,28);
+ ctx.textAlign='right';ctx.fillText('1UP',312,8);
+ gbSprite(ctx,GB_HERO,272,26,3);ctx.fillText('×'+GB.lives,312,28);ctx.textAlign='left';
+ GB.raf=requestAnimationFrame(drawGB);}
+function startGB(){if(!GB.raf){GB.last=0;GB.raf=requestAnimationFrame(drawGB);}updateMuteBtn();}
+function stopGB(){if(GB.raf)cancelAnimationFrame(GB.raf);GB.raf=0;}
+function updateMuteBtn(){const b=$('gbMute');if(b){b.textContent=GB.muted?'🔇':'🔊';b.setAttribute('aria-label',GB.muted?'Unmute title music':'Mute title music');}}
+function toggleTitleMusic(){GB.muted=!GB.muted;localStorage.setItem('rcr_title_muted',GB.muted?'1':'0');updateMuteBtn();
+ if(GB.muted)stopTitleMusic();else startTitleMusic();}
+function gbTone(freq,at,dur,type,vol,slideTo){const a=GB.audio;if(!a)return;
+ const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(freq,at);
+ if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,at+dur);
+ g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+0.008);
+ g.gain.exponentialRampToValueAtTime(0.0001,at+dur);o.connect(g).connect(a.destination);o.start(at);o.stop(at+dur+0.02);}
+function gbNoise(at,dur,vol,high){const a=GB.audio;if(!a)return;
+ const len=Math.max(1,a.sampleRate*dur),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;
+ f.type=high?'highpass':'lowpass';f.frequency.value=high?6000:900;g.gain.value=vol;
+ src.connect(f).connect(g).connect(a.destination);src.start(at);}
+/* Original loop: syncopated low "djent" chugs (detuned squares) over four-on-floor
+   dance kick/hats + bouncing triangle bass + sparse square lead. 132 BPM, 16 steps/bar. */
+const GB_CHUG=[0,-1,0,0,-1,0,-1,3,0,-1,0,0,5,-1,3,1];
+const GB_BASS=[55,0,55,0,55,0,65.4,0,49,0,49,0,73.4,0,65.4,0];
+const GB_LEAD=[0,0,440,0,0,523.25,0,659.25,0,0,587.33,0,523.25,0,392,0];
+function gbMusicStep(){const a=GB.audio;if(!a||GB.muted)return;
+ const spb=60/132/4,at=a.currentTime+0.03,s=GB.step%16,bar=Math.floor(GB.step/16)%4;
+ if(s%4===0){gbTone(150,at,0.16,'sine',0.20,45);}                 /* dance kick */
+ if(s%2===0)gbNoise(at,0.03,0.035,true);                          /* hats */
+ if(s===4||s===12)gbNoise(at,0.11,0.09,false);                    /* clap-ish */
+ const chug=GB_CHUG[s];
+ if(chug>=0){const root=[82.4,82.4,73.4,98][bar],f=root*Math.pow(2,chug/12);
+  gbTone(f,at,0.085,'square',0.075);gbTone(f*1.005,at,0.085,'square',0.055);gbTone(f/2,at,0.09,'triangle',0.10);}
+ const bass=GB_BASS[s];if(bass)gbTone(bass*[1,1,0.89,1.19][bar],at,0.16,'triangle',0.13);
+ const lead=GB_LEAD[s];if(lead&&bar>=2)gbTone(lead,at,0.14,'square',0.045);
+ GB.step++;}
+function startTitleMusic(){if(GB.muted||$('titleGate').hidden)return;
+ try{if(!GB.audio)GB.audio=new(window.AudioContext||window.webkitAudioContext)();
+  if(GB.audio.state==='suspended')GB.audio.resume();
+  if(!GB.musicTimer){GB.step=0;gbMusicStep();GB.musicTimer=setInterval(gbMusicStep,60/132/4*1000);}}catch(e){}}
+function stopTitleMusic(){if(GB.musicTimer){clearInterval(GB.musicTimer);GB.musicTimer=0;}}
+document.addEventListener('keydown',e=>{if($('titleGate').hidden)return;
+ if(e.key==='Enter'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();pressStart();}
+ if((e.key==='2')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))pressTwoPlayer();});
+
+applyAccess();renderTOSState();
+if(canAdmin()){renderSheet();globalSearch();}else showChat();
+if(unlocked){startNotifyPolling();}
+</script></body></html>

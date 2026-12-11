@@ -1313,7 +1313,39 @@ function setQty(idx, d){
   saveCart(); renderCart();
 }
 function cartTotal(){ return cart.reduce((t,i) => t + entryPrice(i)*(i && (i.qty||0)), 0); }
-function renderCart(){
+/* Coupon MERRYCHRISTMAS67 (Chris 2026-12-11): 8% off items subtotal when
+   subtotal is over $8.00, once per account. Server check/redeem via
+   /api/shop-coupon keyed to signed-in profile; guests fall back to this
+   device. Redeemed only when checkout is actually started. */
+const COUPON={code:"MERRYCHRISTMAS67",pct:0.08,min:8};
+let couponApplied=false, couponMsg="";
+function couponKey(){ try{return "rcr-coupon-used:"+COUPON.code+":"+(localStorage.getItem("dwc-device-id")||"guest");}catch(e){return "rcr-coupon-used";} }
+function couponDiscount(){ const t=cartTotal(); return (couponApplied && t>COUPON.min) ? +(t*COUPON.pct).toFixed(2) : 0; }
+function payableTotal(){ return +(cartTotal()-couponDiscount()).toFixed(2); }
+async function applyCoupon(){
+  const inp=document.getElementById("couponCode"); const code=(inp?inp.value:"").trim().toUpperCase();
+  if(code!==COUPON.code){ couponApplied=false; couponMsg="That code doesn't look right."; renderCart(); return; }
+  if(cartTotal()<=COUPON.min){ couponApplied=false; couponMsg="MERRYCHRISTMAS67 needs a cart over $8.00."; renderCart(); return; }
+  try{ if(localStorage.getItem(couponKey())){ couponApplied=false; couponMsg="Already used on this account — once per account 🎄"; renderCart(); return; } }catch(e){}
+  try{
+    const did=localStorage.getItem("dwc-device-id")||"";
+    if(did){ const r=await fetch("/api/shop-coupon",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"check",device_id:did,code:code})});
+      const j=await r.json().catch(()=>({}));
+      if(j && j.ok===false && j.used){ couponApplied=false; couponMsg="Already used on this account — once per account 🎄"; renderCart(); return; } }
+  }catch(e){}
+  couponApplied=true; couponMsg="🎄 MERRYCHRISTMAS67 applied — 8% off!";
+  renderCart();
+}
+function redeemCoupon(){
+  if(!couponDiscount()) return;
+  try{ localStorage.setItem(couponKey(),"1"); }catch(e){}
+  try{ const did=localStorage.getItem("dwc-device-id")||"";
+    if(did && navigator.sendBeacon) navigator.sendBeacon("/api/shop-coupon", new Blob([JSON.stringify({action:"redeem",device_id:did,code:COUPON.code})],{type:"application/json"}));
+  }catch(e){}
+}
+function customerNote(){ const n=document.getElementById("customerNote"); return n?n.value.trim().slice(0,200):""; }
+
+function renderCart(){ try{const _n=document.getElementById('customerNote'); if(_n) window.__rcrNote=_n.value;}catch(e){}
   // Self-heal: drop lines whose item no longer exists (removed/renamed
   // product) so a stale saved cart can never brick the drawer again.
   const beforePrune = cart.length;
@@ -1350,6 +1382,13 @@ function renderCart(){
           <div><b>${money(unit*i.qty)}</b></div>
         </div>`; }).join("") +
         `<div class="cart-line" style="border-bottom:0"><div><b>Subtotal</b></div><div></div><div><b>${money(cartTotal())}</b></div></div>
+         ${couponDiscount()?`<div class="cart-line" style="border-bottom:0;color:#7CFC00"><div>🎄 MERRYCHRISTMAS67 (−8%)</div><div></div><div><b>−${money(couponDiscount())}</b></div></div>
+         <div class="cart-line" style="border-bottom:0"><div><b>Total after coupon</b></div><div></div><div><b>${money(payableTotal())}</b></div></div>`:""}
+         <div style="margin:12px 0"><label for="couponCode"><b>Coupon code</b> <span style="color:var(--muted);font-size:13px">(8% off orders over $8 — try MERRYCHRISTMAS67, once per account)</span></label>
+         <div style="display:flex;gap:8px;margin-top:6px"><input id="couponCode" placeholder="Coupon code" value="${couponApplied?COUPON.code:""}" style="flex:1;padding:10px;border-radius:10px"><button class="btn" type="button" onclick="applyCoupon()">Apply</button></div>
+         ${couponMsg?`<p style="font-size:13px;margin:6px 0">${couponMsg}</p>`:""}</div>
+         <div style="margin:12px 0"><label for="customerNote"><b>Note for Chris</b> <span style="color:var(--muted);font-size:13px">(optional — anything about your order)</span></label>
+         <textarea id="customerNote" rows="2" maxlength="200" placeholder="Leave a note with your order…" style="width:100%;padding:10px;border-radius:10px;margin-top:6px">${(window.__rcrNote||"").replace(/</g,"&lt;")}</textarea></div>
          <p style="color:var(--muted);font-size:13px">Shipping is by location unless the item says free shipping — calculated at checkout. No charge is made until you pay with PayPal.</p>`;
       const cb = document.getElementById("checkoutBox"); if(cb) cb.style.display = "block";
       const pp = document.getElementById("paypalCartBox");
@@ -1360,21 +1399,21 @@ function renderCart(){
             <input type="hidden" name="cmd" value="_xclick">
             <input type="hidden" name="business" value="${PAYPAL_EMAIL}">
             <input type="hidden" name="item_name" value="Rare Candy Reserve order">
-            <input type="hidden" name="amount" value="${cartTotal().toFixed(2)}">
+            <input type="hidden" name="amount" value="${payableTotal().toFixed(2)}">
             <input type="hidden" name="currency_code" value="USD">
             <input type="hidden" name="no_shipping" value="2">
             <input type="hidden" name="notify_url" value="https://rarecandyreserve.org/api/paypal-ipn">
-            <input type="hidden" name="custom" value='${JSON.stringify(Object.fromEntries(cart.map(i=>[i.id,i.qty])))}'>
+            <input type="hidden" name="custom" value='${JSON.stringify({items:Object.fromEntries(cart.map(i=>[i.id,i.qty])),vars:cart.filter(i=>i.varLabel).map(i=>i.id+":"+i.varLabel+" x"+i.qty),coupon:couponDiscount()?COUPON.code:null,note:customerNote()}).slice(0,255).replace(/'/g,"")}'>
             ${shipTotal > 0 ? `<input type="hidden" name="shipping" value="${shipTotal.toFixed(2)}">` : ""}
-            <button class="btn" type="submit">Pay $${cartTotal().toFixed(2)} with PayPal →</button>
+            <button class="btn" type="submit" onclick="redeemCoupon()">Pay $${payableTotal().toFixed(2)} with PayPal →</button>
           </form><p style="font-size:13px;color:var(--muted)">PayPal checkout is automated — PayPal takes the payment and notifies the shop. No invoice needed.</p>
           <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-            <p><b>${CASH_APP_ICON} Pay with Cash App — ${money(cartTotal() + shipTotal)}</b></p>
+            <p><b>${CASH_APP_ICON} Pay with Cash App — ${money(payableTotal() + shipTotal)}</b></p>
             <div class="cashapp-qr-cart" style="background:#fff;border-radius:12px;padding:10px;width:fit-content"></div>
-            <p style="font-size:13px;color:var(--muted)">Scan to pay ${money(cartTotal() + shipTotal)} to <b>$${CASH_APP_CASHTAG}</b> — the amount is already filled in.${shipTotal > 0 ? ` Items ${money(cartTotal())} + shipping ${money(shipTotal)}.` : ` Shipping is by location — Chris will confirm it with you before you send.`} Put <b>"RCR cart order"</b> in the note.</p>
+            <p style="font-size:13px;color:var(--muted)">Scan to pay ${money(payableTotal() + shipTotal)} to <b>$${CASH_APP_CASHTAG}</b> — the amount is already filled in.${shipTotal > 0 ? ` Items ${money(payableTotal())}${couponDiscount()?' (coupon applied)':''} + shipping ${money(shipTotal)}.` : ` Shipping is by location — Chris will confirm it with you before you send.`} Put <b>"RCR cart order"</b> in the note.</p>
             <p style="font-size:13px;color:var(--muted)">Cash App can't tell the site you paid — message Chris after you send it. Your order ships once the payment shows in his Cash App.</p>
           </div>`;
-          drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), cartTotal() + shipTotal);
+          drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), payableTotal() + shipTotal);
         } else {
           pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Stripe checkout is down for now — PayPal checkout works.</p>`;
         }
@@ -1989,7 +2028,7 @@ function openLightbox(id, idx){
   document.getElementById("lightbox").classList.add("open");
 }
 function renderLightbox(){
-  const p = lbProduct;
+  const p = lbProduct; if(!p) return;
   const imgs = varImgs(p) || p.imgs;
   const total = (imgs && imgs.length) || 3;
   const lbPhoto = document.getElementById("lbPhoto");
@@ -2009,8 +2048,8 @@ function renderLightbox(){
   }
   document.getElementById("lbLabel").textContent = p.name + " — photo " + (lbIndex+1) + " of " + total;
 }
-function lbPrev(){ const imgs = varImgs(lbProduct) || lbProduct.imgs; const t = (imgs && imgs.length) || 3; lbIndex = (lbIndex+t-1)%t; renderLightbox(); }
-function lbNext(){ const imgs = varImgs(lbProduct) || lbProduct.imgs; const t = (imgs && imgs.length) || 3; lbIndex = (lbIndex+1)%t; renderLightbox(); }
+function lbPrev(){ if(!lbProduct) return; const imgs = varImgs(lbProduct) || lbProduct.imgs; const t = (imgs && imgs.length) || 3; lbIndex = (lbIndex+t-1)%t; renderLightbox(); }
+function lbNext(){ if(!lbProduct) return; const imgs = varImgs(lbProduct) || lbProduct.imgs; const t = (imgs && imgs.length) || 3; lbIndex = (lbIndex+1)%t; renderLightbox(); }
 function closeLightbox(){ const lb = document.getElementById("lightbox"); if(lb) lb.classList.remove("open"); }
 document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeLightbox(); closeCart(); } });
 

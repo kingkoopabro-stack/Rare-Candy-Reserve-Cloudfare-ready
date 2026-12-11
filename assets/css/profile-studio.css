@@ -60,7 +60,7 @@ input[type=range]{accent-color:var(--ps-accent)}input[type=checkbox]{width:20px;
 .ps-viewer{position:fixed;inset:0;background:#000;z-index:60;display:none;place-items:center}
 .ps-viewer.open{display:grid}.ps-viewer .stage{width:min(96vw,720px);aspect-ratio:3/4;background:linear-gradient(160deg,#31235a,#14101f);border-radius:16px;position:relative;display:grid;place-items:center;color:var(--ps-dim);overflow:hidden}
 .ps-wm{position:absolute;transform:rotate(-24deg);opacity:.32;font-weight:700;pointer-events:none;white-space:nowrap}
-/* Wix-style shell v2 */
+/* Rare Candy Studio shell v2 */
 .ps-topbar{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#181129;border-bottom:1px solid var(--ps-line);padding:10px 14px}
 .ps-top-actions{display:flex;gap:6px;flex-wrap:wrap}
 .ps-status{margin:8px 14px;color:var(--ps-dim);font-size:14px}
@@ -93,13 +93,13 @@ input[type=range]{accent-color:var(--ps-accent)}input[type=checkbox]{width:20px;
 .ps-flag small{color:var(--ps-dim)}
 .ps-flag.sev-high,.ps-flag.sev-critical{border-left-color:#ff3860}
 .ps-flag.sev-low{border-left-color:#22c3aa}
-/* Intro onboarding (Dec 10 2026) — Wix-like setup, our candy/purple scheme */
+/* Intro onboarding (Dec 10 2026) — Rare Candy setup, our candy/purple scheme */
 .ps-newpage{background:linear-gradient(120deg,#7c5cff,#ff5c8a);color:#fff;border:0;font-weight:700;box-shadow:0 0 14px rgba(255,92,138,.45)}
 .ps-intro{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:14px;background:radial-gradient(900px 500px at 20% 0%,rgba(124,92,255,.45),transparent 60%),radial-gradient(800px 500px at 90% 100%,rgba(255,92,138,.4),transparent 60%),rgba(10,7,20,.94)}
 .ps-intro[hidden]{display:none}
 .ps-intro-card{width:min(920px,100%);max-height:94vh;overflow:auto;background:var(--ps-card);border:1px solid var(--ps-line);border-radius:24px;padding:26px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
 .ps-intro-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
-.ps-intro-brand .heart{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#7c5cff,#ff5c8a);box-shadow:0 0 16px rgba(255,92,138,.6)}
+.ps-intro-brand .heart{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#7c5cff,#ff5c8a);box-shadow:0 0 16px rgba(255,92,138,.6)}
 .ps-intro h1{font-size:clamp(24px,4vw,36px);margin:16px 0 6px;line-height:1.15}
 .ps-intro h1 .grad{background:linear-gradient(90deg,#7c5cff,#ff5c8a,#ffb020);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ps-intro .sub{color:var(--ps-dim);margin:0 0 18px}
@@ -145,9 +145,10 @@ input[type=range]{accent-color:var(--ps-accent)}input[type=checkbox]{width:20px;
   html,body{height:100dvh;overflow:hidden}
   body{display:flex;flex-direction:column}
   .ps-topbar{flex:none;padding:8px 10px;gap:6px}
-  .ps-topbar>strong{font-size:15px}
-  .ps-top-actions{margin-left:auto;flex-wrap:nowrap}
-  .ps-top-actions .ps-btn{padding:8px 11px;min-height:40px}
+  .ps-topbar>strong{font-size:0;white-space:nowrap}
+  .ps-topbar>strong::before{content:"♥ Studio";font-size:15px}
+  .ps-top-actions{margin-left:auto;flex-wrap:nowrap;gap:4px}
+  .ps-top-actions .ps-btn{padding:7px 9px;min-height:38px;font-size:13.5px}
   #ps-device,#ps-preview-btn{display:none}
   #ps-newpage{font-size:0}
   #ps-newpage::before{content:"✦ New";font-size:14px}
@@ -162,14 +163,14 @@ input[type=range]{accent-color:var(--ps-accent)}input[type=checkbox]{width:20px;
   .ps-crumbs{display:none}
   .ps-canvas{max-width:100%}
   /* rail -> bottom nav */
-  .ps-rail{position:fixed;left:0;right:0;bottom:0;z-index:45;flex-direction:row;overflow-x:auto;scrollbar-width:none;
+  .ps-rail{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:45;flex-direction:row;overflow-x:auto;scrollbar-width:none;
     background:rgba(24,17,41,.97);border-top:1px solid var(--ps-line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .ps-rail::-webkit-scrollbar{display:none}
   .ps-rail button{flex:1 0 54px;min-height:52px;padding:6px 2px;font-size:10.5px;border-radius:12px}
   .ps-rail button span{font-size:19px}
   .ps-badge{top:2px;right:6px}
   /* drawer + inspector -> bottom sheets */
-  .ps-drawer,.ps-inspector{position:fixed;left:0;right:0;bottom:0;z-index:46;margin:0;max-height:min(64dvh,580px);
+  .ps-drawer,.ps-inspector{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:46;margin:0;max-height:min(64dvh,580px);
     overflow-y:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;border-bottom:0;
     padding:6px 14px calc(16px + env(safe-area-inset-bottom));
     transform:translateY(105%);visibility:hidden;transition:transform .24s ease,visibility .24s;
@@ -216,7 +217,70 @@ input[type=range]{accent-color:var(--ps-accent)}input[type=checkbox]{width:20px;
   .ps-scheme .sw{width:52px;height:52px}
 }
 @media(max-width:380px){
-  .ps-topbar>strong{font-size:14px}
+  .ps-topbar>strong::before{font-size:14px}
   .ps-block .tools button{padding:8px 10px;font-size:12.5px}
   .ps-type-grid{grid-template-columns:1fr 1fr}
 }
+
+/* Rare Candy Studio MVP (Dec 10 2026): dashboard, add tabs, pages,
+   brand kit, generation plan, command palette, device preview. */
+.ps-device-seg{display:inline-flex;gap:4px}
+.ps-device-seg .ps-btn.on{background:var(--ps-accent);color:#fff;border-color:var(--ps-accent);font-weight:700}
+.ps-menu a,.ps-actions .ps-btn{border-radius:var(--ps-btn-radius,999px)}
+.ps-preview{font-family:var(--ps-font-body,system-ui,sans-serif)}
+.ps-name,.ps-block h4{font-family:var(--ps-font-head,system-ui,sans-serif)}
+.ps-tabs{display:flex;gap:6px;margin:0 0 12px}
+.ps-tabs button{flex:1;background:#181129;border:1px solid var(--ps-line);color:var(--ps-dim);border-radius:12px;padding:10px 6px;cursor:pointer;font-size:14px;min-height:44px}
+.ps-tabs button.on{background:var(--ps-accent);color:#fff;border-color:var(--ps-accent);font-weight:700}
+.ps-card{background:#181129;border:1px solid #2a2145;border-radius:14px;padding:12px;margin-bottom:10px}
+.ps-card strong{display:block}
+.ps-check{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#181129;border:1px solid #2a2145;border-radius:14px;padding:11px 12px;margin-bottom:8px;color:var(--ps-text);cursor:pointer;min-height:48px}
+.ps-check .box{width:24px;height:24px;border-radius:50%;border:2px solid var(--ps-line);display:grid;place-items:center;flex:none;color:#fff}
+.ps-check.done .box{background:#22c3aa;border-color:#22c3aa}
+.ps-check small{display:block;color:var(--ps-dim)}
+.ps-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ps-quick .ps-btn{min-height:46px}
+.ps-mod{display:flex;gap:10px;align-items:center;background:#181129;border:1px solid #2a2145;border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.ps-mod .ic{width:40px;height:40px;border-radius:12px;background:#241b3a;display:grid;place-items:center;font-size:19px;flex:none}
+.ps-mod small{display:block;color:var(--ps-dim)}
+.ps-mod input{margin-left:auto}
+.ps-review{font-size:11px;font-weight:800;color:#14101f;background:#ffb020;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.ps-ready{font-size:11px;font-weight:800;color:#06231c;background:#22c3aa;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.ps-plan{display:grid;gap:10px;margin:12px 0;text-align:left}
+.ps-plan-item{background:#181129;border:1px solid #2a2145;border-radius:16px;padding:13px}
+.ps-plan-item h4{margin:0 0 4px;font-size:15.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ps-plan-item p{margin:3px 0;color:var(--ps-dim);font-size:13.5px}
+.ps-plan-item p b{color:var(--ps-text)}
+.ps-swatch-row{display:flex;gap:10px;flex-wrap:wrap}
+.ps-swatch{text-align:center;font-size:12px;color:var(--ps-dim)}
+.ps-swatch input[type=color]{width:52px;height:52px;border:2px solid var(--ps-line);border-radius:50%;background:none;padding:2px;cursor:pointer}
+.ps-page-row{display:flex;gap:8px;align-items:center;background:#181129;border:1px solid #2a2145;border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:52px}
+.ps-page-row.cur{outline:2px solid var(--ps-accent)}
+.ps-page-row small{display:block;color:var(--ps-dim)}
+.ps-page-row .tools{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.ps-palette{position:fixed;inset:0;z-index:80;display:grid;place-items:start center;padding:9vh 14px 14px;background:rgba(8,5,16,.78)}
+.ps-palette[hidden]{display:none}
+.ps-palette-card{width:min(560px,100%);background:var(--ps-card);border:1px solid var(--ps-line);border-radius:20px;padding:14px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.ps-palette-card input{width:100%;font-size:17px;padding:13px 14px;border-radius:14px}
+.ps-palette-list{display:grid;gap:4px;margin-top:10px;max-height:52vh;overflow:auto}
+.ps-palette-list button{text-align:left;background:none;border:0;color:var(--ps-text);border-radius:12px;padding:12px;cursor:pointer;font-size:15px;min-height:46px}
+.ps-palette-list button.sel,.ps-palette-list button:hover{background:#241b3a;outline:1px solid var(--ps-line)}
+.ps-hist{display:grid;gap:6px}
+.ps-hist button{text-align:left;background:#181129;border:1px solid #2a2145;color:var(--ps-text);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.ps-hist small{display:block;color:var(--ps-dim)}
+.ps-ctx{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ps-examples{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+@media(max-width:760px){
+  #ps-palette-btn{font-size:0}#ps-palette-btn::before{content:"⌘K";font-size:13.5px}
+  .ps-device-seg .ps-btn{font-size:0;padding:7px 10px}
+  #ps-dev-desktop::before{content:"🖥";font-size:15px}
+  #ps-dev-mobile::before{content:"📱";font-size:15px}
+  .ps-palette{place-items:end center;padding:0}
+  .ps-palette-card{border-radius:20px 20px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .ps-quick{grid-template-columns:1fr 1fr}
+  .ps-plan-item{padding:11px}
+}
+
+.ps-rail{max-height:calc(100vh - 84px);overflow-y:auto;scrollbar-width:none}
+.ps-rail::-webkit-scrollbar{display:none}
+@media(max-width:760px){.ps-rail{max-height:none;overflow-y:hidden}}

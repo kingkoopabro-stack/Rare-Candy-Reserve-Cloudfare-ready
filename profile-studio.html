@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Edit Profile — Profile Studio · Rare Candy Reserve</title>
-<link rel="stylesheet" href="assets/css/profile-studio.css?v=studio5"></head>
+<link rel="stylesheet" href="assets/css/profile-studio.css?v=studio6"></head>
 <body>
-<!-- Wix-style organization: top bar / left rail / canvas / inspector.
+<!-- Rare Candy Studio organization: top bar / left rail / canvas / inspector.
      Tools studied: GrapesJS (BSD, framework-agnostic embed) + Puck (MIT, React)
      are the best Linux-friendly embeddable builders; this site is vanilla JS on
      Cloudflare, so we keep the same JSON-block model without a React rewrite. -->
@@ -18,7 +18,11 @@
     <button class="ps-btn ps-newpage" id="ps-newpage" title="Start a brand-new page with the intro setup">✦ New page from scratch</button>
     <button class="ps-btn" id="ps-undo" title="Undo">↩</button>
     <button class="ps-btn" id="ps-redo" title="Redo">↪</button>
-    <button class="ps-btn" id="ps-device" title="Phone / desktop preview">📱</button>
+    <span class="ps-device-seg" role="group" aria-label="Preview device">
+      <button class="ps-btn on" id="ps-dev-desktop" title="Desktop preview">🖥 Desktop</button>
+      <button class="ps-btn" id="ps-dev-mobile" title="Mobile preview">📱 Mobile</button>
+    </span>
+    <button class="ps-btn" id="ps-palette-btn" title="Command palette (Ctrl/⌘ K)">⌘K Search</button>
     <button class="ps-btn" id="ps-hide" title="Hide controls">👁</button>
     <button class="ps-btn" id="ps-preview-btn">Preview</button>
     <button class="ps-btn ps-save" id="ps-save">Save</button>
@@ -28,9 +32,13 @@
 
 <div class="ps-shell" id="ps-shell">
   <nav class="ps-rail" aria-label="Editor panels">
-    <button data-panel="presets" class="on"><span>◐</span>Looks</button>
+    <button data-panel="dashboard" class="on"><span>🏠</span>Home</button>
+    <button data-panel="presets"><span>◐</span>Looks</button>
     <button data-panel="add"><span>＋</span>Add</button>
+    <button data-panel="pages"><span>▭</span>Pages</button>
     <button data-panel="layers"><span>☰</span>Layers</button>
+    <button data-panel="brand"><span>🎨</span>Brand</button>
+    <button data-panel="history"><span>↩</span>History</button>
     <button data-panel="styles"><span>🎨</span>Styles</button>
     <button data-panel="privacy"><span>🔒</span>Privacy</button>
     <button data-panel="creator"><span>★</span>Creator</button>
@@ -52,11 +60,19 @@
 </div>
 
 <div class="ps-overlay" id="ps-overlay"><div class="ps-sheet" id="ps-sheet"></div></div>
+<!-- Command palette: Ctrl/⌘ K, search every tool -->
+<div class="ps-palette" id="ps-palette" hidden role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="ps-palette-card">
+    <input type="text" id="ps-palette-q" placeholder="Search tools… (add, brand, pages, inbox)" autocomplete="off">
+    <div class="ps-palette-list" id="ps-palette-list"></div>
+    <p class="ps-note">↑ ↓ to choose · Enter to open · Esc to close</p>
+  </div>
+</div>
 <!-- Intro onboarding: first profile setup / Drag & Drop / New page from scratch -->
 <div class="ps-intro" id="ps-intro" hidden role="dialog" aria-modal="true" aria-label="Set up your profile">
   <div class="ps-intro-card" id="ps-intro-card"></div>
 </div>
 <div class="ps-viewer" id="ps-viewer"><div class="stage" id="ps-stage"></div></div>
-<script src="assets/js/profile-studio-core.js?v=studio5"></script>
-<script src="assets/js/profile-studio.js?v=studio5"></script>
+<script src="assets/js/profile-studio-core.js?v=studio6"></script>
+<script src="assets/js/profile-studio.js?v=studio6"></script>
 </body></html>

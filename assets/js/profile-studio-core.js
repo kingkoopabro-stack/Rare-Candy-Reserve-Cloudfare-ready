@@ -88,7 +88,23 @@
     comments: { label: "Comments wall", icon: "✉" },
     gif:      { label: "GIF strip", icon: "✦" },
     links:    { label: "Link buttons", icon: "↗" },
-    ppv:      { label: "Pay-per-view shelf", icon: "🔒" }
+    ppv:      { label: "Pay-per-view shelf", icon: "🔒" },
+    text:     { label: "Text box", icon: "T" },
+    image:    { label: "Image", icon: "🖼" },
+    button:   { label: "Button", icon: "⬭" },
+    divider:  { label: "Divider line", icon: "—" },
+    spacer:   { label: "Spacer", icon: "↕" },
+    video:    { label: "Video", icon: "🎬" },
+    form:     { label: "Contact form", icon: "✉" },
+    socials:  { label: "Social icons", icon: "◎" },
+    hero:     { label: "Hero banner", icon: "★" },
+    featured: { label: "Featured items", icon: "◆" },
+    reviews:  { label: "Reviews / kind words", icon: "❝" },
+    faq:      { label: "FAQ", icon: "?" },
+    pricing:  { label: "Pricing table", icon: "$" },
+    newsletter:{ label: "Newsletter signup", icon: "✦" },
+    countdown:{ label: "Countdown", icon: "◷" },
+    contact:  { label: "Contact card", icon: "☎" }
   };
 
   /* Presets = real starting pages with placeholder content, not name blocks. */
@@ -125,18 +141,26 @@
       privacy: { posts: "public", gallery: "public", friendsList: "friends", comments: "public", activity: "friends" },
       creator: { blurPreviews: true, paywallFriends: false, adultEnabled: false, adultEnabledAt: 0 },
       background: "", accent: "#ff5c8a", customCss: "", customHtml: "",
-      /* Intro onboarding (Chris, Dec 10 2026): Wix-like first setup —
+      /* Intro onboarding (Chris, Dec 10 2026): Rare Candy first setup —
          what is your page about, what type of page, goals, colors.
          setupStatus shows visitors "setting up their profile" until saved. */
       setupStatus: "setting-up",
-      onboarding: { done: false, about: "", type: "", goals: [], scheme: "candy" }
+      onboarding: { done: false, about: "", type: "", goals: [], scheme: "candy" },
+      /* Rare Candy Studio MVP (Dec 10 2026): brand kit applied everywhere,
+         module catalog toggles, generation plan from onboarding. */
+      brand: { name: "", logoText: "♥", primary: "#ff5c8a", secondary: "#7c5cff",
+        background: "#14101f", text: "#f4f1ff", headingFont: "system", bodyFont: "system", buttonRadius: 999 },
+      modules: { shop: true, music: true, streaming: true, community: true, creator: true, inbox: true },
+      plan: [], planReviewed: []
     };
   }
   function presetLayout(name) {
     var p = PRESETS[name] || PRESETS.social;
-    return { preset: name in PRESETS ? name : "social",
-      blocks: p.blocks.map(function (t, i) { return { id: t + "-" + i, type: t, visible: true, audience: "public", blurred: t === "gallery" && name === "adult", paywalled: t === "ppv" }; }),
-      menu: p.menu.slice() };
+    var blocks = p.blocks.map(function (t, i) { return { id: t + "-" + i, type: t, visible: true, audience: "public", blurred: t === "gallery" && name === "adult", paywalled: t === "ppv" }; });
+    var pages = defaultPages(p.menu);
+    pages[0].blocks = blocks;
+    return { preset: name in PRESETS ? name : "social", blocks: blocks,
+      menu: p.menu.slice(), pages: pages, currentPage: pages[0].id };
   }
   function moveBlock(blocks, from, to) {
     var out = blocks.slice();
@@ -252,6 +276,190 @@
   function setupStatusLabel(settings) {
     return settings && settings.setupStatus === "live" ? "" : "Setting up their profile…";
   }
+
+  /* ---------- Rare Candy Studio MVP: Add Elements / Sections / Pages ----------
+     Elements = single building blocks. Sections = ready-made groups.
+     Pages = real page list; switching swaps the canvas blocks. */
+  var ELEMENTS = ["text","image","button","divider","spacer","video","form","socials","gif","links"]
+    .map(function (t) { return { type: t, label: BLOCKS[t].label, icon: BLOCKS[t].icon,
+      purpose: { text:"Say something in your own words", image:"Show one photo big", button:"Send visitors somewhere with one tap",
+        divider:"Separate two ideas cleanly", spacer:"Breathing room between sections", video:"Embed a clip", form:"Let people message/order",
+        socials:"Link your other platforms", gif:"Animated strip for personality", links:"A row of link buttons" }[t] }; });
+  var SECTION_TEMPLATES = [
+    { id:"hero-cta", label:"Hero + call to action", icon:"★", blocks:["hero","button"], purpose:"First impression + one clear next step" },
+    { id:"featured-shop", label:"Featured items", icon:"◆", blocks:["featured","shop"], purpose:"Show best sellers up front" },
+    { id:"kind-words", label:"Reviews", icon:"❝", blocks:["reviews"], purpose:"Trust from real buyers/fans" },
+    { id:"faq-contact", label:"FAQ + contact", icon:"?", blocks:["faq","contact"], purpose:"Answer once, get fewer repeat DMs" },
+    { id:"pricing", label:"Pricing", icon:"$", blocks:["pricing","button"], purpose:"Clear prices, no guessing" },
+    { id:"newsletter", label:"Newsletter", icon:"✦", blocks:["newsletter"], purpose:"Keep fans when socials bury you" },
+    { id:"drop-countdown", label:"Drop countdown", icon:"◷", blocks:["countdown","gallery"], purpose:"Build hype for a release/drop" },
+    { id:"creator-shelf", label:"Creator shelf", icon:"🔒", blocks:["catalogue","ppv"], purpose:"Catalogues + pay-per-view in one place", needsReview:true }
+  ];
+  function slugify(t) { return String(t||"page").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "page"; }
+  function defaultPages(menu) {
+    return (menu && menu.length ? menu : ["Home"]).map(function (m, i) {
+      return { id: "page-" + slugify(m) + "-" + i, title: m, slug: slugify(m), visible: true, blocks: null };
+    });
+  }
+  function addPage(pages, title) {
+    var out = (pages || []).slice(), t = String(title || "").trim() || "New page";
+    var id = "page-" + slugify(t) + "-" + Date.now().toString(36);
+    out.push({ id: id, title: t, slug: slugify(t), visible: true, blocks: [
+      { id: "about-" + id, type: "about", visible: true, audience: "public", blurred: false, paywalled: false } ] });
+    return out;
+  }
+  function duplicatePage(pages, id) {
+    var out = (pages || []).slice(), src = null;
+    out.forEach(function (p) { if (p.id === id) src = p; });
+    if (!src) return out;
+    var copy = JSON.parse(JSON.stringify(src));
+    copy.id = src.id + "-copy-" + Date.now().toString(36);
+    copy.title = src.title + " copy"; copy.slug = slugify(copy.title);
+    out.splice(out.indexOf(src) + 1, 0, copy); return out;
+  }
+  function removePage(pages, id) {
+    if (!pages || pages.length <= 1) return (pages || []).slice(); /* never zero pages */
+    return pages.filter(function (p) { return p.id !== id; });
+  }
+
+  /* ---------- Brand kit: one place, applied everywhere ---------- */
+  var BRAND_FONTS = { system:"system-ui,sans-serif", rounded:"'Trebuchet MS',system-ui,sans-serif",
+    serif:"Georgia,'Times New Roman',serif", mono:"ui-monospace,Menlo,monospace", bold:"'Arial Black',system-ui,sans-serif" };
+  function brandVars(brand) {
+    brand = Object.assign(defaultSettings().brand, brand || {});
+    return { "--ps-accent": brand.primary, "--ps-brand-2": brand.secondary,
+      "--ps-bg": brand.background, "--ps-text": brand.text,
+      "--ps-font-head": BRAND_FONTS[brand.headingFont] || BRAND_FONTS.system,
+      "--ps-font-body": BRAND_FONTS[brand.bodyFont] || BRAND_FONTS.system,
+      "--ps-btn-radius": Math.max(0, Math.min(999, +brand.buttonRadius || 0)) + "px" };
+  }
+
+  /* ---------- Generation plan: purpose / why / needs-review ----------
+     Built from onboarding answers BEFORE anything is created, so the
+     owner sees what will be made and what a human must check first
+     (prices, adult/ID, paywall) — nothing silently goes live. */
+  function generationPlan(answers) {
+    answers = answers || {};
+    var preset = recommendPreset(answers), t = pageType(answers.type), goals = answers.goals || [];
+    var plan = [
+      { id:"header", title:"Header + profile picture", blocks:["header"], needsReview:false,
+        purpose:"Visitors know whose page this is in 2 seconds", why:"First impression decides follow vs scroll-past" },
+      { id:"about", title:"About / bio", blocks:["about"], needsReview:false,
+        purpose:"Your words: “" + (String(answers.about||"").trim().slice(0,60) || "what your page is about") + "”",
+        why:"People buy/follow people, not blank pages" },
+      { id:"menu", title:"Menu: " + PRESETS[preset].menu.join(" · "), blocks:["navmenu"], needsReview:false,
+        purpose:"One-tap routes to your main pages", why:"Clear top menu = nobody gets lost" }
+    ];
+    if (preset === "merchant" || goals.indexOf("sell") >= 0) plan.push(
+      { id:"shop", title:"Shop / catalogue sections", blocks:["catalogue","shop"], needsReview:true,
+        purpose:"Items for sale with catalogue overlay", why:"Needs YOUR prices/stock checked before selling" });
+    if (preset === "streaming" || goals.indexOf("stream") >= 0 || goals.indexOf("music") >= 0) plan.push(
+      { id:"media", title:"Player + schedule", blocks:["stream","schedule","music"], needsReview:false,
+        purpose:"Watch/listen without leaving your page", why:"Fans stay where the music plays" });
+    if (preset === "social" || goals.indexOf("community") >= 0) plan.push(
+      { id:"social", title:"Posts, friends, comments", blocks:["posts","friends","comments"], needsReview:false,
+        purpose:"A living profile people come back to", why:"Community beats a static page" });
+    if ((t && t.id === "creator") || preset === "adult") plan.push(
+      { id:"paywall", title:"Blurred previews + pay-per-view shelf", blocks:["gallery","ppv"], needsReview:true,
+        purpose:"Samples tease, full sets unlock on purchase", why:"Paywall prices + what is free vs paid need your eyes" });
+    if (preset === "adult") plan.push(
+      { id:"adult", title:"Adult sales (18+)", blocks:[], needsReview:true,
+        purpose:"ID-verified viewers only, 10 GB storage", why:"3-month lock + ID gate — only turn on when sure" });
+    plan.push({ id:"privacy", title:"Privacy defaults", blocks:[], needsReview:true,
+      purpose:"Followers see posts+page; friends see more", why:"Check who sees what before you Save" });
+    plan.forEach(function (p) { p.include = true; p.status = p.needsReview ? "needs-review" : "ready"; });
+    return plan;
+  }
+  function planBlocksToDrop(plan) {
+    var drop = [];
+    (plan || []).forEach(function (p) { if (p.include === false) drop = drop.concat(p.blocks || []); });
+    return drop;
+  }
+
+  /* ---------- Dashboard: setup checklist + module catalog ---------- */
+  var MODULES = [
+    { id:"shop", icon:"🛍", label:"Shop & catalogue", blurb:"Sales sections + catalogue overlay", blocks:["shop","catalogue"] },
+    { id:"music", icon:"♪", label:"Music player", blurb:"Songs on your page", blocks:["music"] },
+    { id:"streaming", icon:"▶", label:"Streaming", blurb:"Live player + schedule", blocks:["stream","schedule"] },
+    { id:"community", icon:"♥", label:"Community", blurb:"Posts, friends, comments", blocks:["posts","friends","comments"] },
+    { id:"creator", icon:"★", label:"Creator / PPV", blurb:"Blur, paywall, catalogues", blocks:["ppv"], needsReview:true },
+    { id:"inbox", icon:"✉", label:"Inbox", blurb:"Block, silence, report, files, self-destruct", blocks:[] }
+  ];
+  function setupChecklist(settings, layout, extras) {
+    settings = settings || defaultSettings(); layout = layout || presetLayout("social"); extras = extras || {};
+    var ob = settings.onboarding || {}, plan = settings.plan || [];
+    var unreviewed = plan.filter(function (p) { return p.needsReview && (settings.planReviewed || []).indexOf(p.id) < 0; });
+    var items = [
+      { id:"onboarding", label:"Tell us what your page is about", done: !!ob.done, hint:"Intro setup or ✦ New page from scratch", action:"intro" },
+      { id:"about", label:"Write your bio / about", done: !!String(ob.about || "").trim(), hint:"One honest line beats a blank page", action:"intro" },
+      { id:"look", label:"Pick a starting look", done: !!layout.preset, hint:"Looks panel — tap a circle", action:"panel:presets" },
+      { id:"brand", label:"Set your brand colors", done: !!(settings.brand && settings.brand.name), hint:"Brand kit applies everywhere at once", action:"panel:brand" },
+      { id:"sections", label:"Arrange your sections", done: (layout.blocks || []).length >= 4, hint:"Drag ⠿ handles or tap ↑ ↓", action:"panel:layers" },
+      { id:"pages", label:"Check your pages + menu", done: (layout.pages || []).length >= 2, hint:"Pages panel — add, rename, hide", action:"panel:pages" },
+      { id:"review-plan", label:"Review plan items that need your eyes", done: unreviewed.length === 0,
+        hint: unreviewed.length ? unreviewed.map(function (p) { return p.title; }).join("; ") : "Prices, paywall, adult, privacy", action:"panel:dashboard" },
+      { id:"mobile", label:"Preview on mobile", done: !!extras.mobilePreviewed, hint:"Most visitors are on phones", action:"preview:mobile" },
+      { id:"save", label:"Save to go live", done: settings.setupStatus === "live", hint:"Until then visitors see “Setting up their profile…”", action:"save" }
+    ];
+    var done = items.filter(function (i) { return i.done; }).length;
+    return { items: items, done: done, total: items.length, pct: Math.round(100 * done / items.length) };
+  }
+
+  /* ---------- Command palette (Ctrl/⌘ K) ---------- */
+  var COMMANDS = [
+    ["dashboard","🏠 Dashboard — checklist + quick actions","panel:dashboard"],
+    ["new-page","✦ New page from scratch (intro setup)","intro"],
+    ["add-elements","＋ Add elements (text, image, button…)","panel:add"],
+    ["add-sections","▦ Add ready-made sections","panel:add:sections"],
+    ["pages","▭ Pages — add / rename / hide","panel:pages"],
+    ["layers","☰ Layers — reorder + hide sections","panel:layers"],
+    ["brand","🎨 Brand kit — colors, fonts, logo","panel:brand"],
+    ["looks","◐ Starting looks / presets","panel:presets"],
+    ["styles","✎ Styles — header, GIF, profile pic","panel:styles"],
+    ["privacy","🔒 Privacy — followers vs friends","panel:privacy"],
+    ["creator","★ Creator — blur, paywall, catalogues","panel:creator"],
+    ["inbox","✉ Inbox — block, silence, report","panel:inbox"],
+    ["help","? Help — answers for everyone","panel:help"],
+    ["history","↩ Undo history","panel:history"],
+    ["undo","↩ Undo last change","undo"], ["redo","↪ Redo","redo"],
+    ["preview-mobile","📱 Preview mobile","preview:mobile"],
+    ["preview-desktop","🖥 Preview desktop","preview:desktop"],
+    ["mode-code","</> Custom Code mode","mode:code"],
+    ["mode-merchant","🛍 Merchant only mode","mode:merchant"],
+    ["save","♥ Save my page","save"]
+  ].map(function (c) { return { id:c[0], label:c[1], action:c[2] }; });
+  function filterCommands(query) {
+    var q = String(query || "").trim().toLowerCase();
+    if (!q) return COMMANDS.slice();
+    return COMMANDS.filter(function (c) { return (c.label + " " + c.id).toLowerCase().indexOf(q) >= 0; });
+  }
+  /* Contextual help: why a section exists, shown in the Inspector. */
+  var BLOCK_WHY = {
+    header:"First impression — banner + name decide follow vs scroll-past.",
+    navmenu:"Clear menu so nobody gets lost; catalogue buttons open an overlay.",
+    about:"Your own words build trust faster than any design.",
+    posts:"Fresh posts give followers a reason to come back.",
+    gallery:"Pictures sell/show best — blur or paywall if creator content.",
+    catalogue:"Censored samples tease; full set unlocks on purchase.",
+    shop:"Best sellers up front, prices clear.",
+    stream:"Watch without leaving your page.",
+    schedule:"Fans plan around your live times.",
+    music:"Listen right here, no app-hopping.",
+    friends:"Social proof — you control who sees the list.",
+    comments:"Conversation on your page, your rules.",
+    gif:"Personality strip — keep it light on phones.",
+    links:"One-tap routes to shop/music/socials.",
+    ppv:"Single pics/videos, pay per view, watermarked to buyer.",
+    text:"Say it plainly, in your voice.", image:"One strong photo beats six weak ones.",
+    button:"One clear next step per screen.", divider:"Clean break between ideas.",
+    spacer:"Breathing room — clean pages convert better.",
+    video:"Motion stops the scroll.", form:"Orders/questions without DMs getting lost.",
+    socials:"Meet fans where they already are.", hero:"Big promise + one button.",
+    featured:"Your best stuff first.", reviews:"Kind words = trust.",
+    faq:"Answer once, save repeat messages.", pricing:"Clear prices, fewer hagglers.",
+    newsletter:"Own your audience beyond social feeds.",
+    countdown:"Hype for a drop/release.", contact:"Easy to reach = more orders."
+  };
   var REFERENCE = [
     ["Page background", "body{background:#14101f}  — or use the Background box in settings"],
     ["Header banner", ".ps-header{height:220px;border-radius:18px}"],
@@ -277,5 +485,12 @@
     NUDITY_THRESHOLD: NUDITY_THRESHOLD, adminAlert: adminAlert,
     PAGE_TYPES: PAGE_TYPES, PAGE_GOALS: PAGE_GOALS, COLOR_SCHEMES: COLOR_SCHEMES,
     pageType: pageType, recommendPreset: recommendPreset,
-    validateOnboarding: validateOnboarding, setupStatusLabel: setupStatusLabel };
+    validateOnboarding: validateOnboarding, setupStatusLabel: setupStatusLabel,
+    ELEMENTS: ELEMENTS, SECTION_TEMPLATES: SECTION_TEMPLATES, MODULES: MODULES,
+    slugify: slugify, defaultPages: defaultPages, addPage: addPage,
+    duplicatePage: duplicatePage, removePage: removePage,
+    BRAND_FONTS: BRAND_FONTS, brandVars: brandVars,
+    generationPlan: generationPlan, planBlocksToDrop: planBlocksToDrop,
+    setupChecklist: setupChecklist, COMMANDS: COMMANDS, filterCommands: filterCommands,
+    BLOCK_WHY: BLOCK_WHY };
 });

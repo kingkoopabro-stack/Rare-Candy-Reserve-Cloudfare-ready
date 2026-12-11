@@ -1,4 +1,4 @@
-/* Profile Studio UI — Wix-style: top bar, left rail, canvas, inspector.
+/* Profile Studio UI — Rare Candy Studio: top bar, left rail, canvas, inspector.
    Drag = Pointer Events + touch-action:none (works mouse + touch).
    Saves to /api/profile-studio when signed in; local draft always kept. */
 (function () {
@@ -8,14 +8,26 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var deviceId = ""; try { deviceId = localStorage.getItem("dwc-device-id") || ""; } catch (e) {}
 
-  var state = { settings: C.defaultSettings(), layout: C.presetLayout("social"), panel: "presets", selected: null, menuLinks: [], catalogues: [], purchases: [], storageUsed: 0, buyerUsed: 0 };
+  var state = { settings: C.defaultSettings(), layout: C.presetLayout("social"), panel: "dashboard", addTab: "elements", mobilePreviewed: false, selected: null, menuLinks: [], catalogues: [], purchases: [], storageUsed: 0, buyerUsed: 0 };
   try { var saved = JSON.parse(localStorage.getItem("ps-draft") || "null"); if (saved && saved.settings) state = Object.assign(state, saved); } catch (e) {}
   /* Older drafts predate onboarding — fill defaults, never lose work. */
   state.settings = Object.assign(C.defaultSettings(), state.settings);
   state.settings.onboarding = Object.assign(C.defaultSettings().onboarding, state.settings.onboarding || {});
+  state.settings.brand = Object.assign(C.defaultSettings().brand, state.settings.brand || {});
+  state.settings.modules = Object.assign(C.defaultSettings().modules, state.settings.modules || {});
+  state.settings.plan = state.settings.plan || []; state.settings.planReviewed = state.settings.planReviewed || [];
+  if (!state.layout.pages || !state.layout.pages.length) { state.layout.pages = C.defaultPages(state.layout.menu); state.layout.pages[0].blocks = state.layout.blocks; state.layout.currentPage = state.layout.pages[0].id; }
   var history = [], future = [];
-  function snapshot() { history.push(JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks })); if (history.length > 40) history.shift(); future = []; }
-  function restore(json) { var s = JSON.parse(json); state.settings = s.settings; state.layout = s.layout; state.menuLinks = s.menuLinks || []; renderAll(); }
+  function snapJson() { return JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks }); }
+  function snapshot(label) { history.push({ label: label || "Edit", at: Date.now(), json: snapJson() }); if (history.length > 40) history.shift(); future = []; syncUndo(); }
+  function restore(json) { var s = JSON.parse(json); state.settings = s.settings; state.layout = s.layout; state.menuLinks = s.menuLinks || [];
+    state.settings.brand = Object.assign(C.defaultSettings().brand, state.settings.brand || {}); renderAll(); }
+  function syncUndo() { var u = $("#ps-undo"), r = $("#ps-redo"); if (u) u.disabled = !history.length; if (r) r.disabled = !future.length;
+    if (u) u.title = history.length ? "Undo: " + history[history.length-1].label : "Undo"; }
+  function doUndo() { if (!history.length) return; var e = history.pop(); future.push({ label: e.label, at: Date.now(), json: snapJson() }); restore(e.json); syncUndo(); status("Undid: " + e.label); }
+  function doRedo() { if (!future.length) return; var e = future.pop(); history.push({ label: e.label, at: Date.now(), json: snapJson() }); restore(e.json); syncUndo(); status("Redid: " + e.label); }
+  function applyBrand() { var vars = C.brandVars(state.settings.brand);
+    Object.keys(vars).forEach(function (k) { document.documentElement.style.setProperty(k, vars[k]); }); }
   function persist() { try { localStorage.setItem("ps-draft", JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks })); } catch (e) {} }
   function status(msg) { $("#ps-status").textContent = msg; }
 
@@ -32,6 +44,17 @@
     if (b.type === "links") return '<div class="ps-actions" style="padding:0">' + ["Shop","Music","Socials"].map(function (l) { return '<button class="ps-btn">' + l + " ↗</button>"; }).join("") + "</div>";
     if (b.type === "friends") return '<div class="ps-ph">' + ["♥","♥","♥"].map(function (h) { return "<div>" + h + " friend</div>"; }).join("") + "</div>";
     if (b.type === "gif") return '<div class="ps-gif">✦ your GIF here ✦</div>';
+    if (b.type === "divider") return '<hr style="border:0;border-top:2px solid var(--ps-line);margin:6px 0">';
+    if (b.type === "spacer") return '<div style="height:36px"></div>';
+    if (b.type === "button") return '<div class="ps-actions" style="padding:0"><button class="ps-btn ps-save">Tap here ♥</button></div>';
+    if (b.type === "image" || b.type === "video" || b.type === "hero")
+      return '<div class="ps-ph"><div style="grid-column:1/-1;aspect-ratio:16/9">' + C.BLOCKS[b.type].icon + " " + esc(p[b.type] || C.BLOCKS[b.type].label) + "</div></div>";
+    if (b.type === "form" || b.type === "newsletter")
+      return '<div class="ps-row"><input type="text" placeholder="Your email / message…" style="flex:1"><button class="ps-btn ps-save">Send</button></div>';
+    if (b.type === "socials") return '<div class="ps-actions" style="padding:0">' + ["IG","FB","YT","TT","Bluesky"].map(function (x) { return '<button class="ps-btn">' + x + "</button>"; }).join("") + "</div>";
+    if (b.type === "faq") return '<p class="ps-note"><strong>Q: How do I order?</strong><br>Message me here — shipping + custom options in my bio.</p>';
+    if (b.type === "pricing") return '<div class="ps-ph">' + ["Starter $16","Popular $35","Best deal $55"].map(function (x) { return "<div>" + x + "</div>"; }).join("") + "</div>";
+    if (b.type === "countdown") return '<p class="ps-name" style="text-align:center">◷ 3d 04h 12m</p><p class="ps-note" style="text-align:center">until the drop</p>';
     return '<p class="ps-note">' + esc(p[b.type] || (C.BLOCKS[b.type].label + " content shows here.")) + "</p>";
   }
   function menuHtml() {
@@ -173,7 +196,126 @@
   ];
   function renderDrawer() {
     var d = $("#ps-drawer"), s = state.settings;
-    if (state.panel === "presets") {
+    if (state.panel === "dashboard") {
+      var chk = C.setupChecklist(s, state.layout, { mobilePreviewed: state.mobilePreviewed });
+      var plan = s.plan || [];
+      d.innerHTML = "<h2>🏠 Dashboard</h2><p class='ps-note'>Your page at a glance — finish the checklist, then Save to go live.</p>" +
+        row("Setup progress", "<strong>" + chk.done + "/" + chk.total + " · " + chk.pct + "%</strong>") +
+        '<div class="ps-meter"><i style="width:' + chk.pct + '%"></i></div>' +
+        "<h3>Setup checklist</h3>" + chk.items.map(function (i) {
+          return '<button class="ps-check' + (i.done ? " done" : "") + '" data-act="' + i.action + '"><span class="box">' + (i.done ? "✓" : "") +
+            "</span><span><strong>" + esc(i.label) + "</strong><small>" + esc(i.hint) + "</small></span></button>";
+        }).join("") +
+        "<h3>Quick actions</h3><div class='ps-quick'>" +
+        [["intro","✦ New page"],["panel:add","＋ Add element"],["preview:mobile","📱 Mobile preview"],["panel:inbox","✉ Inbox"],["panel:help","? Help"],["save","♥ Save"]].map(function (q) {
+          return '<button class="ps-btn" data-act="' + q[0] + '">' + q[1] + "</button>"; }).join("") + "</div>" +
+        (plan.length ? "<h3>Your generation plan</h3>" + plan.map(function (pl) {
+          var reviewed = (s.planReviewed || []).indexOf(pl.id) >= 0;
+          return '<div class="ps-plan-item"><h4>' + esc(pl.title) + " " +
+            (pl.needsReview ? '<span class="ps-review">' + (reviewed ? "reviewed ✓" : "needs review") + "</span>" : '<span class="ps-ready">ready</span>') +
+            "</h4><p><b>Purpose:</b> " + esc(pl.purpose) + "</p><p><b>Why:</b> " + esc(pl.why) + "</p>" +
+            (pl.needsReview && !reviewed ? '<button class="ps-chip" data-reviewed="' + pl.id + '">✓ I checked this</button>' : "") + "</div>";
+        }).join("") : "") +
+        "<h3>Modules</h3><p class='ps-note'>Turn features on/off — sections appear or hide, nothing is deleted.</p>" +
+        C.MODULES.map(function (m) {
+          return '<div class="ps-mod"><span class="ic">' + m.icon + "</span><span><strong>" + esc(m.label) +
+            (m.needsReview ? ' <span class="ps-review">needs review</span>' : "") + "</strong><small>" + esc(m.blurb) + "</small></span>" +
+            '<input type="checkbox" data-module="' + m.id + '"' + (s.modules[m.id] ? " checked" : "") + ' aria-label="Toggle ' + esc(m.label) + '"></div>';
+        }).join("");
+      d.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { runAction(b.dataset.act); }; });
+      d.querySelectorAll("[data-reviewed]").forEach(function (b) { b.onclick = function () { snapshot("Review plan item"); s.planReviewed.push(b.dataset.reviewed); renderAll(); status("Marked reviewed ✓"); }; });
+      d.querySelectorAll("[data-module]").forEach(function (cb) { cb.onchange = function () {
+        snapshot((cb.checked ? "Enable " : "Disable ") + cb.dataset.module + " module");
+        s.modules[cb.dataset.module] = cb.checked;
+        var mod = C.MODULES.filter(function (m) { return m.id === cb.dataset.module; })[0];
+        (mod.blocks || []).forEach(function (t) {
+          var found = state.layout.blocks.filter(function (b) { return b.type === t; })[0];
+          if (cb.checked && !found) state.layout.blocks.push({ id: t + "-" + Date.now(), type: t, visible: true, audience: "public", blurred: false, paywalled: t === "ppv" });
+          if (found) found.visible = cb.checked;
+        });
+        renderAll(); status(mod.label + (cb.checked ? " on — section added/shown." : " off — section hidden, not deleted."));
+      }; });
+    } else if (state.panel === "pages") {
+      var pages = state.layout.pages || [];
+      d.innerHTML = "<h2>▭ Pages</h2><p class='ps-note'>Each page has its own sections. Tap a page to edit it; hidden pages leave the menu.</p>" +
+        pages.map(function (pg) {
+          return '<div class="ps-page-row' + (state.layout.currentPage === pg.id ? " cur" : "") + '"><span><strong>' + esc(pg.title) +
+            "</strong><small>/" + esc(pg.slug) + (pg.visible ? "" : " · hidden") + "</small></span>" +
+            '<span class="tools"><button class="ps-chip" data-page-open="' + pg.id + '">Edit</button>' +
+            '<button class="ps-chip" data-page-rename="' + pg.id + '">Rename</button>' +
+            '<button class="ps-chip" data-page-dup="' + pg.id + '">Duplicate</button>' +
+            '<button class="ps-chip" data-page-hide="' + pg.id + '">' + (pg.visible ? "Hide" : "Show") + "</button>" +
+            '<button class="ps-chip" data-page-del="' + pg.id + '">✕</button></span></div>';
+        }).join("") +
+        row("New page name", '<input type="text" id="pg-name" placeholder="About Us">') +
+        '<div class="ps-row"><span></span><button class="ps-btn ps-save" id="pg-add">＋ Add page</button></div>';
+      var switchPage = function (id) {
+        var cur = pages.filter(function (x) { return x.id === state.layout.currentPage; })[0];
+        if (cur) cur.blocks = state.layout.blocks;
+        var next = pages.filter(function (x) { return x.id === id; })[0];
+        if (!next) return;
+        state.layout.currentPage = id;
+        state.layout.blocks = next.blocks && next.blocks.length ? next.blocks :
+          [{ id: "about-" + id, type: "about", visible: true, audience: "public", blurred: false, paywalled: false }];
+        next.blocks = state.layout.blocks; state.selected = null;
+        renderAll(); status("Editing page: " + next.title + " (/" + next.slug + ")");
+      };
+      d.querySelectorAll("[data-page-open]").forEach(function (b) { b.onclick = function () { switchPage(b.dataset.pageOpen); }; });
+      d.querySelectorAll("[data-page-rename]").forEach(function (b) { b.onclick = function () {
+        var pg = pages.filter(function (x) { return x.id === b.dataset.pageRename; })[0];
+        openSheet("<h2>Rename page</h2><input type='text' id='pg-ren' value='" + esc(pg.title) + "' style='width:100%'>" +
+          "<p><button class='ps-btn ps-save' id='pg-ren-save'>Rename</button></p>");
+        $("#pg-ren-save").onclick = function () { snapshot("Rename page"); pg.title = $("#pg-ren").value.trim() || pg.title; pg.slug = C.slugify(pg.title);
+          state.layout.menu = pages.filter(function (x) { return x.visible; }).map(function (x) { return x.title; });
+          $("#ps-overlay").classList.remove("open"); renderAll(); };
+      }; });
+      d.querySelectorAll("[data-page-dup]").forEach(function (b) { b.onclick = function () { snapshot("Duplicate page"); state.layout.pages = C.duplicatePage(pages, b.dataset.pageDup); renderAll(); }; });
+      d.querySelectorAll("[data-page-hide]").forEach(function (b) { b.onclick = function () { snapshot("Show/hide page");
+        var pg = pages.filter(function (x) { return x.id === b.dataset.pageHide; })[0]; pg.visible = !pg.visible;
+        state.layout.menu = pages.filter(function (x) { return x.visible; }).map(function (x) { return x.title; }); renderAll(); }; });
+      d.querySelectorAll("[data-page-del]").forEach(function (b) { b.onclick = function () {
+        if (pages.length <= 1) return status("You need at least one page.");
+        snapshot("Delete page"); state.layout.pages = C.removePage(pages, b.dataset.pageDel);
+        if (state.layout.currentPage === b.dataset.pageDel) switchPage(state.layout.pages[0].id); else renderAll(); }; });
+      $("#pg-add").onclick = function () { snapshot("Add page"); state.layout.pages = C.addPage(pages, $("#pg-name").value);
+        state.layout.menu = state.layout.pages.filter(function (x) { return x.visible; }).map(function (x) { return x.title; });
+        switchPage(state.layout.pages[state.layout.pages.length - 1].id); };
+    } else if (state.panel === "brand") {
+      var br = s.brand;
+      d.innerHTML = "<h2>🎨 Brand kit</h2><p class='ps-note'>Set it once — colors, fonts and buttons update everywhere, desktop + mobile.</p>" +
+        row("Brand / shop name", '<input type="text" id="br-name" value="' + esc(br.name) + '" placeholder="Rare Candy Reserve">') +
+        row("Logo mark", '<input type="text" id="br-logo" value="' + esc(br.logoText) + '" maxlength="3" style="width:64px;text-align:center">') +
+        "<h3>Colors</h3><div class='ps-swatch-row'>" +
+        [["primary","Primary"],["secondary","Secondary"],["background","Background"],["text","Text"]].map(function (c) {
+          return '<label class="ps-swatch"><input type="color" id="br-' + c[0] + '" value="' + esc(br[c[0]]) + '"><br>' + c[1] + "</label>";
+        }).join("") + "</div>" +
+        row("Heading font", sel("br-hfont", Object.keys(C.BRAND_FONTS), br.headingFont)) +
+        row("Body font", sel("br-bfont", Object.keys(C.BRAND_FONTS), br.bodyFont)) +
+        row("Button roundness", '<input type="range" id="br-radius" min="0" max="999" step="1" value="' + br.buttonRadius + '">') +
+        '<div class="ps-card"><strong>' + esc(br.logoText || "♥") + " " + esc(br.name || "Your brand") + '</strong><small class="ps-note">Live brand preview</small>' +
+        '<div class="ps-actions" style="padding:8px 0 0"><button class="ps-btn ps-save">Primary button</button><button class="ps-btn">Secondary</button></div></div>' +
+        '<p class="ps-note">Tip: onboarding color schemes set Primary for you — fine-tune here any time.</p>';
+      var bindBrand = function (id, key, num) { var el = document.getElementById(id); if (el) el.oninput = el.onchange = function (e) {
+        br[key] = num ? +e.target.value : e.target.value; if (key === "primary") { s.accent = br.primary; s.pfp.frameColor = br.primary; }
+        applyBrand(); renderPreview(); persist(); }; };
+      bindBrand("br-name", "name"); bindBrand("br-logo", "logoText");
+      ["primary","secondary","background","text"].forEach(function (k) { bindBrand("br-" + k, k); });
+      bindBrand("br-hfont", "headingFont"); bindBrand("br-bfont", "bodyFont"); bindBrand("br-radius", "buttonRadius", true);
+    } else if (state.panel === "history") {
+      d.innerHTML = "<h2>↩ Undo history</h2><p class='ps-note'>Every change is labeled — tap one to jump back to before it. Redo brings it forward again.</p>" +
+        '<div class="ps-quick"><button class="ps-btn" id="hist-undo"' + (history.length ? "" : " disabled") + '>↩ Undo</button>' +
+        '<button class="ps-btn" id="hist-redo"' + (future.length ? "" : " disabled") + '>↪ Redo</button></div>' +
+        '<div class="ps-hist">' + (history.length ? history.slice().reverse().map(function (e, i) {
+          return '<button data-hist="' + (history.length - 1 - i) + '"><strong>' + esc(e.label) + "</strong><small>" +
+            new Date(e.at).toLocaleTimeString() + " · tap to restore before this</small></button>";
+        }).join("") : "<p class='ps-note'>No changes yet this session.</p>") + "</div>";
+      $("#hist-undo").onclick = doUndo; $("#hist-redo").onclick = doRedo;
+      d.querySelectorAll("[data-hist]").forEach(function (b) { b.onclick = function () {
+        var idx = +b.dataset.hist, entry = history[idx]; if (!entry) return;
+        future.push({ label: entry.label, at: Date.now(), json: snapJson() });
+        history = history.slice(0, idx); restore(entry.json); syncUndo(); status("Restored before: " + entry.label);
+      }; });
+    } else if (state.panel === "presets") {
       d.innerHTML = "<h2>Starting looks</h2><p class='ps-note'>Tap a circle — your page reshapes instantly with placeholder content you replace.</p>" +
         '<p><button class="ps-btn ps-newpage" id="ps-newpage-2" style="width:100%">✦ New page from scratch</button></p>' +
         '<div class="ps-presets" style="flex-wrap:wrap">' + Object.keys(C.PRESETS).map(function (k) {
@@ -183,10 +325,35 @@
       d.querySelectorAll("[data-preset]").forEach(function (b) { b.onclick = function () { snapshot(); state.layout = C.presetLayout(b.dataset.preset); s.preset = b.dataset.preset; if (b.dataset.preset === "adult") status("Adult look applied — enable adult sales in Creator (ID-verified viewers, 3-month lock)."); renderAll(); }; });
       var np2 = $("#ps-newpage-2"); if (np2) np2.onclick = function () { openIntro(true); };
     } else if (state.panel === "add") {
-      d.innerHTML = "<h2>Add a section</h2>" + Object.keys(C.BLOCKS).map(function (t) {
-        return '<div class="ps-row"><label>' + C.BLOCKS[t].icon + " " + C.BLOCKS[t].label + '</label><button class="ps-btn" data-add="' + t + '">＋ Add</button></div>';
-      }).join("");
-      d.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = function () { snapshot(); state.layout.blocks.push({ id: b.dataset.add + "-" + Date.now(), type: b.dataset.add, visible: true, audience: "public", blurred: false, paywalled: b.dataset.add === "ppv" }); renderAll(); }; });
+      var tabs = '<div class="ps-tabs" role="tablist">' +
+        [["elements","＋ Elements"],["sections","▦ Sections"]].map(function (t) {
+          return '<button data-addtab="' + t[0] + '"' + (state.addTab === t[0] ? ' class="on"' : "") + ">" + t[1] + "</button>";
+        }).join("") + "</div>";
+      if (state.addTab === "sections") {
+        d.innerHTML = "<h2>Add</h2>" + tabs + "<p class='ps-note'>Ready-made section groups — added to this page, drag them anywhere.</p>" +
+          C.SECTION_TEMPLATES.map(function (t) {
+            return '<div class="ps-card"><strong>' + t.icon + " " + esc(t.label) +
+              (t.needsReview ? ' <span class="ps-review">needs review</span>' : "") + "</strong>" +
+              '<small class="ps-note">' + esc(t.purpose) + " · " + t.blocks.map(function (b) { return C.BLOCKS[b].label; }).join(" + ") + "</small>" +
+              '<div><button class="ps-btn" data-addsection="' + t.id + '">＋ Add section</button></div></div>';
+          }).join("");
+        d.querySelectorAll("[data-addsection]").forEach(function (b) { b.onclick = function () {
+          var t = C.SECTION_TEMPLATES.filter(function (x) { return x.id === b.dataset.addsection; })[0];
+          snapshot("Add section: " + t.label);
+          t.blocks.forEach(function (bt) { state.layout.blocks.push({ id: bt + "-" + Date.now() + "-" + bt, type: bt, visible: true, audience: "public", blurred: false, paywalled: bt === "ppv" }); });
+          renderAll(); status(t.label + " added" + (t.needsReview ? " — check prices/paywall before Save." : "."));
+        }; });
+      } else {
+        d.innerHTML = "<h2>Add</h2>" + tabs + "<p class='ps-note'>Single building blocks for this page.</p>" +
+          C.ELEMENTS.map(function (e) {
+            return '<div class="ps-row"><label>' + e.icon + " " + esc(e.label) + '<small class="ps-note" style="display:block">' + esc(e.purpose) +
+              '</small></label><button class="ps-btn" data-add="' + e.type + '">＋ Add</button></div>';
+          }).join("") + "<h3>All section types</h3>" + Object.keys(C.BLOCKS).map(function (t) {
+            return '<div class="ps-row"><label>' + C.BLOCKS[t].icon + " " + C.BLOCKS[t].label + '</label><button class="ps-btn" data-add="' + t + '">＋ Add</button></div>';
+          }).join("");
+        d.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = function () { snapshot("Add " + C.BLOCKS[b.dataset.add].label); state.layout.blocks.push({ id: b.dataset.add + "-" + Date.now(), type: b.dataset.add, visible: true, audience: "public", blurred: false, paywalled: b.dataset.add === "ppv" }); renderAll(); }; });
+      }
+      d.querySelectorAll("[data-addtab]").forEach(function (b) { b.onclick = function () { state.addTab = b.dataset.addtab; renderDrawer(); sheetChrome(d, "Add"); }; });
     } else if (state.panel === "layers") {
       d.innerHTML = "<h2>Layers</h2><p class='ps-note'>Drag to reorder, eye to hide.</p>" + state.layout.blocks.map(function (b, i) {
         return '<div class="ps-layer' + (state.selected === i ? " sel" : "") + '" data-layer="' + i + '"><span class="ps-layer-grip">⠿</span> ' + C.BLOCKS[b.type].label +
@@ -292,7 +459,7 @@
       };
       renderHelp(""); $("#help-q").oninput = function (e) { renderHelp(e.target.value); };
     }
-    sheetChrome(d, { presets: "Looks", add: "Add", layers: "Layers", styles: "Styles", privacy: "Privacy", creator: "Creator", inbox: "Inbox", help: "Help", admin: "Admin" }[state.panel] || "Panel");
+    sheetChrome(d, { dashboard: "Dashboard", presets: "Looks", add: "Add", pages: "Pages", layers: "Layers", brand: "Brand kit", history: "History", styles: "Styles", privacy: "Privacy", creator: "Creator", inbox: "Inbox", help: "Help", admin: "Admin" }[state.panel] || "Panel");
   }
   function row(label, control) { return '<div class="ps-row"><label>' + label + "</label>" + control + "</div>"; }
   function sel(id, opts, val) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o + '"' + (o === val ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>"; }
@@ -321,7 +488,8 @@
   /* ---------- inspector (right) ---------- */
   function renderInspector() {
     var el = $("#ps-inspector"), s = state.settings;
-    $("#ps-crumbs").textContent = "Profile › " + C.PRESETS[state.layout.preset].label + (state.selected != null && state.layout.blocks[state.selected] ? " › " + C.BLOCKS[state.layout.blocks[state.selected].type].label : " › Canvas");
+    var curPage = (state.layout.pages || []).filter(function (x) { return x.id === state.layout.currentPage; })[0];
+    $("#ps-crumbs").textContent = "Profile › " + C.PRESETS[state.layout.preset].label + (curPage ? " › " + curPage.title : "") + (state.selected != null && state.layout.blocks[state.selected] ? " › " + C.BLOCKS[state.layout.blocks[state.selected].type].label : " › Canvas");
     if (s.mode === "code") {
       el.innerHTML = "<h2>Custom Code</h2><p class='ps-note'>Put what you want where you want. Preview updates live.</p>" +
         "<h3>Your HTML</h3><textarea id='in-html' placeholder='<h2>Welcome!</h2>'>" + esc(s.customHtml) + "</textarea>" +
@@ -335,7 +503,10 @@
     }
     var b = state.selected != null ? state.layout.blocks[state.selected] : null;
     el.innerHTML = "<h2>Inspector</h2>" + (b
-      ? "<p><strong>" + C.BLOCKS[b.type].label + "</strong></p>" +
+      ? "<p><strong>" + C.BLOCKS[b.type].icon + " " + C.BLOCKS[b.type].label + "</strong></p>" +
+        '<p class="ps-note"><b>Why it is here:</b> ' + esc(C.BLOCK_WHY[b.type] || "") + "</p>" +
+        '<div class="ps-ctx"><button class="ps-chip" id="in-up">↑ Move up</button><button class="ps-chip" id="in-down">↓ Move down</button>' +
+        '<button class="ps-chip" id="in-dup">⧉ Duplicate</button><button class="ps-chip" id="in-hide">' + (b.visible ? "🚫 Hide" : "👁 Show") + "</button></div>" +
         row("Visible", '<input type="checkbox" id="in-vis"' + (b.visible ? " checked" : "") + ">") +
         row("Audience", sel("in-aud", ["public","followers","friends"], b.audience)) +
         row("Blur preview", '<input type="checkbox" id="in-blur"' + (b.blurred ? " checked" : "") + ">") +
@@ -348,7 +519,11 @@
       $("#in-aud").onchange = function (e) { snapshot(); b.audience = e.target.value; renderAll(); };
       $("#in-blur").onchange = function (e) { snapshot(); b.blurred = e.target.checked; renderAll(); };
       $("#in-pay").onchange = function (e) { snapshot(); b.paywalled = e.target.checked; renderAll(); };
-      $("#in-del").onclick = function () { snapshot(); state.layout.blocks.splice(state.selected, 1); state.selected = null; renderAll(); };
+      $("#in-del").onclick = function () { snapshot("Remove " + C.BLOCKS[b.type].label); state.layout.blocks.splice(state.selected, 1); state.selected = null; renderAll(); };
+      $("#in-up").onclick = function () { if (state.selected > 0) { snapshot("Move section up"); state.layout.blocks = C.moveBlock(state.layout.blocks, state.selected, state.selected - 1); state.selected--; renderAll(); } };
+      $("#in-down").onclick = function () { if (state.selected < state.layout.blocks.length - 1) { snapshot("Move section down"); state.layout.blocks = C.moveBlock(state.layout.blocks, state.selected, state.selected + 1); state.selected++; renderAll(); } };
+      $("#in-dup").onclick = function () { snapshot("Duplicate " + C.BLOCKS[b.type].label); var copy = JSON.parse(JSON.stringify(b)); copy.id = b.type + "-" + Date.now(); state.layout.blocks.splice(state.selected + 1, 0, copy); state.selected++; renderAll(); };
+      $("#in-hide").onclick = function () { snapshot((b.visible ? "Hide " : "Show ") + C.BLOCKS[b.type].label); b.visible = !b.visible; renderAll(); };
     }
     sheetChrome(el, "Inspector");
   }
@@ -466,7 +641,7 @@
     api("catalogue-create", item);
   }
 
-  /* ---------- intro onboarding (Wix-like, our colors) ----------
+  /* ---------- intro onboarding (Rare Candy colors) ----------
      Shown on first profile setup, on Drag & Drop click before setup is
      done, and from "New page from scratch" (top bar + Looks panel).
      While setting up, visitors see "Setting up their profile…" —
@@ -483,9 +658,19 @@
   }
   function closeIntro() { $("#ps-intro").hidden = true; }
   function introHead(step, title, sub) {
-    return '<div class="ps-intro-brand"><span class="heart">♥</span> Rare Candy Reserve · Profile Studio</div>' +
+    return '<div class="ps-intro-brand"><span class="heart">♥</span> Rare Candy Reserve · Profile Studio' +
+      '<span style="margin-left:auto;display:flex;gap:6px"><button class="ps-btn" id="in-help">? Help</button>' +
+      '<button class="ps-btn" id="in-skip-top">Skip setup</button></span></div>' +
       "<h1>" + title + '</h1><p class="sub">' + sub + "</p>" +
-      '<div class="ps-steps">' + [1,2,3].map(function (i) { return '<i class="' + (i <= step ? "on" : "") + '"></i>'; }).join("") + "</div>";
+      '<div class="ps-steps">' + [1,2,3,4].map(function (i) { return '<i class="' + (i <= step ? "on" : "") + '"></i>'; }).join("") + "</div>";
+  }
+  function wireIntroChrome() {
+    var h = $("#in-help"), sk = $("#in-skip-top");
+    if (sk) sk.onclick = skipIntro;
+    if (h) h.onclick = function () {
+      openSheet("<h2>? Setup help</h2><p>Four quick steps: what your page is about, what kind of page, goals + colors, then a <b>generation plan</b> showing the purpose of everything we will build and what needs your review (prices, paywall, adult, privacy) before anything goes live.</p>" +
+        "<p>Nothing is locked in — drag, hide or remove anything later. <b>Skip setup</b> any time and pick a starting look yourself. Visitors see “Setting up their profile…” until you Save.</p>");
+    };
   }
   function renderIntro() {
     var a = intro.answers, card = $("#ps-intro-card");
@@ -493,10 +678,15 @@
       card.innerHTML = introHead(1, 'What is your page <span class="grad">all about?</span>',
         "Tell us in your own words — we will shape your profile around it. You can change everything later, nothing is locked in.") +
         '<textarea id="in-about" placeholder="e.g. I sell Pokémon cards and 3D-printed stands, custom orders welcome…">' + esc(a.about) + "</textarea>" +
+        '<div class="ps-examples"><span class="ps-note">Need a starting line?</span>' +
+        ["I sell handmade stuff, custom orders welcome","Musician — new songs + live shows","Streamer — games most nights 8pm","Creator — exclusive sets for subscribers"].map(function (x) {
+          return '<button class="ps-chip" data-example="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
         '<p class="ps-intro-err" id="in-err"></p>' +
         '<div class="ps-intro-actions"><button class="ps-btn" id="in-skip">Skip setup</button><span class="spacer"></span>' +
         '<button class="ps-btn ps-save" id="in-next">Next — pick a page type →</button></div>';
+      wireIntroChrome();
       $("#in-about").oninput = function (e) { a.about = e.target.value; };
+      card.querySelectorAll("[data-example]").forEach(function (b) { b.onclick = function () { a.about = b.dataset.example; renderIntro(); }; });
       $("#in-next").onclick = function () { intro.step = 2; renderIntro(); };
       $("#in-skip").onclick = skipIntro;
     } else if (intro.step === 2) {
@@ -510,6 +700,7 @@
         '<p class="ps-intro-err" id="in-err"></p>' +
         '<div class="ps-intro-actions"><button class="ps-btn" id="in-back">← Back</button><span class="spacer"></span>' +
         '<button class="ps-btn ps-save" id="in-next">Next — goals + colors →</button></div>';
+      wireIntroChrome();
       card.querySelectorAll("[data-type]").forEach(function (b) {
         b.onclick = function () { a.type = a.type === b.dataset.type ? "" : b.dataset.type; renderIntro(); };
       });
@@ -531,7 +722,8 @@
             '<span class="sw" style="background:' + sc.gradient + ';display:block"></span>' + esc(sc.label) + "</button>";
         }).join("") + "</div>" +
         '<div class="ps-intro-actions"><button class="ps-btn" id="in-back">← Back</button><span class="spacer"></span>' +
-        '<button class="ps-btn ps-save" id="in-create">✦ Create my page</button></div>';
+        '<button class="ps-btn ps-save" id="in-create">Next — see my generation plan →</button></div>';
+      wireIntroChrome();
       card.querySelectorAll("[data-goal]").forEach(function (b) {
         b.onclick = function () {
           var i = a.goals.indexOf(b.dataset.goal);
@@ -543,6 +735,23 @@
         b.onclick = function () { a.scheme = b.dataset.scheme; renderIntro(); };
       });
       $("#in-back").onclick = function () { intro.step = 2; renderIntro(); };
+      $("#in-create").onclick = function () { intro.plan = C.generationPlan(a); intro.step = 4; renderIntro(); };
+    } else if (intro.step === 4) {
+      if (!intro.plan) intro.plan = C.generationPlan(a);
+      var needs = intro.plan.filter(function (x) { return x.needsReview; }).length;
+      card.innerHTML = introHead(4, 'Your <span class="grad">generation plan</span>',
+        "Here is exactly what we will build, the purpose of each piece, and why. " +
+        (needs ? needs + " item" + (needs > 1 ? "s need" : " needs") + " your review before selling/going live — they are flagged, never silently published." : "Nothing risky here.")) +
+        '<div class="ps-plan">' + intro.plan.map(function (pl, i) {
+          return '<div class="ps-plan-item"><h4><label><input type="checkbox" data-plan-include="' + i + '"' + (pl.include ? " checked" : "") + "> " + esc(pl.title) + "</label> " +
+            (pl.needsReview ? '<span class="ps-review">needs review</span>' : '<span class="ps-ready">ready</span>') + "</h4>" +
+            "<p><b>Purpose:</b> " + esc(pl.purpose) + "</p><p><b>Why:</b> " + esc(pl.why) + "</p></div>";
+        }).join("") + "</div>" +
+        '<div class="ps-intro-actions"><button class="ps-btn" id="in-back">← Back</button><span class="spacer"></span>' +
+        '<button class="ps-btn ps-save" id="in-create">✦ Create my page</button></div>';
+      wireIntroChrome();
+      card.querySelectorAll("[data-plan-include]").forEach(function (cb) { cb.onchange = function () { intro.plan[+cb.dataset.planInclude].include = cb.checked; }; });
+      $("#in-back").onclick = function () { intro.step = 3; renderIntro(); };
       $("#in-create").onclick = finishIntro;
     }
   }
@@ -565,40 +774,108 @@
       }, 260 * (i + 1));
     });
     setTimeout(function () {
-      snapshot();
+      snapshot("Create page from intro plan");
       state.layout = C.presetLayout(preset);
+      var drop = C.planBlocksToDrop(intro.plan || []);
+      if (drop.length) state.layout.blocks = state.layout.blocks.filter(function (b) { return drop.indexOf(b.type) < 0; });
+      state.settings.plan = intro.plan || C.generationPlan(a);
+      state.settings.planReviewed = [];
       state.settings.preset = preset;
       state.settings.mode = "dragdrop";
       state.settings.accent = scheme.accent;
       state.settings.pfp.frameColor = scheme.accent;
+      state.settings.brand.primary = scheme.accent;
       state.settings.onboarding = { done: true, about: a.about.trim(), type: a.type, goals: a.goals.slice(), scheme: a.scheme };
       state.settings.setupStatus = "setting-up"; /* until first Save */
       document.documentElement.style.setProperty("--ps-accent", scheme.accent);
       document.querySelectorAll(".ps-modes button").forEach(function (x) { x.classList.toggle("on", x.dataset.mode === "dragdrop"); });
-      state.panel = "presets";
-      document.querySelectorAll(".ps-rail button").forEach(function (x) { x.classList.toggle("on", x.dataset.panel === "presets"); });
+      state.panel = "dashboard";
+      document.querySelectorAll(".ps-rail button").forEach(function (x) { x.classList.toggle("on", x.dataset.panel === "dashboard"); });
       closeIntro(); renderAll();
       var t = C.pageType(a.type);
-      status("Your " + C.PRESETS[preset].label + " page is ready — drag sections by their ⠿ handle, replace the placeholders, then Save to go live." +
+      status("Your " + C.PRESETS[preset].label + " page is ready — Dashboard checklist shows what is left, including plan items that need review. Drag sections by their ⠿ handle, then Save to go live." +
         (t && t.adult ? " Adult sales still need turning on in Creator (ID-verified viewers, 3-month lock)." : ""));
     }, 260 * steps.length + 320);
   }
   $("#ps-newpage").onclick = function () { openIntro(true); };
 
+  /* ---------- shared actions + command palette ---------- */
+  function setPanel(panel) {
+    state.panel = panel;
+    document.querySelectorAll(".ps-rail button").forEach(function (x) { x.classList.toggle("on", x.dataset.panel === panel); });
+    renderDrawer(); sheetChrome($("#ps-drawer"), panel);
+    if (isMobile()) openSheetPanel("drawer");
+    var btn = document.querySelector('.ps-rail button[data-panel="' + panel + '"]');
+    if (btn) btn.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+  function setDevice(mobile) {
+    $("#ps-canvas").classList.toggle("phone", mobile);
+    $("#ps-dev-desktop").classList.toggle("on", !mobile);
+    $("#ps-dev-mobile").classList.toggle("on", mobile);
+    if (mobile) state.mobilePreviewed = true;
+    status(mobile ? "Mobile preview — how phone visitors see it." : "Desktop preview — full-width profile.");
+  }
+  function setMode(mode) {
+    document.querySelectorAll(".ps-modes button").forEach(function (x) { x.classList.toggle("on", x.dataset.mode === mode); });
+    state.settings.mode = mode;
+    if (mode === "dragdrop" && !state.settings.onboarding.done) openIntro(false);
+    if (mode === "merchant") { snapshot("Merchant mode layout"); state.layout = C.presetLayout(state.settings.creator.adultEnabled ? "adult" : "merchant"); state.panel = "creator"; }
+    if (mode === "code") status("Custom Code: header area + reference book in the Inspector.");
+    renderAll();
+    if (isMobile() && mode === "code") openSheetPanel("inspector");
+    else if (isMobile() && mode === "merchant") openSheetPanel("drawer");
+    else if (isMobile()) closeSheets();
+  }
+  function savePage() {
+    state.settings.setupStatus = "live";
+    state.settings.onboarding.done = true;
+    renderPreview(); persist();
+    api("save", { settings: state.settings, layout: state.layout, menuLinks: state.menuLinks }).then(function (r) {
+      status(r && r.ok ? "Saved to your profile ✓" : "Draft saved on this device — sign in on Heart Rise to publish it to your profile.");
+      if (state.panel === "dashboard") renderDrawer();
+    });
+  }
+  function runAction(action) {
+    closePalette();
+    if (!action) return;
+    if (action === "intro") return openIntro(true);
+    if (action === "save") return savePage();
+    if (action === "undo") return doUndo();
+    if (action === "redo") return doRedo();
+    if (action.indexOf("preview:") === 0) return setDevice(action === "preview:mobile");
+    if (action.indexOf("mode:") === 0) return setMode(action.slice(5));
+    if (action.indexOf("panel:") === 0) {
+      var parts = action.split(":");
+      if (parts[2]) state.addTab = parts[2];
+      return setPanel(parts[1]);
+    }
+  }
+  var paletteSel = 0;
+  function renderPalette() {
+    var list = C.filterCommands($("#ps-palette-q").value);
+    paletteSel = Math.max(0, Math.min(paletteSel, list.length - 1));
+    $("#ps-palette-list").innerHTML = list.length ? list.map(function (c, i) {
+      return '<button data-cmd="' + c.action + '"' + (i === paletteSel ? ' class="sel"' : "") + ">" + esc(c.label) + "</button>";
+    }).join("") : "<p class='ps-note'>No tool matches — try “add”, “brand” or “inbox”.</p>";
+    $("#ps-palette-list").querySelectorAll("[data-cmd]").forEach(function (b) { b.onclick = function () { runAction(b.dataset.cmd); }; });
+    return list;
+  }
+  function openPalette() { $("#ps-palette").hidden = false; $("#ps-palette-q").value = ""; paletteSel = 0; renderPalette(); $("#ps-palette-q").focus(); }
+  function closePalette() { var el = $("#ps-palette"); if (el) el.hidden = true; }
+  $("#ps-palette-btn").onclick = openPalette;
+  $("#ps-palette").addEventListener("click", function (e) { if (e.target === this) closePalette(); });
+  $("#ps-palette-q").addEventListener("input", function () { paletteSel = 0; renderPalette(); });
+  $("#ps-palette-q").addEventListener("keydown", function (e) {
+    var list = C.filterCommands(this.value);
+    if (e.key === "ArrowDown") { e.preventDefault(); paletteSel = Math.min(list.length - 1, paletteSel + 1); renderPalette(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); paletteSel = Math.max(0, paletteSel - 1); renderPalette(); }
+    else if (e.key === "Enter" && list[paletteSel]) runAction(list[paletteSel].action);
+    else if (e.key === "Escape") closePalette();
+  });
+
   /* ---------- top bar / rail / save ---------- */
   document.querySelectorAll(".ps-modes button").forEach(function (b) {
-    b.onclick = function () {
-      document.querySelectorAll(".ps-modes button").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on");
-      state.settings.mode = b.dataset.mode;
-      /* First time into Drag & Drop = intro setup, like Wix asks first. */
-      if (b.dataset.mode === "dragdrop" && !state.settings.onboarding.done) openIntro(false);
-      if (b.dataset.mode === "merchant") { snapshot(); state.layout = C.presetLayout(state.settings.creator.adultEnabled ? "adult" : "merchant"); state.panel = "creator"; }
-      if (b.dataset.mode === "code") status("Custom Code: header area + reference book in the Inspector.");
-      renderAll();
-      if (isMobile() && b.dataset.mode === "code") openSheetPanel("inspector");
-      else if (isMobile() && b.dataset.mode === "merchant") openSheetPanel("drawer");
-      else if (isMobile()) closeSheets();
-    };
+    b.onclick = function () { setMode(b.dataset.mode); };
   });
   document.querySelectorAll(".ps-rail button").forEach(function (b) {
     b.onclick = function () {
@@ -609,9 +886,10 @@
       b.scrollIntoView({ block: "nearest", inline: "center" });
     };
   });
-  $("#ps-undo").onclick = function () { if (history.length) { future.push(JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks })); restore(history.pop()); } };
-  $("#ps-redo").onclick = function () { if (future.length) { history.push(JSON.stringify({ settings: state.settings, layout: state.layout, menuLinks: state.menuLinks })); restore(future.pop()); } };
-  $("#ps-device").onclick = function () { var c = $("#ps-canvas"); c.classList.toggle("phone"); this.textContent = c.classList.contains("phone") ? "🖥" : "📱"; };
+  $("#ps-undo").onclick = doUndo;
+  $("#ps-redo").onclick = doRedo;
+  $("#ps-dev-desktop").onclick = function () { setDevice(false); };
+  $("#ps-dev-mobile").onclick = function () { setDevice(true); };
   $("#ps-hide").onclick = function () { $("#ps-shell").classList.toggle("hide-controls"); closeSheets(); };
   $("#ps-preview-btn").onclick = function () { $("#ps-shell").classList.add("hide-controls"); closeSheets(); status("Preview — exactly what visitors see. 👁 brings controls back."); };
   function api(action, payload) {
@@ -620,23 +898,31 @@
       body: JSON.stringify(Object.assign({ device_id: deviceId, action: action }, payload || {})) })
       .then(function (r) { return r.json(); }).catch(function () { return null; });
   }
-  $("#ps-save").onclick = function () {
-    state.settings.setupStatus = "live"; /* visitors stop seeing "setting up" */
-    state.settings.onboarding.done = true;
-    renderPreview(); persist();
-    api("save", { settings: state.settings, layout: state.layout, menuLinks: state.menuLinks }).then(function (r) {
-      status(r && r.ok ? "Saved to your profile ✓" : "Draft saved on this device — sign in on Heart Rise to publish it to your profile.");
-    });
-  };
-  function renderAll() { renderPreview(); renderDrawer(); renderInspector(); sheetChrome($("#ps-drawer"), "Panel"); sheetChrome($("#ps-inspector"), state.settings.mode === "code" ? "Custom Code" : "Inspector"); persist(); }
+  $("#ps-save").onclick = savePage;
+  function renderAll() { applyBrand(); renderPreview(); renderDrawer(); renderInspector(); sheetChrome($("#ps-drawer"), "Panel"); sheetChrome($("#ps-inspector"), state.settings.mode === "code" ? "Custom Code" : "Inspector"); persist(); syncUndo(); }
   $("#ps-status").onclick = function () { this.classList.toggle("expanded"); };
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
+    else if (e.key === "Escape") { closeSheets(); closePalette(); }
+  });
   if (mqMobile.addEventListener) mqMobile.addEventListener("change", closeSheets);
   if (state.settings.accent) document.documentElement.style.setProperty("--ps-accent", state.settings.accent);
+  /* Deep links: ?panel=dashboard|add|pages|brand|history|… , ?palette=1 */
+  var panelParam = (location.search.match(/[?&]panel=([a-z]+)/) || [])[1];
+  if (panelParam && document.querySelector('.ps-rail button[data-panel="' + panelParam + '"]')) {
+    state.panel = panelParam;
+    document.querySelectorAll(".ps-rail button").forEach(function (x) { x.classList.toggle("on", x.dataset.panel === panelParam); });
+  }
   renderAll();
+  if (/[?&]palette=1/.test(location.search)) openPalette();
   /* First profile setup (or ?setup=1) opens the intro right away. */
-  if (!state.settings.onboarding.done || /[?&]setup=1/.test(location.search)) openIntro(false);
+  else if (!panelParam && (!state.settings.onboarding.done || /[?&]setup=1/.test(location.search))) openIntro(false);
   if (deviceId) fetch("/api/profile-studio?device_id=" + encodeURIComponent(deviceId)).then(function (r) { return r.json(); }).then(function (r) {
-    if (r && r.ok && r.layout) { state.settings = Object.assign(C.defaultSettings(), r.settings || {}); state.layout = r.layout; state.menuLinks = r.menuLinks || []; state.catalogues = r.catalogues || []; state.purchases = r.purchases || []; renderAll(); }
+    if (r && r.ok && r.layout) { state.settings = Object.assign(C.defaultSettings(), r.settings || {});
+      state.settings.brand = Object.assign(C.defaultSettings().brand, state.settings.brand || {});
+      state.settings.modules = Object.assign(C.defaultSettings().modules, state.settings.modules || {});
+      state.layout = r.layout;
+      if (!state.layout.pages || !state.layout.pages.length) { state.layout.pages = C.defaultPages(state.layout.menu); state.layout.pages[0].blocks = state.layout.blocks; state.layout.currentPage = state.layout.pages[0].id; }
+      state.menuLinks = r.menuLinks || []; state.catalogues = r.catalogues || []; state.purchases = r.purchases || []; renderAll(); }
   }).catch(function () {});
 })();

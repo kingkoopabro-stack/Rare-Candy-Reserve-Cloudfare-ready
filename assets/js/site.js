@@ -1414,6 +1414,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
             <p style="font-size:13px;color:var(--muted)">Cash App can't tell the site you paid — message Chris after you send it. Your order ships once the payment shows in his Cash App.</p>
           </div>`;
           drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), payableTotal() + shipTotal);
+          initSquareCheckout(shipTotal);
         } else {
           pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Stripe checkout is down for now — PayPal checkout works.</p>`;
         }
@@ -2856,3 +2857,39 @@ window.applyRadioLiveMode = function (mode) {
   poll();
   setInterval(poll, 60000);
 })();
+
+/* ---------- Square card checkout (staged, replaces Stripe) ----------
+   Loads Web Payments SDK only if /api/config says Square is enabled
+   (keys in Cloudflare env). Card data goes straight to Square. */
+let __sqCard=null, __sqInit=false;
+async function initSquareCheckout(shipTotal){
+  const box=document.getElementById("squareCartBox"); if(!box) return;
+  let cfg; try{ cfg=await (await fetch("/api/config")).json(); }catch(e){ return; }
+  if(!cfg.square_enabled){ box.innerHTML=""; return; }
+  const total=+(payableTotal()+(shipTotal||0)).toFixed(2);
+  box.innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:14px">
+    <p><b>💳 Pay by card — ${money(total)}</b> <span style="color:var(--muted);font-size:13px">secure Square checkout</span></p>
+    <div id="square-card" style="margin:10px 0"></div>
+    <button class="btn" id="squarePayBtn" type="button">Pay ${money(total)} by card →</button>
+    <p id="squareMsg" style="font-size:13px;color:var(--muted)"></p></div>`;
+  const sdkSrc = cfg.square_env==="production"
+    ? "https://web.squarecdn.com/v1/square.js"
+    : "https://sandbox.web.squarecdn.com/v1/square.js";
+  if(!window.Square){
+    await new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=sdkSrc; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); });
+  }
+  const payments=window.Square.payments(cfg.square_application_id, cfg.square_location_id);
+  __sqCard=await payments.card(); await __sqCard.attach("#square-card");
+  document.getElementById("squarePayBtn").onclick=async()=>{
+    const msg=document.getElementById("squareMsg"); msg.textContent="Processing…";
+    const tok=await __sqCard.tokenize();
+    if(tok.status!=="OK"){ msg.textContent="Card error — check the card and try again."; return; }
+    const r=await fetch("/api/square-pay",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sourceId:tok.token,amountCents:Math.round(total*100),
+        items:cart.map(i=>({id:i.id,qty:i.qty})),coupon:couponDiscount()?COUPON.code:null,
+        note:customerNote(),idempotencyKey:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))})});
+    const j=await r.json().catch(()=>({}));
+    if(j.ok){ redeemCoupon(); msg.innerHTML="✅ Paid! Thank you — Chris will ship your order."+(j.receipt_url?` <a href="${j.receipt_url}" target="_blank" rel="noopener">Receipt</a>`:""); cart=[]; saveCart(); }
+    else msg.textContent=j.error||"Payment failed — nothing was charged.";
+  };
+}

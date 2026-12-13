@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Chart Prices — Rare Candy Reserve">
 <meta name="twitter:description" content="Look up what a card is actually worth — raw or graded — and learn how to spot a fake card.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=editor24">
+<link rel="stylesheet" href="assets/css/style.css?v=editor26">
 </head>
 <body data-page="chart">
 
@@ -45,15 +45,15 @@
 <main class="wrap dwc-chart-page">
   <div class="kicker">Chart Prices</div>
   <h1>Check what a card is <span class="grad-text">actually worth.</span></h1>
-  <p style="color:var(--muted)">Type the card name and number for a quick lookup. Add the grade and grader for a specific graded price — raw prices are always real market prices, and a graded price is only shown when real sold data comes back for it.</p>
+  <p style="color:var(--muted)">Type the card name and number for a quick lookup — slash numbers like 047/071 work, and Japanese cards are checked too. Add the grade and grader for a specific graded price — raw prices are always real market prices, and a graded price is only shown when real sold data comes back for it.</p>
 
   <div class="rcr-tool-card">
   <h2>Look up a card</h2>
-  <p class="rcr-sub">Type the card name and number for a quick lookup. Add the grade and grader for a specific graded price — raw prices are always real market prices, and a graded price is only shown when real sold data comes back for it.</p>
+  <p class="rcr-sub">Type the card name and number for a quick lookup — slash numbers like 047/071 work, and Japanese cards are checked too. Add the grade and grader for a specific graded price — raw prices are always real market prices, and a graded price is only shown when real sold data comes back for it.</p>
   <form id="chartPricesForm" onsubmit="return chartPricesSubmit(event)">
     <div class="dwc-chart-grid">
       <div><label for="cpName">Card name</label><input id="cpName" type="text" placeholder="Charizard" autocomplete="off"></div>
-      <div><label for="cpNumber">Card number</label><input id="cpNumber" type="text" placeholder="4" autocomplete="off"></div>
+      <div><label for="cpNumber">Card number</label><input id="cpNumber" type="text" placeholder="047/071 or 4" autocomplete="off"></div>
       <div><label for="cpSet">Set (optional)</label><input id="cpSet" type="text" placeholder="Base Set" autocomplete="off"></div>
       <div><label for="cpGame">Game</label><select id="cpGame">
         <option value="pokemon">Pokémon</option>
@@ -116,7 +116,7 @@
         <div>
           <div class="rcr-field"><label for="snapName">Card name</label><input id="snapName" type="text" placeholder="Charizard" autocomplete="off"></div>
           <div class="rcr-grid-2">
-            <div class="rcr-field"><label for="snapNumber">Card number</label><input id="snapNumber" type="text" placeholder="4" autocomplete="off"></div>
+            <div class="rcr-field"><label for="snapNumber">Card number</label><input id="snapNumber" type="text" placeholder="047/071 or 4" autocomplete="off"></div>
             <div class="rcr-field"><label for="snapSet">Set</label><input id="snapSet" type="text" placeholder="Base Set" autocomplete="off"></div>
           </div>
           <div class="rcr-field"><label for="snapGame">Game</label><select id="snapGame">
@@ -229,7 +229,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=polish38"></script>
+<script src="assets/js/site.js?v=dec13"></script>
 <script src="assets/js/rcr-tools.js?v=3"></script>
 </body>
 </html>

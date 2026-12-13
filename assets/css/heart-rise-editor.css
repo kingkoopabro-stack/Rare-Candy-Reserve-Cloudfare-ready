@@ -1,0 +1,28 @@
+/* Heart Rise simple editor front door (Dec 13 2026, staged) */
+.hre{margin:18px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,rgba(255,45,149,.14),rgba(0,229,255,.10));border:1px solid rgba(255,255,255,.18)}
+.hre h2{margin:0 0 4px;text-align:center}
+.hre .hre-sub{text-align:center;opacity:.85;margin:0 0 16px}
+.hre-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.hre-preset{border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;border:2px solid transparent;color:#fff;min-height:96px}
+.hre-preset:hover,.hre-preset.sel{border-color:#fff;transform:translateY(-2px)}
+.hre-preset b{display:block;font-size:17px}.hre-preset span{font-size:13px;opacity:.9}
+.hre-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0}
+.hre select{padding:10px 14px;border-radius:10px;font-size:16px;max-width:100%}
+.hre-dd{display:block;margin:16px auto;padding:18px 42px;font-size:24px;font-weight:900;border:0;border-radius:999px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff);background-size:200% 100%;box-shadow:0 8px 28px rgba(255,45,149,.45);animation:hreShift 4s linear infinite}
+@keyframes hreShift{to{background-position:200% 0}}
+.hre-btn{padding:12px 22px;border-radius:999px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:inherit}
+.hre-note{font-size:13px;opacity:.8;text-align:center}
+.hre-canvas-wrap{position:fixed;inset:0;z-index:9999;background:#111;display:flex;flex-direction:column}
+.hre-toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px;background:#1b1b24;color:#fff;align-items:center}
+.hre-toolbar button,.hre-toolbar select{padding:8px 12px;border-radius:8px;border:1px solid #444;background:#262633;color:#fff;cursor:pointer}
+.hre-canvas{flex:1;position:relative;overflow:auto;margin:12px;border-radius:14px;background:#222;min-height:300px}
+.hre-block{position:absolute;min-width:90px;min-height:44px;padding:10px;border:2px dashed rgba(255,255,255,.5);border-radius:10px;cursor:move;color:#fff;background:rgba(0,0,0,.35);resize:both;overflow:auto}
+.hre-block.sel{border-color:#00e5ff}
+.hre-block img{max-width:100%}
+.hre-catalogue{position:absolute;inset:0;background:rgba(10,10,18,.97);color:#fff;padding:24px;overflow:auto;z-index:5}
+.hre-cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.hre-cat-item{border:1px solid #444;border-radius:12px;padding:14px}
+.hre-censored{filter:blur(18px);pointer-events:none;user-select:none}
+.hre-inbox{max-width:640px;margin:0 auto;text-align:left}
+.hre-msg{border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:12px;margin:10px 0}
+@media(max-width:640px){.hre-dd{font-size:20px;padding:16px 26px;width:100%}}

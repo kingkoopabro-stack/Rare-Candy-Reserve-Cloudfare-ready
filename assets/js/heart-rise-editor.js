@@ -42,6 +42,11 @@
     ["🌱 Nursery", "Plants & local pickup", 3], ["✨ Blank Canvas", "Start from scratch", 16]
   ];
   var FONTS = { "": "inherit", serif: "Georgia,serif", typewriter: "'Courier New',monospace", comic: "'Comic Sans MS',cursive", rounded: "'Arial Rounded MT Bold',Arial,sans-serif", playfair: "'Playfair Display',Georgia,serif", vibes: "'Great Vibes',cursive", cinzel: "Cinzel,Georgia,serif", orbitron: "Orbitron,monospace", bangers: "Bangers,Impact,sans-serif", dancing: "'Dancing Script',cursive", pacifico: "Pacifico,cursive", lobster: "Lobster,cursive" };
+  /* Dec 14 MAX: per-block style FX. Renderer already supported color/bg/
+     size/align/bold + minicard/divider; simple editor never exposed them,
+     so profiles looked default/bland. fx tokens are allow-listed classes. */
+  var FX = { "": "Plain", glow: "✨ Pink glow", neon: "💠 Neon", rainbow: "🌈 Rainbow", glass: "🪟 Glass card", candy: "🍬 Candy pill", gold: "👑 Gold frame", float: "🎈 Float", spin: "🌀 Slow spin", pulse: "💓 Pulse", sticker: "🏷️ Sticker tilt" };
+  function fxClass(b){ return FX[b.fx] && b.fx ? " hre-fx-" + b.fx : ""; }
   var SITE = "https://rarecandyreserve.org";
   var state = { bg: 0, preset: null, blocks: [], ageGate: false, cart: [], extCatalogue: "" };
   var server = { profile: null, theme: null, layoutCss: "", loaded: false, bgDirty: false, saveTimer: null };
@@ -80,7 +85,7 @@
     if (hre.length) return hre.map(function (it) {
       var p = it.props;
       return { id: it.id || newId(), type: p.hre_type, text: p.hre_text || "", href: p.hre_href || "#",
-        x: Number(p.hre_x) || 5, y: Number(p.hre_y) || 30, w: Number(p.hre_w) || 35, font: p.hre_font || "", price: p.hre_price || "" };
+        x: Number(p.hre_x) || 5, y: Number(p.hre_y) || 30, w: Number(p.hre_w) || 35, font: p.hre_font || "", price: p.hre_price || "", fx: FX[p.hre_fx] ? p.hre_fx : "", color: /^#[0-9a-fA-F]{6}$/.test(p.hre_color||"") ? p.hre_color : "", size: Number(p.hre_size) || 0, align: ["left","center","right"].indexOf(p.hre_align)>=0 ? p.hre_align : "left" };
     });
     var pbs = Array.isArray(theme.page_blocks) ? theme.page_blocks : [];
     if (!pbs.length) return null;
@@ -114,8 +119,11 @@
     return state.blocks.slice(0, 40).map(function (b) {
       var base = { id: String(b.id || newId()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 12) || newId(),
         x: Math.max(0, Math.min(95, Math.round(b.x))), y: Math.max(0, Math.min(95, Math.round(b.y / 6))),
-        w: Math.max(10, Math.min(100, Math.round(b.w))), h: 0, font: FONTS[b.font] ? b.font : "", opacity: 100, align: "left" };
-      if (b.type === "heading") return Object.assign(base, { type: "text", text: b.text, label: "", url: "", src: "", size: 32, bold: true });
+        w: Math.max(10, Math.min(100, Math.round(b.w))), h: 0, font: FONTS[b.font] ? b.font : "", opacity: 100, align: ["left","center","right"].indexOf(b.align)>=0 ? b.align : "left", color: /^#[0-9a-fA-F]{6}$/.test(b.color||"") ? b.color : "", size: b.size ? Math.max(8,Math.min(96,Math.round(b.size))) : "" };
+      if (b.type === "heading") return Object.assign(base, { type: "text", text: b.text, label: "", url: "", src: "", size: base.size || 32, bold: true });
+      if (b.type === "sticker") return Object.assign(base, { type: "text", text: b.text, label: "", url: "", src: "", size: base.size || 20, bold: true });
+      if (b.type === "music") return Object.assign(base, { type: "minicard", text: b.text, label: "", url: "", src: "" });
+      if (b.type === "divider") return Object.assign(base, { type: "divider", text: "", label: "", url: "", src: "" });
       if (b.type === "text") return Object.assign(base, { type: "text", text: b.text, label: "", url: "", src: "", size: 16, bold: false });
       if (b.type === "pic" || b.type === "gif") return Object.assign(base, { type: b.type === "pic" ? "image" : "gif", text: "", label: "", url: "", src: absUrl(b.text) });
       if (b.type === "link" || b.type === "button") return Object.assign(base, { type: b.type, text: "", label: b.text.slice(0, 40), url: absUrl(safeHref(b.href)) || SITE + "/community.html", src: "" });
@@ -126,15 +134,16 @@
       if ((b.type === "image" || b.type === "gif") && !b.src) return false;
       if ((b.type === "link" || b.type === "button") && (!b.label || !b.url)) return false;
       if (b.type === "text" && !String(b.text || "").trim()) return false;
+      if (b.type === "divider" || b.type === "minicard") return true;
       return true;
     });
   }
   function toPuck() {
-    var map = { text: "Text", heading: "Text", pic: "Image", gif: "Gif", link: "LinkButton", button: "LinkButton", cart: "Catalogue", subscribe: "LinkButton", catalogue: "Catalogue" };
+    var map = { text: "Text", heading: "Text", sticker: "Text", music: "MiniPlayerCard", divider: "Divider", pic: "Image", gif: "Gif", link: "LinkButton", button: "LinkButton", cart: "Catalogue", subscribe: "LinkButton", catalogue: "Catalogue" };
     return { content: state.blocks.slice(0, 40).map(function (b) {
       return { type: map[b.type] || "Text", id: String(b.id || newId()).slice(0, 24),
         props: { hre_type: b.type, hre_text: String(b.text || "").slice(0, 500), hre_href: String(b.href || "#").slice(0, 500),
-          hre_x: Math.round(b.x), hre_y: Math.round(b.y), hre_w: Math.round(b.w), hre_font: b.font || "", hre_price: String(b.price || ""),
+          hre_x: Math.round(b.x), hre_y: Math.round(b.y), hre_w: Math.round(b.w), hre_font: b.font || "", hre_price: String(b.price || ""), hre_fx: FX[b.fx] ? b.fx : "", hre_color: b.color || "", hre_size: Number(b.size) || 0, hre_align: b.align || "left",
           text: String(b.text || "").slice(0, 500), label: String(b.text || "").slice(0, 40),
           src: absUrl(b.text), url: absUrl(safeHref(b.href)) || SITE + "/community.html" } };
     }), root: { props: {} } };
@@ -192,10 +201,11 @@
     var sec = document.createElement("section");
     sec.className = "hre"; sec.id = "hre-front";
     sec.innerHTML =
-      "<h2>🎨 Make your page — pick a starter</h2>" +
-      '<p class="hre-sub">Pick a preset, pick a background, then drag &amp; drop your stuff where you want it. Simple. Everything saves to your profile.</p>' +
+      "<h2>🎨 Make your page — start with a template</h2>" +
+      '<p class="hre-sub">Wix order: 1 Templates → 2 Background → 3 Add your stuff → 4 Style it. Everything saves to your profile.</p>' +
+      '<p class="hre-note">1 · Templates — tap one, that exact page (miniature above) becomes yours:</p>' +
       '<div class="hre-presets">' + PRESETS.map(function (p, i) {
-        return '<button type="button" class="hre-preset' + (state.preset === i ? " sel" : "") + '" data-preset="' + i + '" style="background:' + BGS[p[2]][1] + '"><b>' + p[0] + "</b><span>" + p[1] + "</span></button>";
+        return '<button type="button" class="hre-preset' + (state.preset === i ? " sel" : "") + '" data-preset="' + i + '">' + templateMini(i) + '<b>' + p[0] + "</b><span>" + p[1] + "</span></button>";
       }).join("") + "</div>" +
       '<div class="hre-row"><label>🖼️ Background <select id="hre-bg">' +
       BGS.map(function (b, i) { return '<option value="' + i + '"' + (state.bg === i ? " selected" : "") + ">" + b[0] + "</option>"; }).join("") +
@@ -214,10 +224,8 @@
     app.parentNode.insertBefore(sec, app);
     sec.querySelectorAll("[data-preset]").forEach(function (b) {
       b.addEventListener("click", function () {
-        state.preset = Number(b.getAttribute("data-preset"));
-        state.bg = PRESETS[state.preset][2]; server.bgDirty = true;
-        if (!state.blocks.length) state.blocks = presetBlocks(state.preset);
-        mountRefresh(); saveSoon("preset applied");
+        applyTemplate(Number(b.getAttribute("data-preset")), false);
+        mountRefresh();
       });
     });
     document.getElementById("hre-bg").addEventListener("change", function (e) {
@@ -235,14 +243,56 @@
     document.getElementById("hre-age").addEventListener("change", function (e) { state.ageGate = e.target.checked; saveSoon(state.ageGate ? "age-restricted" : "age restriction off"); });
   }
   function mountRefresh() { var old = document.getElementById("hre-front"); if (old) old.remove(); mount(); }
+  /* Templates: each preset is a real distinct page (bg + 4 styled blocks).
+     The miniature previews render THESE blocks on THE bg, scaled down —
+     what you see in the mini is what tapping it puts on your page. */
   function presetBlocks(i) {
-    var names = ["My card shop", "My music", "My creations", "My store", "My nursery", "Your name here"];
-    return [
-      { id: newId(), type: "heading", text: names[i] || names[5], href: "#", x: 5, y: 24, w: 80, font: "" },
-      { id: newId(), type: "text", text: "Hold the ⠿ bar on a block to move it. Corners resize. Double-tap to edit.", href: "#", x: 5, y: 140, w: 85, font: "" },
-      { id: newId(), type: i === 1 ? "subscribe" : "cart", text: i === 1 ? "$5" : "My first item — $10", href: "#", x: 5, y: 270, w: 70, font: "" },
-      { id: newId(), type: "catalogue", text: "My catalogue", href: "#", x: 5, y: 390, w: 80, font: "" }
+    var T = [
+      [ { type: "heading", text: "My Card Shop", y: 24, w: 85, font: "playfair", fx: "glow", color: "#ffd7ef", size: 34, align: "center" },
+        { type: "sticker", text: "⭐ Rares & holos", y: 120, w: 62, font: "", fx: "sticker", align: "center" },
+        { type: "cart", text: "Featured card — $25", y: 215, w: 78, font: "", fx: "glass", align: "center" },
+        { type: "catalogue", text: "My catalogue", y: 345, w: 82, font: "", fx: "candy", align: "center" } ],
+      [ { type: "heading", text: "My Music", y: 24, w: 85, font: "pacifico", fx: "rainbow", size: 36, align: "center" },
+        { type: "music", text: "Latest song — press play", y: 125, w: 84, font: "", fx: "float", align: "center" },
+        { type: "subscribe", text: "$5", y: 300, w: 70, font: "", fx: "candy", align: "center" },
+        { type: "button", text: "🎧 Listen everywhere", y: 395, w: 72, font: "", fx: "neon", align: "center" } ],
+      [ { type: "heading", text: "My Creations", y: 24, w: 85, font: "orbitron", fx: "neon", color: "#dffbff", size: 30, align: "center" },
+        { type: "sticker", text: "🎨 Commissions open", y: 120, w: 68, font: "", fx: "sticker", align: "center" },
+        { type: "text", text: "Art, files & custom work — made by hand, made to order.", y: 215, w: 84, font: "", fx: "glass", align: "center" },
+        { type: "catalogue", text: "My catalogue", y: 345, w: 82, font: "", fx: "glow", align: "center" } ],
+      [ { type: "heading", text: "My Store", y: 24, w: 85, font: "cinzel", fx: "gold", color: "#ffe9a8", size: 34, align: "center" },
+        { type: "cart", text: "Best seller — $10", y: 125, w: 78, font: "", fx: "glass", align: "center" },
+        { type: "catalogue", text: "My catalogue", y: 255, w: 82, font: "", fx: "gold", align: "center" },
+        { type: "button", text: "🛍️ Shop now", y: 385, w: 64, font: "", fx: "candy", align: "center" } ],
+      [ { type: "heading", text: "My Nursery", y: 24, w: 85, font: "dancing", fx: "float", color: "#d8ffd8", size: 36, align: "center" },
+        { type: "text", text: "Plants raised with love — local pickup, ask me anything.", y: 125, w: 84, font: "", fx: "glass", align: "center" },
+        { type: "cart", text: "🌱 Starter plant — $8", y: 255, w: 76, font: "", fx: "candy", align: "center" },
+        { type: "catalogue", text: "My catalogue", y: 375, w: 82, font: "", fx: "glow", align: "center" } ],
+      [ { type: "heading", text: "Your name here", y: 24, w: 85, font: "", fx: "", size: 32, align: "center" },
+        { type: "text", text: "Hold the ⠿ bar on a block to move it. Corners resize. Double-tap to edit.", y: 125, w: 85, font: "", fx: "glass", align: "center" },
+        { type: "divider", text: "", y: 250, w: 84, font: "", fx: "", align: "center" },
+        { type: "button", text: "✨ Make it yours", y: 300, w: 64, font: "", fx: "candy", align: "center" } ]
     ];
+    return (T[i] || T[5]).map(function (b) {
+      return { id: newId(), type: b.type, text: b.text, href: "#", x: Math.round((100 - b.w) / 2), y: b.y, w: b.w,
+        font: b.font || "", fx: b.fx || "", color: b.color || "", size: b.size || 0, align: b.align || "left" };
+    });
+  }
+  /* Real scaled miniature of a template: its bg + its actual blocks/FX,
+     positioned by the same x/y/w the page uses (y scaled /560). */
+  function templateMini(i) {
+    var blocks = presetBlocks(i).map(function (b) {
+      return '<div class="hre-mini-block' + fxClass(b) + '" style="left:' + b.x + "%;top:" + Math.round(b.y / 5.6) +
+        "%;width:" + b.w + "%;font-family:" + esc(FONTS[b.font] || "inherit") + '"><div class="hre-block-body">' +
+        /* minis live inside a <button>: nested <button> would break parsing */
+        blockHTML(b).replace(/<button[^>]*>/g, '<span class="hre-mini-btn">').replace(/<\/button>/g, "</span>") + "</div></div>";
+    }).join("");
+    return '<span class="hre-mini" style="background:' + esc(BGS[PRESETS[i][2]][1]) + '" aria-hidden="true">' + blocks + "</span>";
+  }
+  function applyTemplate(i, replace) {
+    state.preset = i; state.bg = PRESETS[i][2]; server.bgDirty = true;
+    if (replace || !state.blocks.length) state.blocks = presetBlocks(i);
+    saveSoon("template applied");
   }
   function publishLayout() {
     if (!deviceId() || !server.profile) { status("Sign in first to publish a layout."); return; }
@@ -350,14 +400,18 @@
   }
 
   function blockHTML(b) {
+    var st = (b.color ? "color:" + b.color + ";" : "") + (b.size ? "font-size:" + Math.round(b.size) + "px;" : "") + "text-align:" + (b.align || "left") + ";white-space:pre-wrap";
+    if (b.type === "music") return '<div class="hre-music" style="' + st + '">🎵 <b>' + esc(b.text || "My music") + '</b><div class="hre-eq"><i></i><i></i><i></i><i></i><i></i></div><span class="hre-note">Mini player shows here on your page</span></div>';
+    if (b.type === "divider") return '<hr class="hre-rainbow-hr">';
+    if (b.type === "sticker") return '<div class="hre-sticker" style="' + st + '">' + esc(b.text) + "</div>";
     if (b.type === "pic" || b.type === "gif") return '<img src="' + esc(absUrl(b.text) || b.text) + '" alt="">';
-    if (b.type === "heading") return "<h2 style='margin:0'>" + esc(b.text) + "</h2>";
+    if (b.type === "heading") return "<h2 style='margin:0;" + st + "'>" + esc(b.text) + "</h2>";
     if (b.type === "button") return '<button type="button" style="font:inherit;padding:10px 18px;border-radius:999px">' + esc(b.text) + "</button>";
     if (b.type === "link") return '<a href="' + esc(safeHref(b.href)) + '" style="color:#00e5ff">' + esc(b.text) + "</a>";
     if (b.type === "cart") return "🛒 " + esc(b.text) + ' <button type="button" data-addcart="' + esc(b.text) + '">+ Add</button>';
     if (b.type === "subscribe") return "⭐ Subscribe — " + esc(b.text) + "/mo <span class='hre-note'>(payments pending Square production)</span>";
     if (b.type === "catalogue") return "🛍️ <b>" + esc(b.text || "My catalogue") + "</b><br><span class='hre-note'>Your shop items show here on your page.</span>";
-    return esc(b.text);
+    return '<div style="' + st + '">' + esc(b.text) + "</div>";
   }
   /* ---------- canvas: dedicated Wix-style editor (Dec 14 mobile fix) ----------
      Chris phone feedback: elements were little resize spots, tapping resized,
@@ -371,7 +425,8 @@
     ["Text", [["heading", "H  Heading"], ["text", "¶  Text"]]],
     ["Media", [["pic", "🖼️ Image"], ["gif", "🎞️ GIF"]]],
     ["Buttons & links", [["button", "🔘 Button"], ["link", "🔗 Link"]]],
-    ["Sell", [["cart", "🛒 Cart item"], ["subscribe", "⭐ Subscribe"], ["catalogue", "🛍️ Catalogue"]]]
+    ["Sell", [["cart", "🛒 Cart item"], ["subscribe", "⭐ Subscribe"], ["catalogue", "🛍️ Catalogue"]]],
+    ["Style & fun", [["sticker", "🏷️ Sticker/badge"], ["music", "🎵 Music player"], ["divider", "🌈 Rainbow divider"]]]
   ];
   function openCanvas(showCatalogue) {
     if (document.getElementById("hre-canvas-wrap")) return;
@@ -386,26 +441,52 @@
       '<button type="button" id="hre-save">💾 Save</button>' +
       '<button type="button" id="hre-close">✓ Done</button></div>' +
       '<div class="hre-editor-main">' +
+      /* Wix order (Chris Dec 14): 1 Templates (miniature previews) ->
+         2 Background -> 3 Add -> 4 Style/FX -> 5 Settings. Desktop: left
+         rail, all 6 template minis visible. Phone: lite-touch bottom
+         sheet, tabs Templates/Add/Style scroll to the section — every
+         option labeled, nothing hidden behind mystery menus. */
       '<aside class="hre-addpanel" id="hre-addpanel">' +
-      '<button type="button" class="hre-add-toggle" id="hre-add-toggle" aria-expanded="false">＋ Add to your page</button>' +
-      '<div class="hre-add-body">' +
+      '<nav class="hre-tabs" aria-label="Editor sections">' +
+      '<button type="button" data-tab="templates">🎨 Templates</button>' +
+      '<button type="button" id="hre-add-toggle" data-tab="add" aria-expanded="false">＋ Add</button>' +
+      '<button type="button" data-tab="style">✨ Style</button></nav>' +
+      '<div class="hre-add-body" id="hre-add-body">' +
+      '<section class="hre-sec" id="hre-sec-templates"><h3>1 · Templates</h3>' +
+      '<p class="hre-note">Tap a miniature — that exact page becomes yours. Replaces blocks (asks first).</p>' +
+      '<div class="hre-tpl-grid">' + PRESETS.map(function (p, i) {
+        return '<button type="button" class="hre-tpl' + (state.preset === i ? " sel" : "") + '" data-template="' + i + '">' +
+          templateMini(i) + "<b>" + p[0] + "</b></button>";
+      }).join("") + "</div></section>" +
+      '<section class="hre-sec" id="hre-sec-bg"><h3>2 · Background</h3>' +
+      '<div class="hre-bg-grid">' + BGS.map(function (b, i) {
+        return '<button type="button" class="hre-bg-sw' + (state.bg === i ? " sel" : "") + '" data-bg="' + i + '" title="' + esc(b[0]) + '" aria-label="Background ' + esc(b[0]) + '" style="background:' + esc(b[1]) + '"></button>';
+      }).join("") + "</div>" +
+      '<label class="hre-add-label">Background name <select id="hre-ed-bg">' +
+      BGS.map(function (b, i) { return '<option value="' + i + '"' + (state.bg === i ? " selected" : "") + ">" + b[0] + "</option>"; }).join("") +
+      "</select></label></section>" +
+      '<section class="hre-sec" id="hre-sec-add"><h3>3 · Add to your page</h3>' +
       ADD_GROUPS.map(function (g) {
         return '<div class="hre-add-group"><h4>' + g[0] + "</h4>" + g[1].map(function (it) {
           return '<button type="button" data-insert="' + it[0] + '">' + it[1] + "</button>";
         }).join("") + "</div>";
-      }).join("") +
-      '<div class="hre-add-group"><h4>Page</h4>' +
-      '<label class="hre-add-label">🖼️ Background <select id="hre-ed-bg">' +
-      BGS.map(function (b, i) { return '<option value="' + i + '"' + (state.bg === i ? " selected" : "") + ">" + b[0] + "</option>"; }).join("") +
-      "</select></label>" +
-      '<button type="button" id="hre-cat">🛍️ Content catalogue</button>' +
-      '<button type="button" id="hre-full">🎨 Full Puck editor</button></div>' +
-      '<div class="hre-add-group hre-seltools" id="hre-seltools"><h4>Selected block</h4>' +
+      }).join("") + "</section>" +
+      '<section class="hre-sec hre-seltools" id="hre-sec-style"><h3>4 · Style the selected block</h3>' +
       '<p class="hre-note" id="hre-selname">Tap a block, then hold its ⠿ bar to move it.</p>' +
-      '<select id="hre-font"><option value="">Font</option>' + Object.keys(FONTS).filter(Boolean).map(function (f) { return '<option value="' + f + '">' + f + "</option>"; }).join("") + "</select>" +
+      '<label class="hre-add-label">✨ Effect <select id="hre-fx">' + Object.keys(FX).map(function (f) { return '<option value="' + f + '">' + FX[f] + "</option>"; }).join("") + "</select></label>" +
+      '<label class="hre-add-label">↔ Align <select id="hre-align"><option value="left">⬅ Left</option><option value="center">⬌ Center</option><option value="right">➡ Right</option></select></label>' +
+      '<label class="hre-add-label">🎨 Text color <input type="color" id="hre-color" value="#ffffff"></label>' +
+      '<label class="hre-add-label">🔠 Size <input type="range" id="hre-size" min="12" max="64" value="16"></label>' +
+      '<label class="hre-add-label">🔤 Font <select id="hre-font"><option value="">Default font</option>' + Object.keys(FONTS).filter(Boolean).map(function (f) { return '<option value="' + f + '">' + f + "</option>"; }).join("") + "</select></label>" +
       '<button type="button" id="hre-edit-block">✏️ Edit text / link</button>' +
-      '<button type="button" id="hre-wider">↔ Wider</button><button type="button" id="hre-narrower">↔ Narrower</button>' +
-      '<button type="button" id="hre-del">🗑️ Delete selected</button></div>' +
+      '<div class="hre-pair"><button type="button" id="hre-wider">↔ Wider</button><button type="button" id="hre-narrower">↔ Narrower</button></div>' +
+      '<button type="button" id="hre-del">🗑️ Delete selected</button></section>' +
+      '<section class="hre-sec" id="hre-sec-settings"><h3>5 · Settings</h3>' +
+      '<label class="hre-add-label hre-check"><input type="checkbox" id="hre-age-ed" ' + (state.ageGate ? "checked" : "") + "> 🔞 Age-restrict my page (18+ verified only)</label>" +
+      '<button type="button" id="hre-tidy">✨ Tidy spacing (no overlaps)</button>' +
+      '<button type="button" id="hre-cat">🛍️ Content catalogue</button>' +
+      '<button type="button" id="hre-publish-ed">📤 Publish layout for others</button>' +
+      '<button type="button" id="hre-full">🎨 Full Puck editor (advanced)</button></section>' +
       "</div></aside>" +
       '<div class="hre-canvas" id="hre-canvas" style="background:' + esc(BGS[state.bg][1]) + '"></div>' +
       "</div>";
@@ -421,6 +502,11 @@
     }
     function selName() {
       var fs = wrap.querySelector("#hre-font"); if (fs && selected != null && state.blocks[selected]) fs.value = state.blocks[selected].font || "";
+      if (selected != null && state.blocks[selected]) { var sb = state.blocks[selected];
+        var fx = wrap.querySelector("#hre-fx"); if (fx) fx.value = sb.fx || "";
+        var al = wrap.querySelector("#hre-align"); if (al) al.value = sb.align || "left";
+        var co = wrap.querySelector("#hre-color"); if (co && sb.color) co.value = sb.color;
+        var sz = wrap.querySelector("#hre-size"); if (sz) sz.value = sb.size || 16; }
       var el = wrap.querySelector("#hre-selname");
       if (el) el.textContent = selected != null && state.blocks[selected]
         ? "Selected: " + state.blocks[selected].type + " — hold its ⠿ bar and drag to move. Corners resize."
@@ -429,7 +515,7 @@
     function draw() {
       canvas.classList.toggle("hre-previewing", preview);
       canvas.innerHTML = state.blocks.map(function (b, i) {
-        return '<div class="hre-block' + (selected === i ? " sel" : "") + '" data-i="' + i +
+        return '<div class="hre-block' + fxClass(b) + (selected === i ? " sel" : "") + '" data-i="' + i +
           '" style="left:' + b.x + "%;top:" + b.y + "px;width:" + b.w + "%;font-family:" + esc(FONTS[b.font] || "inherit") + '">' +
           (preview ? "" : '<div class="hre-move" data-move="' + i + '" role="button" aria-label="Hold and drag to move" title="Hold and drag to move">⠿ hold to move</div>') +
           '<div class="hre-block-body">' + blockHTML(b) + "</div>" +
@@ -498,19 +584,76 @@
       draw(); saveSoon("block edited");
     }
     draw();
-    wrap.querySelector("#hre-add-toggle").addEventListener("click", function () {
-      var p = wrap.querySelector("#hre-addpanel");
-      var open = p.classList.toggle("open");
-      this.setAttribute("aria-expanded", open ? "true" : "false");
-      this.textContent = open ? "－ Close add panel" : "＋ Add to your page";
+    /* Lite-touch tabs (phone): tap opens sheet + scrolls to section;
+       tap the same tab again closes. Desktop rail ignores tabs. */
+    var activeTab = null;
+    wrap.querySelectorAll("[data-tab]").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var panel = wrap.querySelector("#hre-addpanel"), name = tab.getAttribute("data-tab");
+        if (panel.classList.contains("open") && activeTab === name) {
+          panel.classList.remove("open"); activeTab = null;
+        } else {
+          panel.classList.add("open"); activeTab = name;
+          var sec = wrap.querySelector("#hre-sec-" + name);
+          if (sec) sec.scrollIntoView({ block: "start", behavior: "smooth" });
+        }
+        wrap.querySelectorAll("[data-tab]").forEach(function (t) { t.classList.toggle("sel", t.getAttribute("data-tab") === activeTab); });
+        var tg = wrap.querySelector("#hre-add-toggle");
+        if (tg) tg.setAttribute("aria-expanded", panel.classList.contains("open") ? "true" : "false");
+      });
+    });
+    wrap.querySelectorAll("[data-template]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var i = Number(btn.getAttribute("data-template"));
+        if (state.blocks.length && !confirm("Use the " + PRESETS[i][0] + " template? It replaces the blocks on your page (background too).")) return;
+        applyTemplate(i, true); selected = null;
+        wrap.querySelectorAll("[data-template]").forEach(function (x) { x.classList.toggle("sel", Number(x.getAttribute("data-template")) === i); });
+        var bgSel = wrap.querySelector("#hre-ed-bg"); if (bgSel) bgSel.value = String(state.bg);
+        wrap.querySelectorAll("[data-bg]").forEach(function (x) { x.classList.toggle("sel", Number(x.getAttribute("data-bg")) === state.bg); });
+        canvas.style.background = BGS[state.bg][1]; draw();
+        status(PRESETS[i][0] + " template applied ✓");
+      });
+    });
+    wrap.querySelectorAll("[data-bg]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.bg = Number(btn.getAttribute("data-bg")); server.bgDirty = true;
+        canvas.style.background = BGS[state.bg][1];
+        var bgSel = wrap.querySelector("#hre-ed-bg"); if (bgSel) bgSel.value = String(state.bg);
+        wrap.querySelectorAll("[data-bg]").forEach(function (x) { x.classList.toggle("sel", x === btn); });
+        saveSoon("background applied"); status("Background: " + BGS[state.bg][0] + " ✓");
+      });
+    });
+    wrap.querySelector("#hre-age-ed").addEventListener("change", function (e) {
+      state.ageGate = e.target.checked; draw(); saveSoon(state.ageGate ? "age-restricted" : "age restriction off");
+    });
+    wrap.querySelector("#hre-publish-ed").addEventListener("click", publishLayout);
+    wrap.querySelector("#hre-tidy").addEventListener("click", function () {
+      /* Restack in current top-to-bottom order using real rendered heights
+         at THIS screen width — fixes phone overlaps from desktop layouts. */
+      var heights = {};
+      canvas.querySelectorAll(".hre-block").forEach(function (el) { heights[el.getAttribute("data-i")] = el.offsetHeight; });
+      var order = state.blocks.map(function (b, i) { return i; }).sort(function (a, b) { return state.blocks[a].y - state.blocks[b].y; });
+      var y = 24;
+      order.forEach(function (i) { state.blocks[i].y = y; y += (heights[i] || 120) + 24; });
+      draw(); saveSoon("tidy spacing"); status("Spacing tidied ✓ No overlaps at this screen size.");
     });
     wrap.querySelectorAll("[data-insert]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var t = btn.getAttribute("data-insert");
         var def = { text: "New text", heading: "Heading", button: "Click me", link: "My link",
           pic: SITE + "/images/steady-heart.svg", gif: SITE + "/images/memes/rickroll.gif",
-          cart: "Item — $10", subscribe: "$5", catalogue: "My catalogue" }[t];
-        state.blocks.push({ id: newId(), type: t, text: def, href: "#/street", x: 8 + (state.blocks.length % 5) * 6, y: Math.round(canvas.scrollTop + 60 + (state.blocks.length % 3) * 36), w: 60, font: "" });
+          cart: "Item — $10", subscribe: "$5", catalogue: "My catalogue", sticker: "⭐ NEW!", music: "A Steady Heart — End of the year", divider: "" }[t];
+        /* Place below the lowest block so new blocks never bury (or get
+           buried under) existing ones — overlapping inserts made the ⠿
+           move handle unreachable (bot test Dec 14). */
+        /* Below the lowest block BOTTOM (real rendered height), so tall
+           text blocks never get overlapped by the next insert. */
+        var lowestBottom = 0;
+        canvas.querySelectorAll(".hre-block").forEach(function (el) {
+          lowestBottom = Math.max(lowestBottom, el.offsetTop + el.offsetHeight);
+        });
+        if (!lowestBottom) lowestBottom = state.blocks.reduce(function (m, b) { return Math.max(m, (b.y || 0) + 120); }, 0);
+        state.blocks.push({ id: newId(), type: t, text: def, href: "#/street", x: 8, y: Math.round(lowestBottom + 90), w: t === "divider" ? 84 : 60, font: "", fx: t === "sticker" ? "sticker" : "", align: "center" });
         selected = state.blocks.length - 1;
         draw(); saveSoon(t + " added");
         var nb = canvas.querySelector('[data-i="' + selected + '"]'); if (nb) nb.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -518,10 +661,20 @@
     });
     wrap.querySelector("#hre-ed-bg").addEventListener("change", function (e) {
       state.bg = Number(e.target.value); server.bgDirty = true;
-      canvas.style.background = BGS[state.bg][1]; saveSoon("background applied");
+      canvas.style.background = BGS[state.bg][1];
+      wrap.querySelectorAll("[data-bg]").forEach(function (x) { x.classList.toggle("sel", Number(x.getAttribute("data-bg")) === state.bg); });
+      saveSoon("background applied");
     });
     wrap.querySelector("#hre-font").addEventListener("change", function (e) {
       if (selected != null && state.blocks[selected]) { state.blocks[selected].font = e.target.value; draw(); saveSoon("font"); }
+    });
+    [["#hre-fx","fx"],["#hre-align","align"],["#hre-color","color"]].forEach(function (pair) {
+      wrap.querySelector(pair[0]).addEventListener("change", function (e) {
+        if (selected != null && state.blocks[selected]) { state.blocks[selected][pair[1]] = e.target.value; draw(); saveSoon(pair[1]); }
+      });
+    });
+    wrap.querySelector("#hre-size").addEventListener("input", function (e) {
+      if (selected != null && state.blocks[selected]) { state.blocks[selected].size = Number(e.target.value); draw(); saveSoon("size"); }
     });
     wrap.querySelector("#hre-edit-block").addEventListener("click", function () { if (selected != null) editBlock(selected); });
     wrap.querySelector("#hre-wider").addEventListener("click", function () { if (selected != null) { state.blocks[selected].w = Math.min(100, state.blocks[selected].w + 10); draw(); saveSoon("resize"); } });
@@ -564,7 +717,7 @@
     return wrap;
   }
 
-  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { openCanvas(location.hash === "#catalogue"); loadServer().then(function (ok) { if (ok) { var w = document.getElementById("hre-canvas-wrap"); if (w) { w.remove(); openCanvas(location.hash === "#catalogue"); } } }); } else { mount(); loadServer(); } }
+  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { openCanvas(location.hash === "#catalogue"); loadServer().then(function (ok) { if (ok) { var w = document.getElementById("hre-canvas-wrap"); if (w) { w.remove(); openCanvas(location.hash === "#catalogue"); status("Loaded your saved page ✓ (@ " + ((server.profile && server.profile.username) || "member") + ")"); } } }); } else { mount(); loadServer(); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   window.HeartRiseEditor = { mount: mount, openCanvas: openCanvas, renderInbox: renderInbox, saveServer: saveServer, backgrounds: BGS, presets: PRESETS };
 })();

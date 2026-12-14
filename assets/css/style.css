@@ -2515,3 +2515,92 @@ html.app-mode .cart-line .qty button{min-width:44px;min-height:44px;font-size:18
   .dwc-findbtns .btn{min-width:0;flex:1 1 calc(50% - 4px);font-size:15px;padding:11px 10px}
   .dwc-links .btn{min-height:44px}
 }
+
+/* Dec 14 (Chris): mobile buttons centered + shrunk to fit side-by-side;
+   6-button groups = small squares 3 on top / 3 on bottom; descriptive
+   info cards/pills are plain text, not button-styled. Additive overrides. */
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;text-align:center}
+.info-line{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6}
+.info-line b{color:var(--ink)}
+.info-grid>.card:hover{transform:none;box-shadow:none}
+.live-video-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+@media (max-width:640px){
+  /* header: logo + profile/cart centered, not pushed right/off-center */
+  .navrow{justify-content:center}
+  .head-actions{margin-left:0;justify-content:center}
+  .aml-btn,.cart-btn{min-height:44px}
+  /* hero CTA: 3 across, shrunk — was forced full-width column stack */
+  .hero-cta{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:stretch}
+  .hero-cta .btn,.hero-cta .tunein-8bit{width:auto;flex:1 1 0;min-height:48px;padding:8px 6px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  .hero-cta .tunein-8bit{letter-spacing:.04em}
+  /* generic button rows: centered, auto width, 44px touch, not giant */
+  .btn-row .btn{flex:0 1 auto;min-height:44px;padding:9px 14px;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  .btn.small{min-height:44px;padding:8px 12px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  /* long AllMyLinks buttons: wrap + center instead of nowrap overflow */
+  .aml-btn{white-space:normal;flex-wrap:wrap;justify-content:center;text-align:center;max-width:100%}
+  .aml-btn.large{padding:10px 16px;font-size:15px}
+  .aml-btn.large .aml-logo{font-size:16px}
+  /* community: 3 big-nav across (was 2+1 off-center), pills centered */
+  .dwc-big-nav{flex-wrap:nowrap;justify-content:center}
+  .dwc-big-nav .btn{flex:1 1 0;min-height:52px;padding:8px 4px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  .dwc-pills{justify-content:center}
+  .dwc-pill{min-height:44px;padding:8px 12px;font-size:13px}
+  .dwc-unlock-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .dwc-unlock-grid .btn{min-height:52px;padding:8px 4px;font-size:12.5px}
+  /* meme cards: Download/Copy/Save 3 across small squares */
+  .meme-card .btn.small{width:calc(33.333% - 6px);margin:2px;vertical-align:top;padding:6px 2px;font-size:12px}
+  /* shop: chips centered; buy trio centered, shrunk, last one centered */
+  .dwc-shop-chips{justify-content:center}
+  .dwc-shop-chip{min-height:44px;padding:8px 12px;font-size:13px}
+  .card-actions{justify-content:center;gap:6px}
+  .card-actions .btn{flex:0 1 calc(50% - 3px);min-height:44px;padding:8px 4px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  /* oracle wood menu: centered rows, shrunk signs */
+  nav.wood-menu{justify-content:center;gap:8px}
+  nav.wood-menu .wood-sign{flex:0 1 calc(33.333% - 6px);min-height:48px;padding:8px 4px;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  /* follow/platform links: 3 across, last row centered */
+  .follow-row a{flex:0 1 calc(33.333% - 6px);max-width:none;padding:6px 4px;font-size:12px;white-space:normal}
+  .live-video-links .btn{flex:0 1 auto;min-height:44px;padding:8px 12px;font-size:13px;text-align:center}
+  /* descriptive info cards (services/stuck/filament/perks/vendor):
+     plain-text small squares, 3 across (6 = 3+3), last row centered.
+     Was flex-basis:260px = one giant card per row. */
+  .grid.info-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .grid.info-grid>.card{flex:0 1 calc(33.333% - 6px);padding:8px 6px;text-align:center}
+  .grid.info-grid>.card h3{font-size:13px;line-height:1.3}
+  .grid.info-grid>.card p{font-size:12px;line-height:1.4}
+  .grid.info-grid>.card>div:first-child{font-size:20px!important}
+  .steps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .steps>.step{flex:0 1 calc(33.333% - 6px);padding:8px 6px;text-align:center}
+  .steps>.step .n{font-size:15px}
+  .steps>.step h3{font-size:13px;line-height:1.3}
+  .steps>.step p{font-size:12px;line-height:1.4}
+}
+@media (max-width:640px){
+  /* Dec 14b: btn-row pairs/trios shrink to fit side-by-side (equal
+     shares); a lone button keeps its natural centered width. Long
+     AllMyLinks CTA capped + centered instead of full-width giant. */
+  .btn-row .btn{flex:1 1 0}
+  .btn-row .btn:only-child,.btn-row .aml-btn{flex:0 1 auto}
+  .aml-btn.large{max-width:min(320px,100%);margin-left:auto;margin-right:auto}
+  .hero-cta .btn,.hero-cta .tunein-8bit{font-size:12.5px}
+  .grid.info-grid>.card p,.steps>.step p{font-size:11.5px}
+}
+@media (max-width:640px){
+  /* Dec 14c: equal-height side-by-side rows; meme trio fits one row */
+  .btn-row{align-items:stretch}
+  .meme-card .btn.small{width:calc(33.333% - 10px);font-size:11.5px}
+}
+
+/* Dec 14 hero/header fix (Chris screenshot): sale image was square/giant,
+   Sign out pill dominated, Cart clipped, empty side columns. */
+.xmas-sale-frame{max-width:880px;margin:0 auto}
+.xmas-sale-frame img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.v37-player:has(.xmas-sale-frame){max-width:920px}
+.head-actions{flex-wrap:nowrap;min-width:0}
+.head-actions .aml-btn{padding:7px 14px;font-size:13px;max-width:240px}
+.head-actions .aml-btn .aml-logo{font-size:14px;white-space:nowrap}
+.head-actions .aml-btn .aml-sub{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-actions .cart-btn{flex:0 0 auto;white-space:nowrap}
+.oracle-runes{flex-wrap:nowrap;gap:2px;margin-right:2px}
+.oracle-rune{width:18px;height:22px;font-size:10px}
+.navrow{max-width:100%;box-sizing:border-box}
+@media(max-width:900px){.head-actions{flex-wrap:wrap;justify-content:center}.oracle-runes{order:3;width:100%;justify-content:center}}

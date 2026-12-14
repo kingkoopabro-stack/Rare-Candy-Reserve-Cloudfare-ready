@@ -76,3 +76,111 @@
   .hre-add-group button{display:inline-block;width:auto;margin:0 6px 8px 0}
   .hre-topbar button{padding:8px 11px;font-size:14px}
 }
+
+/* Dec 14 (Chris): 6 presets = small squares 3 on top / 3 on bottom on
+   phones (was 2-col giant tiles); Drag&Drop button shrunk + centered
+   (was full-width); editor button rows centered, 44px touch. */
+@media(max-width:760px){
+  .hre-presets{grid-template-columns:repeat(3,1fr);gap:8px}
+  .hre-preset{min-height:64px;padding:8px 4px}
+  .hre-preset b{font-size:13px;line-height:1.3}
+  .hre-preset span{font-size:11px;line-height:1.3}
+  .hre-dd{width:auto;max-width:100%;min-height:48px;padding:12px 24px;font-size:17px}
+  .hre-row{justify-content:center}
+  .hre-btn{min-height:44px;padding:9px 14px}
+  .hre-topbar{justify-content:center}
+  .hre-topbar button{min-height:44px}
+  .hre-add-group button{min-height:44px;text-align:center}
+  .hre-cat-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .hre-cat-item{padding:8px 6px}
+}
+
+/* Dec 14 MAX FX (Chris: bland/default is failure) */
+.hre-fx-glow .hre-block-body{color:#ffd7ef;text-shadow:0 0 6px #ff2d95,0 0 18px #ff2d95,0 0 42px #7c4dff}
+.hre-fx-neon .hre-block-body{color:#dffbff;text-shadow:0 0 5px #00e5ff,0 0 16px #00e5ff,0 0 34px #2979ff;border:2px solid #00e5ff;border-radius:14px;box-shadow:0 0 18px rgba(0,229,255,.65),inset 0 0 18px rgba(0,229,255,.25)}
+.hre-fx-rainbow .hre-block-body{background:linear-gradient(90deg,#ff2d95,#ff9a00,#ffee00,#33ff66,#00e5ff,#7c4dff,#ff2d95);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hreShift 3s linear infinite;font-weight:900}
+.hre-fx-glass .hre-block-body{background:rgba(255,255,255,.10);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.45);border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.hre-fx-candy .hre-block-body{background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff);border-radius:999px;color:#fff;font-weight:900;text-align:center;box-shadow:0 8px 24px rgba(255,45,149,.5)}
+.hre-fx-gold .hre-block-body{border:3px solid #ffd54f;border-radius:18px;background:linear-gradient(160deg,rgba(60,40,0,.75),rgba(0,0,0,.65));color:#ffe9a8;box-shadow:0 0 22px rgba(255,213,79,.55)}
+.hre-fx-float{animation:hreFloat 3.2s ease-in-out infinite}
+.hre-fx-spin .hre-block-body{animation:hreSpin 9s linear infinite}
+.hre-fx-pulse{animation:hrePulse 1.8s ease-in-out infinite}
+.hre-fx-sticker{transform:rotate(-3deg)}
+@keyframes hreFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes hreSpin{to{transform:rotate(360deg)}}
+@keyframes hrePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){.hre-fx-float,.hre-fx-spin .hre-block-body,.hre-fx-pulse,.hre-fx-rainbow .hre-block-body{animation:none}}
+.hre-sticker{display:inline-block;background:linear-gradient(135deg,#ffee00,#ff9a00);color:#2b1055;font-weight:900;padding:8px 16px;border-radius:999px;border:3px dashed #ff2d95;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.hre-music{background:linear-gradient(160deg,rgba(124,77,255,.55),rgba(255,45,149,.45));border:1px solid rgba(255,255,255,.5);border-radius:18px;padding:14px;color:#fff}
+.hre-eq{display:flex;gap:4px;align-items:flex-end;height:28px;margin:8px 0}
+.hre-eq i{flex:1;background:linear-gradient(180deg,#00e5ff,#ff2d95);border-radius:3px;animation:hreEq .7s ease-in-out infinite alternate}
+.hre-eq i:nth-child(2){animation-delay:.15s}.hre-eq i:nth-child(3){animation-delay:.3s}.hre-eq i:nth-child(4){animation-delay:.45s}.hre-eq i:nth-child(5){animation-delay:.6s}
+@keyframes hreEq{from{height:20%}to{height:100%}}
+.hre-rainbow-hr{border:0;height:6px;border-radius:99px;background:linear-gradient(90deg,#ff2d95,#ff9a00,#ffee00,#33ff66,#00e5ff,#7c4dff)}
+
+/* Dec 14 Wix order (Chris): templates miniature previews first, left rail
+   desktop/TV (6 minis visible), lite-touch bottom-sheet tabs on phone.
+   Order: 1 Templates -> 2 Background -> 3 Add -> 4 Style -> 5 Settings. */
+.hre-addpanel{width:344px;flex:0 0 344px;padding:0}
+.hre-tabs{display:none}
+.hre-add-body{padding:12px}
+.hre-sec{margin:0 0 20px}
+.hre-sec h3{margin:0 0 6px;font-size:16px}
+.hre-sec .hre-note{text-align:left;margin:0 0 8px}
+.hre-sec>button,.hre-sec .hre-pair button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 12px;border-radius:10px;border:1px solid #3a3a4d;background:#262633;color:#fff;cursor:pointer;font-size:15px;min-height:44px}
+.hre-sec select{width:100%;margin-top:4px;padding:11px 12px;border-radius:10px;border:1px solid #3a3a4d;background:#262633;color:#fff;font-size:15px;min-height:44px}
+.hre-pair{display:flex;gap:8px}.hre-pair button{flex:1;text-align:center}
+.hre-check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.hre-check input{width:22px;height:22px;flex:0 0 auto}
+/* template miniature grid: 2 cols x 3 rows = all 6 visible in the rail */
+.hre-tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hre-tpl{padding:6px;border-radius:12px;border:2px solid #3a3a4d;background:#262633;color:#fff;cursor:pointer;text-align:center}
+.hre-tpl:hover,.hre-tpl.sel{border-color:#ff2d95}
+.hre-tpl b{display:block;font-size:13px;margin-top:5px;line-height:1.25}
+/* the miniature itself: real template bg + blocks, scaled by % */
+.hre-mini{display:block;position:relative;overflow:hidden;border-radius:8px;aspect-ratio:4/5;width:100%}
+.hre-mini-block{position:absolute;pointer-events:none}
+.hre-mini-block .hre-block-body{padding:2px;overflow:hidden}
+.hre-mini h2{font-size:11px!important;line-height:1.15;margin:0}
+.hre-mini,.hre-mini div,.hre-mini span,.hre-mini a{font-size:7px;line-height:1.25}
+.hre-mini button{font-size:7px;padding:2px 5px!important;border-radius:99px}
+.hre-mini .hre-sticker{font-size:7px;padding:2px 5px;border-width:1px}
+.hre-mini .hre-music{padding:4px;border-radius:6px}
+.hre-mini .hre-eq{height:8px;margin:2px 0}
+.hre-mini .hre-note{display:none}
+.hre-mini .hre-rainbow-hr{height:3px}
+.hre-mini img{max-width:100%}
+/* background swatches: all 20 at a glance */
+.hre-bg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:8px}
+.hre-bg-sw{aspect-ratio:1;border-radius:9px;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0;min-height:40px}
+.hre-bg-sw:hover,.hre-bg-sw.sel{border-color:#fff;box-shadow:0 0 0 2px #ff2d95}
+/* front-door template minis */
+.hre-preset{background:#262633;color:#fff;padding:8px}
+.hre-preset .hre-mini{margin-bottom:6px}
+@media(max-width:760px){
+  /* lite touch: bottom sheet, 3 big labeled tabs, sections scroll */
+  .hre-addpanel{max-height:none;padding:0}
+  .hre-tabs{display:flex;gap:6px;padding:8px;background:#1e1e2a;position:sticky;top:0;z-index:2}
+  .hre-tabs button{flex:1;min-height:52px;border-radius:999px;border:1px solid #3a3a4d;background:#262633;color:#fff;font-weight:900;font-size:16px;cursor:pointer}
+  .hre-tabs button.sel{background:linear-gradient(90deg,#ff2d95,#7c4dff);border-color:transparent}
+  .hre-add-toggle{display:block;width:auto}
+  .hre-add-body{display:none;padding:12px 12px 28px}
+  .hre-addpanel.open .hre-add-body{display:block}
+  .hre-addpanel.open{max-height:68vh}
+  .hre-editor .hre-canvas{margin-bottom:76px}
+  /* phone templates: horizontal scroll row of small minis */
+  .hre-tpl-grid{display:flex;overflow-x:auto;gap:10px;padding-bottom:6px;scroll-snap-type:x mandatory}
+  .hre-tpl{flex:0 0 118px;scroll-snap-align:start}
+  .hre-bg-grid{grid-template-columns:repeat(5,1fr)}
+  .hre-bg-sw{min-height:48px}
+  .hre-sec>button,.hre-add-group button{min-height:48px;font-size:16px}
+  /* front door phone: 3-across small minis */
+  .hre-presets{grid-template-columns:repeat(3,1fr)}
+  .hre-preset{min-height:0;padding:5px}
+  .hre-preset b{font-size:12px}
+  .hre-preset span{font-size:10px}
+}
+.hre-mini-btn{display:inline-block;font-size:7px;padding:2px 5px;border-radius:99px;background:#262633;color:#fff;border:1px solid rgba(255,255,255,.5)}
+@media(max-width:760px){.hre-sec{scroll-margin-top:84px}}
+.hre-block-body{overflow-wrap:anywhere}
+.hre-block-body h2{line-height:1.15}

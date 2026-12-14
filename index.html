@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Rare Candy Reserve — Level Up Your Collection">
 <meta name="twitter:description" content="Rare Candy Reserve is more than collecting. Learn, grow, thrive, profit, and create with your imagination. Make music, shop cards, set up shop, socialize, customize. Welcome to where there is always more.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=fixall1">
+<link rel="stylesheet" href="assets/css/style.css?v=herofix1">
 <style>
 /* (2026-12-03) Christmas on the front page: lights on the header, sale frame, falling snow. */
 .xmas-lights{height:26px;background-image:radial-gradient(circle 4px at 15px 17px,#ff5252 4px,rgba(255,82,82,0) 9px),radial-gradient(circle 4px at 55px 21px,#ffd700 4px,rgba(255,215,0,0) 9px),radial-gradient(circle 4px at 95px 17px,#22ff88 4px,rgba(34,255,136,0) 9px),radial-gradient(circle 4px at 75px 15px,#00cfff 4px,rgba(0,207,255,0) 9px),linear-gradient(#234d2c,#234d2c);background-size:120px 26px,120px 26px,120px 26px,120px 26px,100% 2px;background-position:0 0,0 0,0 0,0 0,0 4px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;animation:xmas-twinkle 1.8s ease-in-out infinite alternate}
@@ -87,11 +87,7 @@
       <a class="btn ghost" href="index.html#forge">Forge a character</a>
       <a class="tunein-8bit" data-radio-live-only href="https://radio.rarecandyreserve.org/vitanova" target="_blank" rel="noopener">▶ Tune in — Steady Wave live</a>
     </p>
-    <p style="margin-top:18px">
-      <span class="pill">♻ Eco-friendly PLA+ / PETG</span>
-      <span class="pill"><b>PSA &amp; CGC 8.5–10</b> graded</span>
-      <span class="pill">Every major TCG in stock</span>
-    </p>
+    <p class="info-line" style="margin-top:18px">♻ Eco-friendly PLA+ / PETG · <b>PSA &amp; CGC 8.5–10</b> graded · Every major TCG in stock</p>
     <figure class="logo-banner">
       <div class="logo-banner-wrap">
         <img src="images/rare-candy-reserve-logo.png" alt="Rare Candy Reserve — neon logo">
@@ -136,10 +132,10 @@
     </style>
     <section class="v37-updates" aria-label="Holiday sale">
         <h2 class="v37-neon">🎄 Holiday Sale — 8% off!</h2>
-        <p class="v37-sub">8% off everything this Christmas — tech, figures, cards &amp; handmade gift sets. Freebies always, from Rare Candy Reserve.</p>
+        <p class="v37-sub">8% off through December, terms &amp; exclusions apply — tech, figures, cards &amp; handmade gift sets. Freebies always, from Rare Candy Reserve.</p>
         <p class="v37-sub2">Graded slabs, handhelds, and the whole shop floor — on sale now. PayPal checkout is up and running.</p>
         <div class="v37-player" style="max-width:720px">
-          <div class="xmas-sale-frame"><a href="shop.html"><img src="images/rcr-christmas-sale-ad.jpg" alt="Holiday Sale — 8% off everything at Rare Candy Reserve, freebies always"></a></div>
+          <div class="xmas-sale-frame"><a href="shop.html"><img src="/api/images?key=hero%2Fhero-v4-real-photos.webp" alt="Rare Candy Reserve — cards, real graded slabs, hideaway ornament and pyramid, joke and trick gift boxes, 8% off through December terms and exclusions apply"></a></div>
           <p class="v37-next" style="text-align:center">🎄 <a href="shop.html">Shop the Holiday Sale →</a> &nbsp;·&nbsp; Still want the tour? <a href="videos/website-tour-80s-training.mp4">Watch the 80s training video (4:11)</a></p>
         </div>
       </section>
@@ -188,7 +184,7 @@
     <div class="kicker">⚡ Deal of the Day — today only</div>
     <h2>Flash sale: <span class="grad-text">Modded Trimui Smart Pro — $101.20 fully decked out</span></h2>
     <p style="color:var(--muted)">CrossMix installed, fresh 128GB card, pink case + wrist strap included. Or grab just the machine for $87.40 and add the case ($9.20) or wrist strap ($4.60). RGB-lit sticks, big 4.96" screen, ready to play out of the box. When it's gone, it's gone.</p>
-    <p style="margin-top:16px">
+    <p class="btn-row" style="margin-top:16px">
       <a class="btn" href="shop.html">Grab the deal →</a>
       <a class="btn ghost" href="shop.html">See the shop</a>
     </p>
@@ -201,14 +197,14 @@
     <div class="kicker">What we do</div>
     <h2>One shop. <span class="grad-text">Every corner of the hobby.</span></h2>
     <p style="color:var(--muted)">Rare Candy Reserve is more than collecting. We help you learn, grow, thrive, profit, and create using your imagination, without relying on technology to think for you at every turn. From graded slabs to freshly sliced filament, we cover the whole nerd stack — and if we don't stock it, we can probably print it.</p>
-    <div class="grid" id="servicesGrid"></div>
+    <div class="grid info-grid" id="servicesGrid"></div>
   </section>
 
   <section>
     <div class="kicker">Featured</div>
     <h2>From the <span class="grad-text">shop floor.</span></h2>
     <div class="grid" id="productGrid"></div>
-    <p style="margin-top:16px"><a class="btn" href="shop.html">See the full catalog — <span id="homeListingCount">87 live listings</span> →</a></p>
+    <p class="btn-row" style="margin-top:16px"><a class="btn" href="shop.html">See the full catalog — <span id="homeListingCount">87 live listings</span> →</a></p>
   </section>
 
   <section>
@@ -257,7 +253,7 @@
         <p>Class / style — <b id="forgeOutClass">—</b></p>
         <p>Origin — <b id="forgeOutOrigin">—</b></p>
         <p id="forgeOutStory" style="color:var(--muted)">Their backstory will appear here as you type.</p>
-        <p style="margin-top:16px"><button class="btn" onclick="forgeRequest()">Want it made real? Request a custom mini or portrait</button></p>
+        <p class="btn-row" style="margin-top:16px"><button class="btn" onclick="forgeRequest()">Want it made real? Request a custom mini or portrait</button></p>
         <p id="forgeMsg" style="color:var(--green);font-weight:700"></p>
       </div>
     </div>
@@ -268,7 +264,7 @@
     <h2>Priced by size first, <span class="grad-text">material second.</span></h2>
     <p style="color:var(--muted)">General starting prices. Exact custom work gets quoted from the reference pictures and requirements.</p>
     <div id="pricingTableHome"></div>
-    <p style="margin-top:14px"><a class="btn" href="shop.html">Price your print →</a></p>
+    <p class="btn-row" style="margin-top:14px"><a class="btn" href="shop.html">Price your print →</a></p>
   </section>
 </main>
 

@@ -17,7 +17,7 @@
 // Nothing charges when Square env keys are absent (503, plain words).
 import { json, noDb, getDb, readJson, profileByDevice, nowMs, parseTheme } from "./_lib.js";
 import {
-  squareConfigured, createSquarePayment, recomputeCart, ensureSquareTables,
+  squareConfigured, squareIsSandbox, createSquarePayment, recomputeCart, ensureSquareTables,
   creditSeller, platformFeeCents, squarePaymentRequired,
 } from "./_square.js";
 import { decrementStock } from "./_stock.js";
@@ -56,7 +56,7 @@ export async function onRequestPost({ request, env }) {
     if (q.coupon && me && await couponAlreadyUsed(db, me.id, q.coupon)) {
       return json({ ok: false, error: q.coupon + " was already used on this account — once per account.", coupon_used: true }, 400);
     }
-    return json({ ok: true, quote: q, square_enabled: squareConfigured(env) });
+    return json({ ok: true, quote: q, square_enabled: squareConfigured(env), square_env: squareIsSandbox(env) ? "sandbox" : "production" });
   }
 
   if (!squareConfigured(env)) {
@@ -85,6 +85,8 @@ export async function onRequestPost({ request, env }) {
       note: o.item_title, buyerEmail: clean(b.buyerEmail || me.contact_email, 120) || undefined,
     });
     if (!r.ok) return json({ ok: false, error: r.error, order_id: o.id }, 402);
+    if (squareIsSandbox(env)) return json({ ok: true, sandbox: true, order_id: o.id, payment_id: r.payment.id,
+      message: "Square SANDBOX test payment — no real money moved, nothing unlocked or shipped, and this order is still waiting on a real payment." });
     try { await db.prepare("UPDATE orders SET square_payment_id = ? WHERE id = ?").bind(r.payment.id, o.id).run(); } catch { /* column via migration */ }
     const fin = await finalizePaidOrder(db, o, { payment_id: r.payment.id, purpose: payPurpose }, request.headers.get("cf-connecting-ip") || "", me);
     return json({
@@ -119,6 +121,11 @@ export async function onRequestPost({ request, env }) {
     if (!r.ok) {
       await db.prepare("UPDATE square_orders SET status='failed', updated_at=? WHERE id=?").bind(nowMs(), sqOrderId).run();
       return json({ ok: false, error: r.error }, 402);
+    }
+    if (squareIsSandbox(env)) {
+      await db.prepare("UPDATE square_orders SET status='sandbox_test', square_payment_id=?, updated_at=? WHERE id=?").bind(r.payment.id, nowMs(), sqOrderId).run();
+      return json({ ok: true, sandbox: true, purpose: "subscribe", payment_id: r.payment.id,
+        message: "Square SANDBOX test payment — no real money moved and no subscription started." });
     }
     const expires = now + 30 * 24 * 60 * 60 * 1000;
     await db.prepare("UPDATE square_orders SET status='paid', square_payment_id=?, receipt_url=?, updated_at=? WHERE id=?")
@@ -171,6 +178,12 @@ export async function onRequestPost({ request, env }) {
   if (!r.ok) {
     await db.prepare("UPDATE square_orders SET status='failed', updated_at=? WHERE id=?").bind(nowMs(), sqOrderId).run();
     return json({ ok: false, error: r.error, order_id: sqOrderId, quote: q }, 402);
+  }
+  if (squareIsSandbox(env)) {
+    await db.prepare("UPDATE square_orders SET status='sandbox_test', square_payment_id=?, updated_at=? WHERE id=?")
+      .bind(r.payment.id, nowMs(), sqOrderId).run();
+    return json({ ok: true, sandbox: true, purpose: "catalogue", order_id: sqOrderId, payment_id: r.payment.id, quote: q,
+      message: "Square SANDBOX test payment — no real money moved, nothing will ship, and no download was sent. This was only a checkout test." });
   }
   await db.prepare("UPDATE square_orders SET status='paid', square_payment_id=?, receipt_url=?, updated_at=? WHERE id=?")
     .bind(r.payment.id, r.payment.receipt_url || null, nowMs(), sqOrderId).run();

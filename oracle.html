@@ -876,6 +876,84 @@ body.oracle-anim-reduced .battle-throw-in--you,body.oracle-anim-reduced .battle-
 }
 @media (prefers-reduced-motion:reduce){.mall-purse__coin,.mall-celebrate__confetti i,.mall-teaser__egg,.mall-teaser__q{animation:none}.mall-grid .store,.mall-item-pic svg{transition:none}}
 body.oracle-anim-reduced .mall-purse__coin,body.oracle-anim-reduced .mall-celebrate__confetti i,body.oracle-anim-reduced .mall-teaser__egg,body.oracle-anim-reduced .mall-teaser__q{animation:none}
+
+/* ================================================================ Dec 14, 2026 — place art + sprite consistency (staged).
+   art-enhance.js injects an original SVG scene into each area header and
+   sets data-area on the overlay; the rules below give every place its own
+   atmosphere in the content too, so Ranch / Mutation Lab / Mall never
+   read as the same banner with a different word. Original art only. */
+.area-scene-art{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:.88}
+.area-scene-art svg{width:100%;height:100%;display:block}
+.area-overlay__scenery .area-overlay__scenery-text{z-index:2}
+.area-overlay__scenery.has-scene-art .area-overlay__dressing{font-size:40px;right:14px;bottom:14px;z-index:2;background:rgba(5,5,12,.45);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 10px;line-height:1}
+.area-overlay__scenery::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(5,5,12,.68),rgba(5,5,12,.22) 62%,transparent)}
+/* Lab feels like a lab: cool glass, tile grid, bubbling tanks. */
+.scenery--mutation{background:radial-gradient(460px 220px at 22% -10%,rgba(74,222,128,.5),transparent 70%),radial-gradient(380px 210px at 86% 0%,rgba(168,85,247,.45),transparent 70%),linear-gradient(180deg,#0e2e22,#081c14 62%,#05120c)}
+.lab-bubble{animation:lab-bubble-rise 2.8s ease-in infinite}
+.lab-bubble--2{animation-delay:.9s}.lab-bubble--3{animation-delay:1.7s}
+@keyframes lab-bubble-rise{0%{transform:translateY(10px);opacity:0}25%{opacity:.95}100%{transform:translateY(-46px);opacity:0}}
+.area-overlay[data-area="mutation"] .area-overlay__content{background:linear-gradient(180deg,rgba(20,60,44,.20),transparent 220px),repeating-linear-gradient(0deg,transparent 0 35px,rgba(125,255,176,.055) 35px 36px),repeating-linear-gradient(90deg,transparent 0 35px,rgba(125,255,176,.055) 35px 36px),var(--panel)}
+.area-overlay[data-area="mutation"] .neon-card{border-color:rgba(125,255,176,.55);box-shadow:0 0 0 1px rgba(125,255,176,.25),0 0 22px rgba(47,191,113,.16)}
+/* Ranch: warm morning field, parchment content. */
+.area-overlay[data-area="ranch"] .area-overlay__content{background:linear-gradient(180deg,rgba(255,214,130,.16),transparent 240px),var(--panel)}
+.area-overlay[data-area="ranch"] .neon-card{border-color:rgba(232,201,106,.6)}
+/* Mall: after-dark neon alley, content stays dark and lit. */
+.area-overlay[data-area="mall"] .area-overlay__content{background:radial-gradient(520px 200px at 85% -40px,rgba(0,229,255,.14),transparent 70%),radial-gradient(440px 190px at 8% -30px,rgba(255,45,149,.12),transparent 70%),var(--panel)}
+.area-overlay[data-area="hatchery"] .area-overlay__content{background:linear-gradient(180deg,rgba(247,200,115,.18),transparent 220px),var(--panel)}
+.area-overlay[data-area="dex"] .area-overlay__content{background:linear-gradient(180deg,rgba(46,93,58,.22),transparent 220px),var(--panel)}
+.area-overlay[data-area="pvp"] .area-overlay__content{background:linear-gradient(180deg,rgba(91,26,46,.24),transparent 220px),var(--panel)}
+.area-overlay[data-area="explore"] .area-overlay__content{background:linear-gradient(180deg,rgba(126,200,247,.16),transparent 220px),var(--panel)}
+.area-overlay[data-area="trade"] .area-overlay__content{background:linear-gradient(180deg,rgba(15,118,110,.2),transparent 220px),var(--panel)}
+.area-overlay[data-area="oracles"] .area-overlay__content{background:linear-gradient(180deg,rgba(59,42,107,.28),transparent 220px),var(--panel)}
+.area-overlay[data-area="bag"] .area-overlay__content{background:linear-gradient(180deg,rgba(138,90,43,.2),transparent 220px),var(--panel)}
+.area-overlay[data-area="options"] .area-overlay__content{background:linear-gradient(180deg,rgba(71,85,105,.22),transparent 220px),var(--panel)}
+/* CREATURE runes — hidden easter egg, Mutation Lab header only.
+   Carved-stone look, dim until you linger; letters are plain spans with
+   pointer-events:none — never links, never buttons, never clickable. */
+.creature-runes{display:none;position:absolute;right:16px;top:14px;z-index:2;pointer-events:none;user-select:none;opacity:.34;transition:opacity .6s ease}
+.scenery--mutation .creature-runes{display:flex;gap:4px}
+.scenery--mutation:hover .creature-runes{opacity:.92}
+.creature-runes span{display:flex;flex-direction:column;align-items:center;justify-content:center;width:30px;height:40px;border-radius:7px 9px 8px 10px;background:linear-gradient(160deg,#3a4356,#1c2333 70%);border:1px solid rgba(190,242,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 7px rgba(0,0,0,.5);color:#bdf3ff;font-size:19px;line-height:1;text-shadow:0 0 7px rgba(0,229,255,.75)}
+.creature-runes small{font-size:8px;font-weight:900;letter-spacing:.08em;color:#8ef4ff;margin-top:3px}
+@media (max-width:640px){.creature-runes{right:8px;top:8px}.creature-runes span{width:23px;height:32px;font-size:15px}.creature-runes small{font-size:7px}}
+/* SVG stand-in sprites sit at the same size/ground as the pixel art. */
+.oracle-sprite__svg{display:block;line-height:0}
+.oracle-sprite__svg svg{width:96px;height:96px}
+.oracle-sprite--sm .oracle-sprite__svg svg{width:64px;height:64px}
+.oracle-sprite--lg .oracle-sprite__svg svg{width:150px;height:150px}
+.oracle-idle .oracle-sprite__svg{animation:oracle-bob 2.5s ease-in-out infinite}
+.oracle-sprite--still .oracle-sprite__svg{animation:none}
+.battle-back .oracle-sprite__svg{transform:scaleX(-1)}
+/* One soft ground shadow + type-tinted ring for every sprite, pixel or
+   SVG, so the whole roster reads as one family. */
+.oracle-sprite{box-shadow:inset 0 -14px 22px rgba(10,10,25,.20)}
+.oracle-sprite[data-type="Terra"]{outline:2px solid rgba(93,162,68,.65);outline-offset:-2px}
+.oracle-sprite[data-type="Neptune"]{outline:2px solid rgba(56,189,248,.65);outline-offset:-2px}
+.oracle-sprite[data-type="Jupitar"]{outline:2px solid rgba(250,204,21,.7);outline-offset:-2px}
+.oracle-sprite[data-type="Trivia"]{outline:2px solid rgba(196,181,253,.7);outline-offset:-2px}
+.oracle-sprite[data-type="Vulcan"]{outline:2px solid rgba(249,115,22,.7);outline-offset:-2px}
+.oracle-sprite[data-type="Aether"]{outline:2px solid rgba(253,224,71,.65);outline-offset:-2px}
+.oracle-sprite[data-type="Apollo"]{outline:2px solid rgba(245,158,11,.7);outline-offset:-2px}
+.oracle-sprite[data-type="Minerva"]{outline:2px solid rgba(168,85,247,.65);outline-offset:-2px}
+.oracle-sprite[data-type="Bellona"]{outline:2px solid rgba(148,163,184,.75);outline-offset:-2px}
+.oracle-sprite[data-type="Nox"]{outline:2px solid rgba(124,77,255,.7);outline-offset:-2px}
+.ranch-field .oracle-sprite,.battle-field .oracle-sprite{outline:none;box-shadow:none}
+/* Battle weakness / effectiveness labels (art-enhance.js). */
+.move-eff{display:inline-block;font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;vertical-align:1px;white-space:nowrap}
+.move-eff--strong{background:#14532d;color:#86efac;border:1px solid #22c55e}
+.move-eff--weak{background:#450a0a;color:#fca5a5;border:1px solid #ef4444}
+.move-eff--neutral{background:rgba(91,70,54,.14);color:#6b543a;border:1px solid rgba(139,111,71,.55)}
+.battle-weakness{margin:0 0 8px;font-size:12px;font-weight:800;color:#b91c1c}
+@media (prefers-reduced-motion:reduce){.lab-bubble,.oracle-idle .oracle-sprite__svg{animation:none}.creature-runes{transition:none}}
+body.oracle-anim-reduced .lab-bubble,body.oracle-anim-reduced .oracle-idle .oracle-sprite__svg{animation:none}
+/* Ranch field on phones: residents shrink so name labels stop colliding. */
+@media (max-width:640px){
+  .ranch-field{min-height:240px}
+  .ranch-field__oracle{width:82px;margin-left:-41px;bottom:20px}
+  .ranch-field .oracle-sprite__img,.ranch-field .oracle-sprite__svg svg{width:54px;height:54px}
+  .ranch-field__label{font-size:10px;padding:2px 7px;max-width:82px;overflow-wrap:anywhere}
+  .ranch-field .oracle-sprite__type{font-size:9px;padding:2px 7px}
+}
 </style>
 </head>
 <body data-page="oracle">
@@ -962,6 +1040,11 @@ body.oracle-anim-reduced .mall-purse__coin,body.oracle-anim-reduced .mall-celebr
           <p id="areaOverlayArrival" class="area-overlay__arrival"></p>
         </div>
         <div class="area-overlay__dressing" id="areaOverlayDressing" aria-hidden="true">🥚</div>
+        <!-- Hidden easter egg (Dec 14, 2026): CREATURE carved in runes,
+             Mutation Lab header only (CSS shows it just there). Decorative
+             spans, pointer-events:none — the letters do nothing when
+             tapped, on purpose. -->
+        <div class="creature-runes" aria-hidden="true"><span>ᚲ<small>C</small></span><span>ᚱ<small>R</small></span><span>ᛖ<small>E</small></span><span>ᚨ<small>A</small></span><span>ᛏ<small>T</small></span><span>ᚢ<small>U</small></span><span>ᚱ<small>R</small></span><span>ᛖ<small>E</small></span></div>
       </div>
       <div class="area-overlay__bar">
         <button class="btn area-overlay__leave" id="areaLeave" type="button">← Leave</button>
@@ -995,6 +1078,9 @@ body.oracle-anim-reduced .mall-purse__coin,body.oracle-anim-reduced .mall-celebr
 </footer>
 
 <script src="assets/js/site.js?v=charity1"></script>
+<!-- Art layer first (classic script): its observer is watching before
+     ui.js renders, so sprite swaps land before the big images load. -->
+<script src="assets/js/oracles/art-enhance.js?v=art1"></script>
 <script type="module" src="assets/js/oracles/ui.js?v=23"></script>
 </body>
 </html>

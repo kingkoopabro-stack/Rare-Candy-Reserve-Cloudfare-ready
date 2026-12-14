@@ -11,6 +11,7 @@ import { createMallState } from './mall.js';
 import { createTradeState } from './trade.js';
 import { createAvatarState } from './avatar.js';
 import { createMutationLabState, normalizeMutationLab } from './mutation-lab.js';
+import { createCreatureEggState, normalizeCreatureEgg } from './creature-egg.js';
 import { ensureGender, expForLevel, LEVEL_CAP } from './engine.js';
 
 export const STORAGE_KEY = 'rcr-oracles-v1';
@@ -87,6 +88,9 @@ export function createDefaultState() {
     // Mutation Lab (Dec 13, 2026): two Breachlings -> a new baby for
     // 150 Lucre, 7-day cooldown per parent (see mutation-lab.js).
     mutationLab: createMutationLabState(),
+    // CREATURE easter egg (Dec 14, 2026): ordered rune sequence only,
+    // permanent unlock flag, grants nothing by itself (see creature-egg.js).
+    creatureEgg: createCreatureEggState(),
     // Options area (doc v7 §8) — saved per user, apply immediately, no restart.
     options: { ...DEFAULT_OPTIONS },
   };
@@ -163,6 +167,8 @@ export function loadOrCreate(adapter) {
     stored.story = { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, labHintHeard: false, labFound: false, labIntroSeen: false, ...stored.story };
     // Mutation Lab slice for saves from before it existed (Dec 13, 2026).
     stored.mutationLab = normalizeMutationLab(stored.mutationLab);
+    // CREATURE easter-egg slice for saves from before it existed (Dec 14).
+    stored.creatureEgg = normalizeCreatureEgg(stored.creatureEgg);
     return stored;
   }
   const fresh = createDefaultState();

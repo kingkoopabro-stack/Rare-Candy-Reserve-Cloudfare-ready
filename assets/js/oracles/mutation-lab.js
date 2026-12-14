@@ -152,7 +152,14 @@ export function previewFusion(parentA, parentB) {
   for (const key of STAT_KEYS) {
     const lo = Math.min(spA.baseStats[key], spB.baseStats[key]);
     const hi = Math.max(spA.baseStats[key], spB.baseStats[key]);
-    statRanges[key] = [clampStat(key, lo - 1), clampStat(key, hi + 1)];
+    // +1 on top for a possible mutation nudge; CHR also swings with the
+    // attitude tilt (+/-15%), so widen it by 2 each way (Dec 14 fix:
+    // preview must contain every baby the Lab can actually produce).
+    const chrPad = key === 'chr' ? 2 : 0;
+    statRanges[key] = [
+      Math.max(1, clampStat(key, lo - 1) - chrPad),
+      clampStat(key, hi + 1) + 1 + chrPad,
+    ];
   }
   return {
     costLucre: MUTATION_COST_LUCRE,
@@ -250,6 +257,12 @@ export function fuseBreachlings(state, parentAId, parentBId, { now = Date.now(),
     rng,
   });
   baby.name = name; // original fusion name; species identity stays in speciesId
+  const takenIds = new Set((state.oracles || []).map((o) => o.id));
+  if (takenIds.has(baby.id)) {
+    let n = 2;
+    while (takenIds.has(`${baby.id}-${n}`)) n += 1;
+    baby.id = `${baby.id}-${n}`;
+  }
   baby.stats = blendedStats(chosenSpecies, spA, spB, attitude, rng);
   baby.growthStats = inheritedGrowthStats(chosenSpecies, spA, spB, rng);
   if (mutation) baby.stats[mutation.stat] += 1; // may sit 1 past the doc cap

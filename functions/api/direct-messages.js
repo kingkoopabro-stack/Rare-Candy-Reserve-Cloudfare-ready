@@ -130,30 +130,54 @@ export async function onRequestGet({ env, request }) {
   if (!me) return json({ ok: false, error: "Create your account first to use instant messages." });
   try {
     if (params.get("inbox") === "1") {
-      const { results } = await db.prepare(
-        `SELECT
-           CASE WHEN sender_id = ? THEN recipient_id ELSE sender_id END AS partner_id,
-           MAX(created_at) AS last_at
-         FROM direct_messages WHERE sender_id = ? OR recipient_id = ?
-         GROUP BY partner_id ORDER BY last_at DESC LIMIT 30`,
-      ).bind(me.id, me.id, me.id).all();
+      let results;
+      try {
+        ({ results } = await db.prepare(
+          `SELECT
+             CASE WHEN sender_id = ? THEN recipient_id ELSE sender_id END AS partner_id,
+             MAX(created_at) AS last_at
+           FROM direct_messages WHERE (sender_id = ? OR recipient_id = ?)
+             AND (expires_at IS NULL OR expires_at > ?)
+           GROUP BY partner_id ORDER BY last_at DESC LIMIT 30`,
+        ).bind(me.id, me.id, me.id, nowMs()).all());
+      } catch (e) {
+        if (!/no such column/i.test(String((e && e.message) || e))) throw e;
+        ({ results } = await db.prepare(
+          `SELECT
+             CASE WHEN sender_id = ? THEN recipient_id ELSE sender_id END AS partner_id,
+             MAX(created_at) AS last_at
+           FROM direct_messages WHERE sender_id = ? OR recipient_id = ?
+           GROUP BY partner_id ORDER BY last_at DESC LIMIT 30`,
+        ).bind(me.id, me.id, me.id).all());
+      }
       const inbox = [];
       for (const p of (results || [])) {
         const other = await db.prepare("SELECT id, username, avatar_blob_key FROM profiles WHERE id = ? LIMIT 1").bind(p.partner_id).first();
         if (!other) continue;
-        const last = await db.prepare(
-          `SELECT * FROM direct_messages WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?) ORDER BY id DESC LIMIT 1`,
-        ).bind(me.id, p.partner_id, p.partner_id, me.id).first();
-        const unread = await db.prepare(
-          "SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 0",
-        ).bind(p.partner_id, me.id).first();
+        let last, unread;
+        try {
+          last = await db.prepare(
+            `SELECT * FROM direct_messages WHERE ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)) AND (expires_at IS NULL OR expires_at > ?) ORDER BY id DESC LIMIT 1`,
+          ).bind(me.id, p.partner_id, p.partner_id, me.id, nowMs()).first();
+          unread = await db.prepare(
+            "SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 0 AND (expires_at IS NULL OR expires_at > ?)",
+          ).bind(p.partner_id, me.id, nowMs()).first();
+        } catch (e) {
+          if (!/no such column/i.test(String((e && e.message) || e))) throw e;
+          last = await db.prepare(
+            `SELECT * FROM direct_messages WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?) ORDER BY id DESC LIMIT 1`,
+          ).bind(me.id, p.partner_id, p.partner_id, me.id).first();
+          unread = await db.prepare(
+            "SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 0",
+          ).bind(p.partner_id, me.id).first();
+        }
         const bk = await blockKinds(db, me.id, p.partner_id);
         const lastLocks = last ? await lockMapFor(db, me.id, [last.id]) : new Map();
         const lastLock = last ? lastLocks.get(last.id) : null;
         inbox.push({
           partner_id: other.id, partner_username: other.username,
           partner_avatar_url: imageUrl(other.avatar_blob_key),
-          last_body: last ? last.body : "", last_from_me: last ? last.sender_id === me.id : false,
+          last_body: last ? ((lastLock && last.sender_id !== me.id && !lastLock.unlocked_by) ? "🔒 Locked media" : last.body) : "", last_from_me: last ? last.sender_id === me.id : false,
           last_at: last ? iso(last.created_at) : null,
           unread: bk.iSilenced ? 0 : (unread?.n ?? 0),
           blocked: bk.iBlocked, silenced: bk.iSilenced,
@@ -325,7 +349,7 @@ export async function onRequestPost({ env, request }) {
     const up = await putFileAttachment(env, "dm-attachments", String(a.device_id), a.attachment);
     if (!up.ok) return json({ ok: false, error: up.error });
     attKey = up.key;
-    attName = String(a.attachment.name || "file").slice(0, 120);
+    attName = String(a.attachment.fileName || a.attachment.name || "file").slice(0, 120);
     attMime = up.mime;
     attSize = up.bytes;
   }
@@ -357,6 +381,7 @@ export async function onRequestPost({ env, request }) {
         await db.prepare(
           "INSERT OR REPLACE INTO dm_locked_media (message_id, sender_id, recipient_id, price_cents, created_at) VALUES (?, ?, ?, ?, ?)",
         ).bind(r.meta.last_row_id, me.id, toId, lockPrice, now).run();
+        lockSaved = true;
         // Admin visibility: paid media in DMs is flagged low for review
         // (legal-sale pattern), never auto-punished.
         await raiseAdminFlag(db, me, {

@@ -9,24 +9,31 @@
 // ONLY through hasSeenIntro()/markIntroSeen(), so swapping the store is a
 // one-spot change and no caller needs to change.
 //
-// This module is NOT wired into ui.js yet (deliberate — see build log).
+// Wired into ui.js maybePlayIntro() (first hatch).
 // Pure decision logic (shouldPlayIntro) has no DOM and is node-testable;
 // playFirstHatchIntro() is the DOM overlay and no-ops without a document.
 //
-// Video file: the player takes `videoUrl` as a parameter and defaults to
-// 'assets/media/oracle-net-intro-v3.mp4' (relative to oracle.html).
-// Dec 13, 2026: the 77 MB source (files/oracles-vision-work/) was
-// compressed with ffmpeg (720p, x264 crf28, AAC 128k, faststart) to
-// ~22.7 MB and staged at assets/media/oracle-net-intro-v3.mp4 with a
-// poster frame beside it. Under Cloudflare Pages' 25 MiB per-file limit,
-// but a binary this size bloats git — R2 (or a Pages direct upload) is
-// the preferred home before any push; see VIDEO-MUSIC-AUDIT-DEC13.md.
+// Video file (Dec 14, 2026): the ~22.7 MB / 71s / 720p file lives in R2
+// (dwc-images bucket, key `media/oracle-net-intro-v3.mp4`, content-type
+// video/mp4) and is served through /api/images?key=… — the same route
+// the category banners use. The staged local copy at
+// assets/media/oracle-net-intro-v3.mp4 stays as a fallback source for
+// local preview; if both fail (or streaming stalls), the player shows
+// the poster card + a Begin button instead of trapping the hatch.
+// NOTE for whoever uploads: set the R2 object's content-type to
+// video/mp4 — /api/images serves the stored metadata verbatim.
 
 import { isReducedAnimations } from './options.js';
 
 // --- Seen flag (localStorage for now; DB-backed flag is the follow-up) ---
 export const INTRO_SEEN_KEY = 'rcr-oracles-intro-seen-v1';
-export const INTRO_VIDEO_DEFAULT_URL = 'assets/media/oracle-net-intro-v3.mp4';
+export const INTRO_VIDEO_R2_KEY = 'media/oracle-net-intro-v3.mp4';
+export const INTRO_VIDEO_DEFAULT_URL = '/api/images?key=' + encodeURIComponent(INTRO_VIDEO_R2_KEY);
+export const INTRO_VIDEO_LOCAL_URL = 'assets/media/oracle-net-intro-v3.mp4';
+export const INTRO_VIDEO_SOURCES = [INTRO_VIDEO_DEFAULT_URL, INTRO_VIDEO_LOCAL_URL];
+export const INTRO_POSTER_R2_KEY = 'media/oracle-net-intro-v3-poster.jpg';
+// Poster ships with the page (97 KB) so the fallback card always renders,
+// even before the R2 upload exists.
 export const INTRO_POSTER_DEFAULT_URL = 'assets/media/oracle-net-intro-v3-poster.jpg';
 
 export function hasSeenIntro(storage) {
@@ -103,6 +110,7 @@ export function reducedMotionActive(options, matchMediaFn) {
 // there is no document (node / SSR) or no video element can be created.
 export function playFirstHatchIntro({
   videoUrl = INTRO_VIDEO_DEFAULT_URL,
+  fallbackUrl = INTRO_VIDEO_LOCAL_URL,
   posterUrl = INTRO_POSTER_DEFAULT_URL,
   volume = 0.85,
   onDone = null,
@@ -122,6 +130,13 @@ export function playFirstHatchIntro({
       finish('skipped');
       return;
     }
+    // Reduced motion: never create the overlay at all. (The CSS also hides
+    // it, but a hidden <video> would still play its audio — Dec 14 fix.)
+    try {
+      const mm = typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      if (mm && mm.matches) { finish('skipped'); return; }
+    } catch (e) { /* keep playing */ }
 
     const overlay = doc.createElement('div');
     overlay.className = 'oracle-intro-overlay';
@@ -131,7 +146,6 @@ export function playFirstHatchIntro({
 
     const video = doc.createElement('video');
     video.className = 'oracle-intro-video';
-    video.src = videoUrl;
     video.controls = false;
     video.playsInline = true;
     video.preload = 'metadata';
@@ -183,11 +197,15 @@ export function playFirstHatchIntro({
     overlay.appendChild(note);
     overlay.appendChild(controls);
     doc.body.appendChild(overlay);
+    if (typeof skip.focus === 'function') { try { skip.focus(); } catch (e) {} }
 
     let done = false;
+    let stallTimer = null;
+    const clearStall = () => { if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; } };
     const close = (played) => {
       if (done) return;
       done = true;
+      clearStall();
       try { video.pause(); } catch (e) {}
       try { video.removeAttribute('src'); video.load(); } catch (e) {}
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -199,13 +217,78 @@ export function playFirstHatchIntro({
     };
     skip.addEventListener('click', () => close('skipped'));
     video.addEventListener('ended', () => close('full'));
-    video.addEventListener('error', () => close('error'));
     if (doc.addEventListener) doc.addEventListener('keydown', onKey, true);
 
-    const playPromise = video.play ? video.play() : null;
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => close('error'));
-    }
+    // Poster fallback (Dec 14, 2026): every source failed or stalled —
+    // show the poster as a welcome card with a clear Begin button. The
+    // hatch underneath is one tap away; seen is marked on that tap.
+    const showPosterFallback = () => {
+      if (done) return;
+      clearStall();
+      try { video.pause(); } catch (e) {}
+      const img = doc.createElement('img');
+      img.className = 'oracle-intro-poster';
+      img.src = posterUrl || '';
+      img.alt = 'ORACLE NET — enjoy the adventure!';
+      if (video.parentNode) video.parentNode.replaceChild(img, video);
+      note.textContent = 'The welcome film could not load — no worries. Enjoy the adventure!';
+      mute.style.display = 'none';
+      vol.style.display = 'none';
+      skip.textContent = 'Begin →';
+      skip.setAttribute('aria-label', 'Begin — close the intro card');
+      if (typeof skip.focus === 'function') { try { skip.focus(); } catch (e) {} }
+    };
+
+    // Autoplay can be refused (sound on, gesture spent on the hatch +
+    // the HEAD check). Instead of giving up, offer a Play button.
+    const showPlayButton = () => {
+      if (done || overlay.querySelector('.oracle-intro-play')) return;
+      const play = doc.createElement('button');
+      play.type = 'button';
+      play.className = 'oracle-intro-skip oracle-intro-play';
+      play.textContent = '▶ Play the intro';
+      play.setAttribute('aria-label', 'Play the intro video');
+      play.addEventListener('click', () => {
+        play.remove();
+        const pp = video.play ? video.play() : null;
+        if (pp && typeof pp.catch === 'function') pp.catch(() => showPosterFallback());
+      });
+      controls.insertBefore(play, skip);
+      note.textContent = 'Your first hatch! Tap Play for the welcome film — or skip it any time.';
+      if (typeof play.focus === 'function') { try { play.focus(); } catch (e) {} }
+    };
+
+    // Source chain: R2 first, staged local copy second, poster last.
+    // A source that errors — or never reaches canplay in 12s (broken
+    // Range streaming can hang instead of erroring) — falls through.
+    const sources = [videoUrl, fallbackUrl].filter(
+      (u, i, a) => u && a.indexOf(u) === i);
+    let sourceIdx = 0;
+    let canPlay = false;
+    const trySource = () => {
+      if (done) return;
+      if (sourceIdx >= sources.length) { showPosterFallback(); return; }
+      canPlay = false;
+      video.src = sources[sourceIdx];
+      clearStall();
+      stallTimer = setTimeout(() => { if (!canPlay) { sourceIdx += 1; trySource(); } }, 12000);
+      const pp = video.play ? video.play() : null;
+      if (pp && typeof pp.catch === 'function') {
+        pp.catch((err) => {
+          // NotAllowedError = autoplay policy, not a broken file.
+          if (err && err.name === 'NotAllowedError') { clearStall(); showPlayButton(); return; }
+          if (!canPlay) { sourceIdx += 1; trySource(); }
+        });
+      }
+    };
+    video.addEventListener('canplay', () => { canPlay = true; clearStall(); });
+    video.addEventListener('playing', () => { canPlay = true; clearStall(); });
+    video.addEventListener('error', () => {
+      if (done || canPlay) return;
+      sourceIdx += 1;
+      trySource();
+    });
+    trySource();
   });
 }
 
@@ -223,5 +306,7 @@ export const INTRO_PLAYER_CSS = [
   '.oracle-intro-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}',
   '.oracle-intro-mute{padding:10px 14px;border-radius:8px;border:1px solid #2a2a44;background:#1a1a2e;color:#f2f2f8;font:inherit;font-weight:700;cursor:pointer;min-height:44px}',
   '.oracle-intro-volume{width:140px;min-height:44px;accent-color:#00e5ff}',
+  '.oracle-intro-poster{width:min(100%,960px);max-width:100%;max-height:min(82vh,82dvh);height:auto;object-fit:contain;background:#000;border-radius:8px}',
+  '.oracle-intro-play{border-color:#00e5ff}',
   '@media (prefers-reduced-motion:reduce){.oracle-intro-overlay{display:none}}',
 ].join('\n');

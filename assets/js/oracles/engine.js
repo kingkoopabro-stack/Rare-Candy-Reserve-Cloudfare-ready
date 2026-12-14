@@ -27,7 +27,7 @@
 // back to physical attackers.
 
 import { getSpecies, isPowerfulSpecies } from './data/species.js';
-import { effectiveness, stabMultiplier, isPerfectOpposite } from './data/types.js';
+import { matchupInfo, stabMultiplier, isPerfectOpposite } from './data/types.js';
 import { getMovesForSpecies, knownMovesForLevel, getMoveById, NUDGE } from './data/moves.js';
 import { tiltedChr } from './data/attitudes.js';
 
@@ -132,6 +132,7 @@ export function createOracleInstance(speciesId, opts = {}) {
     gender: opts.gender || (rng() < 0.5 ? 'male' : 'female'),
     type: species.type,
     weakTo: species.weakTo ? [...species.weakTo] : null, // species trait weakness (Malawar: Jupitar+Neptune)
+    immuneTo: species.immuneTo ? [...species.immuneTo] : null, // species trait immunity (Dec 14; no species uses it yet)
     level,
     exp: expForLevel(level),
     isShiny: !!opts.isShiny,
@@ -334,12 +335,18 @@ export function applyConsumableEffect(oracle, effect) {
 }
 
 export function damageCalc(attacker, defender, move, rng = Math.random, { powerfulActive = false } = {}) {
-  if (move.category === 'Status' || move.power === 0) return { damage: 0, crit: false, withstood: false, typeMult: 1, perfectPairing: false, diversSuit: false };
+  if (move.category === 'Status' || move.power === 0) return { damage: 0, crit: false, withstood: false, typeMult: 1, effectivenessLabel: 'neutral', immune: false, perfectPairing: false, diversSuit: false };
+  // Type matchup incl. species traits (Dec 14): immuneTo (x0) > weakTo
+  // (at least x1.5) > chart. Immune = 0 damage, never crits, no RNG spent,
+  // and takeTurn skips damage side effects (flinch/corruption/thorns).
+  const matchup = matchupInfo(move.type, defender);
+  if (matchup.immune) {
+    return { damage: 0, crit: false, withstood: false, typeMult: 0, effectivenessLabel: 'immune', immune: true, perfectPairing: false, diversSuit: false };
+  }
   const isPhysical = move.category === 'Physical';
   const atkStat = effectiveStat(attacker, isPhysical ? 'atk' : 'spAtk', powerfulActive);
   const defStat = effectiveStat(defender, isPhysical ? 'def' : 'spDef', false);
-  let typeMult = effectiveness(move.type, defender.type);
-  if (defender.weakTo?.includes(move.type)) typeMult = Math.max(typeMult, 1.5); // species trait weakness
+  const typeMult = matchup.multiplier;
   const stab = stabMultiplier(move.type, attacker.type);
   // Perfect pairing (doc v8 §6): the move's type vs the defender's type —
   // not the attacker's own sign. A Neptune move from a Terra Oracle against
@@ -392,7 +399,7 @@ export function damageCalc(attacker, defender, move, rng = Math.random, { powerf
     damage = Math.max(0, Math.floor(damage / 2));
     diversSuit = true;
   }
-  return { damage, crit, withstood, typeMult, perfectPairing, diversSuit, ohkoGuarded };
+  return { damage, crit, withstood, typeMult, effectivenessLabel: matchup.label, immune: false, perfectPairing, diversSuit, ohkoGuarded };
 }
 
 // --- Battle state ---
@@ -617,10 +624,12 @@ export function takeTurn(prevState, sideChoices, rng = Math.random) {
       log.push({
         type: 'damage', side, oracleId: oracle.id, moveId: move.id, targetId: defender.id,
         damage: result.damage, crit: result.crit, withstood: result.withstood,
-        typeMult: result.typeMult, perfectPairing: result.perfectPairing, diversSuit: result.diversSuit, targetHp: defender.hp,
+        typeMult: result.typeMult, effectivenessLabel: result.effectivenessLabel, immune: result.immune,
+        perfectPairing: result.perfectPairing, diversSuit: result.diversSuit, targetHp: defender.hp,
       });
-      // Damage-move side effects (lower foe stat / flinch).
-      applyDamageSideEffect(state, side, oracle, foeSide, defender, move, log, rng);
+      // Damage-move side effects (lower foe stat / flinch). An immune hit
+      // connects with nothing: no flinch/corruption/stat drop/thorns/trap.
+      if (!result.immune) applyDamageSideEffect(state, side, oracle, foeSide, defender, move, log, rng);
     }
 
     // Powerful move-limit recall, right after the move resolves.

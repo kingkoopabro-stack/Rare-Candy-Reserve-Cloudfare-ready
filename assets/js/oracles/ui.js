@@ -1129,7 +1129,9 @@ function logLineText(ev) {
       const move = getMoveById(ev.moveId);
       const target = activeBattle ? battleOracleById(activeBattle, ev.targetId) : null;
       let s = `${who(ev.side, ev.oracleId)} used ${move ? move.name : ev.moveId} — ${ev.damage} damage to ${target ? oracleDisplayName(target) : 'the foe'}!`;
-      if (ev.typeMult === 1.5) s += " It's super effective!";
+      if (ev.effectivenessLabel === "super-effective" || ev.typeMult === 1.5) s += " It's super effective!";
+      else if (ev.effectivenessLabel === "not-very-effective" || ev.typeMult === 0.5) s += " It's not very effective...";
+      else if (ev.effectivenessLabel === "immune" || ev.typeMult === 0) s += " It has no effect!";
       if (ev.typeMult === 0.5) s += " It's not very effective…";
       if (ev.crit && ev.perfectPairing) s += ' ✨ PERFECT CRIT! (perfect pairing — the move hit its perfect opposite)';
       else if (ev.crit) s += ' A critical hit!';

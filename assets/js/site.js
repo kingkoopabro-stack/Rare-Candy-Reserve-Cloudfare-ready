@@ -2545,7 +2545,16 @@ function initOracleRunes() {
     b.textContent = ch;
     b.title = ch + " — Oracle Sanctuary";
     b.setAttribute("aria-label", "Oracle Sanctuary");
-    b.addEventListener("click", function () { location.href = "oracle.html"; });
+    b.addEventListener("click", function () {
+      // CREATURE easter egg: runes must be pressed in order C-R-E-A-T-U-R-E
+      // within 30s. A single/random letter does nothing (Chris Dec 14).
+      var now = Date.now();
+      if (!window.__creatureEgg || now - window.__creatureEgg.at > 30000) window.__creatureEgg = { progress: 0, at: now };
+      var egg = window.__creatureEgg, word = "CREATURE";
+      if (ch === word[egg.progress]) { egg.progress++; egg.at = now; }
+      else { egg.progress = (ch === "C") ? 1 : 0; egg.at = now; }
+      if (egg.progress >= word.length) { egg.progress = 0; location.href = "oracle.html"; }
+    });
     wrap.appendChild(b);
   });
   headerBtn.parentNode.insertBefore(wrap, headerBtn);
@@ -2929,8 +2938,10 @@ async function initSquareCheckout(){
     return;
   }
   if(!quote) return;
+  const sandbox=cfg.square_env!=="production";
+  if(sandbox) msg.textContent="🧪 Square sandbox (test mode) — no real money moves, nothing ships, and no download is sent. Use a Square test card only; do not enter a real card.";
   const btn=document.getElementById("squarePayBtn");
-  btn.textContent="Pay "+money(quote.total_cents/100)+" by card →";
+  btn.textContent=sandbox?("Test-pay "+money(quote.total_cents/100)+" (sandbox, no real charge) →"):("Pay "+money(quote.total_cents/100)+" by card →");
   const sdkSrc=cfg.square_env==="production"
     ? "https://web.squarecdn.com/v1/square.js"
     : "https://sandbox.web.squarecdn.com/v1/square.js";
@@ -2955,7 +2966,10 @@ async function initSquareCheckout(){
         buyer:buyer,note:customerNote(),device_id:localStorage.getItem("dwc-device-id")||"",
         idempotencyKey:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))})});
     const j=await r.json().catch(()=>({}));
-    if(j.ok){
+    if(j.ok && j.sandbox){
+      msg.textContent="🧪 "+(j.message||"Sandbox test payment — no real money moved and nothing will ship.");
+      btn.disabled=false;
+    } else if(j.ok){
       redeemCoupon();
       msg.innerHTML="✅ "+(j.message||"Paid! Thank you — Chris will ship your order.")+(j.receipt_url?` <a href="${j.receipt_url}" target="_blank" rel="noopener">Receipt</a>`:"");
       cart=[]; saveCart();

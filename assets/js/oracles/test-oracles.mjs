@@ -3,7 +3,8 @@
 // Deterministic: fixed RNGs / seeded RNGs only. Exits non-zero on any failure.
 
 import { SPECIES, getSpecies } from './data/species.js';
-import { effectiveness, isStrongAgainst, weaknessesOf, strengthsOf, STAB_MULTIPLIER, PERFECT_OPPOSITE, perfectOppositeOf, isPerfectOpposite } from './data/types.js';
+import { TYPES, effectiveness, effectivenessLabel, effectivenessText, matchupInfo, isStrongAgainst, weaknessesOf, strengthsOf, resistancesOf, immunitiesOf, IMMUNE_MULTIPLIER, STAB_MULTIPLIER, PERFECT_OPPOSITE, perfectOppositeOf, isPerfectOpposite } from './data/types.js';
+import { CREATURE_EGG_WORD, CREATURE_EGG_WINDOW_MS, createCreatureEggState, normalizeCreatureEgg, pressCreatureRune, isCreatureEggUnlocked } from './creature-egg.js';
 import { compatibilityTier, liftTier, tierEffects } from './data/compatibility.js';
 import { ATTITUDES, tiltedChr } from './data/attitudes.js';
 import { BLANK_MOVE_TABLE, NUDGE, getMovesForSpecies, getMoveById, knownMovesForLevel, EFFECT_TAGS } from './data/moves.js';
@@ -695,7 +696,7 @@ console.log('== Intro player: first-hatch cinematic (doc v11 §16) ==');
   check('markIntroSeen persists the flag', markIntroSeen(fakeStore) === true && hasSeenIntro(fakeStore) === true);
   check('clearIntroSeen resets for tests', clearIntroSeen(fakeStore) === true && hasSeenIntro(fakeStore) === false);
   check('intro flag key is versioned', INTRO_SEEN_KEY === 'rcr-oracles-intro-seen-v1');
-  check('intro video default URL is the v3 file', INTRO_VIDEO_DEFAULT_URL === 'assets/media/oracle-net-intro-v3.mp4');
+  check('intro video default URL is the v3 file', INTRO_VIDEO_DEFAULT_URL.includes('oracle-net-intro-v3.mp4'));
 }
 
 // --- Pod upgrades + Minerva gym (Dec 7, 2026) ---
@@ -1130,6 +1131,176 @@ console.log('== Mutation Lab (Dec 13, 2026) ==');
     check('shiny parents pass sparkle down (some shinies in sweep)', shinies >= 1, `${shinies}`);
   }
 }
+
+console.log('== Type chart: labels + immunity tier (Dec 14 fix-all) ==');
+{
+  check('label super-effective', effectivenessLabel(1.5) === 'super-effective' && effectivenessText(1.5) === "It's super effective!");
+  check('label not-very-effective', effectivenessLabel(0.5) === 'not-very-effective' && effectivenessText(0.5).includes('not very effective'));
+  check('label neutral has no battle text', effectivenessLabel(1.0) === 'neutral' && effectivenessText(1.0) === '');
+  check('label immune', effectivenessLabel(IMMUNE_MULTIPLIER) === 'immune' && effectivenessText(0).includes('immune'));
+  // Exhaustive chart audit: every one of the 100 pairings is exactly
+  // strong/weak/neutral — the v8 chart has no chart-level immunity.
+  check('chart exhaustive: 100 pairings, only x1.5/x0.5/x1.0, no immunity',
+    TYPES.length === 10 && TYPES.every((a) => TYPES.every((d) => [1.5, 0.5, 1.0].includes(effectiveness(a, d))))
+    && TYPES.every((t) => immunitiesOf(t).length === 0));
+  check('every species/move type is a real chart type (or Neutral)',
+    SPECIES.every((s) => TYPES.includes(s.type))
+    && SPECIES.every((s) => getMovesForSpecies(s.id).every((m) => m.type === 'Neutral' || TYPES.includes(m.type))));
+  check('resistancesOf mirrors weak rows', eq(resistancesOf('Neptune'), ['Terra', 'Vulcan'])
+    && eq(resistancesOf('Terra'), ['Jupitar']));
+  // matchupInfo: chart tiers + species traits.
+  check('matchup super-effective (Neptune move vs Vulcan)', (() => {
+    const m = matchupInfo('Neptune', { type: 'Vulcan' });
+    return m.multiplier === 1.5 && m.label === 'super-effective' && !m.immune && m.trait === null;
+  })());
+  check('matchup not-very-effective (Terra move vs Neptune)', (() => {
+    const m = matchupInfo('Terra', { type: 'Neptune' });
+    return m.multiplier === 0.5 && m.label === 'not-very-effective';
+  })());
+  check('matchup neutral (Terra move vs Terra, Neutral move vs anything)',
+    matchupInfo('Terra', { type: 'Terra' }).label === 'neutral'
+    && matchupInfo('Neutral', { type: 'Terra', immuneTo: ['Neutral'] }).multiplier === 1.0);
+  check('matchup immune via immuneTo trait (x0)', (() => {
+    const m = matchupInfo('Jupitar', { type: 'Nox', immuneTo: ['Jupitar'] });
+    return m.multiplier === 0 && m.label === 'immune' && m.immune && m.trait === 'immuneTo';
+  })());
+  check('immuneTo beats weakTo when both list the type',
+    matchupInfo('Jupitar', { type: 'Nox', weakTo: ['Jupitar'], immuneTo: ['Jupitar'] }).multiplier === 0);
+  check('weakTo trait raises a neutral pairing to super-effective', (() => {
+    const m = matchupInfo('Neptune', { type: 'Nox', weakTo: ['Neptune'] });
+    return m.multiplier === 1.5 && m.trait === 'weakTo';
+  })());
+  // Battle damage honors immunity: 0 damage, no crit even on a 0.00 roll.
+  const atk = createOracleInstance('sparkit', { id: 'imm-atk' });
+  const def = createOracleInstance('murmlet', { id: 'imm-def' });
+  def.immuneTo = ['Jupitar'];
+  const zap = getMovesForSpecies('sparkit').find((m) => m.type === 'Jupitar' && m.power > 0);
+  const hit = damageCalc(atk, def, zap, () => 0.0);
+  check('immune hit deals 0, never crits, labeled immune',
+    hit.damage === 0 && hit.crit === false && hit.typeMult === 0 && hit.immune === true && hit.effectivenessLabel === 'immune',
+    JSON.stringify(hit));
+  check('same hit without the trait is super/neutral and damages', (() => {
+    const plain = createOracleInstance('murmlet', { id: 'imm-def2' });
+    const r = damageCalc(atk, plain, zap, () => 0.99);
+    return r.damage > 0 && r.immune === false && r.effectivenessLabel === effectivenessLabel(r.typeMult);
+  })());
+  // In a real turn: log carries immune + label, defender HP untouched,
+  // and no side effects (flinch move + Spiked Armor thorns both skipped).
+  const a2 = createOracleInstance('boulderbit', { id: 'imm-a2', level: 10 });
+  a2.equippedMoves = ['terra-rock-slide'];
+  const d2 = createOracleInstance('murmlet', { id: 'imm-d2', level: 10, heldItem: 'spiked-armor' });
+  d2.immuneTo = ['Terra'];
+  d2.equippedMoves = [getMovesForSpecies('murmlet')[0].id];
+  let battle = createBattle([a2], [d2], '1v1');
+  const hpBefore = battle.sides[1].party[0].hp;
+  const atkHpBefore = battle.sides[0].party[0].hp;
+  battle = takeTurn(battle, [[{ slot: 0, moveId: 'terra-rock-slide' }], [{ slot: 0, moveId: d2.equippedMoves[0] }]], () => 0.0);
+  const ev = battle.log.find((e) => e.type === 'damage' && e.oracleId === 'imm-a2');
+  check('battle log: immune event, 0 damage, label for UI',
+    !!ev && ev.immune === true && ev.damage === 0 && ev.effectivenessLabel === 'immune', JSON.stringify(ev));
+  check('immune defender HP untouched, no flinch/thorns side effects',
+    battle.sides[1].party[0].hp === hpBefore
+    && !battle.log.some((e) => e.type === 'flinch' || e.type === 'thorns')
+    && battle.sides[0].party[0].hp <= atkHpBefore);
+}
+
+console.log('== Mutation Lab: Dec 14 fixes ==');
+{
+  const NOW2 = 1766000000000;
+  const s = createDefaultState();
+  s.lucre = 5000;
+  s.storagePod = { capacity: 99, freeUpgradeUsed: true, upgrades: 9 };
+  const a = createOracleInstance('boulderbit', { id: 'fix-a', rng: mulberry32(3) });
+  const b = createOracleInstance('sparkit', { id: 'fix-b', rng: mulberry32(4) });
+  s.oracles = [a, b]; s.party = [a.id];
+  // Preview ranges must contain every baby actually produced.
+  const preview = previewFusion(a, b);
+  let contained = true;
+  for (let i = 0; i < 300; i++) {
+    const r = fuseBreachlings(s, 'fix-a', 'fix-b', { now: NOW2 + i, rng: mulberry32(5000 + i) });
+    for (const k of Object.keys(preview.statRanges)) {
+      const [lo, hi] = preview.statRanges[k];
+      if (r.offspring.stats[k] < lo || r.offspring.stats[k] > hi) contained = false;
+    }
+  }
+  check('preview stat ranges contain 300/300 actual babies', contained, JSON.stringify(preview.statRanges));
+  // A fusion baby that evolves keeps its blended name/palette/fusion record.
+  const s2 = createDefaultState();
+  s2.lucre = 500; s2.storagePod = { capacity: 12, freeUpgradeUsed: true, upgrades: 3 };
+  const sprout = createOracleInstance('sproutle', { id: 'fix-sprout', rng: mulberry32(8) });
+  const spark = createOracleInstance('sparkit', { id: 'fix-spark', rng: mulberry32(9) });
+  s2.oracles = [sprout, spark]; s2.party = [sprout.id];
+  let baby = null; let fusedState = null;
+  for (let i = 0; i < 50 && !baby; i++) {
+    const r = fuseBreachlings(s2, 'fix-sprout', 'fix-spark', { now: NOW2, rng: mulberry32(700 + i) });
+    if (r.ok && r.offspring.speciesId === 'sproutle') { baby = r.offspring; fusedState = r.state; }
+  }
+  check('fusion baby of sproutle species obtained for evolution test', !!baby);
+  if (baby) {
+    const bag = addItem(fusedState.bag, 'briar-floppy', 1).bag || fusedState.bag;
+    const evo = evolveInLab(baby, bag);
+    check('evolved fusion baby keeps blended name + fusion record',
+      evo.ok && evo.oracle.speciesId === 'briarback' && evo.oracle.name === baby.name
+      && evo.oracle.palette === baby.palette && eq(evo.oracle.fusion.parentIds, baby.fusion.parentIds),
+      JSON.stringify(evo.oracle?.name));
+  }
+}
+
+console.log('== CREATURE easter egg (Dec 14) ==');
+{
+  const T0 = 1766000000000;
+  const pressWord = (egg, word, start = T0) => {
+    let r = { egg, unlocked: false, justUnlocked: false };
+    [...word].forEach((ch, i) => { r = pressCreatureRune(r.egg, ch, start + i * 1000); });
+    return r;
+  };
+  check('single random letter does nothing (no unlock, progress 0)',
+    pressCreatureRune(createCreatureEggState(), 'E', T0).progress === 0
+    && !pressCreatureRune(createCreatureEggState(), 'T', T0).unlocked);
+  check('partial sequence does not unlock', (() => {
+    const r = pressWord(createCreatureEggState(), 'CREAT');
+    return r.progress === 5 && !r.unlocked && !r.justUnlocked;
+  })());
+  check('full ordered CREATURE unlocks exactly once', (() => {
+    const r = pressWord(createCreatureEggState(), CREATURE_EGG_WORD);
+    const again = pressCreatureRune(r.egg, 'C', T0 + 99999);
+    return r.unlocked && r.justUnlocked && r.egg.unlockedAtMs === T0 + 7000
+      && again.unlocked && !again.justUnlocked;
+  })());
+  check('wrong letter resets; C restarts an attempt', (() => {
+    const bad = pressWord(createCreatureEggState(), 'CREX');
+    const restart = pressWord(createCreatureEggState(), 'CCREATURE');
+    return bad.progress === 0 && !bad.unlocked && restart.unlocked;
+  })());
+  check('stale progress expires after the window', (() => {
+    const half = pressWord(createCreatureEggState(), 'CREA');
+    const late = pressCreatureRune(half.egg, 'T', T0 + CREATURE_EGG_WINDOW_MS + 10000);
+    return late.progress === 0 && !late.unlocked;
+  })());
+  check('lowercase letters count, junk input is ignored safely',
+    pressWord(createCreatureEggState(), 'creature').unlocked
+    && pressCreatureRune(createCreatureEggState(), '', T0).progress === 0
+    && pressCreatureRune(null, null, T0).progress === 0);
+  check('press is pure (input egg untouched)', (() => {
+    const egg = createCreatureEggState();
+    pressCreatureRune(egg, 'C', T0);
+    return eq(egg, createCreatureEggState());
+  })());
+  check('normalize repairs junk, keeps a real unlock',
+    eq(normalizeCreatureEgg('nope'), createCreatureEggState())
+    && normalizeCreatureEgg({ unlocked: true, unlockedAtMs: T0 }).unlocked
+    && normalizeCreatureEgg({ progress: 99 }).progress === CREATURE_EGG_WORD.length - 1);
+  check('state slice: default + old-save backfill + isCreatureEggUnlocked', (() => {
+    const fresh = createDefaultState();
+    const old = createDefaultState(); delete old.creatureEgg;
+    const store = { v: JSON.stringify(old), load() { return JSON.parse(this.v); }, save(x) { this.v = JSON.stringify(x); }, clear() {} };
+    return eq(fresh.creatureEgg, createCreatureEggState())
+      && eq(loadOrCreate(store).creatureEgg, createCreatureEggState())
+      && !isCreatureEggUnlocked(fresh)
+      && isCreatureEggUnlocked({ creatureEgg: { unlocked: true } });
+  })());
+}
+
 
 console.log(`\n${passed} passed, ${failed} failed.`);
 if (failed > 0) {

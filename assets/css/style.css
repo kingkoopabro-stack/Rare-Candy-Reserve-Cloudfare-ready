@@ -2504,3 +2504,14 @@ html.app-mode .cart-line .qty button{min-width:44px;min-height:44px;font-size:18
 .privacy-box h2{margin:0 84px 8px 0;font-size:1.25rem}
 .privacy-close{position:absolute;top:14px;right:14px}
 @media (max-width:560px){.privacy-box{padding:18px 16px 14px;font-size:.92rem}.square-badge{margin:6px 0 0}}
+
+/* Dec 14 mobile fix: profile buttons were giant on phones — member
+   L/XL size (specificity) beat the phone shrink, and 150-200px flex
+   bases stacked tall. Cap size on phones, keep 44px tap targets. */
+@media (max-width:640px){
+  .dwc-myprofile.dwc-btn-l .btn,.dwc-myprofile.dwc-btn-xl .btn{font-size:15px;padding:10px 14px}
+  .dwc-action-buttons .btn{flex:1 1 calc(50% - 4px);min-height:44px;padding:9px 10px;font-size:14px}
+  .dwc-big-nav .btn{flex:1 1 calc(50% - 5px);min-height:48px;font-size:15px;padding:10px}
+  .dwc-findbtns .btn{min-width:0;flex:1 1 calc(50% - 4px);font-size:15px;padding:11px 10px}
+  .dwc-links .btn{min-height:44px}
+}

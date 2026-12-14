@@ -15,15 +15,16 @@ export async function onRequestGet({ env, request }) {
   if (!env.IMAGES) return new Response("Image storage is being set up", { status: 503 });
   const range = request.headers.get("range");
   if (range) {
-    const obj = await env.IMAGES.get(key, { range });
+    const obj = await env.IMAGES.get(key, { range: request.headers });
     if (!obj) return new Response("Not found", { status: 404 });
     const headers = new Headers();
     obj.writeHttpMetadata(headers);
     headers.set("cache-control", "public, max-age=86400");
     headers.set("accept-ranges", "bytes");
     if (obj.range) {
-      headers.set("content-range", `bytes ${obj.range.offset}-${obj.range.end}/${obj.size}`);
-      headers.set("content-length", String(obj.range.end - obj.range.offset + 1));
+      const end = obj.range.offset + obj.range.length - 1;
+      headers.set("content-range", `bytes ${obj.range.offset}-${end}/${obj.size}`);
+      headers.set("content-length", String(obj.range.length));
       return new Response(obj.body, { status: 206, headers });
     }
     return new Response(obj.body, { headers });

@@ -3720,7 +3720,7 @@ function websiteFieldsHTML(p) {
     '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On (Website look): your page becomes a clean standalone site — banner, Message button, and listings only. Your Top Friends and the five personal lines below stay hidden. Off (MySpace look): everything shows, arranged like a MySpace page.</p>' +
     '<div class="dwc-website-only dwc-extra-btns"><label class="dwc-enable-toggle"><input type="checkbox" name="theme_website_buttons" style="width:auto"' + (th.website_buttons ? " checked" : "") + '> <span>Show the Add me / Favorite / Add to group buttons too (Website look only)</span></label>' +
     '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: visitors in Website look see your full button block as well as the Message button. Off: visitors just get the Message button.</p></div>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Your email lives in <strong>Account &amp; payouts</strong> further down this page — one address for contact, password resets, and Stripe. Tick Show there and it appears on your page.</p>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Your email lives in <strong>Account &amp; payouts</strong> further down this page — one address for contact and password resets. Tick Show there and it appears on your page.</p>' +
     '<div class="dwc-myspace-only"><label><input type="checkbox" name="website_show_hobbies" style="width:auto"' + chk("hobbies") + '> Show my Hobbies on my page</label>' +
     '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">On: visitors see this line on your page (MySpace look only — in Website look this line stays hidden whatever the box says). Off: this line does not appear on your page at all. Your words stay saved here — tick the box and save to bring them back.</p>' +
     '<label>Hobbies</label><input name="hobbies" maxlength="200" value="' + val("hobbies") + '" placeholder="e.g. collecting, 3D printing, making music">' +
@@ -3801,7 +3801,7 @@ function accountSectionHTML(p) {
   var pmOpts = '<option value=""' + (pmSel === "" ? " selected" : "") + ">— No manual method —</option>";
   PAYOUT_METHODS.forEach(function (m) { pmOpts += '<option value="' + esc(m) + '"' + (pmSel === m ? " selected" : "") + ">" + esc(m) + "</option>"; });
   return '<h3 class="dwc-edit-group-h" id="dwc-sec-account">👤 Account &amp; payouts — your email, password, and how you get paid</h3>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">One email for everything: where people reach you, where password-reset links go, and the email Stripe uses when you link your bank. Your password is stored scrambled — nobody at the shop, not even Chris, can see it. At least 8 characters, with a letter and a number.</p>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">One email for everything: where people reach you, where password-reset links go, and payout notices. Your password is stored scrambled — nobody at the shop, not even Chris, can see it. At least 8 characters, with a letter and a number.</p>' +
     '<div class="dwc-field-grid">' +
     '<div class="dwc-field"><label>Your email — one address for everything</label>' +
     '<input id="dwc-account-email" type="email" name="contact_email" maxlength="120" value="' + esc(email) + '" placeholder="you@example.com"></div>' +
@@ -3813,7 +3813,7 @@ function accountSectionHTML(p) {
     '<div class="dwc-field"><label>Payout handle — not an email unless your method uses one</label>' +
     '<input name="payout_handle" maxlength="80" value="' + esc((p && p.payout_handle) || "") + '" placeholder="Your handle / address on that method"></div>' +
     '<div class="dwc-field"><label class="dwc-enable-toggle"><input type="checkbox" name="show_contact_email" style="width:auto"' + (p && p.show_contact_email ? " checked" : "") + '> <span>Show my contact email on my page (Website look only)</span></label>' +
-    '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: visitors see your email as a clickable link under the Message button — only in Website look. In MySpace look your email never shows, ticked or not. Off: your email is never shown on your page. (Your email is still used for password resets and Stripe — that does not change.)</p></div>' +
+    '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: visitors see your email as a clickable link under the Message button — only in Website look. In MySpace look your email never shows, ticked or not. Off: your email is never shown on your page. (Your email is still used for password resets — that does not change.)</p></div>' +
     '</div>' +
     '<p id="dwc-account-rec-line" style="margin:6px 0 0;color:var(--muted);font-size:13px">' + recStatus + ' <button type="button" class="dwc-linklike" onclick="DWC.verifyAccountEmail(this)">Verify this email</button>' + (pend ? ' · <button type="button" class="dwc-linklike" onclick="DWC.resendVerifyEmail(this)">Resend the verification email</button>' : '') + '</p>' +
     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Card sales pay straight to your linked bank (Payouts tab). The method + handle above are for manual payments in private chat only.</p>' +
@@ -4407,10 +4407,10 @@ function profileFormHTML(p) {
     ((p && p.content_sales_enabled) ? contentMenuEditorHostHTML(p) : '<p style="color:var(--muted);font-size:13px">Your menu is off — switch on “Selling content” in the Selling section, then come back. Your menu lives here, with your prices.</p>') +
     '<div class="dwc-creator-only">' +
     '<h4 style="margin:14px 0 6px">💳 Monthly subscription</h4>' +
-    "<p style=\"margin:0 0 8px\">Charge a monthly fee for your subscribers. It only works if you paste a subscribe link — PayPal or Stripe — because that’s where the money actually moves. No link, no subscription. Square isn’t connected yet — when it is, it’ll sit here next to PayPal and Stripe.</p>" +
+    "<p style=\"margin:0 0 8px\">Charge a monthly fee for your subscribers. Paste a PayPal subscribe link if you have one. Card subscribes run through Square (the Subscribe block in the Drag & Drop editor) once Square production is on — until then no card charge happens here.</p>" +
     '<label>Monthly fee ($) — whole dollars, $1 to $1,000</label><input name="theme_subscribe_fee" type="number" step="1" min="0" max="1000" value="' + (th.subscribe_fee || "") + '">' +
     '<label>PayPal subscribe link</label><input name="theme_subscribe_paypal_url" maxlength="500" value="' + esc(th.subscribe_paypal_url || "") + '" placeholder="https://www.paypal.com/...">' +
-    '<label>Stripe subscribe link</label><input name="theme_subscribe_stripe_url" maxlength="500" value="' + esc(th.subscribe_stripe_url || "") + '" placeholder="https://buy.stripe.com/...">' +
+    '<input type="hidden" name="theme_subscribe_stripe_url" value="' + esc(th.subscribe_stripe_url || "") + '">' +
     '<label>🔞 Blue pics — who sees them</label><select name="theme_blue_pics_visibility">' +
     '<option value=""' + (th.blue_pics_visibility !== "public" ? " selected" : "") + '>Subscribers only — people who pay your monthly fee</option>' +
     '<option value="public"' + (th.blue_pics_visibility === "public" ? " selected" : "") + '>Everyone — including people who aren’t subscribers</option>' +
@@ -8165,7 +8165,7 @@ async function viewListing(el, listingId) {
     (l.status === "active" && !isMine && l.kind !== "trade"
       ? (DWC_STRIPE_DOWN
         ? '<p style="margin-top:14px;font-size:13px;color:var(--muted)">💬 Message the seller to pay by PayPal or Cash App, then tap \u201cTransaction done\u201d in chat for a receipt. Card sales are collected through Square.</p>'
-        : '<p style="margin-top:14px"><button type="button" class="btn" onclick="DWC.buyListing(' + l.id + ')">' + (l.kind === "flea" ? "Complete purchase as high bidder →" : "Buy it →") + "</button> <span style=\"color:var(--muted);font-size:13px\">Pay by card on Stripe's secure checkout — captured at checkout, then on its way to the seller's linked bank (minus the 6% street cut, about 2 business days).</span></p>")
+        : '<p style="margin-top:14px"><button type="button" class="btn" onclick="DWC.buyListing(' + l.id + ')">' + (l.kind === "flea" ? "Complete purchase as high bidder →" : "Buy it →") + "</button> <span style=\"color:var(--muted);font-size:13px\">Message the seller to pay by PayPal or Cash App. Card sales are collected through Square (minus the 6% street cut) and paid out manually.</span></p>")
       : "") +
     '<div id="dwc-offers"></div>' +
     (l.status === "active" && l.kind !== "trade"
@@ -8287,7 +8287,7 @@ function orderCardHTML(o, isSeller) {
         '<select name="carrier"><option value="">Carrier…</option>' + CARRIERS.map(function (c) { return '<option' + (o.carrier === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
         '<input name="tracking_number" maxlength="60" value="' + esc(o.tracking_number) + '" placeholder="Tracking number">' +
         '<button class="btn small" type="submit">Save shipping</button></form>' +
-        (o.status === "paid" ? '<p style="font-size:14px">🚢 Need a label? <a href="https://www.pirateship.com" target="_blank" rel="noopener">Ship it with Pirate Ship →</a> <span style="color:var(--muted)">free to use, cheapest USPS + discounted UPS rates. Grab the buyer’s address from the PayPal / Stripe payment — the site doesn’t store it — paste it into Pirate Ship, then save the tracking number here.</span></p>' : "") +
+        (o.status === "paid" ? '<p style="font-size:14px">🚢 Need a label? <a href="https://www.pirateship.com" target="_blank" rel="noopener">Ship it with Pirate Ship →</a> <span style="color:var(--muted)">free to use, cheapest USPS + discounted UPS rates. Grab the buyer’s address from the PayPal / Cash App payment — the site doesn’t store it — paste it into Pirate Ship, then save the tracking number here.</span></p>' : "") +
         '<p style="font-size:13px;color:var(--muted)">Marking it <strong>Delivered</strong> tells your buyer it\'s there — for card orders the money\'s already on its way to your bank; older/manual sales credit your wallet (see the Payouts tab). Your buyer sees the tracking number and carrier link on their order the moment you save.</p>') +
     "</article>";
 }
@@ -8502,8 +8502,8 @@ async function viewPayouts(el) {
   // from Stripe, so "done" + connected really means linked.
   var connParam = (state.route && state.route.connect) || "";
   if (connParam === "done" || connParam === "refresh") {
-    if (connParam === "done" && connected) setNotice("Bank linked ✓ — card sales land in your Stripe balance at checkout, then Stripe sends them to your bank (about 2 business days). You're payout-ready.");
-    else if (connParam === "done") setNotice("Stripe sent you back, but the bank isn't linked yet — the onboarding may not have finished. Tap “Link your bank” below to try again.");
+    if (connParam === "done" && connected) setNotice("Card sales are collected through Square and paid out manually — no bank linking needed here.");
+    else if (connParam === "done") setNotice("Card sales are collected through Square and paid out manually — no bank linking needed here.");
     else setNotice("That bank-link step expired — no worries, tap “Link your bank” below to start it again.");
     try { history.replaceState(null, "", location.pathname + location.search + "#/payouts"); } catch (e) {}
   }
@@ -8518,9 +8518,9 @@ async function viewPayouts(el) {
     "</div>" +
     '<div class="dwc-payout-row"><div class="dwc-payout-main"><h3>🏦 Your bank — automatic payouts</h3>' +
     (connected
-      ? '<p style="color:var(--green)">✓ Bank linked — card sales land in your Stripe balance at checkout, then Stripe sends them to your bank (about 2 business days).</p>'
+      ? '<p style="color:var(--green)">✓ Card sales are collected through Square and paid out manually (6% street cut).</p>'
       : '<p style="margin:0 0 8px"><button type="button" class="btn" onclick="DWC.linkBank()"' + (DWC_STRIPE_DOWN ? ' disabled' : '') + '>Link your bank →</button></p>' +
-        '<p style="color:var(--muted);font-size:13px">One-time setup — card sales then pay you automatically, no manual sending. Stripe asks for your identity + bank details once, on Stripe\'s own secure page. The site never sees your bank details.</p>' +
+        '<p style="color:var(--muted);font-size:13px">No bank linking here — card sales are collected through Square and Chris pays sellers out manually. The site never sees your bank details.</p>' +
         (DWC_STRIPE_DOWN ? '<p class="dwc-warn">Card sales are collected through Square and paid out manually. Manual payments in private chat (PayPal / Cash App) also work.</p>' : '')) +
     "</div></div>" +
     '<div class="dwc-payout-row"><div class="dwc-payout-main"><h3>Payout history</h3>' +
@@ -11120,7 +11120,7 @@ function renderIMExtras(id, conv) {
         '<label style="display:block;font-size:14px"><input type="radio" name="direction" value="sell" checked onchange="DWC.imSaleDirection(this.form, this.value)"> I\'m selling to @' + esc(pname) + '</label>' +
         '<label style="display:block;font-size:14px"><input type="radio" name="direction" value="buy" onchange="DWC.imSaleDirection(this.form, this.value)"> I\'m buying from @' + esc(pname) + '</label>' +
         '<div data-sell>' +
-        '<p style="margin:6px 0;font-size:13px;color:var(--muted)">Agree on a price in chat, pick physical or digital, and the buyer pays on Stripe Checkout — same as the Flea Market. ' + (listing ? "The item auto-fills from the listing you're messaging about." : "No listing attached — type the item in.") + "</p>" +
+        '<p style="margin:6px 0;font-size:13px;color:var(--muted)">Agree on a price in chat, pick physical or digital, and the buyer pays by card through Square once production is on, or PayPal / Cash App in chat meanwhile. ' + (listing ? "The item auto-fills from the listing you're messaging about." : "No listing attached — type the item in.") + "</p>" +
         '<label>Item</label><input name="title" required maxlength="120" placeholder="What are you selling?" value="' + (listing ? esc(listing.title) : "") + '">' +
         '<label>Price (USD)</label><input name="price" type="number" step="0.01" min="0.01" required placeholder="e.g. 25.00" value="' + (listing ? (listing.price_cents / 100).toFixed(2) : "") + '">' +
         '<label>Physical or digital?</label><select name="listing_type"><option value="physical">📦 Physical — I ship it</option><option value="digital">💾 Digital Asset — the file is the product</option></select>' +
@@ -11131,7 +11131,7 @@ function renderIMExtras(id, conv) {
         '<p class="dwc-form-err" data-err hidden></p>' +
         '<p style="margin-top:8px"><button class="btn small" type="submit" data-submit>Set up the private sale →</button></p></div>' +
         '<div data-buy hidden>' +
-        '<p style="margin:6px 0;font-size:13px;color:var(--muted)">Send @' + esc(pname) + ' a buy request — the item + what you\'ll pay. They pick physical or digital + shipping when they accept. Nothing is charged until they set the sale up and you pay on Stripe Checkout. They\'ll need a linked bank (Stripe Connect, Payouts tab) to accept.</p>' +
+        '<p style="margin:6px 0;font-size:13px;color:var(--muted)">Send @' + esc(pname) + ' a buy request — the item + what you\'ll pay. They pick physical or digital + shipping when they accept. Nothing is charged until they set the sale up and you pay by card through Square once production is on, or PayPal / Cash App in chat meanwhile.</p>' +
         '<label>Item</label><input name="buy_title" required maxlength="120" placeholder="What do you want to buy?" value="' + (listing ? esc(listing.title) : "") + '">' +
         '<label>Your offer (USD)</label><input name="buy_price" type="number" step="0.01" min="0.01" required placeholder="e.g. 25.00" value="' + (listing ? (listing.price_cents / 100).toFixed(2) : "") + '">' +
         '<p class="dwc-form-err" data-err-buy hidden></p>' +
@@ -11588,7 +11588,7 @@ async function viewAdmin(el) {
         '<div id="dwc-test-results"></div></section>' +
         '<section class="card"><h2 style="margin-top:0">🔑 Account recovery requests</h2><p style="color:var(--muted)">Members locked out ask here. If they have a verified recovery email, a one-time code is emailed to it automatically — those requests never show up here. The ones that do need you: check who they are however you normally would (DM, text, in person), then issue a one-time code and send it to them privately — it works once, for 24 hours. Never post a code where anyone else can see it.</p><div id="dwc-recovery-requests"><p style="color:var(--muted)">Loading recovery requests…</p></div></section>' +
         '<section class="card"><h2 style="margin-top:0">📬 Mail queue</h2><p style="color:var(--muted)">Account emails (password resets, recovery codes, email verification) send right away when email is switched on. Anything that couldn\'t send — or was queued before email was on — waits here. This button sends what\'s still fresh and expires anything past its life (a reset link lives 1 hour, a recovery code 24). Old codes are never blasted.</p><p><button type="button" class="btn small" onclick="DWC.drainMailQueue(this)">Send queued mail now →</button> <span id="dwc-mail-drain-msg" style="font-weight:700"></span></p></section>' +
-        '<section class="card"><h2 style="margin-top:0">🛍️ Shop listings</h2><p style="color:var(--muted)">Edit the shop yourself — photos, prices, descriptions, dropdowns, video, and the Stripe link. No code needed.</p><p><a class="btn" href="admin-listings.html">Edit shop listings →</a></p></section>' +
+        '<section class="card"><h2 style="margin-top:0">🛍️ Shop listings</h2><p style="color:var(--muted)">Edit the shop yourself — photos, prices, descriptions, dropdowns and video. No code needed.</p><p><a class="btn" href="admin-listings.html">Edit shop listings →</a></p></section>' +
         '<section class="card"><h2 style="margin-top:0">🔎 Content sales — look up a CS#</h2><p style="color:var(--muted)">A leaked copy carries its sale number. Type it in to see who bought it — buyer, seller, what it was, what they paid, and the buyer IP (operator eyes only — never shared with members; you decide case by case whether their info goes to the person whose content was shared).</p>' +
         '<form onsubmit="DWC.lookupContentSale(this); return false;"><label>Sale number (CS#)</label><input name="cs" type="number" min="1" required placeholder="e.g. 1"><p class="dwc-form-err" data-err hidden></p><p style="margin-top:10px"><button class="btn small" type="submit">Look up CS# →</button></p></form><div id="dwc-cs-result"></div></section>'
       : "") +
@@ -11810,7 +11810,7 @@ function viewRules(el) {
     "<li><strong>Buyer &amp; seller protection — both sides, human-run.</strong> Every order is a deal between two members, and the record is the protection. <strong>Buyers:</strong> the seller ships with a tracking number, you tap “I got it” when it lands, and if it never shows up, shows up wrong, or turns out fake, open a dispute from My Orders — tell the team what happened and add your side, and Chris mediates it himself, a real person — no AI verdicts, ever. <strong>Sellers:</strong> tracking is your proof — add the carrier and tracking number when you ship, keep a photo of what you packed, and answer the dispute with your side. <strong>What the site does:</strong> freeze the deal while it’s looked at, weigh the tracking, the photos, and both sides’ words, then call it — resolved, refund given by the seller, seller at fault (listing removed, warning, silence, or ban), or buyer at fault. <strong>What the site does NOT do:</strong> hold anyone’s money (there is no escrow), force a refund, or reverse a payment — a refund is the seller sending it back through the same way they were paid, and the team records whether it happened. <strong>Timelines:</strong> confirm receipt within 14 days of shipping; if one side goes quiet for 7 days after that, Chris can close it. <strong>False claims cost you:</strong> a dispute the team finds to be a false claim is a warning; two of them and you can’t file disputes any more. Deals made off the site don’t count — no record, no mediation.</li>" +
     "<li><strong>Be honest about condition.</strong> Photos of the actual item, flaws stated up front. The item is the item for sale — extras are courtesies, not the product.</li>" +
     "<li><strong>Chat:</strong> guests are auto-censored, always. Members chat under their own name uncensored — and own what they say.</li>" +
-    "<li><strong>Payments &amp; shipping:</strong> buyers pay by card on Stripe Checkout — the payment is captured at checkout, lands in the seller’s Stripe balance right away, then Stripe sends it to the seller’s linked bank automatically (about 2 business days). Every purchase lands in the buyer’s <strong>My Orders</strong> with the order status; when the seller ships, they add the carrier + tracking number there and the buyer can follow the whole timeline from My Orders (plus a link to the carrier’s tracking page). Sellers: your payout history lives under <strong>Payouts</strong>, and you can download it as a CSV. The wallet balance there is for older/manual sales only — card sales never touch it. Shipping-label creation through Shippo or a similar service is planned and will be labeled clearly when it actually works — it is not live yet.</li></ul>" +
+    "<li><strong>Payments &amp; shipping:</strong> card sales are collected through Square (minus the 6% street cut) and paid out to sellers manually; PayPal / Cash App in private chat also work. Every purchase lands in the buyer’s <strong>My Orders</strong> with the order status; when the seller ships, they add the carrier + tracking number there and the buyer can follow the whole timeline from My Orders (plus a link to the carrier’s tracking page). Sellers: your payout history lives under <strong>Payouts</strong>, and you can download it as a CSV. The wallet balance there is for older/manual sales only — card sales never touch it. Shipping-label creation through Shippo or a similar service is planned and will be labeled clearly when it actually works — it is not live yet.</li></ul>" +
     OFFSITE_ADVISORY_HTML + THEFT_NOTICE_HTML + "</section>" +
     '<section class="card"><h2 style="margin-top:0">🌙 Adult content &amp; the 18+ area — how age verification works</h2>' +
     "<p>The deal is simple: <strong>you can sell any content, adult or otherwise, if you prove your age.</strong> Adult discussion lives in the <strong>🌙 After Dark 18+</strong> forum inside this app, and adult selling lives in the After Dark market — entering any 18+ area asks for age verification first. Everything else on the street never asks.</p>" +
@@ -14428,7 +14428,7 @@ window.DWC = {
   },
   buyListing: async function (listingId) {
     if (!state.profile) { setNotice("Create your account first to buy — orders live on your profile."); DWC.openSignup(); return; }
-    if (!confirm("Pay by card on Stripe's secure checkout? The payment is captured at checkout, then on its way to the seller's linked bank (minus the 6% street cut, about 2 business days).")) return;
+    setNotice("Card checkout for listings runs through Square once production is on — meanwhile message the seller to pay by PayPal or Cash App."); return;
     var data = await apiPost("/listings/" + listingId + "/buy", { device_id: deviceId() });
     if (!data || !data.ok) { setNotice((data && data.error) || "Purchase didn't go through."); return; }
     if (data.checkout_url) { location.href = data.checkout_url; return; }
@@ -14459,6 +14459,7 @@ window.DWC = {
   // Link your bank — Stripe Connect Express onboarding on Stripe's
   // own page. Returns to the Payouts tab when done.
   linkBank: async function () {
+    if (DWC_STRIPE_DOWN) { setNotice("No bank linking here — card sales are collected through Square and paid out manually."); return; }
     var data = await apiPost("/connect/onboard", { device_id: deviceId() });
     if (!data || !data.ok) { setNotice((data && data.error) || "Couldn't start the bank link."); return; }
     if (data.url) location.href = data.url;
@@ -17901,12 +17902,12 @@ window.DWC = {
     var data = await apiPost("/listings", body);
     if (!data || !data.ok) { if (btn) btn.disabled = false; if (err) { err.hidden = false; err.textContent = (data && data.error) || "Couldn't set up the sale."; } return false; }
     var link = location.origin + "/community.html#/listing/" + data.listing_id;
-    await apiPost("/direct-messages", { device_id: deviceId(), to: partnerId, body: "Private sale ready: " + link + " — pay by card on Stripe Checkout there. " + (body.listing_type === "digital" ? "Digital Asset — no shipping." : "Physical — I'll ship it with tracking.") });
+    await apiPost("/direct-messages", { device_id: deviceId(), to: partnerId, body: "Private sale ready: " + link + " — pay by card through Square there once production is on, or PayPal / Cash App in chat. " + (body.listing_type === "digital" ? "Digital Asset — no shipping." : "Physical — I'll ship it with tracking.") });
     if (state.imBuyRequest) delete state.imBuyRequest[partnerId];
     form.reset();
     DWC.imSaleDirection(form, "sell");
     if (btn) btn.disabled = false;
-    setNotice("Private sale set up — the buyer got the link in this chat. They pay on Stripe Checkout.");
+    setNotice("Private sale set up — the buyer got the link in this chat. Card payment runs through Square once production is on; PayPal / Cash App work now.");
     await loadChatAim();
     return false;
   },
@@ -19300,6 +19301,7 @@ window.DWC = {
   // ticks "save my card". If Stripe isn't switched on, the box stays
   // hidden and the offer goes in cardless.
   toggleOfferCard: async function (checked) {
+    if (DWC_STRIPE_DOWN) { var b0 = $("dwc-offer-card"); if (b0) { b0.hidden = !checked; b0.innerHTML = '<p style="color:var(--muted);font-size:13px">Card saving isn\'t on — send the offer without a card. If the seller accepts, pay by PayPal / Cash App in chat, or by card through Square once production is on.</p>'; } return; }
     var box = $("dwc-offer-card");
     if (!box) return;
     box.hidden = !checked;
@@ -19328,7 +19330,7 @@ window.DWC = {
     if (!amount || amount <= 0) { if (err) { err.hidden = false; err.textContent = "Enter an offer amount."; } return false; }
     var pmId = null;
     var saveCard = document.getElementById("dwc-offer-save-card");
-    if (saveCard && saveCard.checked && window.__dwcCardEl) {
+    if (!DWC_STRIPE_DOWN && saveCard && saveCard.checked && window.__dwcCardEl) {
       var stripe = await ensureStripe();
       var si = await apiPost("/connect/setup-intent", { device_id: deviceId() });
       if (!si || !si.ok || !si.client_secret) { if (err) { err.hidden = false; err.textContent = "Couldn't start the card setup — send the offer without a card, or try again."; } return false; }
@@ -19979,7 +19981,7 @@ function profileMenuHTML(items) {
   return '<section class="card dwc-profile-menu"><h3 style="margin-top:0">What is on sale, click to buy</h3>' +
     items.map(menuRowHTML).join("") +
     '<div id="dwc-menu-buy"></div>' +
-    '<p style="color:var(--muted);font-size:13px;margin:8px 0 0">Card payments go through Stripe Checkout — the sale only counts once payment is confirmed. Manual payments stay red until the creator marks them paid.</p></section>';
+    '<p style="color:var(--muted);font-size:13px;margin:8px 0 0">Card payments go through Square — the sale only counts once payment is confirmed. Manual payments stay red until the creator marks them paid.</p></section>';
 }
 function menuRowHTML(it) {
   var chips = payMethodChips(it.pay_methods, it.pay_note || it.take);
@@ -20002,7 +20004,7 @@ function menuBuyChooserHTML(it) {
   html += '</p><p style="margin:0;color:var(--muted);font-size:13px">' +
     (isCustom
       ? "Custom work — the creator accepts your request in Messages first, then you pay. Nothing is charged until they accept."
-      : "Card payments confirm on Stripe — the sale only counts once payment confirms. Manual stays red until the creator marks it paid.") +
+      : "Card payments confirm on Square — the sale only counts once payment confirms. Manual stays red until the creator marks it paid.") +
     "</p></div>";
   return html;
 }

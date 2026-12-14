@@ -261,7 +261,8 @@
     if (!deviceId()) { el.innerHTML = '<div class="hre-inbox"><h3>📨 Inbox</h3><p class="hre-msg">Sign in to use your inbox.</p></div>'; return; }
     el.innerHTML = '<div class="hre-inbox"><h3>📨 Inbox</h3><p class="hre-note">Loading threads…</p></div>';
     api("/direct-messages?device_id=" + encodeURIComponent(deviceId()) + "&inbox=1").then(function (data) {
-      var threads = (data && data.inbox) || [];
+      if (!data || !data.inbox) { el.innerHTML = '<div class="hre-inbox"><h3>📨 Inbox</h3><p class="hre-msg">' + esc((data && data.error) || "Couldn\'t load your inbox — check your connection and tap Inbox again.") + "</p></div>"; return; }
+      var threads = data.inbox;
       el.innerHTML = '<div class="hre-inbox"><h3>📨 Inbox</h3>' +
         '<p class="hre-note">🔒 Pay-to-unlock media: locked attachments stay blurred with no file link until unlocked. Unlocks run on Square <b>sandbox</b> (test only, no real money) until production is approved. DMs auto-delete after a day.</p>' +
         (threads.length ? threads.map(function (t) {
@@ -294,7 +295,8 @@
     if (!host) return;
     host.innerHTML = '<p class="hre-note">Loading @' + esc(name) + "…</p>";
     api("/direct-messages?device_id=" + encodeURIComponent(deviceId()) + "&with=" + partnerId).then(function (data) {
-      var msgs = (data && data.messages) || [];
+      if (!data || !data.messages) { host.innerHTML = '<p class="hre-msg">' + esc((data && data.error) || "Couldn\'t load this thread — try again.") + "</p>"; return; }
+      var msgs = data.messages;
       host.innerHTML = '<div class="hre-thread"><h4>💬 @' + esc(name) + '</h4><div class="hre-log">' +
         msgs.map(function (m) {
           var att = "";
@@ -325,6 +327,7 @@
       }); });
       document.getElementById("hre-dm-send").addEventListener("click", function () {
         var body = document.getElementById("hre-dm-body").value.trim();
+        if (!body && !(document.getElementById("hre-dm-file").files || []).length) { document.getElementById("hre-dm-note").textContent = "Write a message or attach a file first."; return; }
         var fileInput = document.getElementById("hre-dm-file");
         var lock = Math.round((parseFloat(document.getElementById("hre-dm-lock").value) || 0) * 100);
         var file = fileInput.files && fileInput.files[0];
@@ -417,6 +420,7 @@
       if (co) co.addEventListener("click", function () { status("Checkout turns on with Square production — no fake charges. Your cart is saved here."); });
     }
     function selName() {
+      var fs = wrap.querySelector("#hre-font"); if (fs && selected != null && state.blocks[selected]) fs.value = state.blocks[selected].font || "";
       var el = wrap.querySelector("#hre-selname");
       if (el) el.textContent = selected != null && state.blocks[selected]
         ? "Selected: " + state.blocks[selected].type + " — hold its ⠿ bar and drag to move. Corners resize."
@@ -448,7 +452,7 @@
           handle.setPointerCapture && ev.pointerId != null && handle.setPointerCapture(ev.pointerId);
           function move(e) {
             moved = true;
-            b.x = Math.max(0, Math.min(95, origX + ((e.clientX - startX) / rect.width) * 100));
+            b.x = Math.max(0, Math.min(Math.max(0, 100 - b.w), origX + ((e.clientX - startX) / rect.width) * 100));
             b.y = Math.max(0, origY + (e.clientY - startY));
             el.style.left = b.x + "%"; el.style.top = b.y + "px"; /* size untouched */
           }
@@ -506,9 +510,10 @@
         var def = { text: "New text", heading: "Heading", button: "Click me", link: "My link",
           pic: SITE + "/images/steady-heart.svg", gif: SITE + "/images/memes/rickroll.gif",
           cart: "Item — $10", subscribe: "$5", catalogue: "My catalogue" }[t];
-        state.blocks.push({ id: newId(), type: t, text: def, href: "#/street", x: 8 + (state.blocks.length % 5) * 6, y: 60 + state.blocks.length * 24, w: 60, font: "" });
+        state.blocks.push({ id: newId(), type: t, text: def, href: "#/street", x: 8 + (state.blocks.length % 5) * 6, y: Math.round(canvas.scrollTop + 60 + (state.blocks.length % 3) * 36), w: 60, font: "" });
         selected = state.blocks.length - 1;
         draw(); saveSoon(t + " added");
+        var nb = canvas.querySelector('[data-i="' + selected + '"]'); if (nb) nb.scrollIntoView({ block: "center", behavior: "smooth" });
       });
     });
     wrap.querySelector("#hre-ed-bg").addEventListener("change", function (e) {
@@ -530,12 +535,14 @@
     wrap.querySelector("#hre-save").addEventListener("click", function () { saveServer("manual save"); });
     wrap.querySelector("#hre-full").addEventListener("click", function () { saveServer("before Puck").then(function () { wrap.remove(); location.href = "community.html#/design"; }); });
     wrap.querySelector("#hre-close").addEventListener("click", function () {
-      saveServer("done");
-      if (document.body.hasAttribute("data-hre-editor-page")) { location.href = "community.html"; }
-      else { wrap.remove(); mountRefresh(); }
+      var btn = this; btn.disabled = true; btn.textContent = "Saving…";
+      saveServer("done").then(function () {
+        if (document.body.hasAttribute("data-hre-editor-page")) { location.href = "community.html"; }
+        else { wrap.remove(); mountRefresh(); }
+      });
     });
     function catalogue() {
-      var cat = document.createElement("div"); cat.className = "hre-catalogue";
+      var cat = document.createElement("div"); cat.className = "hre-catalogue"; cat.style.top = canvas.scrollTop + "px"; cat.style.bottom = "auto"; cat.style.maxHeight = canvas.clientHeight + "px";
       var items = state.blocks.filter(function (b) { return b.type === "cart" || b.type === "subscribe" || b.type === "catalogue"; });
       cat.innerHTML = "<h2>🛍️ Content catalogue</h2><p>Your items, pictures and prices — these show on your page. Buyers pay at checkout once Square production is on (6% platform fee, you keep the rest).</p>" +
         '<p>External catalogue (saves bandwidth): <input id="hre-ext" placeholder="https://…" value="' + esc(state.extCatalogue || "") + '" style="padding:8px;border-radius:8px;width:min(420px,90%)"> ' +
@@ -557,7 +564,7 @@
     return wrap;
   }
 
-  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { loadServer().then(function () { openCanvas(location.hash === "#catalogue"); }); openCanvas(location.hash === "#catalogue"); } else { mount(); loadServer(); } }
+  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { openCanvas(location.hash === "#catalogue"); loadServer().then(function (ok) { if (ok) { var w = document.getElementById("hre-canvas-wrap"); if (w) { w.remove(); openCanvas(location.hash === "#catalogue"); } } }); } else { mount(); loadServer(); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   window.HeartRiseEditor = { mount: mount, openCanvas: openCanvas, renderInbox: renderInbox, saveServer: saveServer, backgrounds: BGS, presets: PRESETS };
 })();

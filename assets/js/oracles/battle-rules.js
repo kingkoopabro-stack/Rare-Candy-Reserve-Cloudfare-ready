@@ -144,6 +144,13 @@ export function evolveInLab(oracle, bag) {
   });
   evolved.exp = oracle.exp;
   evolved.happiness = oracle.happiness || 0;
+  // A Mutation Lab baby that evolves keeps its blended name, palette and
+  // fusion record (Dec 14) — evolution changes the body, not who it is.
+  if (oracle.fusion) {
+    evolved.name = oracle.name;
+    evolved.palette = oracle.palette;
+    evolved.fusion = JSON.parse(JSON.stringify(oracle.fusion));
+  }
   evolved.learnedSkills = [...(oracle.learnedSkills || [])];
   evolved.ranchChrGained = oracle.ranchChrGained || 0;
   const hpFraction = oracle.maxHp > 0 ? oracle.hp / oracle.maxHp : 1;

@@ -3,7 +3,6 @@
    Single shared script for all pages. Cart is client-side only
    (localStorage). No backend, no real payments.
    ============================================================ */
-const STRIPE_PUBLISHABLE_KEY = "pk_live_51U2qoIQpMlvNGy77xhL3IChHqa8IbKKalGIkIkdbP5dBZTnGULeHtYxOXTnIse5uu0OHBLtPmjikPGxhgmeSgnxV00CBibaT2E"; // LIVE publishable key — public by design, safe in frontend code
 const SHOP_CONTACT_EMAIL = "asteadyheartmusic@gmail.com"; // shop contact email
 // PAYPAL: set this to the PayPal Business email once Ash gives it — then PayPal cart checkout is fully automated (buyer pays on PayPal, PayPal notifies the shop, no invoice from Ash). Do NOT put a password or secret here.
 const PAYPAL_EMAIL = "7acrewoodnursery@gmail.com"; // PayPal Business email, given by Chris 2026-11-10 — automated PayPal cart checkout
@@ -31,11 +30,8 @@ function cashAppUrl(amount){ return "https://cash.app/$" + CASH_APP_CASHTAG + "/
     }
   }catch(e){}
 })();
-// STRIPE DOWN (2026-11-24): Stripe ID verification pending — hide all "Buy with Stripe" buttons and show a short note instead. Flip to false the moment Stripe is verified to bring the buttons back.
-const STRIPE_DOWN = true;
-// (2026-12-04) Stripe is down, so no Stripe button or note renders anywhere
-// on the shop — PayPal is the only checkout. When Stripe is verified again,
-// flip STRIPE_DOWN to false and the buttons come back automatically.
+// Square only for cards (Chris, 2026-12-13) — PayPal + Cash App stay.
+// No other card processor, no per-item payment links.
 const ALLMYLINKS_URL = "https://allmylinks.com/Ashmusic";
 
 /* Verified music/social links (from Ash's AllMyLinks page, 2026-11-06).
@@ -50,7 +46,7 @@ const MUSIC_LINKS = {
   facebook: "https://facebook.com/ASteadyheartmusic",
   vote:     "https://distrokid.com/spotlight/asteadyheart/vote/",
   hyperfollow: "https://distrokid.com/hyperfollow/asteadyheart/grew-in-the-wrong-direction",
-  donate:   "https://cash.app/$Rarecandyreserve" // (2026-12-05) was a Stripe payment link — Stripe is down, Cash App is the working donate path
+  donate:   "https://cash.app/$Rarecandyreserve" // Cash App donate path
 };
 
 /* ---------- Steady Wave banner ----------
@@ -80,7 +76,7 @@ const PRODUCTS = [
    variations:[{label:"Fully decked out — everything included", price:101.20},{label:"Machine only — no case, no wrist strap", price:87.40},{label:"Machine only + pink case", price:96.60},{label:"Machine only + wrist strap", price:92.00}]},
   {id:"airpods-vice-case", slug:"airpods-vice-case", tag:"3D PRINT · RCR Brand PETG", name:"Neon Vice AirPods Pro Case Cover — Teal & Hot Pink",
    desc:"Custom 3D-printed hard-shell cover for AirPods Pro 2nd generation (USB-C) — hot pink lid, teal base, embossed palms, VI emblem and Vice City script on the lid. Snug fit, lid opens free, cutouts for charging + pairing button, lanyard loop ready. AirPods and charging case NOT included — cover only. Unofficial fan-inspired design; not affiliated with Apple Inc. or Rockstar Games.",
-   price:22.00, stripe:"https://buy.stripe.com/cNi28tbbk7MF652gPU6sw03", ship:"+ shipping (by location)", icon:"🎧",
+   price:22.00, ship:"+ shipping (by location)", icon:"🎧",
    imgs:["images/airpods-case-closed.jpg"]},
   {id:"enamel-pins", slug:"enamel-pins", tag:"ENAMEL PINS · Collectible", name:"Enamel Pins — Choose Your Pin (Retro $9 / Regular $5)",
    desc:"Enamel pins — collectible, actual size. Retro pins $9.00 each, regular pins $5.00 each, N64 logo $10.00. Pick your pin from the dropdown. Unofficial fan-inspired designs.",
@@ -127,7 +123,7 @@ const CATALOG = [
      only proposed a $7–10 floor), so price stays null + comingSoon:true —
      not buyable, no invented price. To open sales: Chris sets price,
      flip comingSoon off; PayPal + Cash App buttons then render
-     automatically (Stripe stays down until ID clears). Digital delivery
+     automatically. Digital delivery
      is by email after payment is confirmed (Cash App is manual-confirm,
      same flow as cards) — no instant-download claim until a signed-link
      mechanism exists. shipping_charge 0 = digital, nothing ships. */
@@ -243,25 +239,25 @@ const CATALOG = [
    imgs:["images/mini-beholder-group.jpg"],
    desc:"3D printed Beholder tabletop miniature, printed in-house at Rare Candy Reserve and ready for your game. Printed in PLA+ grey by default — the easiest to work with — with PETG available on request. Variations available in different sizes.",
    variations:[{label:"Variation 1", price:20.00},{label:"Variation 2", price:28.00},{label:"Variation 3", price:60.00}]},
-  {id:"cat-pluspower", slug:"pluspower-psa9", ebay:"168804953637", icon:"⚡", tag:"Graded Card · PSA 9 · Pokemon TCG", name:"PSA 9 1998 Japanese PlusPower Gym Deck Trainer", price:38.64, stripe:"https://buy.stripe.com/00wdRb6V47MFfFCfLQ6sw08", img:null,
+  {id:"cat-pluspower", slug:"pluspower-psa9", ebay:"168804953637", icon:"⚡", tag:"Graded Card · PSA 9 · Pokemon TCG", name:"PSA 9 1998 Japanese PlusPower Gym Deck Trainer", price:38.64, img:null,
    imgs:["images/pluspower-psa9-front.jpg","images/pluspower-psa-9-sunflora-display.jpg","images/dec5-26-chandelure-front.jpg"],
    desc:"1998 Japanese PlusPower Gym Deck Trainer, PSA 9 MINT. A vintage Gym-era trainer, graded and slabbed, in mint condition. Free glow bracelet with this Pokémon card order."},
-  {id:"cat-turok", slug:"turok-lot", ebay:"168390092126", icon:"🦖", tag:"Comic Lot", name:"Turok Comic Lot Gold Foil #1 + Turok #1-3 Blood Hunt + N64 Pin", price:35.00, stripe:"https://buy.stripe.com/4gM9AV1AKaYR3WU9ns6sw09", img:null,
+  {id:"cat-turok", slug:"turok-lot", ebay:"168390092126", icon:"🦖", tag:"Comic Lot", name:"Turok Comic Lot Gold Foil #1 + Turok #1-3 Blood Hunt + N64 Pin", price:35.00, img:null,
    imgs:["images/turok-1.jpg"],
    desc:"Turok comic lot: Gold Foil #1 plus Turok #1–3 Blood Hunt, and an N64 pin. A solid lot for Turok fans and Valiant collectors."},
-  {id:"cat-xmen", slug:"xmen-lot", ebay:"168390280510", icon:"❌", tag:"Comic Lot", name:"Marvel X-Men / Mutant 6-comic Starter Collection", price:38.00, stripe:"https://buy.stripe.com/aFa3cx6V46IBfFCbvA6sw0a", img:null,
+  {id:"cat-xmen", slug:"xmen-lot", ebay:"168390280510", icon:"❌", tag:"Comic Lot", name:"Marvel X-Men / Mutant 6-comic Starter Collection", price:38.00, img:null,
    imgs:["images/xmen-xforce-1.jpg"],
    desc:"Marvel X-Men / Mutant 6-comic starter collection. Six issues to kick off your X-Men run — a great way to start the collection."},
-  {id:"cat-sunflora", slug:"sunflora-cgc10", ebay:"168711754988", icon:"🌻", tag:"Graded Card · CGC Pristine 10 · Pokemon TCG", name:"2024 Sunflora AR 102/101 CGC Pristine 10", price:27.60, stripe:"https://buy.stripe.com/aFabJ3gvE3wp3WUarw6sw0h", img:"images/sunflora-cgc10-1.jpg",
+  {id:"cat-sunflora", slug:"sunflora-cgc10", ebay:"168711754988", icon:"🌻", tag:"Graded Card · CGC Pristine 10 · Pokemon TCG", name:"2024 Sunflora AR 102/101 CGC Pristine 10", price:27.60, img:"images/sunflora-cgc10-1.jpg",
    imgs:["images/sunflora-cgc10-1.jpg","images/sunflora-cgc10-2.jpg","images/sunflora-cgc10-3.jpg"],
    desc:"2024 Sunflora AR 102/101, CGC Pristine 10 — a perfect grade. The full-art Sunflora in as mint condition as it gets. Free glow bracelet with this Pokémon card order."},
-  {id:"cat-glaceon", slug:"glaceon-vmax", ebay:"168818972853", icon:"❄️", tag:"Graded Card · CGC 8.5 · Pokemon TCG", name:"CGC 8.5 Glaceon VMAX 041/203 Evolving Skies", price:27.60, stripe:"https://buy.stripe.com/14A9AV6V4d6Z1OMbvA6sw0j", img:null,
+  {id:"cat-glaceon", slug:"glaceon-vmax", ebay:"168818972853", icon:"❄️", tag:"Graded Card · CGC 8.5 · Pokemon TCG", name:"CGC 8.5 Glaceon VMAX 041/203 Evolving Skies", price:27.60, img:null,
    imgs:["images/glaceon-vmax-front.jpg","images/glaceon-vmax-display.jpg","images/glaceon-vmax-closeup.jpg","images/glaceon-vmax-back.jpg"],
    desc:"Glaceon VMAX, Evolving Skies 041/203 Holo, CGC 8.5 NM/MINT+. Comes with the white PETG slab bumper. Free glow bracelet with this Pokémon card order."},
   {id:"cat-rayquaza", slug:"rayquaza-v", ebay:"168818990115", icon:"🐉", tag:"Graded Card · CGC 9 · Pokemon TCG", name:"CGC 9 Rayquaza V 107/172 Japanese VSTAR Universe", price:16.56, img:null, outOfStock:true,
    imgs:["images/rayquaza-v-front.jpg"],
    desc:"Rayquaza V, Japanese VSTAR Universe 107/172, CGC 9 MINT. Graded and slabbed, in mint condition. Free glow bracelet with this Pokémon card order."},
-  {id:"cat-vulpix", slug:"vulpix-v", ebay:"168819002299", icon:"🦊", tag:"Graded Card · CGC 8.5 · Pokemon TCG", name:"CGC 8.5 Alolan Vulpix V 033/195 Silver Tempest", price:18.40, stripe:"https://buy.stripe.com/aFa5kFa7g9UN0KI6bg6sw0k", img:null,
+  {id:"cat-vulpix", slug:"vulpix-v", ebay:"168819002299", icon:"🦊", tag:"Graded Card · CGC 8.5 · Pokemon TCG", name:"CGC 8.5 Alolan Vulpix V 033/195 Silver Tempest", price:18.40, img:null,
    imgs:["images/vulpix-v-front.jpg","images/vulpix-v-display.jpg","images/vulpix-v-back.jpg","images/vulpix-v-closeup.jpg"],
    desc:"Alolan Vulpix V, Silver Tempest 033/195 Holo, CGC 8.5 NM/MINT+. Comes with the dark slab bumper. Free glow bracelet with this Pokémon card order."},
   /* Copperajah draft — approved $15.00 price, NOT posted to eBay yet. Drafts are
@@ -324,10 +320,10 @@ const CATALOG = [
   {id:"cat-buster-sword", slug:"buster-sword-keychain", ebay:null, icon:"🔑", tag:"Keychain", name:"Cloud's Buster Sword Keychain (Final Fantasy VII)", price:15.00, img:null,
    imgs:["images/buster-sword-keychain.jpg"],
    desc:"Black metal Buster Sword keychain."},
-  {id:"cat-shield", slug:"pokemon-shield-switch-loose", ebay:null, icon:"🎮", tag:"Video Game · Loose Cart", name:"Pokémon Shield — Nintendo Switch, Loose Cartridge Only", price:27.59, stripe:"https://buy.stripe.com/5kQeVf7Z87MFgJG7fk6sw0f", img:null,
+  {id:"cat-shield", slug:"pokemon-shield-switch-loose", ebay:null, icon:"🎮", tag:"Video Game · Loose Cart", name:"Pokémon Shield — Nintendo Switch, Loose Cartridge Only", price:27.59, img:null,
    imgs:["images/pokemon-shield-cart-1.jpg","images/pokemon-shield-cart-2.jpg","images/pokemon-shield-cart-3.jpg","images/pokemon-shield-cart-loose.jpg"],
    desc:"Pokémon Shield (2019) for Nintendo Switch — loose cartridge only, no case or box. Tested working. Fair eBay loose price — recent sold listings $25–$35."},
-  {id:"cat-deadlands-lot", slug:"deadlands-lot-25", ebay:null, icon:"🃏", tag:"TCG Lot · Deadlands", name:"Deadlands TCG — Shrink-Wrapped Lot, 25 Cards", price:11.04, stripe:"https://buy.stripe.com/8x28wR0wG9UN3WU9ns6sw0g", img:null,
+  {id:"cat-deadlands-lot", slug:"deadlands-lot-25", ebay:null, icon:"🃏", tag:"TCG Lot · Deadlands", name:"Deadlands TCG — Shrink-Wrapped Lot, 25 Cards", price:11.04, img:null,
    imgs:["images/placeholder.svg"],
    desc:"25 Deadlands cards, shrink-wrapped as a lot. Best quantity for a playable / collectible starter lot — 25 cards, mixed."},
   {id:"cat-custom-mini", slug:"custom-mini", ebay:null, icon:"♟", tag:"Custom Miniature", name:"Custom Tabletop Mini — Choose a Type or Design Your Own", price:12.00, img:null,
@@ -771,7 +767,7 @@ const PLACEHOLDER_IMG = "images/placeholder.svg";
    every page load (2.5s timeout — a slow or missing endpoint never
    blocks the shop). They layer over the hardcoded PRODUCTS/CATALOG
    below: same id → name/price/description/photos/options/video/
-   Stripe link replaced; unknown id → appended to CATALOG as a brand-
+   shipping replaced; unknown id → appended to CATALOG as a brand-
    new listing. Empty/missing table → hardcoded data renders as before. */
 let SHOP_OVERRIDES = [];
 let shopOverridesPromise = null;
@@ -802,7 +798,6 @@ function applyShopOverrides(){
       if(ov.photos && ov.photos.length) target.imgs = ov.photos.slice(0, 4);
       if(ov.options) target.options = ov.options;
       if(ov.video !== undefined) target.video = ov.video || null;
-      if(ov.stripe_link !== undefined) target.stripe = ov.stripe_link || null;
       if(typeof ov.shipping === "number") target.shipping_charge = ov.shipping;
       // Mark-sold flag from the listing editor: an override can set it
       // OR clear it (0 clears a hardcoded sold-out flag, so a
@@ -816,7 +811,7 @@ function applyShopOverrides(){
         desc: ov.description || "",
         imgs: (ov.photos && ov.photos.length ? ov.photos.slice(0, 4) : []),
         options: ov.options || null, video: ov.video || null,
-        stripe: ov.stripe_link || null, ship: "+ shipping (by location)", shipping_charge: (typeof ov.shipping === "number" ? ov.shipping : null), ebay: null,
+        ship: "+ shipping (by location)", shipping_charge: (typeof ov.shipping === "number" ? ov.shipping : null), ebay: null,
         outOfStock: (ov.out_of_stock === 1),
       });
     }
@@ -830,7 +825,7 @@ function applyShopOverrides(){
    shows SOLD OUT with buy disabled, and SOLD_OUT_HIDE_DAYS after it
    sold out the listing hides itself entirely. No stock row =
    untracked/unlimited, exactly as before. Decrements happen server-
-   side on confirmed PayPal IPN / Stripe webhook sales, or by Chris's
+   side on confirmed PayPal IPN / Square webhook sales, or by Chris's
    Mark sold tap for Cash App (the site cannot see Cash App). */
 const SOLD_OUT_HIDE_DAYS = 3; // Chris can adjust: days SOLD OUT shows before auto-hide
 let shopStockPromise = null;
@@ -872,11 +867,9 @@ function stockCap(item){
 
 /* ---------- listing option groups (listing editor) ----------
    An "options" listing has dropdown groups [{label, options:[{label,
-   price_delta}]}]. Total = base price + selected deltas. Stripe
-   payment links are FIXED-price, so the Stripe button only shows
-   when the selected total equals the base price; anything else goes
-   through PayPal with the computed total. Handhelds have no Stripe
-   link, so they stay PayPal-only exactly as before. When a listing
+   price_delta}]}]. Total = base price + selected deltas, recomputed
+   server-side at Square checkout (client totals never trusted).
+   When a listing
    has BOTH hardcoded variations and an options override, options win
    (the editor converts variations into one options group on first
    edit, so the two never fight in practice). */
@@ -934,8 +927,6 @@ function updateOptPrice(id){
   const item = findItem(id); if(!item || !item.options) return;
   const o = optPrice(item);
   document.querySelectorAll('[data-opt-price="' + id + '"]').forEach(el => { el.textContent = money(o.total); });
-  const showStripe = !STRIPE_DOWN && !!item.stripe && o.total === item.price;
-  document.querySelectorAll('[data-stripe-btn="' + id + '"]').forEach(el => { el.style.display = showStripe ? "" : "none"; });
 }
 // (2026-11-30, QA #16) variations used to show only a price RANGE and
 // the select had no onchange, so the shown price never followed the
@@ -1389,7 +1380,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
          ${couponMsg?`<p style="font-size:13px;margin:6px 0">${couponMsg}</p>`:""}</div>
          <div style="margin:12px 0"><label for="customerNote"><b>Note for Chris</b> <span style="color:var(--muted);font-size:13px">(optional — anything about your order)</span></label>
          <textarea id="customerNote" rows="2" maxlength="200" placeholder="Leave a note with your order…" style="width:100%;padding:10px;border-radius:10px;margin-top:6px">${(window.__rcrNote||"").replace(/</g,"&lt;")}</textarea></div>
-         <p style="color:var(--muted);font-size:13px">Shipping is by location unless the item says free shipping — calculated at checkout. No charge is made until you pay with PayPal.</p>`;
+         <p style="color:var(--muted);font-size:13px">Shipping is by location unless the item shows a shipping charge — known shipping is added below, the rest Chris confirms with you. Tax shows as its own line when it applies. No charge is made until you pay.</p>`;
       const cb = document.getElementById("checkoutBox"); if(cb) cb.style.display = "block";
       const pp = document.getElementById("paypalCartBox");
       if(pp){
@@ -1416,7 +1407,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
           drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), payableTotal() + shipTotal);
           initSquareCheckout(shipTotal);
         } else {
-          pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Stripe checkout is down for now — PayPal checkout works.</p>`;
+          pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Card checkout is switching to Square — PayPal and Cash App work now.</p>`;
         }
       }
     }
@@ -1622,7 +1613,7 @@ function productCard(p){
     ${priceLine}
     <div class="card-foot">
     ${shopDrawerHasContent(p) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${p.id}')" aria-expanded="false" aria-controls="drawer-${p.id}">More info ▾</button>` : ""}
-    <p class="card-actions">${buyBtn}${p.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${p.id}" href="${p.stripe}" target="_blank" rel="noopener"${(p.options && optDefaultTotal(p) !== p.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${p.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>
+    <p class="card-actions">${buyBtn}<button class="btn ghost" onclick="buyWithPayPal('${p.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${p.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>
     </div>
     ${shopDrawerHasContent(p) ? cardDrawerHTML(p) : ""}
   </div>`;
@@ -1711,7 +1702,7 @@ function catalogCard(c){
     ${musicPlatformHTML(c)}
     <div class="card-foot">
     ${shopDrawerHasContent(c) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${c.id}')" aria-expanded="false" aria-controls="drawer-${c.id}">More info ▾</button>` : ""}
-    <p class="card-actions">${buyBtn}${c.stripe && !STRIPE_DOWN ? `<a class="btn ghost" data-stripe-btn="${c.id}" href="${c.stripe}" target="_blank" rel="noopener"${(c.options && optDefaultTotal(c) !== c.price) ? ' style="display:none"' : ''}>Buy with Stripe →</a>` : ""}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>
+    <p class="card-actions">${buyBtn}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>
     </div>
     ${shopDrawerHasContent(c) ? cardDrawerHTML(c) : ""}
   </div>`;
@@ -2858,38 +2849,99 @@ window.applyRadioLiveMode = function (mode) {
   setInterval(poll, 60000);
 })();
 
-/* ---------- Square card checkout (staged, replaces Stripe) ----------
-   Loads Web Payments SDK only if /api/config says Square is enabled
-   (keys in Cloudflare env). Card data goes straight to Square. */
-let __sqCard=null, __sqInit=false;
-async function initSquareCheckout(shipTotal){
-  const box=document.getElementById("squareCartBox"); if(!box) return;
-  let cfg; try{ cfg=await (await fetch("/api/config")).json(); }catch(e){ return; }
-  if(!cfg.square_enabled){ box.innerHTML=""; return; }
-  const total=+(payableTotal()+(shipTotal||0)).toFixed(2);
-  box.innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:14px">
-    <p><b>💳 Pay by card — ${money(total)}</b> <span style="color:var(--muted);font-size:13px">secure Square checkout</span></p>
-    <div id="square-card" style="margin:10px 0"></div>
-    <button class="btn" id="squarePayBtn" type="button">Pay ${money(total)} by card →</button>
+/* ---------- Square card checkout (Square only) ----------
+   Cleaner checkout window: server quote first (subtotal / coupon /
+   shipping / tax / total — the server recomputes from the catalogue,
+   the browser total is never trusted), buyer + shipping fields, then
+   the Square card element. Card data goes straight to Square; only a
+   token reaches /api/square-pay. If Square keys aren't set yet, the
+   box says so plainly and PayPal / Cash App below still work. */
+let __sqCard=null, __sqQuote=null;
+function sqBuyer(){
+  const g=(id)=>{ const el=document.getElementById(id); return el?el.value.trim():""; };
+  return { name:g("sqName"), email:g("sqEmail"), address1:g("sqAddr1"), address2:g("sqAddr2"),
+           city:g("sqCity"), state:g("sqState"), postal:g("sqPostal"), country:"US" };
+}
+function sqSaveBuyer(){ try{ window.__rcrBuyer=sqBuyer(); }catch(e){} }
+async function initSquareCheckout(){
+  const box=document.getElementById("squareCartBox"); if(!box || !cart.length) return;
+  const prev=window.__rcrBuyer||{};
+  const esc=(v)=>String(v||"").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  box.innerHTML=`<div style="border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0">
+    <p style="margin:0 0 4px"><b>💳 Pay by card — secure Square checkout</b></p>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px">Totals are confirmed by the shop server before you pay. PayPal and Cash App are below if you prefer them.</p>
+    <div id="sqQuote" style="font-size:14px;margin-bottom:12px">Confirming your total…</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <label style="grid-column:1/-1">Name<input id="sqName" autocomplete="name" value="${esc(prev.name)}" style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label>
+      <label style="grid-column:1/-1">Email (for your receipt / downloads)<input id="sqEmail" type="email" autocomplete="email" value="${esc(prev.email)}" style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label>
+      <label style="grid-column:1/-1">Shipping address<input id="sqAddr1" autocomplete="address-line1" value="${esc(prev.address1)}" style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label>
+      <label style="grid-column:1/-1">Apt / suite (optional)<input id="sqAddr2" autocomplete="address-line2" value="${esc(prev.address2)}" style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label>
+      <label>City<input id="sqCity" autocomplete="address-level2" value="${esc(prev.city)}" style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label>
+      <label>State<input id="sqState" autocomplete="address-level1" value="${esc(prev.state)}" style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label>
+      <label>ZIP<input id="sqPostal" autocomplete="postal-code" value="${esc(prev.postal)}" style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label>
+    </div>
+    <div id="square-card" style="margin:14px 0"></div>
+    <button class="btn" id="squarePayBtn" type="button" disabled>Pay by card →</button>
     <p id="squareMsg" style="font-size:13px;color:var(--muted)"></p></div>`;
-  const sdkSrc = cfg.square_env==="production"
+  box.querySelectorAll("input").forEach(el=>el.addEventListener("input",sqSaveBuyer));
+  const msg=document.getElementById("squareMsg");
+  const items=cart.map(i=>({id:i.id,qty:i.qty,varLabel:i.varLabel||null}));
+  const coupon=couponDiscount()?COUPON.code:null;
+  let cfg=null, quote=null;
+  try{ cfg=await (await fetch("/api/config")).json(); }catch(e){}
+  try{
+    const qr=await fetch("/api/square-pay",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"quote",items:items,coupon:coupon,device_id:localStorage.getItem("dwc-device-id")||""})});
+    const qj=await qr.json().catch(()=>({}));
+    if(qj.ok) quote=qj.quote; else msg.textContent=qj.error||"";
+  }catch(e){}
+  __sqQuote=quote;
+  const qbox=document.getElementById("sqQuote");
+  if(quote){
+    const row=(l,v,bold)=>`<div style="display:flex;justify-content:space-between;padding:3px 0${bold?";font-weight:800;border-top:1px solid var(--line);margin-top:6px;padding-top:8px":""}"><span>${l}</span><span>${v}</span></div>`;
+    qbox.innerHTML=
+      row("Subtotal",money(quote.subtotal_cents/100))+
+      (quote.discount_cents?row("🎄 "+quote.coupon+" (−8%)","−"+money(quote.discount_cents/100)):"")+
+      row("Shipping",quote.shipping_cents?money(quote.shipping_cents/100):(quote.shipping_tbd?"by location — Chris confirms":"Free"))+
+      (quote.shipping_tbd&&quote.shipping_cents?`<div style="color:var(--muted);font-size:12px">Plus shipping by location on part of this order — Chris confirms it with you before it ships.</div>`:"")+
+      (quote.tax_cents?row("Tax",money(quote.tax_cents/100)):"")+
+      row("Total due today",money(quote.total_cents/100),true);
+  } else if(qbox){ qbox.textContent=""; }
+  if(!cfg || !cfg.square_enabled){
+    msg.textContent="Card checkout (Square) isn't switched on yet — nothing will be charged here. PayPal and Cash App below work now.";
+    return;
+  }
+  if(!quote) return;
+  const btn=document.getElementById("squarePayBtn");
+  btn.textContent="Pay "+money(quote.total_cents/100)+" by card →";
+  const sdkSrc=cfg.square_env==="production"
     ? "https://web.squarecdn.com/v1/square.js"
     : "https://sandbox.web.squarecdn.com/v1/square.js";
-  if(!window.Square){
-    await new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=sdkSrc; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); });
-  }
-  const payments=window.Square.payments(cfg.square_application_id, cfg.square_location_id);
-  __sqCard=await payments.card(); await __sqCard.attach("#square-card");
-  document.getElementById("squarePayBtn").onclick=async()=>{
-    const msg=document.getElementById("squareMsg"); msg.textContent="Processing…";
-    const tok=await __sqCard.tokenize();
-    if(tok.status!=="OK"){ msg.textContent="Card error — check the card and try again."; return; }
+  try{
+    if(!window.Square){
+      await new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=sdkSrc; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); });
+    }
+    const payments=window.Square.payments(cfg.square_application_id,cfg.square_location_id);
+    __sqCard=await payments.card(); await __sqCard.attach("#square-card");
+  }catch(e){ msg.textContent="The card form couldn't load — PayPal and Cash App below still work."; return; }
+  btn.disabled=false;
+  btn.onclick=async()=>{
+    sqSaveBuyer();
+    const buyer=sqBuyer();
+    if(buyer.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyer.email)){ msg.textContent="That email doesn't look right — fix it and try again."; return; }
+    btn.disabled=true; msg.textContent="Processing…";
+    let tok;
+    try{ tok=await __sqCard.tokenize(); }catch(e){ tok={status:"ERR"}; }
+    if(tok.status!=="OK"){ msg.textContent="Card error — check the card and try again. Nothing was charged."; btn.disabled=false; return; }
     const r=await fetch("/api/square-pay",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({sourceId:tok.token,amountCents:Math.round(total*100),
-        items:cart.map(i=>({id:i.id,qty:i.qty})),coupon:couponDiscount()?COUPON.code:null,
-        note:customerNote(),idempotencyKey:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))})});
+      body:JSON.stringify({sourceId:tok.token,purpose:"catalogue",items:items,coupon:coupon,
+        buyer:buyer,note:customerNote(),device_id:localStorage.getItem("dwc-device-id")||"",
+        idempotencyKey:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))})});
     const j=await r.json().catch(()=>({}));
-    if(j.ok){ redeemCoupon(); msg.innerHTML="✅ Paid! Thank you — Chris will ship your order."+(j.receipt_url?` <a href="${j.receipt_url}" target="_blank" rel="noopener">Receipt</a>`:""); cart=[]; saveCart(); }
-    else msg.textContent=j.error||"Payment failed — nothing was charged.";
+    if(j.ok){
+      redeemCoupon();
+      msg.innerHTML="✅ "+(j.message||"Paid! Thank you — Chris will ship your order.")+(j.receipt_url?` <a href="${j.receipt_url}" target="_blank" rel="noopener">Receipt</a>`:"");
+      cart=[]; saveCart();
+    } else { msg.textContent=j.error||"Payment failed — nothing was charged."; btn.disabled=false; }
   };
 }

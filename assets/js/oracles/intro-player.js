@@ -139,7 +139,7 @@ export function playFirstHatchIntro({
 
     const note = doc.createElement('p');
     note.className = 'oracle-intro-note';
-    note.textContent = 'ORACLE NET — first hatch only. You can skip this any time.';
+    note.textContent = 'A little welcome film for your first hatch — skip it any time.';
 
     overlay.appendChild(video);
     overlay.appendChild(note);
@@ -174,9 +174,10 @@ export function playFirstHatchIntro({
 // --- Minimal CSS for the overlay (callers inject once; kept here as a string
 // so the player stays self-contained — ui.js can inline it or link it). ---
 export const INTRO_PLAYER_CSS = [
-  '.oracle-intro-overlay{position:fixed;inset:0;z-index:9999;background:#05050c;',
-  'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}',
-  '.oracle-intro-video{width:min(100%,960px);max-height:82vh;background:#000;border-radius:8px}',
+  '.oracle-intro-overlay{position:fixed;inset:0;z-index:9999;background:#05050c;box-sizing:border-box;',
+  'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;overflow-y:auto}',
+  '.oracle-intro-video{width:min(100%,960px);max-width:100%;max-height:min(82vh,82dvh);height:auto;background:#000;border-radius:8px}',
+  '@media (max-width:640px){.oracle-intro-overlay{padding:10px}.oracle-intro-video{max-height:70dvh}.oracle-intro-skip{width:min(100%,320px)}}',
   '.oracle-intro-skip{padding:10px 18px;border-radius:8px;border:1px solid #2a2a44;',
   'background:#1a1a2e;color:#f2f2f8;font:inherit;font-weight:700;cursor:pointer;min-height:44px}',
   '.oracle-intro-skip:hover,.oracle-intro-skip:focus-visible{border-color:#00e5ff;outline:none}',

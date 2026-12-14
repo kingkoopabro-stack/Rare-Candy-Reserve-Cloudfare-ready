@@ -8,8 +8,7 @@ async function loadListing(db, id) {
   return await db.prepare(
     `SELECT l.*, s.id AS seller_id, s.username AS seller_username, s.occupation AS seller_occupation,
             s.avatar_blob_key AS seller_avatar, s.payout_method AS seller_payout_method, s.payout_handle AS seller_payout_handle,
-            s.connect_onboarded AS seller_connect_onboarded
-     FROM listings l JOIN profiles s ON s.id = l.profile_id WHERE l.id = ? LIMIT 1`,
+                 FROM listings l JOIN profiles s ON s.id = l.profile_id WHERE l.id = ? LIMIT 1`,
   ).bind(id).first();
 }
 
@@ -36,7 +35,6 @@ export async function onRequestGet({ env, request, params }) {
     listing: await shapeListing(db, row, {
       id: row.seller_id, username: row.seller_username, occupation: row.seller_occupation,
       avatar_blob_key: row.seller_avatar, payout_method: row.seller_payout_method, payout_handle: row.seller_payout_handle,
-      connect_onboarded: row.seller_connect_onboarded,
     }),
   });
 }

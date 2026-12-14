@@ -1,6 +1,6 @@
 // POST /api/listings/:id/bid — placeBid. The bid must beat the current
 // high bid (or the starting price). Bids are recorded here — the high
-// bidder completes the purchase through Stripe Checkout (see
+// bidder completes the purchase through Square checkout (see
 // /api/listings/:id/buy), same as any Flea Market buy.
 import { json, noDb, getDb, readJson, profileByDevice, money } from "../../_lib.js";
 

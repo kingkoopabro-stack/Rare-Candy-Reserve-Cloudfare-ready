@@ -7,6 +7,29 @@
 // The response carries `scope` ("all" | "friends" | "none") so the
 // client can label the view honestly.
 import { json, noDb, getDb, shapeMember, profileByDevice, roleOf, isTeamRole, isOperator } from "./_lib.js";
+import { hreFlagsFor, viewerAdultVerified } from "./profile.js";
+
+// Age-gate censor (Dec 13 2026): an owner age-restricted page shows
+// censored in the directory to anyone not ID age-verified 18+ (owner
+// and operator exempt). Server-side: bio/avatar/banner/theme/shop
+// fields never leave in the response, not just blurred client-side.
+async function censoredMembers(db, env, me, rows) {
+  const canSee = viewerAdultVerified(me) || isOperator(env, me);
+  const out = [];
+  for (const row of rows || []) {
+    const m = shapeMember(row);
+    const flags = await hreFlagsFor(db, row.id);
+    m.age_restricted = flags.age_restricted;
+    if (flags.age_restricted && !canSee && me.id !== row.id) {
+      out.push({ id: m.id, username: m.username, age_restricted: true, censored: true,
+        censor_reason: "Age-restricted page — ID-verified 18+ members only.",
+        bio: "", occupation: "", avatar_url: null, banner_url: null,
+        profile_theme: null, shop_name: "", shop_tagline: "", my_links: [],
+        presence: m.presence, created_at: m.created_at });
+    } else out.push(m);
+  }
+  return out;
+}
 
 export async function onRequestGet({ env, request }) {
   const db = getDb(env);
@@ -18,7 +41,7 @@ export async function onRequestGet({ env, request }) {
   if (!me) return json({ members: [], scope: "none" });
   if (isOperator(env, me) || isTeamRole(roleOf(me))) {
     const { results } = await db.prepare("SELECT * FROM profiles ORDER BY id DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
-    return json({ members: (results || []).map(shapeMember), scope: "all" });
+    return json({ members: await censoredMembers(db, env, me, results), scope: "all" });
   }
   // Regular member: their own friends only. Wrapped so a DB without the
   // friends table yet just answers empty instead of erroring.
@@ -29,5 +52,5 @@ export async function onRequestGet({ env, request }) {
     ).bind(me.id, me.id, limit, offset).all();
     rows = results || [];
   } catch { rows = []; }
-  return json({ members: rows.map(shapeMember), scope: "friends" });
+  return json({ members: await censoredMembers(db, env, me, rows), scope: "friends" });
 }

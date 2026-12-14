@@ -1,6 +1,6 @@
 // Shared stock logic (2026-12-07, Chris: auto stock removal).
 // shop_stock holds quantity per listing id; shop_sales is the
-// idempotency ledger so a retried PayPal IPN / Stripe webhook can
+// idempotency ledger so a retried PayPal IPN / Square webhook can
 // never decrement twice. Untracked listing (no row) = unlimited,
 // exactly as before this system existed.
 import { nowMs } from "./_lib.js";

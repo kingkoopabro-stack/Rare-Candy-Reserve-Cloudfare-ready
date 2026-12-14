@@ -32,7 +32,7 @@ export async function onRequestGet({ env, request }) {
     const q = await db.prepare(
       `SELECT l.*, s.id AS seller_id, s.username AS seller_username, s.occupation AS seller_occupation,
               s.avatar_blob_key AS seller_avatar, s.payout_method AS seller_payout_method, s.payout_handle AS seller_payout_handle,
-              s.connect_onboarded AS seller_connect_onboarded, s.banned AS seller_banned, s.banned_until AS seller_banned_until
+              s.banned AS seller_banned, s.banned_until AS seller_banned_until
        FROM listings l JOIN profiles s ON s.id = l.profile_id ORDER BY l.id DESC LIMIT 200`,
     ).all();
     results = q.results;
@@ -43,7 +43,7 @@ export async function onRequestGet({ env, request }) {
     const q = await db.prepare(
       `SELECT l.*, s.id AS seller_id, s.username AS seller_username, s.occupation AS seller_occupation,
               s.avatar_blob_key AS seller_avatar, s.payout_method AS seller_payout_method, s.payout_handle AS seller_payout_handle,
-              s.connect_onboarded AS seller_connect_onboarded, s.banned AS seller_banned
+              s.banned AS seller_banned
        FROM listings l JOIN profiles s ON s.id = l.profile_id ORDER BY l.id DESC LIMIT 200`,
     ).all();
     results = q.results;
@@ -66,7 +66,6 @@ export async function onRequestGet({ env, request }) {
     out.push(await shapeListing(db, r, {
       id: r.seller_id, username: r.seller_username, occupation: r.seller_occupation,
       avatar_blob_key: r.seller_avatar, payout_method: r.seller_payout_method, payout_handle: r.seller_payout_handle,
-      connect_onboarded: r.seller_connect_onboarded,
     }));
     if (out.length >= limit) break;
   }
@@ -85,26 +84,20 @@ export async function onRequestPost({ env, request }) {
   const bannedMember = bannedMemberCheck(me);
   if (bannedMember) return fail(bannedMember);
   if (!["sale", "trade", "flea"].includes(a.kind)) return fail("Pick sale, trade, or flea.");
-  // Flea Market money path: a sale or auction listing can only take
-  // payments through Stripe Checkout, and Checkout can only pay a
-  // seller whose bank is linked (Connect). No bank link, no listing —
-  // otherwise a buyer could pay and the money would have nowhere
-  // automatic to go. Trades involve no money, so they skip this gate.
-  // (If you just linked your bank and it still says this, the shop is
-  // still running a quick database update — try again in a bit.)
-  if (a.kind !== "trade" && (!me.connect_account_id || me.connect_onboarded !== 1)) {
-    return fail("Link your bank first — one-time setup in Payouts (Stripe Connect). Buyers pay by card at checkout and the money lands in your bank automatically; until your bank is linked, listings can't take payments.");
-  }
+  // Square era: no bank-linking / identity gate on listing. Card
+  // sales are collected by Square, the seller net (minus 6%) is
+  // ledger-credited and paid out manually to the payout method +
+  // handle on their profile.
   if (!LISTING_CATEGORIES.includes(a.category)) return fail("Pick a category for the listing.");
-  // Private sales (DMs) — same Stripe system as the Flea Market, one
+  // Private sales (DMs) — same Square system as the Flea Market, one
   // buyer only. source_listing_id = AUTO-ATTACH (the primary path): the
   // sale started from a listing, so the title, price, description, and
   // photos carry over exactly — no retyping, no mistyped price, the
-  // Stripe product is right. Manual entry (title + price typed in) is
+  // price is right. Manual entry (title + price typed in) is
   // the fallback when no listing is attached. Before payment the seller
-  // must pick PHYSICAL or DIGITAL — that choice drives Stripe
-  // (physical: item + shipping + tax; digital: no shipping, no sales
-  // tax, "Digital Asset" label + CS# + watermarked copy).
+  // must pick PHYSICAL or DIGITAL — that choice drives checkout
+  // (physical: item + shipping; digital: no shipping, "Digital
+  // Asset" label + CS# + watermarked copy).
   let privateBuyerId = null;
   let isPrivate = false;
   let sourceListing = null;
@@ -154,16 +147,12 @@ export async function onRequestPost({ env, request }) {
     // Buyer always pays shipping on physical goods — never free shipping.
     return fail("Set a shipping charge — the buyer pays shipping on physical items, never free shipping.");
   }
-  // The seller's own Stripe Payment Link is retired for member
-  // listings: Flea Market buys run through platform Checkout now (the
-  // money lands in the seller's linked bank automatically, minus the
-  // 6% cut). A hand-pasted link would bypass the cut and the automatic
-  // payout, so incoming stripe_link values are ignored. The operator's
-  // own catalog (shop-listings.js) is untouched.
-  // '' (not null): the column is NOT NULL on the member-shops
-  // migration, and binding null here would 500 every listing the
-  // moment that migration runs. The value is never read as a link.
-  const stripeLink = "";
+  // Seller payment links are retired for member listings: buys run
+  // through Square collection + the 6% ledger, so a hand-pasted link
+  // (which would bypass the cut) is ignored. The legacy link column
+  // is written '' (NOT NULL on the member-shops migration) and never
+  // read as a link.
+  const legacyLink = "";
   const handlingTime = String(a.handling_time || "").trim().slice(0, 120);
   // Best Offer: sale listings take offers unless the seller opts out.
   const allowsOffers = a.kind === "sale" && a.allows_offers !== false && a.allows_offers !== 0 ? 1 : 0;
@@ -228,7 +217,7 @@ export async function onRequestPost({ env, request }) {
     photoKeys[0], photoKeys[1], photoKeys[2],
     a.gif_url ? String(a.gif_url).slice(0, 500) : null,
     vs.slice(0, 40), String(a.verification_summary || "").slice(0, 800), "active", now, now,
-    listingType, shippingCents, isAdult ? 1 : 0, stripeLink, handlingTime, allowsOffers, videoClipKey, isPrivate ? 1 : 0, privateBuyerId, packageId];
+    listingType, shippingCents, isAdult ? 1 : 0, legacyLink, handlingTime, allowsOffers, videoClipKey, isPrivate ? 1 : 0, privateBuyerId, packageId];
   let r;
   try {
     r = await db.prepare(
@@ -240,7 +229,7 @@ export async function onRequestPost({ env, request }) {
   } catch (e) {
     if (!/no such column|no column named/i.test(String((e && e.message) || e))) throw e;
     // The member-shops migration hasn't run yet. Saving without the
-    // new columns would silently lose the type/shipping/adult/Stripe/
+    // new columns would silently lose the type/shipping/adult/link/
     // handling — and an adult listing saved unflagged would show to
     // everyone. So when any of them is set, fail plainly instead of
     // saving a wrong listing; a plain physical listing saves as before.
@@ -248,7 +237,7 @@ export async function onRequestPost({ env, request }) {
     // would show publicly to everyone. A package link MUST fail here
     // too — saved without it, the digital sale would have no file to
     // deliver.
-    if (isAdult || listingType !== "physical" || shippingCents > 0 || stripeLink || handlingTime || allowsOffersOptOut || videoClipKey || isPrivate || packageId) {
+    if (isAdult || listingType !== "physical" || shippingCents > 0 || legacyLink || handlingTime || allowsOffersOptOut || videoClipKey || isPrivate || packageId) {
       return fail("The shop is still running a quick database update — try listing again in a bit. Nothing saved yet.");
     }
     r = await db.prepare(

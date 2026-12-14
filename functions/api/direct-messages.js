@@ -19,6 +19,8 @@
 // chats, no "archived chats" view — expired DMs are deleted, not kept.
 import { json, noDb, getDb, readJson, profileByDevice, imageUrl, iso, nowMs, createNotification, putFileAttachment, deleteBlob } from "./_lib.js";
 import { SELF_DESTRUCT_MS, detectOffsiteSale, raiseAdminFlag } from "./_moderation.js";
+import { squareConfigured, squareCreatePayment } from "./_square.js";
+import { viewerAdultVerified } from "./profile.js";
 
 const DM_TTL_MS = 24 * 60 * 60 * 1000;
 // Optional self-destruct (Chris, Dec 10 2026): sender ticks it, popup
@@ -51,7 +53,36 @@ async function blockKinds(db, meId, otherId) {
   } catch { return { iBlocked: false, theyBlocked: false, iSilenced: false, theySilenced: false }; }
 }
 
-function dmShape(r, meId) {
+
+// Pay-to-unlock media (Dec 13 2026, staged): sender attaches media
+// behind a price; the attachment URL is withheld server-side until an
+// entitlement row exists. Payment hook is Square SANDBOX only in this
+// build — production unlock is refused honestly, never a fake charge
+// or a free unlock. 6% platform fee recorded in the entitlement row
+// (payout ledger / manual seller payout until Square split verified).
+async function ensureLockedMedia(db) {
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS dm_locked_media (message_id INTEGER PRIMARY KEY, sender_id INTEGER NOT NULL, recipient_id INTEGER NOT NULL, price_cents INTEGER NOT NULL, created_at INTEGER NOT NULL)",
+  ).run();
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS dm_unlocks (message_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL, seller_id INTEGER NOT NULL, amount_cents INTEGER NOT NULL, fee_cents INTEGER NOT NULL, seller_gets_cents INTEGER NOT NULL, payment_ref TEXT NOT NULL DEFAULT '', payment_env TEXT NOT NULL DEFAULT 'sandbox', created_at INTEGER NOT NULL, PRIMARY KEY (message_id, buyer_id))",
+  ).run();
+}
+async function lockMapFor(db, meId, messageIds) {
+  const map = new Map();
+  if (!messageIds.length) return map;
+  try {
+    await ensureLockedMedia(db);
+    const ph = messageIds.map(() => "?").join(",");
+    const { results } = await db.prepare(
+      `SELECT l.message_id, l.price_cents, l.sender_id, u.buyer_id AS unlocked_by FROM dm_locked_media l LEFT JOIN dm_unlocks u ON u.message_id = l.message_id AND u.buyer_id = ? WHERE l.message_id IN (${ph})`,
+    ).bind(meId, ...messageIds).all();
+    for (const r of (results || [])) map.set(r.message_id, r);
+  } catch { /* tables not there yet — nothing locked */ }
+  return map;
+}
+
+function dmShape(r, meId, lock) {
   const attachment = r.attachment_key ? {
     url: imageUrl(r.attachment_key),
     name: r.attachment_name ?? "file",
@@ -59,13 +90,19 @@ function dmShape(r, meId) {
     size: r.attachment_size ?? 0,
     is_image: typeof r.attachment_mime === "string" && r.attachment_mime.startsWith("image/"),
   } : null;
+  const locked = !!lock;
+  const entitled = !locked || r.sender_id === meId || lock.unlocked_by === meId;
   return {
     id: r.id, from_me: r.sender_id === meId,
     sender_id: r.sender_id, sender_username: r.sender_username,
     body: r.body, is_read: r.is_read === 1, created_at: iso(r.created_at),
     expires_at: iso(r.expires_at ?? null),
     self_destruct: !!(r.expires_at && r.created_at && r.expires_at - r.created_at <= SELF_DESTRUCT_MS + 60000),
-    attachment,
+    // Locked + not entitled: NO url leaves the server. Client shows a
+    // blurred placeholder + price; blur alone would leak the file.
+    attachment: entitled ? attachment : (attachment ? { url: null, name: attachment.name, mime: attachment.mime, size: attachment.size, is_image: attachment.is_image } : null),
+    locked, unlocked: entitled && locked,
+    lock_price_cents: locked ? lock.price_cents : 0,
   };
 }
 
@@ -111,6 +148,8 @@ export async function onRequestGet({ env, request }) {
           "SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 0",
         ).bind(p.partner_id, me.id).first();
         const bk = await blockKinds(db, me.id, p.partner_id);
+        const lastLocks = last ? await lockMapFor(db, me.id, [last.id]) : new Map();
+        const lastLock = last ? lastLocks.get(last.id) : null;
         inbox.push({
           partner_id: other.id, partner_username: other.username,
           partner_avatar_url: imageUrl(other.avatar_blob_key),
@@ -118,6 +157,7 @@ export async function onRequestGet({ env, request }) {
           last_at: last ? iso(last.created_at) : null,
           unread: bk.iSilenced ? 0 : (unread?.n ?? 0),
           blocked: bk.iBlocked, silenced: bk.iSilenced,
+          last_locked: !!lastLock, last_lock_price_cents: lastLock ? lastLock.price_cents : 0,
         });
       }
       return json({ inbox });
@@ -161,10 +201,13 @@ export async function onRequestGet({ env, request }) {
       // Payment buttons in the IM window deep-link to the other
       // person's payout method with their handle prefilled. This is
       // the ONLY place the handle is shown to another member — never
-      // on a public page. Manual payment only; it never touches Stripe.
+      // on a public page. Manual payment only; it never touches Square.
       with_payout_method: other.payout_method || "",
       with_payout_handle: other.payout_handle || "",
-      messages: (results || []).map((r) => dmShape(r, me.id)),
+      messages: await (async () => {
+        const locks = await lockMapFor(db, me.id, (results || []).map((r) => r.id));
+        return (results || []).map((r) => dmShape(r, me.id, locks.get(r.id)));
+      })(),
     });
   } catch (e) {
     if (/no such table/i.test(String((e && e.message) || e))) return notSetup();
@@ -211,6 +254,48 @@ export async function onRequestPost({ env, request }) {
     });
     return json({ ok: true, reported: true, flag_id: flag.id });
   }
+
+  // Pay-to-unlock (Dec 13 2026): Square SANDBOX hook only. Production
+  // env or missing Square config = honest stub answer, NO entitlement
+  // and NO charge. Entitlement is recorded only after a successful
+  // sandbox payment, with the 6% fee split in the row.
+  if (a.action === "unlock") {
+    const messageId = Number(a.message_id || 0);
+    if (!messageId) return json({ ok: false, error: "Which locked media?" });
+    if (!viewerAdultVerified(me)) return json({ ok: false, error: "Pay-to-unlock media is for ID age-verified 18+ members only.", payment_status: "age_gate" });
+    await ensureLockedMedia(db);
+    const lock = await db.prepare("SELECT * FROM dm_locked_media WHERE message_id = ? LIMIT 1").bind(messageId).first();
+    if (!lock) return json({ ok: false, error: "That media isn't locked." });
+    if (lock.recipient_id !== me.id) return json({ ok: false, error: "That locked media wasn't sent to you." });
+    const msg = await db.prepare("SELECT id, expires_at, attachment_key FROM direct_messages WHERE id = ? LIMIT 1").bind(messageId).first();
+    if (!msg || (msg.expires_at && msg.expires_at <= nowMs())) return json({ ok: false, error: "That message has expired (DMs auto-delete after a day)." });
+    const already = await db.prepare("SELECT message_id FROM dm_unlocks WHERE message_id = ? AND buyer_id = ? LIMIT 1").bind(messageId, me.id).first();
+    if (already) return json({ ok: true, unlocked: true, already_unlocked: true, payment_status: "already_unlocked" });
+    const sandbox = String(env.SQUARE_ENV || "sandbox") !== "production";
+    if (!sandbox) return json({ ok: false, unlocked: false, payment_status: "square_production_not_enabled", error: "Square production unlock isn't switched on in this staged build — nothing was charged and the media stays locked." });
+    if (!squareConfigured(env)) return json({ ok: false, unlocked: false, payment_status: "square_sandbox_not_configured", error: "Square sandbox isn't configured yet — nothing was charged and the media stays locked. (Test unlock turns on with sandbox keys; no fake unlocks.)" });
+    const sourceId = String(a.square_source_id || "");
+    if (!sourceId) return json({ ok: false, unlocked: false, payment_status: "square_source_required", error: "Square sandbox is configured but no card token was sent — the sandbox card form still needs wiring. Nothing was charged." });
+    const pay = await squareCreatePayment(env, {
+      sourceId, amountCents: lock.price_cents,
+      idempotencyKey: ("dm-unlock-" + messageId + "-" + me.id).slice(0, 45),
+      note: "Heart Rise inbox pay-to-unlock (SANDBOX TEST — no real money)",
+    });
+    if (!pay.ok) return json({ ok: false, unlocked: false, payment_status: "square_sandbox_declined", error: pay.error || "Square sandbox declined — nothing was charged." });
+    const fee = Math.round(lock.price_cents * 0.06);
+    await db.prepare(
+      "INSERT OR IGNORE INTO dm_unlocks (message_id, buyer_id, seller_id, amount_cents, fee_cents, seller_gets_cents, payment_ref, payment_env, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'sandbox', ?)",
+    ).bind(messageId, me.id, lock.sender_id, lock.price_cents, fee, lock.price_cents - fee, String(pay.payment && pay.payment.id || ""), nowMs()).run();
+    await createNotification(db, {
+      profile_id: lock.sender_id, actor_profile_id: me.id, kind: "message",
+      ref_type: "direct_message", ref_id: messageId,
+      text: `@${me.username} unlocked your locked media (sandbox test payment)`,
+      link: `#/member/${me.id}`,
+    });
+    return json({ ok: true, unlocked: true, payment_status: "square_sandbox_paid", sandbox: true,
+      amount_cents: lock.price_cents, fee_cents: fee, seller_gets_cents: lock.price_cents - fee,
+      note: "Sandbox test payment — no real money moved. Production unlock is not enabled yet." });
+  }
   const toId = Number(a.to || 0);
   const body = String(a.body || "").trim();
   if (!toId || toId === me.id) return json({ ok: false, error: "Pick someone else to message." });
@@ -222,6 +307,17 @@ export async function onRequestPost({ env, request }) {
   const bk = await blockKinds(db, me.id, toId);
   if (bk.iBlocked) return json({ ok: false, error: "You blocked @" + other.username + " — unblock them in your Inbox to message them." });
   if (bk.theyBlocked) return json({ ok: false, error: "This member isn't accepting messages from you." });
+  // Locked-media price (Dec 13 2026): $1–$500, attachment required,
+  // seller must be ID age-verified (content-sale rule), recipient too
+  // (they can never unlock otherwise — don't take their thread hostage).
+  const lockPrice = Math.round(Number(a.lock_price_cents) || 0);
+  if (lockPrice > 0) {
+    if (!a.attachment) return json({ ok: false, error: "Locked media needs an attachment — attach the photo/file first." });
+    if (lockPrice < 100 || lockPrice > 50000) return json({ ok: false, error: "Locked-media price needs to be $1–$500." });
+    if (!viewerAdultVerified(me)) return json({ ok: false, error: "Selling locked media needs ID age verification first (18+ verified sellers only)." });
+    const recip = await db.prepare("SELECT age_verified, birthday FROM profiles WHERE id = ? LIMIT 1").bind(toId).first();
+    if (!viewerAdultVerified(recip)) return json({ ok: false, error: "That member isn't ID age-verified 18+, so they could never unlock paid media." });
+  }
   // Optional attachment: images ≤ 2.5 MB, other files ≤ 10 MB (see
   // _lib.js putFileAttachment). Same R2 bucket, "dm-attachments/".
   let attKey = null, attName = "", attMime = "", attSize = 0;
@@ -254,6 +350,23 @@ export async function onRequestPost({ env, request }) {
     // and never fires for a silenced sender (Dec 8).
     // Off-site sale attempt? Flag for the admin panel + ping the team.
     // The message still sends — review, not auto-punishment.
+    let lockSaved = false;
+    if (lockPrice > 0 && attKey) {
+      try {
+        await ensureLockedMedia(db);
+        await db.prepare(
+          "INSERT OR REPLACE INTO dm_locked_media (message_id, sender_id, recipient_id, price_cents, created_at) VALUES (?, ?, ?, ?, ?)",
+        ).bind(r.meta.last_row_id, me.id, toId, lockPrice, now).run();
+        // Admin visibility: paid media in DMs is flagged low for review
+        // (legal-sale pattern), never auto-punished.
+        await raiseAdminFlag(db, me, {
+          kind: "noteworthy", severity: "low", subjectProfileId: me.id,
+          contextType: "dm", contextId: r.meta.last_row_id,
+          detail: `@${me.username} sent pay-to-unlock media ($${(lockPrice / 100).toFixed(2)}) to @${other.username} — sandbox payments only in this build.`,
+          dedupeKey: `locked-media:dm:${r.meta.last_row_id}`, legalSale: true, idVerified: true,
+        });
+      } catch { /* lock table unavailable — message sent unlocked; client is told below */ }
+    }
     const offsite = detectOffsiteSale(body);
     if (offsite.flagged) await raiseAdminFlag(db, me, {
       kind: "offsite-sale", severity: offsite.severity, subjectProfileId: me.id,
@@ -269,7 +382,7 @@ export async function onRequestPost({ env, request }) {
     });
     return json({
       ok: true, error: null,
-      message: { id: r.meta.last_row_id, from_me: true, sender_id: me.id, sender_username: me.username, body, is_read: false, created_at: iso(now), expires_at: iso(now + ttl), self_destruct: !!a.self_destruct, attachment: attKey ? { url: imageUrl(attKey), name: attName, mime: attMime, size: attSize, is_image: attMime.startsWith("image/") } : null },
+      message: { id: r.meta.last_row_id, from_me: true, sender_id: me.id, sender_username: me.username, body, is_read: false, created_at: iso(now), expires_at: iso(now + ttl), self_destruct: !!a.self_destruct, locked: lockSaved, unlocked: lockSaved, lock_price_cents: lockSaved ? lockPrice : 0, lock_failed: lockPrice > 0 && !lockSaved, attachment: attKey ? { url: imageUrl(attKey), name: attName, mime: attMime, size: attSize, is_image: attMime.startsWith("image/") } : null },
     });
   } catch (e) {
     if (/no such table/i.test(String((e && e.message) || e))) return notSetup();

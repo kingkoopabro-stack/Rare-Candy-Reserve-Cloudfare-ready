@@ -1,7 +1,7 @@
 // GET /api/orders?team=1 — the 💰 Transactions queue for the team
 // (operator / admin / mod). Unpaid first, then newest. Each row is
 // the normal order shape plus a light: red = pending_payment (or a
-// manual payment not yet marked paid), green = paid (Stripe-verified)
+// manual payment not yet marked paid), green = paid (Square-verified)
 // or marked-paid (manual tag, so the team can tell it apart at a
 // glance). CS#, buyer/seller, amount, date, and the dispute flag
 // ride on the shape already. Guests and regular members get nothing.
@@ -37,7 +37,7 @@ export async function onRequestGet({ env, request }) {
     out.push({
       ...shaped,
       light: paid ? "green" : "red",
-      paid_via: (r.payment_method ?? "stripe") === "manual" ? "manual" : "stripe",
+      paid_via: (r.payment_method ?? "square") === "manual" ? "manual" : "square",
       marked_paid: r.marked_paid_at != null,
     });
   }

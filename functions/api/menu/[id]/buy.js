@@ -1,20 +1,20 @@
 // POST /api/menu/:id/buy — buy one menu item.
 //
-// { device_id, payment_method: "stripe"|"manual", request_id? }
+// { device_id, payment_method: "square"|"manual", request_id?, sourceId? }
+// Legacy "stripe" is accepted as an alias for "square".
 // The price is ALWAYS re-read from the menu row — never trusted
-// from the client. Stripe: a pending_payment order + a Checkout
-// Session (destination charge to the seller's Connect account, 6% on
-// the item price only) — nothing is charged here, and nothing unlocks
-// until /api/checkout/confirm or the webhook verifies the payment.
+// from the client. Square: a pending_payment order + payment_required
+// payload (6% on item price only, seller net ledger-credited, manual
+// payout) — nothing unlocks until /api/square-pay or the Square
+// webhook finalizes. {sourceId} charges immediately.
 // Manual: a pending_payment order with payment_method 'manual' — the
 // light stays RED until the seller/team marks it paid; the buyer pays
 // the seller outside the site (Cash App / PayPal / Venmo handle from
 // the seller's profile, or the per-item methods).
 // Custom items can't be bought outright — they need an accepted
-// request first (pass its request_id). The seller must have a linked
-// bank for Stripe buys, and content sales switched on.
+// request first (pass its request_id). No bank linking / ID step.
 import { json, noDb, getDb, readJson, profileByDevice, nowMs, money, notifyBuyerSeller } from "../../_lib.js";
-import { platformFeeCents } from "../../_stripe.js";
+import { platformFeeCents, squareConfigured, createSquarePayment } from "../../_square.js";
 import {
   ADULT_AREA_MSG, CREATOR_NOT_SETUP_MSG, creatorSalesGate,
   insertMenuOrder, startMenuCheckout,
@@ -42,7 +42,7 @@ export async function onRequestPost({ env, request, params }) {
   if (!seller) return fail("That seller is gone.");
   const gate = creatorSalesGate(seller);
   if (gate) return fail("That creator isn't taking content sales right now.");
-  const paymentMethod = a.payment_method === "manual" ? "manual" : "stripe";
+  const paymentMethod = a.payment_method === "manual" ? "manual" : "square";
   // Custom work is made on request: an accepted request is the ticket
   // to pay. Existing items sell instantly, no request needed.
   let reqRow = null;
@@ -61,9 +61,6 @@ export async function onRequestPost({ env, request, params }) {
     if (reqRow.status !== "accepted") return fail("That request isn't accepted yet — the seller still has to tap Accept.");
     if (reqRow.order_id) return fail("That request already has an order — pay from My Orders instead.");
   }
-  if (paymentMethod === "stripe" && !seller.connect_account_id) {
-    return fail("This seller hasn't linked their bank yet, so checkout can't run — the sale waits until they do (one-time setup in Payouts). Nothing was charged.");
-  }
   const now = nowMs();
   let order;
   try {
@@ -78,7 +75,7 @@ export async function onRequestPost({ env, request, params }) {
   }
   const fee = platformFeeCents(item.price_cents);
   if (paymentMethod === "manual") {
-    // No Stripe session: the buyer pays outside the site, and the
+    // Manual: the buyer pays outside the site, and the
     // seller marks it paid when the money lands. Tell the seller now
     // so they know to watch for it.
     await notifyBuyerSeller(db, seller, me, "order",
@@ -91,15 +88,23 @@ export async function onRequestPost({ env, request, params }) {
       message: "Manual order recorded — pay the seller outside the site (Cash App / PayPal / Venmo). The light stays red until the seller marks it paid, and the content stays locked until then.",
     });
   }
-  const checkout = await startMenuCheckout(env, db, request, { orderId }, item, seller);
-  if (checkout.error) {
-    // The order stays pending_payment — the buyer can retry from
-    // My Orders, and the seller sees it as unpaid, never as sold.
-    return json({ ok: false, error: checkout.error, order_id: orderId, checkout_url: null });
+  if (a.sourceId) {
+    if (!squareConfigured(env)) return json({ ok: false, error: "Square checkout isn't switched on yet — nothing was charged.", order_id: orderId, checkout_url: null }, 503);
+    const pay = await createSquarePayment(env, {
+      sourceId: a.sourceId, amountCents: item.price_cents,
+      idempotencyKey: String(a.idempotencyKey || crypto.randomUUID()).slice(0, 45),
+      purpose: "pay_to_unlock", referenceId: "rcr-order-" + orderId, sellerId: item.profile_id, note: item.title,
+    });
+    if (!pay.ok) return json({ ok: false, error: pay.error, order_id: orderId, checkout_url: null }, 402);
+    const { finalizePaidOrder } = await import("../../_creator.js");
+    const o = await db.prepare("SELECT * FROM orders WHERE id = ? LIMIT 1").bind(orderId).first();
+    const fin = await finalizePaidOrder(db, o, { payment_id: pay.payment.id }, request.headers.get("cf-connecting-ip") || "", me);
+    return json({ ok: true, error: null, order_id: orderId, checkout_url: null, paid: true, payment_id: pay.payment.id, receipt_url: pay.payment.receipt_url || null, payment_method: "square", amount_cents: item.price_cents, fee_cents: fee, seller_gets_cents: item.price_cents - fee, ...fin });
   }
+  const checkout = await startMenuCheckout(env, db, request, { orderId }, item, seller);
   return json({
-    ok: true, error: null, order_id: orderId, checkout_url: checkout.url,
-    payment_method: "stripe", amount_cents: item.price_cents,
-    fee_cents: fee, seller_gets_cents: item.price_cents - fee,
+    ok: true, error: null, order_id: orderId, checkout_url: null,
+    payment_method: "square", amount_cents: item.price_cents,
+    fee_cents: fee, seller_gets_cents: item.price_cents - fee, ...checkout,
   });
 }

@@ -1,6 +1,6 @@
 // POST /api/menu/:id/request — ask a creator to make custom content.
 //
-// { device_id, payment_method: "stripe"|"manual" }. Creates a durable
+// { device_id, payment_method: "square"|"manual" } (legacy "stripe" = square). Creates a durable
 // creator_requests row (DMs auto-delete in 24h — the row is the truth,
 // the DM is only the surface) + a DM card to the seller with the
 // request id in its text, exactly like the DM buy-request flow.
@@ -36,7 +36,7 @@ export async function onRequestPost({ env, request, params }) {
   if (!seller) return fail("That seller is gone.");
   const gate = creatorSalesGate(seller);
   if (gate) return fail("That creator isn't taking content sales right now.");
-  const paymentMethod = a.payment_method === "manual" ? "manual" : "stripe";
+  const paymentMethod = a.payment_method === "manual" ? "manual" : "square";
   // One open request per buyer per item — the buyer pays or cancels
   // the first one before opening a second.
   try {

@@ -424,7 +424,7 @@ export function trackingUrl(carrier, trackingNumber) {
 // copy. Returns { csNumber: null } when the table isn't there yet.
 // When o.digital_asset is true (a private digital sale), the sale
 // record's title carries the " [Digital Asset]" label — the same label
-// goes on the Stripe product name and the receipt.
+// goes on the Square payment note and the receipt.
 // Creator menu / packages (2026-11-21): o.postId / o.packageId /
 // o.menuItemId link the sale to the post being unblurred and the
 // package zip being downloaded in "My stuff". When the migration
@@ -957,10 +957,10 @@ export function shapeProfile(row) {
     chat_name: row.chat_name ?? "", occupation: row.occupation ?? "", bio: row.bio ?? "",
     avatar_url: imageUrl(row.avatar_blob_key),
     payout_method: row.payout_method ?? "", payout_handle: row.payout_handle ?? "",
-    // Flea Market checkout — bank linked via Stripe Connect (this is
-    // what "payout ready" means now), plus notification prefs.
-    payout_ready: row.connect_onboarded === 1,
-    connect_onboarded: row.connect_onboarded === 1,
+    // Square era: payout ready = payout method + handle saved (sale
+    // money is collected by Square, paid out manually from ledger).
+    payout_ready: Boolean(row.payout_method && row.payout_handle),
+    connect_onboarded: Boolean(row.payout_method && row.payout_handle),
     notify_email: row.notify_email == null ? 1 : row.notify_email,
     notify_sms: row.notify_sms === 1 ? 1 : 0,
     sms_number: row.sms_number ?? "",
@@ -1064,9 +1064,8 @@ export function shapeMember(row) {
     birthday: row.birthday ? row.birthday.slice(5) : null, // month-day only, never the year
     occupation: row.occupation ?? "", bio: row.bio ?? "",
     avatar_url: imageUrl(row.avatar_blob_key),
-    // Payout-ready now means the bank is linked (Stripe Connect) — the
-    // old payout_method/handle labels no longer gate selling.
-    payout_ready: row.connect_onboarded === 1,
+    // Payout-ready = payout method + handle saved (manual payout).
+    payout_ready: Boolean(row.payout_method && row.payout_handle),
     // MySpace throwback v2 — presence for the AIM buddy list.
     presence: presenceOf(row), away_message: row.away_message ?? "",
     // Creator/Seller area (v3) — public seller card + Find results.
@@ -2191,7 +2190,7 @@ export function parseSoundCloudUrl(str) {
   return "https://soundcloud.com/" + m[1] + "/" + m[3];
 }
 export function parseTheme(stored) {
-  const empty = { bg_color: "", bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", soundscape: "", player_skin: "", player_image_url: "", spotify_url: "", soundcloud_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", text_color: "", accent_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", gb_mode: "", gb_colors: [], display_badges: [], buttons_side: "", buttons_show: true, button_size: "", buttons_visible: null, pro_button_side: "", pro_button_color: "", video_url: "", video_file_url: "", video_size: "", video_align: "", cover_size: "", cover_name: "", ticker_source: "", hide_sections: [], topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "", page_opacity: "", page_format: "", header_border_width: "", header_radius: "", header_border_color: "", header_crop: "", hide_avatar: false, header_links_pos: "", links_side: "", links_stack: "", links_top: "", header_side: "", buttons_order: [], reveal_sections: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "" };
+  const empty = { bg_color: "", bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", soundscape: "", player_skin: "", player_image_url: "", spotify_url: "", soundcloud_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], subscribe_fee: 0, subscribe_paypal_url: "", subscribe_square_url: "", blue_pics_visibility: "", text_color: "", accent_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", gb_mode: "", gb_colors: [], display_badges: [], buttons_side: "", buttons_show: true, button_size: "", buttons_visible: null, pro_button_side: "", pro_button_color: "", video_url: "", video_file_url: "", video_size: "", video_align: "", cover_size: "", cover_name: "", ticker_source: "", hide_sections: [], topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "", page_opacity: "", page_format: "", header_border_width: "", header_radius: "", header_border_color: "", header_crop: "", hide_avatar: false, header_links_pos: "", links_side: "", links_stack: "", links_top: "", header_side: "", buttons_order: [], reveal_sections: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "" };
   if (!stored) return empty;
   let obj;
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch { return empty; }
@@ -2382,16 +2381,16 @@ export function parseTheme(stored) {
     if (u && !/^https:\/\//i.test(u)) u = "";
     return { date: d, city: city, url: u };
   }).filter(Boolean);
-  // Creator subscription (2026-11-23, Catalogue) — a monthly fee in
-  // whole dollars plus the PayPal / Stripe subscribe link the creator
-  // pastes in. No link, no subscription — the button never charges
-  // anything on its own. Fee 0 = no subscription set.
+  // Creator subscription — a fee in whole dollars. Square card
+  // subscribe runs through /api/square-pay {purpose:"subscribe"}
+  // at this DB fee; PayPal link stays as the manual alternative.
+  // Legacy subscribe link key is read once and migrated to square.
   var sfee = parseInt(obj.subscribe_fee, 10);
   out.subscribe_fee = (isFinite(sfee) && sfee > 0 && sfee <= 1000) ? sfee : 0;
   var spp = String(obj.subscribe_paypal_url || "").trim().slice(0, 500);
   out.subscribe_paypal_url = /^https:\/\//i.test(spp) ? spp : "";
-  var sps = String(obj.subscribe_stripe_url || "").trim().slice(0, 500);
-  out.subscribe_stripe_url = /^https:\/\//i.test(sps) ? sps : "";
+  var sps = String(obj.subscribe_square_url || obj.subscribe_stripe_url || "").trim().slice(0, 500);
+  out.subscribe_square_url = /^https:\/\//i.test(sps) ? sps : "";
   // Blue pics (2026-11-23, Catalogue, Content Creators only) — who sees
   // a creator's blue pics: "" = subscribers only (the default), "public"
   // = everyone, including people who aren't subscribers. Sellers never
@@ -2583,7 +2582,7 @@ export function parseTheme(stored) {
 // to store ("" when nothing is set).
 export function cleanTheme(input) {
   const t = parseTheme(input);
-  if (!t.bg_color && !t.bg_image_url && !t.bg_gif_url && !t.gif_block_url && t.gif_block_position === "" && t.gif_block_size === "" && t.gif_block_align === "center" && !t.text_color && !t.accent_color && !t.font && !t.name_font && !t.glow && !t.glow_color && !t.outline_color && !t.vibe && !t.button_style && !t.button_css && !(t.effects && t.effects.length) && !t.bg_preset && !t.comment_border_color && !t.pic_size && !t.pic_position && !t.pic_frame && !t.blood_color && !t.gb_mode && !(t.gb_colors && t.gb_colors.length) && !(t.display_badges && t.display_badges.length) && t.buttons_side === "" && t.buttons_show !== false && t.button_size === "" && t.buttons_visible === null && t.pro_button_side === "" && !t.pro_button_color && !t.video_url && !t.video_file_url && t.video_size === "" && t.video_align === "" && t.cover_size === "" && t.cover_name === "" && t.ticker_source === "" && !(t.hide_sections && t.hide_sections.length) && !(t.section_order && t.section_order.join(",") !== SECTION_ORDER_IDS.join(",")) && t.topfriends_count === 8 && t.topfriends_side === "" && t.feed_privacy === "public" && !t.divider && !t.divider_color && !(t.divider_unlocks && t.divider_unlocks.length) && !t.website_buttons && !t.custom_page_html && !t.soundscape && !t.player_skin && !t.player_image_url && !t.spotify_url && !t.soundcloud_url && !t.music_file_url && !t.music_ip_rights && !t.music_file_approved && !(t.tour_dates && t.tour_dates.length) && !t.subscribe_fee && !t.subscribe_paypal_url && !t.subscribe_stripe_url && t.blue_pics_visibility === "" && !(t.font_fx && (t.font_fx.all.effect || t.font_fx.name.effect || t.font_fx.comments.effect || t.font_fx.bio.effect)) && !(t.overlay_items && t.overlay_items.length) && !(t.page_blocks && t.page_blocks.length) && !t.pad_page && !t.pad_cards && !t.pad_header && !t.bio_size && !t.bio_color && !t.bio_underline && t.header_fit === "cover" && t.header_ratio === "auto" && t.header_use_default !== false && !t.page_image_fit && !t.page_format && !t.header_border_width && !t.header_radius && !t.header_border_color && !t.header_crop && !t.hide_avatar && !t.header_links_pos && !t.links_side && !t.links_stack && !t.links_top && !t.header_side && !(t.buttons_order && t.buttons_order.length) && !(t.reveal_sections && t.reveal_sections.length) && !t.puck && !t.puck_draft && t.page_layout === "") return "";
+  if (!t.bg_color && !t.bg_image_url && !t.bg_gif_url && !t.gif_block_url && t.gif_block_position === "" && t.gif_block_size === "" && t.gif_block_align === "center" && !t.text_color && !t.accent_color && !t.font && !t.name_font && !t.glow && !t.glow_color && !t.outline_color && !t.vibe && !t.button_style && !t.button_css && !(t.effects && t.effects.length) && !t.bg_preset && !t.comment_border_color && !t.pic_size && !t.pic_position && !t.pic_frame && !t.blood_color && !t.gb_mode && !(t.gb_colors && t.gb_colors.length) && !(t.display_badges && t.display_badges.length) && t.buttons_side === "" && t.buttons_show !== false && t.button_size === "" && t.buttons_visible === null && t.pro_button_side === "" && !t.pro_button_color && !t.video_url && !t.video_file_url && t.video_size === "" && t.video_align === "" && t.cover_size === "" && t.cover_name === "" && t.ticker_source === "" && !(t.hide_sections && t.hide_sections.length) && !(t.section_order && t.section_order.join(",") !== SECTION_ORDER_IDS.join(",")) && t.topfriends_count === 8 && t.topfriends_side === "" && t.feed_privacy === "public" && !t.divider && !t.divider_color && !(t.divider_unlocks && t.divider_unlocks.length) && !t.website_buttons && !t.custom_page_html && !t.soundscape && !t.player_skin && !t.player_image_url && !t.spotify_url && !t.soundcloud_url && !t.music_file_url && !t.music_ip_rights && !t.music_file_approved && !(t.tour_dates && t.tour_dates.length) && !t.subscribe_fee && !t.subscribe_paypal_url && !t.subscribe_square_url && t.blue_pics_visibility === "" && !(t.font_fx && (t.font_fx.all.effect || t.font_fx.name.effect || t.font_fx.comments.effect || t.font_fx.bio.effect)) && !(t.overlay_items && t.overlay_items.length) && !(t.page_blocks && t.page_blocks.length) && !t.pad_page && !t.pad_cards && !t.pad_header && !t.bio_size && !t.bio_color && !t.bio_underline && t.header_fit === "cover" && t.header_ratio === "auto" && t.header_use_default !== false && !t.page_image_fit && !t.page_format && !t.header_border_width && !t.header_radius && !t.header_border_color && !t.header_crop && !t.hide_avatar && !t.header_links_pos && !t.links_side && !t.links_stack && !t.links_top && !t.header_side && !(t.buttons_order && t.buttons_order.length) && !(t.reveal_sections && t.reveal_sections.length) && !t.puck && !t.puck_draft && t.page_layout === "") return "";
   return JSON.stringify(t);
 }
 // Profile action buttons (v3.6) — one JSON blob describing the button
@@ -2662,13 +2661,14 @@ export async function shapeListing(db, row, seller) {
   return {
     id: row.id, title: row.title, description: row.description, price_cents: row.price_cents,
     category: row.category, kind: row.kind,
-    // Member shops — listing type + shipping + adult + seller Stripe link
+    // Member shops — listing type + shipping + adult (legacy link
     // + handling time. All default to the pre-migration shape when the
     // member-shops migration hasn't run yet.
     listing_type: row.listing_type ?? "physical",
     shipping_cents: row.shipping_cents ?? 0,
     is_adult: row.is_adult === 1,
-    stripe_link: row.stripe_link ?? "",
+    payment_link: "", // seller payment links retired — Square only
+    stripe_link: "", // legacy field, always empty
     handling_time: row.handling_time ?? "",
     // Flea Market checkout — Best Offer flag + the short video clip.
     allows_offers: (row.allows_offers ?? 1) === 1,
@@ -2687,7 +2687,7 @@ export async function shapeListing(db, row, seller) {
     verification_summary: row.verification_summary ?? "", status: row.status,
     seller_id: seller.id, seller_username: seller.username, seller_occupation: seller.occupation ?? "",
     seller_avatar_url: imageUrl(seller.avatar_blob_key),
-    seller_payout_ready: seller.connect_onboarded === 1,
+    seller_payout_ready: Boolean(seller.payout_method && seller.payout_handle),
     current_bid_cents: current, bid_count: lb.length,
     trade_good: votes.filter((v) => v.verdict === "good").length,
     trade_fair: votes.filter((v) => v.verdict === "fair").length,
@@ -2727,7 +2727,7 @@ export async function shapeOrder(db, row, profilesById) {
   } catch { csNumber = null; }
   const listing = row.listing_id ? await db.prepare("SELECT image_blob_key, listing_type FROM listings WHERE id = ? LIMIT 1").bind(row.listing_id).first() : null;
   // Digital Asset label — a digital listing's order shows the tag on
-  // the order card + receipt, same label as the Stripe product and
+  // the order card + receipt, same label as the Square note and
   // the CS# sale record. Menu/package orders are digital by nature.
   const digitalAsset = !!(row.menu_item_id || row.package_id || (listing && listing.listing_type === "digital"));
   // Buyer + seller protection — whether the buyer tapped "I got it",
@@ -2755,13 +2755,13 @@ export async function shapeOrder(db, row, profilesById) {
     digital_asset: digitalAsset,
     // Creator menu / packages (2026-11-21) — 0/NULL when the order
     // came from the Flea Market, the menu item + package when it came
-    // from a creator menu. payment_method 'stripe' unless the buyer
+    // from a creator menu. payment_method 'square' unless the buyer
     // paid manually outside the site; marked_paid_* record who + when
     // a manual payment was marked paid (the green light with the
     // manual tag). All default safely when the migration hasn't run.
     package_id: row.package_id ?? null,
     menu_item_id: row.menu_item_id ?? null,
-    payment_method: row.payment_method ?? "stripe",
+    payment_method: row.payment_method === "manual" ? "manual" : "square",
     marked_paid_by: row.marked_paid_by ?? null,
     marked_paid_at: iso(row.marked_paid_at ?? null),
     buyer_confirmed_at: iso(row.buyer_confirmed_at ?? null),

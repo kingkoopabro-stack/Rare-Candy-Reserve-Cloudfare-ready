@@ -1,0 +1,75 @@
+/* Heart Rise / Rare Candy Reserve — Facebook Ally (staged, Dec 13 2026)
+   "Works with Facebook": official share dialog, Page links, manual
+   Marketplace cross-post helper. Uses the site tokens from style.css
+   with fallbacks so it also stands alone. Prefix: .fba- */
+
+.fba-card{
+  background:var(--panel,#141424);color:var(--ink,#f2f2f8);
+  border:1px solid var(--line,#2a2a44);border-radius:16px;
+  padding:18px;margin:16px 0;max-width:760px;
+}
+.fba-card h3{margin:0 0 8px;font-size:20px;display:flex;align-items:center;gap:8px}
+.fba-card p{margin:8px 0;color:var(--ink,#f2f2f8)}
+.fba-f{flex:0 0 auto;vertical-align:-3px}
+.fba-note{font-size:13px;color:var(--muted,#a9a9c0)!important;margin:8px 0 0}
+.fba-status{font-size:14px;min-height:1.2em}
+.fba-blurb{color:var(--muted,#a9a9c0);font-size:13px}
+
+.fba-banner{
+  background:linear-gradient(160deg,rgba(24,119,242,.16),rgba(0,229,255,.08));
+  border-color:rgba(24,119,242,.45);
+}
+
+.fba-btn{
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;
+  padding:11px 18px;border-radius:999px;border:1px solid var(--line,#2a2a44);
+  background:var(--panel2,#1a1a2e);color:var(--ink,#f2f2f8);
+  font:inherit;font-weight:800;font-size:15px;cursor:pointer;
+  text-decoration:none;min-height:44px; /* comfortable tap target */
+}
+.fba-btn:hover{border-color:var(--cyan,#00e5ff)}
+.fba-btn:focus-visible{outline:3px solid var(--cyan,#00e5ff);outline-offset:2px}
+.fba-btn[disabled]{opacity:.55;cursor:not-allowed}
+.fba-btn-small{padding:7px 13px;font-size:13px;min-height:36px}
+/* Facebook blue for Facebook's own surfaces (share / login) */
+.fba-btn-share,.fba-btn-login{background:#1877f2;border-color:#1877f2;color:#fff}
+.fba-btn-share:hover,.fba-btn-login:hover{background:#1668d8;border-color:#1668d8}
+.fba-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+.fba-page-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.fba-page-list a{
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  padding:12px 14px;border:1px solid var(--line,#2a2a44);border-radius:12px;
+  color:var(--ink,#f2f2f8);text-decoration:none;background:var(--panel2,#1a1a2e);
+}
+.fba-page-list a:hover{border-color:#1877f2}
+
+.fba-checklist{margin:10px 0;padding-left:22px;display:grid;gap:6px}
+.fba-photos{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.fba-photos a{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--line,#2a2a44)}
+.fba-photos img{display:block;width:96px;height:96px;object-fit:cover}
+.fba-label{display:block;font-weight:800;margin:14px 0 6px}
+.fba-textarea{
+  width:100%;box-sizing:border-box;padding:12px;border-radius:12px;
+  border:1px solid var(--line,#2a2a44);background:var(--bg,#0b0b14);
+  color:var(--ink,#f2f2f8);font:inherit;font-size:14px;resize:vertical;
+}
+.fba-textarea:focus-visible{outline:3px solid var(--cyan,#00e5ff);outline-offset:2px}
+
+.fba-friend-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.fba-friend-list li{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 12px;border:1px solid var(--line,#2a2a44);border-radius:12px;
+  background:var(--panel2,#1a1a2e);
+}
+.fba-friend-list li span{flex:1 1 auto;font-weight:700}
+.fba-avatar{border-radius:50%;object-fit:cover}
+
+@media(max-width:640px){
+  .fba-card{padding:14px}
+  .fba-row .fba-btn{flex:1 1 100%}
+  .fba-photos img{width:76px;height:76px}
+}
+@media(prefers-reduced-motion:reduce){
+  .fba-btn,.fba-page-list a{transition:none}
+}

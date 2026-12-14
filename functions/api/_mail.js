@@ -47,7 +47,7 @@ function escHtml(s) {
 }
 
 // One Resend API call. Returns { ok, data } or { ok: false, error }.
-// Single attempt, 15s timeout, same shape as _stripe.js's caller.
+// Single attempt, 15s timeout, same shape as _square.js's caller.
 export async function resendCall(env, method, path, body) {
   const key = env && env.RESEND_API_KEY;
   if (!key) return { ok: false, error: "Email isn't switched on yet — the shop is still setting it up." };

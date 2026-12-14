@@ -2,10 +2,9 @@
 // paid -> shipped -> delivered. Shipped requires a tracking number.
 // Marking delivered credits the seller's wallet with their share
 // (price minus the 6% street cut) — once only, guarded by the
-// sale_credit row for that order — BUT ONLY for orders paid outside
-// Stripe Checkout. A Checkout order's money is already in the
-// seller's Stripe balance (destination charge); crediting the wallet
-// too would pay them twice. Lucre (40 each) still awards either way.
+// sale_credit row for that order — BUT ONLY for manual orders.
+// Square card orders were ledger-credited at payment; crediting the
+// wallet too would pay twice. Lucre (40 each) still awards.
 import {
   json, noDb, getDb, readJson, profileByDevice, CARRIERS,
   PLATFORM_FEE_PERCENT, nowMs, awardLucre, LUCRE_AWARDS,
@@ -39,9 +38,8 @@ export async function onRequestPost({ env, request, params }) {
   if (a.status === "delivered") {
     const existing = await db.prepare("SELECT id FROM payout_entries WHERE order_id = ? AND kind = 'sale_credit' LIMIT 1").bind(id).first();
     if (!existing) {
-      // Wallet credit only for non-Stripe orders (see header). Stripe
-      // Checkout orders already paid the seller straight to their bank.
-      if (!o.stripe_session_id && !o.stripe_payment_intent_id) {
+      // Wallet credit only for manual orders (see header).
+      if (!o.square_payment_id && !o.stripe_session_id && !o.stripe_payment_intent_id) {
         const fee = Math.round((o.amount_cents * PLATFORM_FEE_PERCENT) / 100);
         await db.prepare(
           "INSERT INTO payout_entries (profile_id, kind, amount_cents, note, status, order_id, created_at) VALUES (?, 'sale_credit', ?, ?, 'available', ?, ?)",

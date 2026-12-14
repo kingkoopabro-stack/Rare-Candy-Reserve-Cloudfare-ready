@@ -7,7 +7,7 @@
 // Accepting does NOT charge anyone — it just opens the seller's sale
 // setup (the normal private-sale form, where physical/digital +
 // shipping are picked and the bank gate runs, same as any private
-// sale). The buyer pays on Stripe Checkout only after the seller
+// sale). The buyer pays by Square card only after the seller
 // lists it. The DM the seller gets carries the request id in its
 // text ("Buy request #N: ...") so the chat can render Accept/Decline
 // on it; the exact body format is the contract with renderIMLog —

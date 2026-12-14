@@ -13,13 +13,14 @@
 // Fails soft until the user_layouts migration has run: GET returns an
 // empty shelf, POST says the store isn't switched on yet.
 import { json, noDb, getDb, readJson, profileByDevice, sanitizeLayoutCss, nowMs } from "./_lib.js";
+import { hreFlagsFor, viewerAdultVerified } from "./profile.js";
 
 const MAX_NAME = 40;
 const MAX_DESC = 120;
 const MAX_CSS = 8000;
 const MAX_PER_MEMBER = 10;
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ env, request }) {
   const db = getDb(env);
   if (!db) return noDb();
   let rows = [];
@@ -31,19 +32,29 @@ export async function onRequestGet({ env }) {
     ).all();
     rows = res.results || [];
   } catch { return json({ ok: true, layouts: [] }); /* table not there yet — run the migration */ }
-  return json({
-    ok: true,
-    layouts: rows.map((r) => ({
+  // Age-gate (Dec 13 2026): layouts by an owner age-restricted author
+  // are censored (no css/theme) for unverified / under-18 viewers.
+  const deviceId = new URL(request.url).searchParams.get("device_id") || "";
+  const viewer = deviceId ? await profileByDevice(db, deviceId) : null;
+  const canSeeRestricted = viewerAdultVerified(viewer);
+  const layouts = [];
+  for (const r of rows) {
+    const flags = await hreFlagsFor(db, r.author_id);
+    const censored = flags.age_restricted && !canSeeRestricted && !(viewer && viewer.id === r.author_id);
+    layouts.push({
       id: r.id,
       name: String(r.name || ""),
-      description: String(r.description || ""),
-      css: String(r.css || ""),
-      theme_json: String(r.theme_json || ""),
+      description: censored ? "Age-restricted — ID-verified 18+ members only." : String(r.description || ""),
+      css: censored ? "" : String(r.css || ""),
+      theme_json: censored ? "" : String(r.theme_json || ""),
       author_id: r.author_id,
       author_name: String(r.author_name || "member"),
+      author_age_restricted: flags.age_restricted,
+      censored,
       created_at: r.created_at,
-    })),
-  });
+    });
+  }
+  return json({ ok: true, layouts });
 }
 
 export async function onRequestPost({ env, request }) {
@@ -58,12 +69,19 @@ export async function onRequestPost({ env, request }) {
     if (!name) return json({ ok: false, error: "Give your layout a name first." });
     const description = String(a.description || "").trim().slice(0, MAX_DESC);
     const css = sanitizeLayoutCss(String(a.css || "").slice(0, MAX_CSS));
-    if (!css.trim()) return json({ ok: false, error: "Your layout has no usable CSS — write some in the My Code box first." });
     let themeJson = "";
+    let themeObj = {};
     try {
-      const t = JSON.parse(String(a.theme_json || "{}"));
-      themeJson = JSON.stringify(t && typeof t === "object" ? t : {});
+      const t = JSON.parse(String(a.theme_json || "{}").slice(0, 60000));
+      themeObj = t && typeof t === "object" ? t : {};
+      themeJson = JSON.stringify(themeObj).slice(0, 60000);
     } catch { themeJson = ""; }
+    // Simple-editor layouts (Dec 13 2026) publish as theme JSON
+    // (page_blocks + puck) with only a background rule as CSS — or
+    // none. A layout needs usable CSS or designed blocks, not both.
+    const hasBlocks = (Array.isArray(themeObj.page_blocks) && themeObj.page_blocks.length > 0) ||
+      (themeObj.puck && Array.isArray(themeObj.puck.content) && themeObj.puck.content.length > 0);
+    if (!css.trim() && !hasBlocks) return json({ ok: false, error: "Your layout is empty — add some blocks in the editor or CSS in the My Code box first." });
     try {
       const count = await db.prepare("SELECT COUNT(*) AS n FROM user_layouts WHERE author_id = ? AND is_live = 1").bind(me.id).first();
       if (count && Number(count.n) >= MAX_PER_MEMBER) {

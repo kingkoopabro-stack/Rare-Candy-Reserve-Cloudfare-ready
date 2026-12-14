@@ -224,6 +224,7 @@ function budLineText() {
   return 'Welcome to heavy metal dude, can I put some metal in ya?';
 }
 let mallMessage = '';
+let mallCelebrate = ''; // item name just bought — confetti-lite banner, cleared on shop change
 let tradeUi = { listingOracleId: '', listingPrice: '', listingCurrency: 'PayPal' };
 let tradeMessage = '';
 let ranchTimer = null;
@@ -2593,7 +2594,7 @@ function renderMall() {
       body = `
       <p><button class="btn ghost" data-mall-shop="" type="button">← All shops</button></p>
       <h3>${esc(shop.name)} — ${esc(shop.tagline)}</h3>
-      <div class="locked-note">${esc(MALL_LOCKED_NOTES[shop.id] || 'This shop opens in a later patch.')}</div>`;
+      <div class="locked-note">${esc(MALL_LOCKED_NOTES[shop.id] || 'This shop is not open yet — the sign is lit, but the doors are still shut. Your Lucre is safe.')}</div>`;
     } else if (shop.id === 'jimbobs') {
       body = jimbobsHtml(shop);
     } else if (shop.id === 'heavy-metal') {
@@ -2663,20 +2664,25 @@ function renderMall() {
           <span class="store-meta"><span><span class="store-name">${esc(s.name)}</span><br><span class="store-cat">${esc(meta.cat)}</span></span>${s.locked ? '<span class="locked-badge">LOCKED</span>' : '<span class="open-badge">OPEN</span>'}</span>
         </button>`;
       }).join('')}
-    </div>`;
+    </div>
+    <aside class="mall-teaser" aria-label="Coming to Breachlings">
+      <div class="mall-teaser__art" aria-hidden="true"><span class="mall-teaser__egg">🥚</span><span class="mall-teaser__q">?</span></div>
+      <div><h3>New Breachlings are on the way</h3>
+      <p class="muted">Fresh Aeons, new shop stock, and seasonal surprises land over time — the two shuttered shops on this street are part of it. Keep checking in, keep your Lucre growing, and watch this space: the next drop gets announced right here.</p></div>
+    </aside>`;
   }
 
   return `
   <h2>The Breachlings Mall</h2>
-  <p class="muted">A rain-slicked neon alley of little shops — ivy over old shopfronts, warm lanterns, wet cobblestones reflecting cyan and gold, a glowing city behind. <strong>Cosmetics only, visual only:</strong> nothing here changes a stat, a move, or a battle outcome. A dressed-up Aeon fights exactly like a plain one — except Jimbob's held gear, which trades one strength for another.</p>
-  <div class="mall-frozen">
-    <div class="mall-frozen__sign">📍 YOU ARE HERE<small>THE COSMETICS MALL · TAP A STOREFRONT TO STEP INSIDE</small></div>
-    <p class="muted">The frozen frame IS the menu — you shop from inside the mall. ${state.mallFirstVisitSeen ? 'Welcome back — straight to the shops.' : ''}</p>
-    <p><button class="btn ghost" data-mall-walkin-replay type="button">↻ Replay the walk-in</button></p>
+  <p class="muted">Lanterns lit, windows glowing, every shop in town under one roof. Spend the Lucre you earned battling and checking in — dress your Aeons up, frame your pictures, stock your Bag. <strong>Looks only:</strong> a dressed-up Aeon fights exactly like a plain one (Jimbob's held gear is the one trade-off).</p>
+  <div class="mall-purse" role="status" aria-label="Your Lucre balance">
+    <span class="mall-purse__coin" aria-hidden="true">◉</span>
+    <span class="mall-purse__bal"><strong>${state.lucre}</strong> Lucre</span>
+    <span class="mall-purse__meta">Wardrobe ${ownedCount} item${ownedCount === 1 ? '' : 's'} · ${state.mall.frame ? `Frame: ${esc(getMallItem(state.mall.frame)?.name || '')}` : 'No frame yet'} · ${state.mall.background ? `Backdrop: ${esc(getMallItem(state.mall.background)?.name || '')}` : 'No backdrop yet'}</span>
+    <button class="btn ghost mall-purse__replay" data-mall-walkin-replay type="button">↻ Replay the walk-in</button>
   </div>
-  <p><strong>Your Lucre: ${state.lucre}</strong> · Wardrobe: ${ownedCount} item${ownedCount === 1 ? '' : 's'} owned · ${state.mall.frame ? `Frame: ${esc(getMallItem(state.mall.frame)?.name || '')}` : 'No frame equipped'} · ${state.mall.background ? `Background: ${esc(getMallItem(state.mall.background)?.name || '')}` : 'No battle background equipped'}</p>
-  <p class="muted">Prices in Lucre — common finds cost a few days of check-ins; rare and limited pieces take weeks of saving or a lucky streak.</p>
-  ${mallMessage ? `<p class="note">${esc(mallMessage)}</p>` : ''}
+  ${mallCelebrate ? `<div class="mall-celebrate" role="status"><span class="mall-celebrate__confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</span><strong>🎉 ${esc(mallCelebrate)} is yours!</strong> <span>Balance now ${state.lucre} Lucre — equip it below or keep browsing.</span></div>` : ''}
+  ${mallMessage ? `<p class="note mall-note">${esc(mallMessage)}</p>` : ''}
   ${body}
   ${wardrobe.length ? `<h3>My wardrobe (${wardrobe.length})</h3>
   <p class="muted">Bought items stay yours. Equipped for free, swapped any time — unequippable, never resold for Lucre.</p>
@@ -3909,7 +3915,7 @@ document.addEventListener('click', (e) => {
     if (heavyMetalUi.timer) { clearTimeout(heavyMetalUi.timer); heavyMetalUi.timer = null; }
     heavyMetalUi.stage = 'greet';
     mallUi.shop = t.dataset.mallShop || null;
-    mallMessage = '';
+    mallMessage = ''; mallCelebrate = '';
     render(); return;
   }
   if (t.dataset.mallBuy) {
@@ -3923,7 +3929,7 @@ document.addEventListener('click', (e) => {
     if (item.slot === 'consumable' || item.slot === 'held') {
       const res = buyBagItem(state.bag, state.mall, state.lucre, t.dataset.mallBuy);
       if (res.ok) {
-        state.bag = res.bag; state.lucre = res.lucre;
+        state.bag = res.bag; state.lucre = res.lucre; mallCelebrate = item.name;
         mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is in your Bag now${item.slot === 'held' ? ', ready to equip on an Aeon from My Aeons or the Bag' : ', ready for battle'}.`;
       } else if (res.reason === 'not-enough-lucre') {
         mallMessage = `Not enough Lucre for ${item.name} — it costs ${item.priceLucre} Lucre and you hold ${state.lucre}. Check in daily to build your stash.`;
@@ -3938,7 +3944,7 @@ document.addEventListener('click', (e) => {
       if (!state.avatar) state.avatar = createAvatarState();
       const res = buyTrainerClothing(state.avatar, state.lucre, t.dataset.mallBuy);
       if (res.ok) {
-        state.avatar = res.avatar; state.lucre = res.lucre;
+        state.avatar = res.avatar; state.lucre = res.lucre; mallCelebrate = item.name;
         // A piercing is bought AND worn in one go (Dec 6, 2026) — the metal
         // goes straight on your avatar; take it off any time in the editor.
         if (item.slot === 'trainer-piercing') {
@@ -3961,14 +3967,14 @@ document.addEventListener('click', (e) => {
     const res = buyCosmetic(state.mall, state.lucre, t.dataset.mallBuy);
     if (res.ok) {
       state.mall = res.mall;
-      state.lucre = res.lucre;
+      state.lucre = res.lucre; mallCelebrate = item.name;
       mallMessage = `Bought ${item.name} for ${item.priceLucre} Lucre — it is yours now. Equip it from the shop or your wardrobe below. (Cosmetics are visual only — no stat, move, or battle effect.)`;
     } else if (res.reason === 'not-enough-lucre') {
       mallMessage = `Not enough Lucre for ${item ? item.name : 'that item'} — it costs ${item ? item.priceLucre : '?'} Lucre and you hold ${state.lucre}. Check in daily to build your stash.`;
     } else if (res.reason === 'already-owned') {
       mallMessage = `You already own ${item ? item.name : 'that item'} — bought items stay yours.`;
     } else if (res.reason === 'locked-shop') {
-      mallMessage = 'That shop is locked — its doors are shut until the later weapons/armor patch. Nothing from it can be bought.';
+      mallMessage = 'That shop is not open yet — its doors are still shut, so nothing there can be bought today. Your Lucre is safe.';
     } else {
       mallMessage = 'That item is not on sale here.';
     }
@@ -3991,7 +3997,7 @@ document.addEventListener('click', (e) => {
     } else if (res.reason === 'not-owned') {
       mallMessage = 'Buy it first — you can only equip what you own.';
     } else if (res.reason === 'locked-shop') {
-      mallMessage = 'That shop is locked — nothing from it can be equipped before the later patch.';
+      mallMessage = 'That shop is not open yet — nothing from it can be equipped until its doors open.';
     } else {
       mallMessage = 'That item cannot be equipped.';
     }

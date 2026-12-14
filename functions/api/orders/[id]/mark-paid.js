@@ -8,7 +8,7 @@
 // logged here too, so the buyer's copy unlocks in "My stuff" the
 // moment the payment is marked — the content stays locked until
 // then. The optional note (≤140 chars) rides in the notification
-// text only; it is not stored on the order. Stripe orders never need
+// text only; it is not stored on the order. Square card orders never need
 // this — their light flips green on verification instead.
 import { json, noDb, getDb, readJson, profileByDevice, shapeOrder, profilesMap, roleOf, isTeamRole } from "../../_lib.js";
 import { markOrderPaidManual } from "../../_creator.js";

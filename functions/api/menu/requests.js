@@ -15,7 +15,7 @@ function shapeRequest(row, names) {
     status: row.status ?? "requested",
     auto_accepted: row.auto_accepted === 1,
     order_id: row.order_id ?? null,
-    payment_method: row.payment_method ?? "stripe",
+    payment_method: row.payment_method === "manual" ? "manual" : "square",
     package_id: row.package_id ?? null,
     created_at: iso(row.created_at), updated_at: iso(row.updated_at),
   };

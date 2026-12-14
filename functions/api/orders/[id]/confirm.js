@@ -38,12 +38,13 @@ export async function onRequestPost({ env, request, params }) {
     } catch { /* requests table not there yet */ }
     // Wallet credit — twin of the shipping form's delivered credit:
     // once only (sale_credit row guards it), fee on item price only.
-    // SKIPPED for Stripe Checkout orders: their money is already in
-    // the seller's Stripe balance (destination charge) — crediting the
-    // wallet too would pay them twice. Lucre still awards either way.
+    // SKIPPED for Square card orders: the seller net was already
+    // credited to seller_balances at payment — wallet credit too
+    // would pay them twice. (Legacy card columns checked as well.)
+    // Lucre still awards either way.
     const existing = await db.prepare("SELECT id FROM payout_entries WHERE order_id = ? AND kind = 'sale_credit' LIMIT 1").bind(id).first();
     if (!existing) {
-      if (!o.stripe_session_id && !o.stripe_payment_intent_id) {
+      if (!o.square_payment_id && !o.stripe_session_id && !o.stripe_payment_intent_id) {
         const fee = Math.round((o.amount_cents * PLATFORM_FEE_PERCENT) / 100);
         await db.prepare(
           "INSERT INTO payout_entries (profile_id, kind, amount_cents, note, status, order_id, created_at) VALUES (?, 'sale_credit', ?, ?, 'available', ?, ?)",
@@ -58,7 +59,7 @@ export async function onRequestPost({ env, request, params }) {
     // for a card order the money is on its way to their bank.
     const sellerProfile = await db.prepare("SELECT * FROM profiles WHERE id = ? LIMIT 1").bind(o.seller_id).first();
     await notifyBuyerSeller(db, sellerProfile, me, "order",
-      "✅ @" + me.username + " confirmed receipt on \"" + o.item_title + "\" — the order is complete." + (o.stripe_session_id || o.stripe_payment_intent_id ? " The payment is on its way to your bank on Stripe's payout schedule (typically ~2 business days)." : ""),
+      "✅ @" + me.username + " confirmed receipt on \"" + o.item_title + "\" — the order is complete." + (o.square_payment_id ? " Your sale balance is credited and paid out manually." : ""),
       "#/orders", "order", id);
   }
   return json({ ok: true, error: null, status: o.status === "shipped" ? "delivered" : o.status });

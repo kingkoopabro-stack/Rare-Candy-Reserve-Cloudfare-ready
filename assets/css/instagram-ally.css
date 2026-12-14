@@ -1,0 +1,66 @@
+/* Heart Rise / Rare Candy Reserve — Instagram Ally (staged, Dec 13 2026)
+   "Works with Instagram": official embed player, paste-a-link box,
+   profile link card. Site tokens from style.css with fallbacks so it
+   also stands alone. Prefix: .iga- (sibling of facebook-ally.css .fba-) */
+
+.iga-card{
+  background:var(--panel,#141424);color:var(--ink,#f2f2f8);
+  border:1px solid var(--line,#2a2a44);border-radius:16px;
+  padding:18px;margin:16px 0;max-width:760px;
+}
+.iga-card h3{margin:0 0 8px;font-size:20px}
+.iga-card p{margin:8px 0;color:var(--ink,#f2f2f8)}
+.iga-note{font-size:13px;color:var(--muted,#a9a9c0)!important;margin:8px 0 0}
+.iga-status{font-size:14px;min-height:1.2em}
+.iga-error{color:#ff8fa3!important}
+
+/* Instagram gradient as an accent edge only — our card, their player */
+.iga-profile{
+  background:linear-gradient(160deg,rgba(225,48,108,.14),rgba(253,187,69,.07));
+  border-color:rgba(225,48,108,.45);
+}
+
+.iga-btn{
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;
+  padding:11px 18px;border-radius:999px;border:1px solid var(--line,#2a2a44);
+  background:var(--panel2,#1a1a2e);color:var(--ink,#f2f2f8);
+  font:inherit;font-weight:800;font-size:15px;cursor:pointer;
+  text-decoration:none;min-height:44px; /* comfortable tap target */
+}
+.iga-btn:hover{border-color:var(--cyan,#00e5ff)}
+.iga-btn:focus-visible{outline:3px solid var(--cyan,#00e5ff);outline-offset:2px}
+.iga-btn[disabled]{opacity:.55;cursor:not-allowed}
+/* Instagram's own surfaces (profile link / accept) get the gradient */
+.iga-btn-primary{
+  background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+  border-color:transparent;color:#fff;
+}
+.iga-btn-primary:hover{border-color:#fff}
+.iga-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.iga-row[hidden]{display:none}
+
+.iga-label{display:block;font-weight:800;margin:14px 0 6px}
+.iga-input{
+  flex:1 1 260px;box-sizing:border-box;padding:12px;border-radius:12px;
+  border:1px solid var(--line,#2a2a44);background:var(--bg,#0b0b14);
+  color:var(--ink,#f2f2f8);font:inherit;font-size:15px;min-height:44px;
+}
+.iga-input:focus-visible{outline:3px solid var(--cyan,#00e5ff);outline-offset:2px}
+
+/* Official embed: center it, cap width, never crop Instagram's player */
+.iga-embed{margin:16px auto;max-width:540px;text-align:center}
+.iga-embed .instagram-media{margin:0 auto!important;max-width:540px!important;width:100%!important}
+.iga-caption{font-size:14px;color:var(--muted,#a9a9c0);margin:8px 0 0}
+.iga-fallback{margin-top:10px;font-size:14px}
+.iga-fallback a{color:var(--cyan,#00e5ff);font-weight:800}
+.iga-preview{margin-top:12px}
+.iga-preview:empty{margin:0}
+
+@media(max-width:640px){
+  .iga-card{padding:14px}
+  .iga-row .iga-btn{flex:1 1 100%}
+  .iga-input{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .iga-btn{transition:none}
+}

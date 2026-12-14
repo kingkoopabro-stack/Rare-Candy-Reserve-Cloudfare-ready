@@ -1,18 +1,18 @@
 // POST /api/offers/:id/respond — answer an offer. Actions:
 //   accept — seller accepts a buyer's open offer, or buyer accepts a
-//     seller's counter. If the buyer saved a card with the offer, the
-//     card is charged automatically right now (off-session, destination
-//     charge to the seller's Connect account, 6% cut). Without a saved
-//     card, the order is recorded as pending_payment and the buyer gets
-//     a Checkout link to pay — no charge until they pay. Either way the
-//     listing is marked sold only once money is captured.
+//     seller's counter. Square era (no saved cards): a pending_payment
+//     order is recorded and the buyer pays by Square card token,
+//     PayPal, or Cash App from My Orders (6% fee, seller net ledger-
+//     credited, manual payout). {sourceId} from the buyer charges
+//     immediately. Listing marked sold only once money is captured.
 //   decline — seller declines an offer, or buyer declines a counter.
 //     Nothing is ever charged.
 //   counter — seller only, on a buyer's open offer. Names a new price;
 //     the buyer then accepts or declines the counter. The original
 //     offer is replaced, not revived.
-import { json, noDb, getDb, readJson, profileByDevice, nowMs, notifyBuyerSeller, notifyTeam, money, createContentSale, imageUrl } from "../../_lib.js";
-import { stripePlatformConfigured, stripePlatformCall, createCheckoutSession, chargeSavedCard } from "../../_stripe.js";
+import { json, noDb, getDb, readJson, profileByDevice, nowMs, notifyBuyerSeller, notifyTeam, money, createContentSale, } from "../../_lib.js";
+import { squareConfigured, createSquarePayment, squarePaymentRequired, platformFeeCents } from "../../_square.js";
+import { finalizePaidOrder } from "../../_creator.js";
 
 const OFFER_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -77,62 +77,11 @@ export async function onRequestPost({ env, request, params }) {
     if (!allowed) return fail(isCounter ? "Only the buyer accepts a counter." : "Only the seller accepts an offer.");
     if (l.status !== "active") return fail("That item already sold.");
     const seller = await db.prepare("SELECT * FROM profiles WHERE id = ? LIMIT 1").bind(offer.seller_id).first();
-    if (!seller || !seller.connect_account_id) {
-      return fail("The seller hasn't linked their bank yet, so the payment can't run — the offer waits until they do. Nothing was charged.");
-    }
+    if (!seller) return fail("That seller is gone.");
     const buyer = await db.prepare("SELECT * FROM profiles WHERE id = ? LIMIT 1").bind(offer.buyer_id).first();
     const listingType = l.listing_type ?? "physical";
     const shipCents = listingType === "digital" ? 0 : Math.round(Number(l.shipping_cents) || 0);
     const amount = offer.amount_cents;
-    const isDigital = listingType === "digital";
-    const isPrivate = l.is_private === 1;
-    // Path 1 — the buyer saved a card with the offer: charge it now.
-    if (offer.payment_method_id && buyer && buyer.stripe_customer_id && stripePlatformConfigured(env)) {
-      const charge = await chargeSavedCard(env, {
-        orderId: "offer-" + id + "-" + now, listingId: l.id,
-        customerId: buyer.stripe_customer_id, paymentMethodId: offer.payment_method_id,
-        amountCents: amount, shippingCents: shipCents,
-        destinationAccount: seller.connect_account_id,
-        description: l.title + (isDigital ? " — Digital Asset" : "") + " — Rare Candy Reserve (accepted offer)",
-      });
-      if (charge.error) return fail(charge.error);
-      let r;
-      try {
-        r = await db.prepare(
-          "INSERT INTO orders (listing_id, buyer_id, seller_id, item_title, amount_cents, shipping_cents, status, offer_id, stripe_payment_intent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?)",
-        ).bind(l.id, offer.buyer_id, offer.seller_id, l.title, amount, shipCents, id, charge.paymentIntentId, now, now).run();
-      } catch (e) {
-        if (/no such column/i.test(String((e && e.message) || e))) {
-          r = await db.prepare(
-            "INSERT INTO orders (listing_id, buyer_id, seller_id, item_title, amount_cents, shipping_cents, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'paid', ?, ?)",
-          ).bind(l.id, offer.buyer_id, offer.seller_id, l.title, amount, shipCents, now, now).run();
-        } else throw e;
-      }
-      const orderId = r.meta.last_row_id;
-      await db.prepare("UPDATE listings SET status = 'sold', updated_at = ? WHERE id = ?").bind(now, l.id).run();
-      await db.prepare("UPDATE listing_offers SET status = 'accepted', updated_at = ? WHERE id = ?").bind(now, id).run();
-      if (listingType === "digital") {
-        await createContentSale(db, { listingId: l.id, buyerId: offer.buyer_id, buyerUsername: buyer.username, sellerId: offer.seller_id, sellerUsername: seller.username, itemTitle: l.title, amountCents: amount, buyerIp: request.headers.get("cf-connecting-ip") || "", now, digital_asset: true });
-      }
-      await notifyBuyerSeller(db, buyer, me, "order",
-        "✅ Your offer of " + money(amount) + " for \"" + l.title + "\" was accepted — your saved card was charged, payment captured, on its way to the seller's bank. The seller ships it with tracking; tap \"I got it\" when it lands.",
-        "#/orders", "order", orderId);
-      await notifyBuyerSeller(db, seller, me, "sale",
-        "💰 You accepted @" + buyer.username + "'s offer of " + money(amount) + " for \"" + l.title + "\" — payment captured, on its way to your bank on Stripe's payout schedule (typically ~2 business days).",
-        "#/orders", "order", orderId);
-      // Private sale — the operator hears about every one, same as a
-      // Flea Market sale.
-      if (isPrivate) {
-        await notifyTeam(db, me, "🔒 Private sale: @" + buyer.username + " bought \"" + l.title + "\" from @" + seller.username + " for " + money(amount) + (isDigital ? " (Digital Asset)" : " (physical)") + " — accepted offer, card charged.", "#/orders", orderId);
-      }
-      return json({ ok: true, error: null, order_id: orderId, action: "accepted", charged: true });
-    }
-    // Path 2 — no saved card (or Stripe not wired): record the order as
-    // pending_payment and send the buyer a Checkout link. Nothing is
-    // charged until the buyer pays there.
-    if (!stripePlatformConfigured(env)) {
-      return fail("Card checkout isn't switched on yet, so the accepted offer can't be paid — the shop is still setting it up. The offer stays open.");
-    }
     let r2;
     try {
       r2 = await db.prepare(
@@ -146,25 +95,24 @@ export async function onRequestPost({ env, request, params }) {
       } else throw e;
     }
     const orderId2 = r2.meta.last_row_id;
-    const origin = new URL(request.url).origin;
-    const checkout = await createCheckoutSession(env, {
-      orderId: orderId2, listingId: l.id, itemName: l.title + " — Rare Candy Reserve (accepted offer)",
-      amountCents: amount, shippingCents: shipCents,
-      destinationAccount: seller.connect_account_id,
-      digitalAsset: isDigital,
-      imageUrl: l.image_blob_key ? origin + imageUrl(l.image_blob_key) : null,
-      successUrl: origin + "/community.html#/orders?checkout=success&session_id={CHECKOUT_SESSION_ID}&order_id=" + orderId2,
-      cancelUrl: origin + "/community.html#/listing/" + l.id + "?checkout=cancelled",
-    });
-    if (checkout.error) return fail(checkout.error);
-    try {
-      await db.prepare("UPDATE orders SET stripe_session_id = ? WHERE id = ?").bind(checkout.sessionId, orderId2).run();
-    } catch { /* column not there yet */ }
     await db.prepare("UPDATE listing_offers SET status = 'accepted', updated_at = ? WHERE id = ?").bind(now, id).run();
+    // Buyer accepting a counter may pay in the same call.
+    if (a.sourceId && offer.buyer_id === me.id) {
+      if (!squareConfigured(env)) return json({ ok: false, error: "Square checkout isn't switched on yet — nothing was charged. The order waits in My Orders.", order_id: orderId2, checkout_url: null }, 503);
+      const pay = await createSquarePayment(env, {
+        sourceId: a.sourceId, amountCents: amount + shipCents,
+        idempotencyKey: String(a.idempotencyKey || crypto.randomUUID()).slice(0, 45),
+        purpose: "offer", referenceId: "rcr-order-" + orderId2, sellerId: offer.seller_id, note: l.title + " (accepted offer)",
+      });
+      if (!pay.ok) return json({ ok: false, error: pay.error, order_id: orderId2, checkout_url: null }, 402);
+      const o = await db.prepare("SELECT * FROM orders WHERE id = ? LIMIT 1").bind(orderId2).first();
+      await finalizePaidOrder(db, o, { payment_id: pay.payment.id }, request.headers.get("cf-connecting-ip") || "", me);
+      return json({ ok: true, error: null, order_id: orderId2, checkout_url: null, action: "accepted", charged: true, paid: true, payment_id: pay.payment.id, fee_cents: platformFeeCents(amount) });
+    }
     await notifyBuyerSeller(db, buyer, me, "offer",
-      "✅ Your offer of " + money(amount) + " for \"" + l.title + "\" was accepted! Pay by card to finish it — nothing is charged until you pay.",
+      "✅ Your offer of " + money(amount) + " for \"" + l.title + "\" was accepted! Pay by Square card, PayPal, or Cash App from My Orders to finish it — nothing is charged until you pay.",
       "#/orders", "offer", id);
-    return json({ ok: true, error: null, order_id: orderId2, checkout_url: checkout.url, action: "accepted", charged: false });
+    return json({ ok: true, error: null, checkout_url: null, action: "accepted", charged: false, ...squarePaymentRequired(env, { orderId: orderId2, amountCents: amount, shippingCents: shipCents, purpose: "offer" }) });
   }
 
   return fail("Pick accept, decline, or counter.");

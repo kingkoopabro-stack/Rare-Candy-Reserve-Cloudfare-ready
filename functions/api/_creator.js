@@ -2,11 +2,12 @@
 // NOT a route (leading underscore) — imported by the menu / packages /
 // requests / orders / my-stuff / signals / webhook endpoints.
 //
-// Money rules (unchanged): 6% platform fee on the ITEM PRICE ONLY —
-// never on shipping or tax — taken automatically as
-// application_fee_amount on Stripe sales. Manual sales owe the 6% but
-// the site cannot collect it. No Lucre for menu sales. No escrow: the
-// site never holds money and cannot force a refund.
+// Money rules (Square era, 2026-12-13): 6% platform fee on the ITEM
+// PRICE ONLY — never on shipping or tax. Square collects the full
+// amount into Chris's account; the seller's net is credited to the
+// seller_balances ledger and paid out manually (no bank linking, no
+// identity verification). Manual sales owe the 6% but the site
+// cannot collect it. No Lucre for menu sales. No escrow.
 //
 // Storage caps (Chris, 2026-11-21 ~23:04-23:05 EST): 1 GB per package,
 // 10 GB per creator vault (staged + listed), 5 GB "My stuff" kept
@@ -16,7 +17,7 @@ import {
   nowMs, iso, money,
   notifyBuyerSeller, notifyTeam, createContentSale,
 } from "./_lib.js";
-import { platformFeeCents, createCheckoutSession, stripePlatformConfigured } from "./_stripe.js";
+import { platformFeeCents, squareConfigured, squarePaymentRequired, creditSeller } from "./_square.js";
 
 export const MENU_MIN_CENTS = 100; // $1
 export const MENU_MAX_CENTS = 1000000; // $10,000
@@ -280,10 +281,10 @@ export async function logDigitalSaleForOrder(db, order, buyerIp, now) {
 // used to own. Idempotent: an already-paid order returns already:true
 // and nothing is written twice. `actor` is the buyer profile for the
 // client-return path, null for the webhook (no actor exists there).
-// `session` is the verified Stripe session (payment_intent recorded
-// when present); pass null for manual mark-paid — but manual orders
-// should use markPaidManual below, not this, so the wording stays
-// honest about how the money moved.
+// `session` is the verified Square payment ({payment_id}); pass null
+// for manual mark-paid — manual orders should use markOrderPaidManual
+// below so the wording stays honest about how the money moved.
+// Square-paid orders credit the seller ledger here (6% kept).
 export async function finalizePaidOrder(db, order, session, buyerIp, actor) {
   const now = nowMs();
   if (order.status === "paid" || order.status === "shipped" || order.status === "delivered") {
@@ -293,8 +294,13 @@ export async function finalizePaidOrder(db, order, session, buyerIp, actor) {
   if (order.listing_id) {
     try { await db.prepare("UPDATE listings SET status = 'sold', updated_at = ? WHERE id = ?").bind(now, order.listing_id).run(); } catch { /* listing already gone — order still counts */ }
   }
-  if (session && session.payment_intent) {
-    try { await db.prepare("UPDATE orders SET stripe_payment_intent_id = ? WHERE id = ?").bind(session.payment_intent, order.id).run(); } catch { /* column not there yet — harmless */ }
+  if (session && session.payment_id) {
+    try { await db.prepare("UPDATE orders SET square_payment_id = ? WHERE id = ?").bind(session.payment_id, order.id).run(); } catch { /* column via migration — harmless */ }
+    await creditSeller(db, {
+      sellerId: order.seller_id, grossCents: order.amount_cents,
+      shippingCents: Math.max(0, Math.round(Number(order.shipping_cents) || 0)),
+      source: "square", reference: "square-" + session.payment_id,
+    });
   }
   const { isDigital, csNumber, watermarkText } = await logDigitalSaleForOrder(db, order, buyerIp, now);
   // A custom request paid through its order moves requested/accepted → paid.
@@ -315,14 +321,14 @@ export async function finalizePaidOrder(db, order, session, buyerIp, actor) {
   const isMenuOrder = !!(order.menu_item_id || order.package_id);
   if (isMenuOrder || isDigital) {
     await notifyBuyerSeller(db, sellerProfile, actor, "sale",
-      "💰 @" + buyerName + " bought your \"" + order.item_title + "\" for " + money(order.amount_cents) + " — payment captured, on its way to your bank on Stripe's payout schedule (typically ~2 business days). Their copy is unlocked in their My stuff.",
+      "💰 @" + buyerName + " bought your \"" + order.item_title + "\" for " + money(order.amount_cents) + " — payment captured by Square — your balance (minus the 6% platform fee) is credited and paid out manually. Their copy is unlocked in their My stuff.",
       "#/orders", "order", order.id);
     await notifyBuyerSeller(db, buyerProfile, actor, "order",
       "✅ Your order for \"" + order.item_title + "\" is paid — " + money(order.amount_cents) + ". It's in your My stuff now.",
       "#/orders", "order", order.id);
   } else {
     await notifyBuyerSeller(db, sellerProfile, actor, "sale",
-      "💰 @" + buyerName + " bought your \"" + order.item_title + "\" for " + money(order.amount_cents) + " — payment captured, on its way to your bank on Stripe's payout schedule (typically ~2 business days).",
+      "💰 @" + buyerName + " bought your \"" + order.item_title + "\" for " + money(order.amount_cents) + " — payment captured by Square — your balance (minus the 6% platform fee) is credited and paid out manually.",
       "#/orders", "order", order.id);
     await notifyBuyerSeller(db, buyerProfile, actor, "order",
       "✅ Your order for \"" + order.item_title + "\" is paid — " + money(order.amount_cents) + ". The seller ships it with tracking; tap \"I got it\" when it lands.",
@@ -336,8 +342,8 @@ export async function finalizePaidOrder(db, order, session, buyerIp, actor) {
 
 // Manual mark-paid: the seller/team records that outside money landed
 // (Cash App / PayPal / Venmo — the site cannot see it). Same paid
-// stamp + digital unlock as a Stripe payment, but the wording says
-// plainly it was marked paid by a person, never that Stripe verified
+// stamp + digital unlock as a Square payment, but the wording says
+// plainly it was marked paid by a person, never that Square verified
 // it. The light flips green with the manual tag.
 export async function markOrderPaidManual(db, order, marker, note) {
   const now = nowMs();
@@ -353,7 +359,7 @@ export async function markOrderPaidManual(db, order, marker, note) {
   }
   const { isDigital, csNumber, watermarkText } = await logDigitalSaleForOrder(db, order, "", now);
   // A custom request paid through its order moves accepted → paid
-  // (same transition the Stripe path makes in finalizePaidOrder).
+  // (same transition the Square path makes in finalizePaidOrder).
   try {
     await db.prepare("UPDATE creator_requests SET status = 'paid', updated_at = ? WHERE order_id = ? AND status = 'accepted'").bind(now, order.id).run();
   } catch { /* requests table not there yet — nothing to move */ }
@@ -394,30 +400,18 @@ export async function insertMenuOrder(db, item, buyerId, paymentMethod) {
   return { orderId: r.meta.last_row_id, now };
 }
 
-// Start a Stripe Checkout Session for a menu order (destination
-// charge, 6% on the item price only). Returns { url, sessionId } or
-// { error }. Never uses the catalog's STRIPE_SECRET_KEY — only the
-// platform key, exactly like the Flea Market buy path.
+// Square menu checkout: the order already exists (pending_payment);
+// hand back the payment-required payload so the client can tokenize
+// a card and POST /api/square-pay {purpose:"pay_to_unlock", order_id}.
+// Nothing is charged here and nothing unlocks until that payment (or
+// the Square webhook) finalizes the order.
 export async function startMenuCheckout(env, db, request, order, item, seller) {
-  if (!stripePlatformConfigured(env)) {
-    return { error: "Card checkout isn't switched on yet — the shop is still setting it up. Nothing was charged." };
-  }
-  const origin = new URL(request.url).origin;
-  const checkout = await createCheckoutSession(env, {
-    orderId: order.orderId, listingId: item.listing_id ? Number(item.listing_id) : 0,
-    itemName: item.title + " — Rare Candy Reserve",
-    amountCents: item.price_cents, shippingCents: 0,
-    destinationAccount: seller.connect_account_id,
-    digitalAsset: true,
-    imageUrl: null,
-    successUrl: origin + "/community.html#/orders?checkout=success&session_id={CHECKOUT_SESSION_ID}&order_id=" + order.orderId,
-    cancelUrl: origin + "/community.html#/member/" + item.profile_id + "?checkout=cancelled",
-  });
-  if (checkout.error) return { error: checkout.error };
-  try {
-    await db.prepare("UPDATE orders SET stripe_session_id = ? WHERE id = ?").bind(checkout.sessionId, order.orderId).run();
-  } catch { /* stripe_session_id column not there yet — confirm still works off the session id */ }
-  return { url: checkout.url, sessionId: checkout.sessionId };
+  return {
+    ...squarePaymentRequired(env, {
+      orderId: order.orderId, amountCents: item.price_cents, shippingCents: 0, purpose: "pay_to_unlock",
+    }),
+    url: null, sessionId: null,
+  };
 }
 
-export { platformFeeCents };
+export { platformFeeCents, squareConfigured };

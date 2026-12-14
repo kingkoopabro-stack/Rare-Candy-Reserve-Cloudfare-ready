@@ -1,15 +1,12 @@
 // POST /api/listings/:id/offer — make a Best Offer on a sale listing.
 // GET /api/listings/:id/offer — the offers on a listing (seller sees
 // all, a buyer sees only their own).
-// An offer is a price, not a payment. The buyer MAY save their card
-// with the offer (payment_method_id from a Stripe SetupIntent — the
-// card is saved, nothing is charged): if the seller accepts, the saved
-// card is charged automatically (see /api/offers/:id/respond). Without
-// a saved card, an accepted offer sends the buyer a Checkout link to
-// pay — still no charge until the buyer pays. Declined or countered:
+// An offer is a price, not a payment (Square era: no saved cards /
+// card-on-file). If the seller accepts, a pending_payment order is
+// recorded and the buyer pays by Square card token, PayPal, or Cash
+// App from My Orders — no charge until they pay. Declined/countered:
 // nothing is ever charged. Offers live 3 days, then expire.
 import { json, noDb, getDb, readJson, profileByDevice, nowMs, notifyBuyerSeller, money } from "../../_lib.js";
-import { stripePlatformConfigured, stripePlatformCall } from "../../_stripe.js";
 
 const OFFER_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -60,27 +57,7 @@ export async function onRequestPost({ env, request, params }) {
   if (amount >= l.price_cents) return fail("That's at or above the listed price — just buy it at the listed price instead.");
   // One open offer per buyer per listing — a new offer replaces the old one.
   const now = nowMs();
-  const paymentMethodId = String(a.payment_method_id || "").trim();
-  let customerId = me.stripe_customer_id || null;
-  if (paymentMethodId) {
-    // Attach the saved card to the buyer's Stripe Customer so an
-    // accepted offer can charge it off-session. Without a platform key
-    // the card can't be saved — the offer still goes in, cardless, and
-    // an acceptance sends a Checkout link instead.
-    if (stripePlatformConfigured(env)) {
-      if (!customerId) {
-        const c = await stripePlatformCall(env, "POST", "/customers", { email: me.contact_email || undefined, "metadata[profile_id]": String(me.id) }, "rcr-customer-" + me.id);
-        if (c.ok && c.data && c.data.id) {
-          customerId = c.data.id;
-          try { await db.prepare("UPDATE profiles SET stripe_customer_id = ? WHERE id = ?").bind(customerId, me.id).run(); } catch { /* column not there yet */ }
-        }
-      }
-      if (customerId) {
-        const attach = await stripePlatformCall(env, "POST", "/payment_methods/" + encodeURIComponent(paymentMethodId) + "/attach", { customer: customerId }, null);
-        if (!attach.ok) return fail("That card couldn't be saved (" + attach.error + ") — try again, or offer without a saved card and pay by Checkout if it's accepted.");
-      }
-    }
-  }
+  const paymentMethodId = ""; // saved cards retired — always empty
   let r;
   try {
     // A fresh offer supersedes the buyer's earlier open one on this listing.
@@ -94,7 +71,7 @@ export async function onRequestPost({ env, request, params }) {
   }
   const sellerProfile = await db.prepare("SELECT * FROM profiles WHERE id = ? LIMIT 1").bind(l.profile_id).first();
   await notifyBuyerSeller(db, sellerProfile, me, "offer",
-    "🤝 @" + me.username + " offered " + money(amount) + " for your \"" + l.title + "\" (listed at " + money(l.price_cents) + "). It lasts 3 days — accept, decline, or counter from the listing." + (paymentMethodId ? " Their card is saved, so accepting charges it automatically." : ""),
+    "🤝 @" + me.username + " offered " + money(amount) + " for your \"" + l.title + "\" (listed at " + money(l.price_cents) + "). It lasts 3 days — accept, decline, or counter from the listing.",
     "#/listing/" + id, "offer", r.meta.last_row_id);
-  return json({ ok: true, error: null, offer_id: r.meta.last_row_id, has_saved_card: !!paymentMethodId, expires_at: now + OFFER_TTL_MS });
+  return json({ ok: true, error: null, offer_id: r.meta.last_row_id, has_saved_card: false, expires_at: now + OFFER_TTL_MS });
 }

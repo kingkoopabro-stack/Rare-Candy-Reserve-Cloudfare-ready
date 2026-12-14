@@ -1,19 +1,17 @@
-// GET /api/config — public site config the browser needs: whether
-// card checkout / Connect / email are switched on, and the Stripe
-// publishable key (public by design — it only identifies the account,
-// it can't move money). Secret keys are never exposed here.
+// GET /api/config — public site config: Square card checkout state
+// (public app/location ids only) + mail state. Secret keys are
+// never exposed here. Square is the only card processor; PayPal and
+// Cash App need no config.
 import { json, noDb, getDb } from "./_lib.js";
-import { stripePlatformConfigured } from "./_stripe.js";
 import { mailConfigured } from "./_mail.js";
+import { squarePublicConfig } from "./_square.js";
 
 export async function onRequestGet({ env }) {
   const db = getDb(env);
   if (!db) return noDb();
   return json({
     ok: true,
-    checkout_enabled: stripePlatformConfigured(env),
-    connect_enabled: stripePlatformConfigured(env),
-    stripe_publishable_key: env.STRIPE_PUBLISHABLE_KEY || null,
     mail_configured: mailConfigured(env),
+    ...squarePublicConfig(env),
   });
 }

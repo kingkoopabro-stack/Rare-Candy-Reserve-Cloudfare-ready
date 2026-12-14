@@ -23,7 +23,7 @@ export async function onRequestGet({ env, request }) {
   for (const o of (sales || [])) {
     // Fee on item price only; shipping passes through to the seller
     // (they pay the postage); tax never lands in the wallet — it
-    // belongs to the state and is remitted from Stripe/PayPal.
+    // belongs to the state and is remitted from Square/PayPal.
     if (o.status === "paid" || o.status === "shipped") pending += o.amount_cents - Math.round((o.amount_cents * PLATFORM_FEE_PERCENT) / 100) + (o.shipping_cents || 0);
   }
   return json({

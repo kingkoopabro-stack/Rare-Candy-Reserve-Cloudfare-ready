@@ -20,6 +20,39 @@ import {
   VERIFY_TOKEN_TTL_MS,
 } from "./_auth.js";
 
+
+// Heart Rise simple-editor flags (Dec 13 2026, staged) — owner-set
+// age_restricted + starter preset/background name. _lib.js parseTheme
+// strips unknown theme keys, so these live in a lazy table (same
+// pattern as member_blocks in direct-messages.js); no migration run
+// needed, and a missing table reads as "not restricted".
+export async function ensureHreFlags(db) {
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS hre_profile_flags (profile_id INTEGER PRIMARY KEY, age_restricted INTEGER NOT NULL DEFAULT 0, hre_preset INTEGER, hre_bg TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT 0)",
+  ).run();
+}
+export async function hreFlagsFor(db, profileId) {
+  try {
+    await ensureHreFlags(db);
+    const r = await db.prepare("SELECT age_restricted, hre_preset, hre_bg FROM hre_profile_flags WHERE profile_id = ? LIMIT 1").bind(profileId).first();
+    return { age_restricted: !!(r && r.age_restricted === 1), hre_preset: r && r.hre_preset != null ? Number(r.hre_preset) : null, hre_bg: r ? String(r.hre_bg || "") : "" };
+  } catch { return { age_restricted: false, hre_preset: null, hre_bg: "" }; }
+}
+// A viewer may see age-restricted pages only when ID age-verified AND
+// not under 18 by their stored birthday (a typed birthday alone never
+// verifies; it can only ever further restrict).
+export function viewerAdultVerified(row) {
+  if (!row || row.age_verified !== 1) return false;
+  const b = String(row.birthday || "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(b)) {
+    const dob = new Date(b + "T00:00:00Z"), now = new Date();
+    let age = now.getUTCFullYear() - dob.getUTCFullYear();
+    if (now.getUTCMonth() < dob.getUTCMonth() || (now.getUTCMonth() === dob.getUTCMonth() && now.getUTCDate() < dob.getUTCDate())) age--;
+    if (age < 18) return false;
+  }
+  return true;
+}
+
 export async function onRequestGet({ env, request }) {
   const db = getDb(env);
   if (!db) return noDb();
@@ -37,6 +70,7 @@ export async function onRequestGet({ env, request }) {
     const tp = shapeProfile(t);
     tp.recovery_email = ""; tp.pending_email = "";
     tp.payout_method = ""; tp.payout_handle = ""; tp.sms_number = "";
+    Object.assign(tp, await hreFlagsFor(db, t.id));
     return json({ profile: tp, operator_edit: true });
   }
   if (!row) return json({ profile: null });
@@ -53,6 +87,7 @@ export async function onRequestGet({ env, request }) {
   profile.badges = badgeListFor(grants.unlocked);
   profile.is_regular_seller = grants.unlocked.includes("badge:sales-5");
   profile.is_adult_seller = (await adultCreatorIds(db, [row.id])).has(row.id);
+  Object.assign(profile, await hreFlagsFor(db, row.id));
   return json({ profile });
 }
 
@@ -851,6 +886,22 @@ export async function onRequestPost({ env, request }) {
       if (pc.awarded) lucreOut.profile_complete = pc.balance;
     }
   }
+  // Heart Rise flags save (Dec 13 2026): partial — only fields sent
+  // change; the editor posts age_restricted / hre_preset / hre_bg
+  // alongside profile_theme in the same Puck save path.
+  if (row && existing && (typeof a.age_restricted === "boolean" || a.age_restricted === 0 || a.age_restricted === 1 || Number.isInteger(a.hre_preset) || typeof a.hre_bg === "string")) {
+    try {
+      const cur = await hreFlagsFor(db, row.id);
+      const ageR = (typeof a.age_restricted === "boolean" || a.age_restricted === 0 || a.age_restricted === 1) ? (a.age_restricted === true || a.age_restricted === 1 ? 1 : 0) : (cur.age_restricted ? 1 : 0);
+      const preset = Number.isInteger(a.hre_preset) ? Math.max(0, Math.min(20, a.hre_preset)) : cur.hre_preset;
+      const bg = typeof a.hre_bg === "string" ? a.hre_bg.replace(/[<>"']/g, "").slice(0, 40) : cur.hre_bg;
+      await ensureHreFlags(db);
+      await db.prepare(
+        "INSERT INTO hre_profile_flags (profile_id, age_restricted, hre_preset, hre_bg, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id) DO UPDATE SET age_restricted = excluded.age_restricted, hre_preset = excluded.hre_preset, hre_bg = excluded.hre_bg, updated_at = excluded.updated_at",
+      ).bind(row.id, ageR, preset, bg, nowMs()).run();
+    } catch { /* flags table unavailable — theme save still stands */ }
+  }
+  if (row) Object.assign(profileOut, await hreFlagsFor(db, row.id));
   const out = { ok: true, error: null, profile: profileOut, password_pending: passwordPending, recovery_email_pending: recoveryEmailPending, v2_pending: v2Pending, v3_pending: v3Pending, v36_pending: v36Pending, v37_pending: v37Pending, v39_pending: v39Pending, v40_pending: v40Pending, avatar_error: avatarError, banner_error: bannerError, video_error: videoError, music_error: musicError };
   if (operatorEdit) out.operator_edit = true;
   if (Object.keys(lucreOut).length) out.lucre = lucreOut;

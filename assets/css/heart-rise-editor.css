@@ -37,3 +37,42 @@
 .hre-locked{margin-top:8px;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);text-align:center}
 .hre-locked-blur{font-size:44px;filter:blur(3px);opacity:.85;line-height:1.2}
 .hre-censored{filter:blur(18px);pointer-events:none;user-select:none}
+
+/* Dec 14 mobile editor fix: Wix-style dedicated editor, move handles, bottom sheet */
+.hre-editor{background:#14141d;color:#fff}
+.hre-topbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#1b1b24;border-bottom:1px solid #333}
+.hre-topbar button{padding:9px 14px;border-radius:999px;border:1px solid #444;background:#262633;color:#fff;font-weight:800;cursor:pointer;min-height:40px}
+.hre-spacer{flex:1}
+.hre-editor-main{flex:1;display:flex;min-height:0}
+.hre-addpanel{width:230px;flex:0 0 230px;background:#1e1e2a;border-right:1px solid #333;overflow:auto;padding:10px}
+.hre-add-toggle{display:none;width:100%}
+.hre-add-group{margin:0 0 16px}
+.hre-add-group h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.hre-add-group button,.hre-add-group select{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 12px;border-radius:10px;border:1px solid #3a3a4d;background:#262633;color:#fff;cursor:pointer;font-size:15px;min-height:44px}
+.hre-add-label{display:block;font-size:14px;margin-bottom:8px}
+.hre-editor .hre-canvas{flex:1;margin:10px;min-height:0}
+.hre-block{resize:none;overflow:visible;padding:0;cursor:default;touch-action:auto}
+.hre-block-body{padding:10px;overflow:hidden}
+.hre-move{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 10px;background:linear-gradient(90deg,#ff2d95,#7c4dff);color:#fff;font-weight:900;font-size:14px;border-radius:8px 8px 0 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.hre-move:active{cursor:grabbing}
+.hre-block.sel{border-color:#00e5ff;box-shadow:0 0 0 2px rgba(0,229,255,.5)}
+.hre-resize{position:absolute;width:28px;height:28px;border-radius:50%;background:#00e5ff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5);touch-action:none;z-index:3}
+.hre-resize-se{right:-14px;bottom:-14px;cursor:nwse-resize}
+.hre-resize-e{right:-14px;top:50%;margin-top:-17px;cursor:ew-resize}
+.hre-previewing .hre-block{border-color:transparent;background:transparent}
+@media(max-width:760px){
+  .hre{padding:14px 12px}
+  .hre-presets{grid-template-columns:1fr 1fr;gap:8px}
+  .hre-preset{min-height:72px;padding:10px 8px}
+  .hre-preset b{font-size:15px}
+  .hre-dd{font-size:18px;padding:14px 20px;width:100%}
+  .hre-btn{padding:10px 14px;font-size:15px}
+  .hre-editor-main{flex-direction:column}
+  .hre-editor .hre-canvas{margin:8px 8px 64px}
+  .hre-addpanel{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;flex:none;z-index:10000;border-right:0;border-top:2px solid #ff2d95;border-radius:16px 16px 0 0;max-height:56px;overflow:hidden;padding:6px 10px;transition:max-height .25s}
+  .hre-addpanel.open{max-height:62vh;overflow:auto}
+  .hre-add-toggle{display:block;padding:12px;border-radius:999px;border:0;background:linear-gradient(90deg,#ff2d95,#7c4dff);color:#fff;font-weight:900;font-size:16px;min-height:44px;cursor:pointer}
+  .hre-add-body{padding-top:10px}
+  .hre-add-group button{display:inline-block;width:auto;margin:0 6px 8px 0}
+  .hre-topbar button{padding:8px 11px;font-size:14px}
+}

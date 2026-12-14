@@ -225,11 +225,11 @@
       document.getElementById("hre-bg-swatch").style.background = BGS[state.bg][1];
       saveSoon("background applied");
     });
-    document.getElementById("hre-open").addEventListener("click", function () { openCanvas(false); });
+    document.getElementById("hre-open").addEventListener("click", function () { location.href = "vicinova-editor.html"; });
     document.getElementById("hre-edit").addEventListener("click", function () {
       if (window.DWC && DWC.editProfile) DWC.editProfile(); else location.hash = "#/street";
     });
-    document.getElementById("hre-content-btn").addEventListener("click", function () { openCanvas(true); });
+    document.getElementById("hre-content-btn").addEventListener("click", function () { location.href = "vicinova-editor.html#catalogue"; });
     document.getElementById("hre-inbox-btn").addEventListener("click", renderInbox);
     document.getElementById("hre-publish").addEventListener("click", publishLayout);
     document.getElementById("hre-age").addEventListener("change", function (e) { state.ageGate = e.target.checked; saveSoon(state.ageGate ? "age-restricted" : "age restriction off"); });
@@ -238,10 +238,10 @@
   function presetBlocks(i) {
     var names = ["My card shop", "My music", "My creations", "My store", "My nursery", "Your name here"];
     return [
-      { id: newId(), type: "heading", text: names[i] || names[5], href: "#", x: 5, y: 30, w: 45, font: "" },
-      { id: newId(), type: "text", text: "Double-click any block to edit. Drag to move, corner to resize.", href: "#", x: 5, y: 110, w: 50, font: "" },
-      { id: newId(), type: i === 1 ? "subscribe" : "cart", text: i === 1 ? "$5" : "My first item — $10", href: "#", x: 5, y: 200, w: 40, font: "" },
-      { id: newId(), type: "catalogue", text: "My catalogue", href: "#", x: 55, y: 110, w: 40, font: "" }
+      { id: newId(), type: "heading", text: names[i] || names[5], href: "#", x: 5, y: 24, w: 80, font: "" },
+      { id: newId(), type: "text", text: "Hold the ⠿ bar on a block to move it. Corners resize. Double-tap to edit.", href: "#", x: 5, y: 140, w: 85, font: "" },
+      { id: newId(), type: i === 1 ? "subscribe" : "cart", text: i === 1 ? "$5" : "My first item — $10", href: "#", x: 5, y: 270, w: 70, font: "" },
+      { id: newId(), type: "catalogue", text: "My catalogue", href: "#", x: 5, y: 390, w: 80, font: "" }
     ];
   }
   function publishLayout() {
@@ -346,7 +346,6 @@
     });
   }
 
-  /* ---------- canvas ---------- */
   function blockHTML(b) {
     if (b.type === "pic" || b.type === "gif") return '<img src="' + esc(absUrl(b.text) || b.text) + '" alt="">';
     if (b.type === "heading") return "<h2 style='margin:0'>" + esc(b.text) + "</h2>";
@@ -357,109 +356,191 @@
     if (b.type === "catalogue") return "🛍️ <b>" + esc(b.text || "My catalogue") + "</b><br><span class='hre-note'>Your shop items show here on your page.</span>";
     return esc(b.text);
   }
+  /* ---------- canvas: dedicated Wix-style editor (Dec 14 mobile fix) ----------
+     Chris phone feedback: elements were little resize spots, tapping resized,
+     moving was near-impossible, add buttons messed up, giant buttons.
+     Fix: every block gets a big dedicated MOVE handle bar on top (hold-drag
+     that spot to move, 44px touch target); resize lives ONLY on corner
+     handles, visually distinct; add panel neatly grouped (left on desktop,
+     bottom sheet on phone); top bar Save/Preview/Done. No re-render during
+     a drag (the old draw-on-pointerdown detached the element mid-drag). */
+  var ADD_GROUPS = [
+    ["Text", [["heading", "H  Heading"], ["text", "¶  Text"]]],
+    ["Media", [["pic", "🖼️ Image"], ["gif", "🎞️ GIF"]]],
+    ["Buttons & links", [["button", "🔘 Button"], ["link", "🔗 Link"]]],
+    ["Sell", [["cart", "🛒 Cart item"], ["subscribe", "⭐ Subscribe"], ["catalogue", "🛍️ Catalogue"]]]
+  ];
   function openCanvas(showCatalogue) {
     if (document.getElementById("hre-canvas-wrap")) return;
     if (!state.blocks.length) state.blocks = presetBlocks(state.preset == null ? 5 : state.preset);
     var wrap = document.createElement("div");
-    wrap.className = "hre-canvas-wrap"; wrap.id = "hre-canvas-wrap";
+    wrap.className = "hre-canvas-wrap hre-editor"; wrap.id = "hre-canvas-wrap";
     wrap.innerHTML =
-      '<div class="hre-toolbar"><b>✋ Drag &amp; Drop</b>' +
-      ["text", "heading", "button", "link", "pic", "gif", "cart", "subscribe", "catalogue"].map(function (t) {
-        return '<button type="button" data-insert="' + t + '">+ ' + t + "</button>";
-      }).join("") +
-      '<button type="button" id="hre-cat">🛍️ Content</button>' +
-      '<select id="hre-font"><option value="">Font</option>' + Object.keys(FONTS).filter(Boolean).map(function (f) { return '<option value="' + f + '">' + f + "</option>"; }).join("") + "</select>" +
-      '<button type="button" id="hre-wider">↔ Wider</button><button type="button" id="hre-narrower">↔ Narrower</button>' +
-      '<button type="button" id="hre-del">🗑️ Delete selected</button>' +
+      '<div class="hre-topbar"><b>🎨 Vicinova Editor</b>' +
+      '<span id="hre-canvas-status" class="hre-note"></span><span class="hre-spacer"></span>' +
+      '<span id="hre-cartview"></span>' +
+      '<button type="button" id="hre-preview">👁️ Preview</button>' +
       '<button type="button" id="hre-save">💾 Save</button>' +
-      '<button type="button" id="hre-full">🎨 Full Puck editor</button>' +
-      '<button type="button" id="hre-close">✓ Done</button>' +
-      '<span id="hre-cartview"></span><span id="hre-canvas-status" class="hre-note"></span></div>' +
-      '<div class="hre-canvas" id="hre-canvas" style="background:' + esc(BGS[state.bg][1]) + '"></div>';
+      '<button type="button" id="hre-close">✓ Done</button></div>' +
+      '<div class="hre-editor-main">' +
+      '<aside class="hre-addpanel" id="hre-addpanel">' +
+      '<button type="button" class="hre-add-toggle" id="hre-add-toggle" aria-expanded="false">＋ Add to your page</button>' +
+      '<div class="hre-add-body">' +
+      ADD_GROUPS.map(function (g) {
+        return '<div class="hre-add-group"><h4>' + g[0] + "</h4>" + g[1].map(function (it) {
+          return '<button type="button" data-insert="' + it[0] + '">' + it[1] + "</button>";
+        }).join("") + "</div>";
+      }).join("") +
+      '<div class="hre-add-group"><h4>Page</h4>' +
+      '<label class="hre-add-label">🖼️ Background <select id="hre-ed-bg">' +
+      BGS.map(function (b, i) { return '<option value="' + i + '"' + (state.bg === i ? " selected" : "") + ">" + b[0] + "</option>"; }).join("") +
+      "</select></label>" +
+      '<button type="button" id="hre-cat">🛍️ Content catalogue</button>' +
+      '<button type="button" id="hre-full">🎨 Full Puck editor</button></div>' +
+      '<div class="hre-add-group hre-seltools" id="hre-seltools"><h4>Selected block</h4>' +
+      '<p class="hre-note" id="hre-selname">Tap a block, then hold its ⠿ bar to move it.</p>' +
+      '<select id="hre-font"><option value="">Font</option>' + Object.keys(FONTS).filter(Boolean).map(function (f) { return '<option value="' + f + '">' + f + "</option>"; }).join("") + "</select>" +
+      '<button type="button" id="hre-edit-block">✏️ Edit text / link</button>' +
+      '<button type="button" id="hre-wider">↔ Wider</button><button type="button" id="hre-narrower">↔ Narrower</button>' +
+      '<button type="button" id="hre-del">🗑️ Delete selected</button></div>' +
+      "</div></aside>" +
+      '<div class="hre-canvas" id="hre-canvas" style="background:' + esc(BGS[state.bg][1]) + '"></div>' +
+      "</div>";
     document.body.appendChild(wrap);
     var canvas = wrap.querySelector("#hre-canvas");
-    var selected = null;
+    var selected = null, preview = false;
     function cartView() {
       var total = state.cart.reduce(function (sum, item) { var m = /\$([\d.]+)/.exec(item); return sum + (m ? parseFloat(m[1]) : 0); }, 0);
       wrap.querySelector("#hre-cartview").innerHTML = state.cart.length
-        ? "🛒 " + state.cart.length + " item(s) — $" + total.toFixed(2) + ' <button type="button" id="hre-checkout">Checkout</button>' : "";
+        ? "🛒 " + state.cart.length + " — $" + total.toFixed(2) + ' <button type="button" id="hre-checkout">Checkout</button>' : "";
       var co = wrap.querySelector("#hre-checkout");
       if (co) co.addEventListener("click", function () { status("Checkout turns on with Square production — no fake charges. Your cart is saved here."); });
     }
+    function selName() {
+      var el = wrap.querySelector("#hre-selname");
+      if (el) el.textContent = selected != null && state.blocks[selected]
+        ? "Selected: " + state.blocks[selected].type + " — hold its ⠿ bar and drag to move. Corners resize."
+        : "Tap a block, then hold its ⠿ bar to move it.";
+    }
     function draw() {
+      canvas.classList.toggle("hre-previewing", preview);
       canvas.innerHTML = state.blocks.map(function (b, i) {
         return '<div class="hre-block' + (selected === i ? " sel" : "") + '" data-i="' + i +
-          '" style="left:' + b.x + "%;top:" + b.y + "px;width:" + b.w + "%;font-family:" + esc(FONTS[b.font] || "inherit") + '">' + blockHTML(b) + "</div>";
+          '" style="left:' + b.x + "%;top:" + b.y + "px;width:" + b.w + "%;font-family:" + esc(FONTS[b.font] || "inherit") + '">' +
+          (preview ? "" : '<div class="hre-move" data-move="' + i + '" role="button" aria-label="Hold and drag to move" title="Hold and drag to move">⠿ hold to move</div>') +
+          '<div class="hre-block-body">' + blockHTML(b) + "</div>" +
+          (preview ? "" : '<div class="hre-resize hre-resize-se" data-resize="se" aria-label="Drag to resize"></div><div class="hre-resize hre-resize-e" data-resize="e" aria-label="Drag to resize width"></div>') +
+          "</div>";
       }).join("") + (state.ageGate ? '<div class="hre-note" style="position:absolute;bottom:8px;left:12px;color:#fff">🔞 Age-restricted: unverified visitors see this censored.</div>' : "");
       canvas.querySelectorAll(".hre-block").forEach(function (el) {
+        var i = Number(el.getAttribute("data-i"));
         el.addEventListener("pointerdown", function (ev) {
-          if (ev.target.hasAttribute("data-addcart") || ev.target.tagName === "A") return;
-          selected = Number(el.getAttribute("data-i"));
-          var b = state.blocks[selected];
-          var rect = canvas.getBoundingClientRect();
-          var sx = ev.clientX - (b.x / 100) * rect.width, sy = ev.clientY - b.y;
-          var moved = false;
+          if (preview || ev.target.hasAttribute("data-addcart")) return;
+          if (selected !== i) { selected = i; canvas.querySelectorAll(".hre-block").forEach(function (x) { x.classList.toggle("sel", Number(x.getAttribute("data-i")) === i); }); selName(); }
+        });
+        el.addEventListener("dblclick", function () { editBlock(i); });
+        var handle = el.querySelector("[data-move]");
+        if (handle) handle.addEventListener("pointerdown", function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          selected = i; selName();
+          var b = state.blocks[i], rect = canvas.getBoundingClientRect();
+          var startX = ev.clientX, startY = ev.clientY, origX = b.x, origY = b.y, moved = false;
+          handle.setPointerCapture && ev.pointerId != null && handle.setPointerCapture(ev.pointerId);
           function move(e) {
             moved = true;
-            b.x = Math.max(0, Math.min(92, ((e.clientX - sx) / rect.width) * 100));
-            b.y = Math.max(0, e.clientY - sy);
-            el.style.left = b.x + "%"; el.style.top = b.y + "px";
+            b.x = Math.max(0, Math.min(95, origX + ((e.clientX - startX) / rect.width) * 100));
+            b.y = Math.max(0, origY + (e.clientY - startY));
+            el.style.left = b.x + "%"; el.style.top = b.y + "px"; /* size untouched */
           }
           function up() {
             document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up);
-            b.w = Math.max(10, Math.min(100, (el.offsetWidth / rect.width) * 100));
-            draw(); if (moved) saveSoon("layout");
+            if (moved) saveSoon("layout"); draw();
           }
           document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
-          draw();
         });
-        el.addEventListener("dblclick", function () {
-          var b = state.blocks[Number(el.getAttribute("data-i"))];
-          var label = (b.type === "pic" || b.type === "gif") ? "Image/GIF URL (https):" : "Edit text:";
-          var t = prompt(label, b.text); if (t == null) return;
-          b.text = t;
-          if (b.type === "link" || b.type === "button") {
-            var h = prompt("Link URL (https://… or #/route):", b.href || "#");
-            if (h != null) b.href = h;
-          }
-          draw(); saveSoon("block edited");
+        el.querySelectorAll("[data-resize]").forEach(function (rz) {
+          rz.addEventListener("pointerdown", function (ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            selected = i; selName();
+            var b = state.blocks[i], rect = canvas.getBoundingClientRect();
+            var startX = ev.clientX, origW = b.w, moved = false;
+            function move(e) {
+              moved = true;
+              b.w = Math.max(10, Math.min(100, origW + ((e.clientX - startX) / rect.width) * 100));
+              el.style.width = b.w + "%"; /* position untouched */
+            }
+            function up() {
+              document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up);
+              if (moved) saveSoon("resize"); draw();
+            }
+            document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+          });
         });
       });
       canvas.querySelectorAll("[data-addcart]").forEach(function (btn) {
         btn.addEventListener("click", function () { state.cart.push(btn.getAttribute("data-addcart")); saveLocal(); cartView(); });
       });
-      cartView();
+      cartView(); selName();
+    }
+    function editBlock(i) {
+      var b = state.blocks[i]; if (!b) return;
+      var label = (b.type === "pic" || b.type === "gif") ? "Image/GIF URL (https):" : "Edit text:";
+      var t = prompt(label, b.text); if (t == null) return;
+      b.text = t;
+      if (b.type === "link" || b.type === "button") {
+        var h = prompt("Link URL (https://… or #/route):", b.href || "#");
+        if (h != null) b.href = h;
+      }
+      draw(); saveSoon("block edited");
     }
     draw();
+    wrap.querySelector("#hre-add-toggle").addEventListener("click", function () {
+      var p = wrap.querySelector("#hre-addpanel");
+      var open = p.classList.toggle("open");
+      this.setAttribute("aria-expanded", open ? "true" : "false");
+      this.textContent = open ? "－ Close add panel" : "＋ Add to your page";
+    });
     wrap.querySelectorAll("[data-insert]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var t = btn.getAttribute("data-insert");
         var def = { text: "New text", heading: "Heading", button: "Click me", link: "My link",
           pic: SITE + "/images/steady-heart.svg", gif: SITE + "/images/memes/rickroll.gif",
           cart: "Item — $10", subscribe: "$5", catalogue: "My catalogue" }[t];
-        state.blocks.push({ id: newId(), type: t, text: def, href: "#/street", x: 8 + (state.blocks.length % 5) * 6, y: 60 + state.blocks.length * 24, w: 35, font: "" });
+        state.blocks.push({ id: newId(), type: t, text: def, href: "#/street", x: 8 + (state.blocks.length % 5) * 6, y: 60 + state.blocks.length * 24, w: 60, font: "" });
         selected = state.blocks.length - 1;
         draw(); saveSoon(t + " added");
       });
     });
+    wrap.querySelector("#hre-ed-bg").addEventListener("change", function (e) {
+      state.bg = Number(e.target.value); server.bgDirty = true;
+      canvas.style.background = BGS[state.bg][1]; saveSoon("background applied");
+    });
     wrap.querySelector("#hre-font").addEventListener("change", function (e) {
       if (selected != null && state.blocks[selected]) { state.blocks[selected].font = e.target.value; draw(); saveSoon("font"); }
     });
+    wrap.querySelector("#hre-edit-block").addEventListener("click", function () { if (selected != null) editBlock(selected); });
     wrap.querySelector("#hre-wider").addEventListener("click", function () { if (selected != null) { state.blocks[selected].w = Math.min(100, state.blocks[selected].w + 10); draw(); saveSoon("resize"); } });
     wrap.querySelector("#hre-narrower").addEventListener("click", function () { if (selected != null) { state.blocks[selected].w = Math.max(10, state.blocks[selected].w - 10); draw(); saveSoon("resize"); } });
     wrap.querySelector("#hre-del").addEventListener("click", function () {
       if (selected != null) { state.blocks.splice(selected, 1); selected = null; draw(); saveSoon("block deleted"); }
     });
+    wrap.querySelector("#hre-preview").addEventListener("click", function () {
+      preview = !preview; this.textContent = preview ? "✏️ Back to editing" : "👁️ Preview"; draw();
+    });
     wrap.querySelector("#hre-save").addEventListener("click", function () { saveServer("manual save"); });
-    wrap.querySelector("#hre-full").addEventListener("click", function () { saveServer("before Puck").then(function () { wrap.remove(); location.hash = "#/design"; }); });
-    wrap.querySelector("#hre-close").addEventListener("click", function () { saveServer("done"); wrap.remove(); mountRefresh(); });
+    wrap.querySelector("#hre-full").addEventListener("click", function () { saveServer("before Puck").then(function () { wrap.remove(); location.href = "community.html#/design"; }); });
+    wrap.querySelector("#hre-close").addEventListener("click", function () {
+      saveServer("done");
+      if (document.body.hasAttribute("data-hre-editor-page")) { location.href = "community.html"; }
+      else { wrap.remove(); mountRefresh(); }
+    });
     function catalogue() {
       var cat = document.createElement("div"); cat.className = "hre-catalogue";
       var items = state.blocks.filter(function (b) { return b.type === "cart" || b.type === "subscribe" || b.type === "catalogue"; });
       cat.innerHTML = "<h2>🛍️ Content catalogue</h2><p>Your items, pictures and prices — these show on your page. Buyers pay at checkout once Square production is on (6% platform fee, you keep the rest).</p>" +
         '<p>External catalogue (saves bandwidth): <input id="hre-ext" placeholder="https://…" value="' + esc(state.extCatalogue || "") + '" style="padding:8px;border-radius:8px;width:min(420px,90%)"> ' +
         '<button type="button" class="hre-btn" id="hre-ext-add">Add as link block</button></p>' +
-        '<div class="hre-cat-grid">' + (items.length ? items.map(function (b) { return '<div class="hre-cat-item">' + blockHTML(b) + "</div>"; }).join("") : "<p>No items yet — add a + cart or + subscribe block.</p>") + "</div>" +
+        '<div class="hre-cat-grid">' + (items.length ? items.map(function (b) { return '<div class="hre-cat-item">' + blockHTML(b) + "</div>"; }).join("") : "<p>No items yet — add a cart or subscribe block from the Add panel.</p>") + "</div>" +
         '<p><button type="button" class="hre-btn" id="hre-cat-close">← Back to my page</button></p>';
       canvas.appendChild(cat);
       cat.querySelector("#hre-cat-close").addEventListener("click", function () { cat.remove(); });
@@ -467,15 +548,16 @@
         var url = cat.querySelector("#hre-ext").value.trim();
         if (!/^https:\/\//i.test(url)) { status("External catalogue needs an https:// link."); return; }
         state.extCatalogue = url;
-        state.blocks.push({ id: newId(), type: "link", text: "🛍️ Full catalogue", href: url, x: 8, y: 320, w: 40, font: "" });
+        state.blocks.push({ id: newId(), type: "link", text: "🛍️ Full catalogue", href: url, x: 8, y: 320, w: 60, font: "" });
         cat.remove(); draw(); saveSoon("external catalogue linked");
       });
     }
     wrap.querySelector("#hre-cat").addEventListener("click", catalogue);
     if (showCatalogue) catalogue();
+    return wrap;
   }
 
-  function boot() { mount(); loadServer(); }
+  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { loadServer().then(function () { openCanvas(location.hash === "#catalogue"); }); openCanvas(location.hash === "#catalogue"); } else { mount(); loadServer(); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   window.HeartRiseEditor = { mount: mount, openCanvas: openCanvas, renderInbox: renderInbox, saveServer: saveServer, backgrounds: BGS, presets: PRESETS };
 })();

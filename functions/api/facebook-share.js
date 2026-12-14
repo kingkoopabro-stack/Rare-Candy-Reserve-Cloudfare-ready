@@ -1,4 +1,4 @@
-// /api/facebook-share — Heart Rise / Rare Candy Reserve "works with
+// /api/facebook-share — Vicinova / Rare Candy Reserve "works with
 // Facebook" helper (staged, Dec 13 2026). Ally, not competitor.
 //
 // What this endpoint does:
@@ -76,7 +76,7 @@ function pages(env) {
 }
 
 const POSITIONING =
-  "Heart Rise and Rare Candy Reserve work with Facebook — an ally, not a competitor. " +
+  "Vicinova and Rare Candy Reserve work with Facebook — an ally, not a competitor. " +
   "Share your profile, listings, and music to Facebook whenever you choose; nothing is ever posted for you.";
 
 // Only our own site (or a relative path on it) is shareable through
@@ -253,7 +253,7 @@ export async function onRequestPost({ env, request }) {
       return json({ ok: true, queued: true,
         draft: { id: result?.meta?.last_row_id ?? null, ...draft, status: "draft" },
         marketplace_create_url: MARKETPLACE_CREATE,
-        note: "Draft saved on Heart Rise only. Open Marketplace and post it yourself when you're ready — nothing was posted to Facebook." });
+        note: "Draft saved on Vicinova only. Open Marketplace and post it yourself when you're ready — nothing was posted to Facebook." });
     } catch (e) {
       if (/no such table/i.test(String((e && e.message) || e))) {
         return json({ ok: true, queued: false, draft,

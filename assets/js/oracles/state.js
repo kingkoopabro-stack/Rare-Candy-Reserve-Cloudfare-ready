@@ -10,6 +10,7 @@ import { createDex } from './dex.js';
 import { createMallState } from './mall.js';
 import { createTradeState } from './trade.js';
 import { createAvatarState } from './avatar.js';
+import { createMutationLabState, normalizeMutationLab } from './mutation-lab.js';
 import { ensureGender, expForLevel, LEVEL_CAP } from './engine.js';
 
 export const STORAGE_KEY = 'rcr-oracles-v1';
@@ -83,6 +84,9 @@ export function createDefaultState() {
     npcGiftsClaimed: [], // one-time NPC gift ids (Explore, Dec 7 2026) — not farmable
     npcBattles: {}, // overworld NPC challenge record { npcId: { defeated: n } } — rebattle EXP decay + rare-disc claims (Chris, Dec 9 2026)
     story: { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, labHintHeard: false, labFound: false, labIntroSeen: false }, // Breachlings story (Dec 7-9, 2026)
+    // Mutation Lab (Dec 13, 2026): two Breachlings -> a new baby for
+    // 150 Lucre, 7-day cooldown per parent (see mutation-lab.js).
+    mutationLab: createMutationLabState(),
     // Options area (doc v7 §8) — saved per user, apply immediately, no restart.
     options: { ...DEFAULT_OPTIONS },
   };
@@ -157,6 +161,8 @@ export function loadOrCreate(adapter) {
     if (!stored.npcBattles || typeof stored.npcBattles !== 'object') stored.npcBattles = {};
     if (!stored.story || typeof stored.story !== 'object') stored.story = {};
     stored.story = { introSeen: false, neighborMet: false, professorMet: false, tourDone: false, malawarSeen: false, malawarResolved: false, researchTier: 0, labHintHeard: false, labFound: false, labIntroSeen: false, ...stored.story };
+    // Mutation Lab slice for saves from before it existed (Dec 13, 2026).
+    stored.mutationLab = normalizeMutationLab(stored.mutationLab);
     return stored;
   }
   const fresh = createDefaultState();

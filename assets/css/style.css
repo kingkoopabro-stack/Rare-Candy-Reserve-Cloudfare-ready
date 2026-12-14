@@ -1479,7 +1479,7 @@ body.dwc-website-view .dwc-profile-card{display:none !important;}
 .dwc-mode-website .dwc-myspace-only{display:none!important}
 .dwc-mode-myspace .dwc-website-only{display:none!important}
 /* Page preview drawer (2026-11-23) — "Preview my current page" slides in
-   from the side (full-screen on phones) with the Heart Rise banner on top.
+   from the side (full-screen on phones) with the Vicinova banner on top.
    The live preview lives here now, not inline — that is what saves the
    scrolling on mobile. */
 .dwc-preview-page-btn{display:block;width:100%;padding:12px 16px;font-size:16px}
@@ -2107,7 +2107,7 @@ span.dwc-cassette-tape{cursor:default}
 #dwc-about-me{width:100%;min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;resize:vertical}
 /* Page format picker — one click, eight formats. Solid buttons with a
    neon background (2026-11-23) — not pills. The active format gets the
-   bright Heart Rise gradient + a glow; the rest sit on a deep violet
+   bright Vicinova gradient + a glow; the rest sit on a deep violet
    solid so the row reads as buttons, not chips. */
 .dwc-format-picker{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .dwc-format-pill{border:2px solid rgba(168,85,247,.55);background:linear-gradient(135deg,#2b1a4d,#1a1030);color:#f3e8ff;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.4)}
@@ -2144,7 +2144,7 @@ span.dwc-cassette-tape{cursor:default}
 /* ---------- Drag-and-drop page editor (2026-11-23, spec §8) ---------- */
 /* Blocks canvas + blocks. The block's own inline styles (left/top/width/
    opacity/font/size/colour) carry the member's choices; these rules are
-   deliberately light. Palette: Heart Rise violet/pink/cyan. */
+   deliberately light. Palette: Vicinova violet/pink/cyan. */
 .dwc-blocks-canvas{position:relative;width:100%;max-width:1080px;margin:0 auto;min-height:400px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .dwc-block{position:absolute;box-sizing:border-box;min-height:20px;overflow-wrap:anywhere;cursor:move;touch-action:pan-y}
 .dwc-block-selected{outline:2px solid var(--pink);outline-offset:1px;box-shadow:0 0 0 1px var(--violet),0 0 12px rgba(255,45,149,.45)}
@@ -2470,3 +2470,19 @@ html.app-mode .cart-line .qty button{min-width:44px;min-height:44px;font-size:18
 .rcr-crop-status{font-size:14px;font-weight:700;min-height:20px;margin:10px 0 0}
 .rcr-crop-status.ok{color:#39ff88}
 .rcr-crop-status.err{color:#ff5078}
+
+/* Profile visitor fixes (2026-12-11): banner fills its box (no 24px
+   shortfall / preview breakout leak), overlay names stay readable on
+   light banners, cover name wraps instead of truncating. */
+.dwc-banner{max-width:100%;box-sizing:border-box;overflow:hidden;border-radius:14px}
+.dwc-banner>img{width:100%;max-width:100%;box-sizing:border-box}
+.dwc-banner-wide>img{width:100%}
+.dwc-cover-row .dwc-banner{flex:1 1 320px}
+.dwc-cover-name{flex:1 1 220px}
+.dwc-cover-name h2{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2}
+.dwc-website-banner .dwc-website-banner-name,.dwc-header-name,.dwc-header-tag,.dwc-header-user{background:rgba(8,6,18,.62);border-radius:10px;padding:3px 10px;backdrop-filter:blur(2px);max-width:calc(100% - 32px);overflow-wrap:anywhere}
+.dwc-header-tag{max-width:min(560px,calc(100% - 150px))}
+#dwc-fullpreview-page,#dwc-style-preview-page{overflow-x:hidden;max-width:100%}
+#dwc-fullpreview-page .dwc-website .dwc-website-banner,#dwc-style-preview-page .dwc-website .dwc-website-banner{width:100%;max-width:100%;margin-left:0}
+.dwc-myprofile .dwc-profile-row h2{overflow-wrap:anywhere;line-height:1.2}
+@media (max-width:640px){.dwc-header-name{font-size:20px;left:64px}.dwc-header-tag{display:none}.dwc-header-user{left:64px}}

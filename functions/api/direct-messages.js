@@ -279,7 +279,7 @@ export async function onRequestPost({ env, request }) {
     const pay = await squareCreatePayment(env, {
       sourceId, amountCents: lock.price_cents,
       idempotencyKey: ("dm-unlock-" + messageId + "-" + me.id).slice(0, 45),
-      note: "Heart Rise inbox pay-to-unlock (SANDBOX TEST — no real money)",
+      note: "Vicinova inbox pay-to-unlock (SANDBOX TEST — no real money)",
     });
     if (!pay.ok) return json({ ok: false, unlocked: false, payment_status: "square_sandbox_declined", error: pay.error || "Square sandbox declined — nothing was charged." });
     const fee = Math.round(lock.price_cents * 0.06);

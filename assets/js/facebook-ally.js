@@ -1,7 +1,7 @@
 /* ============================================================
-   Heart Rise / Rare Candy Reserve — Facebook Ally (staged, Dec 13 2026)
+   Vicinova / Rare Candy Reserve — Facebook Ally (staged, Dec 13 2026)
    ------------------------------------------------------------
-   POSITIONING (Chris): Heart Rise / Rare Candy Reserve is an ALLY of
+   POSITIONING (Chris): Vicinova / Rare Candy Reserve is an ALLY of
    Facebook, not a competitor. This site works with Facebook.
 
    Hard rules baked into this file:
@@ -101,7 +101,7 @@
   // Accept an absolute https URL on our site (or facebook.com, for
   // sharing a Page) or a site-relative path; return an absolute URL,
   // or "" if it isn't shareable. Hash routes are kept:
-  // community.html#/u/name is a real, shareable Heart Rise profile.
+  // community.html#/u/name is a real, shareable Vicinova profile.
   function absoluteUrl(input) {
     var raw = String(input || "").trim();
     if (!raw) return "";
@@ -162,7 +162,7 @@
   }
 
   var SHARE_LABELS = {
-    profile: "Share my Heart Rise profile on Facebook",
+    profile: "Share my Vicinova profile on Facebook",
     listing: "Share this listing on Facebook",
     music: "Share this music on Facebook",
     page: "Share on Facebook"
@@ -184,7 +184,7 @@
       '<a class="fba-btn fba-btn-share" href="' + esc(href) + '" target="_blank" rel="noopener">' +
       FB_F + "<span>" + esc(label) + "</span></a>" +
       '<p class="fba-note">Opens Facebook\'s own share dialog — you review and post it yourself. ' +
-      "Heart Rise works with Facebook; nothing is posted for you.</p>";
+      "Vicinova works with Facebook; nothing is posted for you.</p>";
     return mount.querySelector("a");
   }
 
@@ -199,7 +199,7 @@
     mount.innerHTML =
       '<div class="fba-card fba-pages">' +
       "<h3>" + FB_F + " Find us on Facebook</h3>" +
-      "<p>Heart Rise and Rare Candy Reserve work with Facebook — follow the Pages for " +
+      "<p>Vicinova and Rare Candy Reserve work with Facebook — follow the Pages for " +
       "drops, live shows, and shop news, and share your profile, listings, and music back to your timeline.</p>" +
       '<ul class="fba-page-list">' +
       items.map(function (p) {
@@ -218,9 +218,9 @@
     if (!mount) return null;
     mount.innerHTML =
       '<div class="fba-card fba-banner">' +
-      "<h3>Heart Rise works with Facebook</h3>" +
+      "<h3>Vicinova works with Facebook</h3>" +
       "<p>We're an ally of Facebook, not a competitor. Keep your friends, Pages, and " +
-      "Marketplace right where they are — Heart Rise just gives your profile, your shop, " +
+      "Marketplace right where they are — Vicinova just gives your profile, your shop, " +
       "and your music a home of their own, with one-tap sharing back to Facebook whenever " +
       "you choose. Nothing is ever posted, liked, or messaged for you.</p>" +
       "</div>";
@@ -290,7 +290,7 @@
         '<button type="button" class="fba-btn fba-btn-login" disabled aria-disabled="true">' +
         FB_F + "<span>Continue with Facebook — coming soon</span></button>" +
         '<p class="fba-note">Facebook sign-in switches on once our Meta app is approved. ' +
-        "Sharing to Facebook and our Page links already work — Heart Rise works with Facebook.</p>";
+        "Sharing to Facebook and our Page links already work — Vicinova works with Facebook.</p>";
       return mount.querySelector("button");
     }
     mount.innerHTML =
@@ -307,12 +307,12 @@
       login({ scope: opts.scope }).then(function (result) {
         btn.disabled = false;
         if (result.ok) {
-          status.textContent = "Connected with Facebook. Welcome to Heart Rise!";
+          status.textContent = "Connected with Facebook. Welcome to Vicinova!";
           if (typeof opts.onLogin === "function") opts.onLogin(result);
         } else if (result.reason === "app_id_unset") {
           status.textContent = "Facebook sign-in isn't switched on yet.";
         } else {
-          status.textContent = "Facebook sign-in was cancelled — no worries, your Heart Rise account works as-is.";
+          status.textContent = "Facebook sign-in was cancelled — no worries, your Vicinova account works as-is.";
         }
       });
     });
@@ -326,7 +326,7 @@
        It is not, and cannot be, the member's full Facebook friend
        list. There is no API for that, and scraping one would violate
        Facebook's terms — we don't.
-     - So this import finds "friends already on Heart Rise" and lets
+     - So this import finds "friends already on Vicinova" and lets
        the member pick who goes in their Top Friends, one tap each.
        Nobody is added automatically.                          */
 
@@ -363,10 +363,10 @@
     opts = opts || {};
     mount.innerHTML =
       '<div class="fba-card fba-friends">' +
-      "<h3>Find Facebook friends on Heart Rise</h3>" +
+      "<h3>Find Facebook friends on Vicinova</h3>" +
       "<p>Facebook only lets an app see friends who <strong>also use that app</strong> and " +
       "agreed to share their friend list with it — so this finds friends who are already " +
-      "on Heart Rise. It can't (and we won't) pull your whole Facebook friend list.</p>" +
+      "on Vicinova. It can't (and we won't) pull your whole Facebook friend list.</p>" +
       (loginConfigured()
         ? '<button type="button" class="fba-btn fba-btn-login">' + FB_F +
           "<span>Find my friends with Facebook</span></button>"
@@ -382,7 +382,7 @@
     var list = mount.querySelector(".fba-friend-list");
     btn.addEventListener("click", function () {
       btn.disabled = true;
-      status.textContent = "Asking Facebook which of your friends are on Heart Rise…";
+      status.textContent = "Asking Facebook which of your friends are on Vicinova…";
       getAppFriends().then(function (result) {
         btn.disabled = false;
         if (!result.ok) {
@@ -390,12 +390,12 @@
           return;
         }
         if (!result.friends.length) {
-          status.textContent = "No Facebook friends on Heart Rise yet. Share your profile " +
+          status.textContent = "No Facebook friends on Vicinova yet. Share your profile " +
             "on Facebook and they'll show up here once they join.";
           list.innerHTML = "";
           return;
         }
-        status.textContent = result.friends.length + " friend(s) already on Heart Rise. " +
+        status.textContent = result.friends.length + " friend(s) already on Vicinova. " +
           "Tap to add someone to your Top Friends — nobody is added automatically.";
         list.innerHTML = result.friends.map(function (f, i) {
           return "<li>" +
@@ -473,7 +473,7 @@
     mount.innerHTML =
       '<div class="fba-card fba-marketplace">' +
       "<h3>Also list it on Facebook Marketplace</h3>" +
-      "<p>Heart Rise works with Facebook, so cross-posting is easy — and it's done by " +
+      "<p>Vicinova works with Facebook, so cross-posting is easy — and it's done by " +
       "<strong>you</strong>, in Marketplace's own flow. Facebook doesn't offer an API to " +
       "create a personal Marketplace listing, so we prep everything and you tap Publish. " +
       "No bots, no auto-posting, nothing against Facebook's rules.</p>" +
@@ -493,7 +493,7 @@
               '<img src="' + esc(src) + '" alt="Listing photo ' + (i + 1) + ' — tap to save" loading="lazy"></a>';
           }).join("") + "</div>" +
           '<p class="fba-note">Tap each photo to open / save it, then upload them in Marketplace in the same order.</p>'
-        : '<p class="fba-note">Add photos to your Heart Rise listing first — Marketplace listings need at least one.</p>') +
+        : '<p class="fba-note">Add photos to your Vicinova listing first — Marketplace listings need at least one.</p>') +
       '<label class="fba-label" for="fba-listing-text">Listing text (edit before copying if you like)</label>' +
       '<textarea id="fba-listing-text" class="fba-textarea" rows="8">' + esc(fullText) + "</textarea>" +
       '<div class="fba-row">' +

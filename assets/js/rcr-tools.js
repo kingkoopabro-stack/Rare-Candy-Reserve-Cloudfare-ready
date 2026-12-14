@@ -20,8 +20,8 @@ function rcrIsSignedIn(){
 function rcrShareRowHTML(){
   var url = encodeURIComponent(location.href);
   var here = rcrIsSignedIn()
-    ? '<button class="btn" type="button" onclick="rcrShareHere()">Share on Heart Rise</button>'
-    : '<a class="btn ghost" href="community.html">Sign in to share on Heart Rise</a>';
+    ? '<button class="btn" type="button" onclick="rcrShareHere()">Share on Vicinova</button>'
+    : '<a class="btn ghost" href="community.html">Sign in to share on Vicinova</a>';
   return '<div class="rcr-share-row">' +
     '<button class="btn" type="button" onclick="rcrCopyLink()">Copy link</button>' +
     '<a class="btn ghost" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=' + url + '">Share on X</a>' +
@@ -37,9 +37,9 @@ window.rcrCopyLink = function(){
   else { prompt("Copy this link:", u); }
 };
 window.rcrShareHere = function(){
-  /* Heart Rise sharing is a post with the page link. We do not fake a
+  /* Vicinova sharing is a post with the page link. We do not fake a
      post — this opens the community page where the member can post it. */
-  alert("Opening Heart Rise — paste the page link into a new post to share it there.");
+  alert("Opening Vicinova — paste the page link into a new post to share it there.");
   location.href = "community.html";
 };
 /* Download a canvas as PNG. */

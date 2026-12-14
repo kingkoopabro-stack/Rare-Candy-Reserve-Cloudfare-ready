@@ -1,9 +1,9 @@
 /* ============================================================
-   Heart Rise / Rare Candy Reserve — Instagram Ally (staged, Dec 13 2026)
+   Vicinova / Rare Candy Reserve — Instagram Ally (staged, Dec 13 2026)
    ------------------------------------------------------------
-   POSITIONING (Chris): Heart Rise / Vita Nova is an ALLY of Facebook
+   POSITIONING (Chris): Vicinova / Vita Nova is an ALLY of Facebook
    and Instagram, not a competitor — a good neighbor that sends people
-   back to their social home, while Heart Rise does the teaching.
+   back to their social home, while Vicinova does the teaching.
    "Cousin of Meta" is an aspiration we say out loud, NOT an
    affiliation claim: we are not Meta, not endorsed by Meta, and this
    file never implies otherwise.
@@ -200,7 +200,7 @@
     el.innerHTML =
       '<section class="iga-card">' +
       "<h3>Add an Instagram post or reel</h3>" +
-      "<p>Paste a link to a <strong>public</strong> post or reel and it shows on your Heart Rise page " +
+      "<p>Paste a link to a <strong>public</strong> post or reel and it shows on your Vicinova page " +
       "in Instagram's own player. Your post stays on Instagram — we never copy it, and if you delete " +
       "it or make it private there, it disappears here too.</p>" +
       '<label class="iga-label" for="iga-url">Instagram link</label>' +
@@ -262,7 +262,7 @@
     el.innerHTML =
       '<section class="iga-card iga-profile">' +
       "<h3>" + esc(opts.label || config.label) + "</h3>" +
-      "<p>Photos, reels, and the day-to-day live on Instagram — Heart Rise is where the lessons and the shop live. " +
+      "<p>Photos, reels, and the day-to-day live on Instagram — Vicinova is where the lessons and the shop live. " +
       "Good neighbors, both ways.</p>" +
       '<div class="iga-row"><a class="iga-btn iga-btn-primary" href="' + esc(url) +
       '" target="_blank" rel="noopener noreferrer">@' + esc(handle) + " on Instagram ↗</a></div>" +

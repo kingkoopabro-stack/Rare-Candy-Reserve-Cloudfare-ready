@@ -14,17 +14,20 @@
 // playFirstHatchIntro() is the DOM overlay and no-ops without a document.
 //
 // Video file: the player takes `videoUrl` as a parameter and defaults to
-// 'assets/media/oracle-net-intro-v3.mp4' (relative to oracle.html). The 77 MB
-// source file lives at
-// files/oracles-vision-work/oracle-net-intro-v3.mp4 and must be copied to
-// new-site-live/assets/media/oracle-net-intro-v3.mp4 at integration time —
-// it is NOT copied by this module and NOT committed by this change.
+// 'assets/media/oracle-net-intro-v3.mp4' (relative to oracle.html).
+// Dec 13, 2026: the 77 MB source (files/oracles-vision-work/) was
+// compressed with ffmpeg (720p, x264 crf28, AAC 128k, faststart) to
+// ~22.7 MB and staged at assets/media/oracle-net-intro-v3.mp4 with a
+// poster frame beside it. Under Cloudflare Pages' 25 MiB per-file limit,
+// but a binary this size bloats git — R2 (or a Pages direct upload) is
+// the preferred home before any push; see VIDEO-MUSIC-AUDIT-DEC13.md.
 
 import { isReducedAnimations } from './options.js';
 
 // --- Seen flag (localStorage for now; DB-backed flag is the follow-up) ---
 export const INTRO_SEEN_KEY = 'rcr-oracles-intro-seen-v1';
 export const INTRO_VIDEO_DEFAULT_URL = 'assets/media/oracle-net-intro-v3.mp4';
+export const INTRO_POSTER_DEFAULT_URL = 'assets/media/oracle-net-intro-v3-poster.jpg';
 
 export function hasSeenIntro(storage) {
   try {
@@ -100,6 +103,8 @@ export function reducedMotionActive(options, matchMediaFn) {
 // there is no document (node / SSR) or no video element can be created.
 export function playFirstHatchIntro({
   videoUrl = INTRO_VIDEO_DEFAULT_URL,
+  posterUrl = INTRO_POSTER_DEFAULT_URL,
+  volume = 0.85,
   onDone = null,
   onSkip = null,
   storage,
@@ -129,6 +134,9 @@ export function playFirstHatchIntro({
     video.src = videoUrl;
     video.controls = false;
     video.playsInline = true;
+    video.preload = 'metadata';
+    if (posterUrl) video.poster = posterUrl;
+    video.volume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.85;
     video.setAttribute('aria-label', 'ORACLE NET intro — enjoy the adventure!');
 
     const skip = doc.createElement('button');
@@ -141,9 +149,39 @@ export function playFirstHatchIntro({
     note.className = 'oracle-intro-note';
     note.textContent = 'A little welcome film for your first hatch — skip it any time.';
 
+    // Mute + volume (Dec 13, 2026): the intro has sound, so give the
+    // player its own controls instead of relying on the device volume.
+    const controls = doc.createElement('div');
+    controls.className = 'oracle-intro-controls';
+    const mute = doc.createElement('button');
+    mute.type = 'button';
+    mute.className = 'oracle-intro-mute';
+    mute.textContent = '🔊 Sound on';
+    mute.setAttribute('aria-label', 'Mute the intro video');
+    mute.setAttribute('aria-pressed', 'false');
+    const vol = doc.createElement('input');
+    vol.type = 'range';
+    vol.className = 'oracle-intro-volume';
+    vol.min = '0'; vol.max = '100'; vol.step = '5';
+    vol.value = String(Math.round(video.volume * 100));
+    vol.setAttribute('aria-label', 'Intro video volume');
+    mute.addEventListener('click', () => {
+      video.muted = !video.muted;
+      mute.textContent = video.muted ? '🔇 Muted' : '🔊 Sound on';
+      mute.setAttribute('aria-pressed', String(video.muted));
+      mute.setAttribute('aria-label', video.muted ? 'Unmute the intro video' : 'Mute the intro video');
+    });
+    vol.addEventListener('input', () => {
+      video.volume = Number(vol.value) / 100;
+      if (video.volume > 0 && video.muted) mute.click();
+    });
+    controls.appendChild(mute);
+    controls.appendChild(vol);
+    controls.appendChild(skip);
+
     overlay.appendChild(video);
     overlay.appendChild(note);
-    overlay.appendChild(skip);
+    overlay.appendChild(controls);
     doc.body.appendChild(overlay);
 
     let done = false;
@@ -182,5 +220,8 @@ export const INTRO_PLAYER_CSS = [
   'background:#1a1a2e;color:#f2f2f8;font:inherit;font-weight:700;cursor:pointer;min-height:44px}',
   '.oracle-intro-skip:hover,.oracle-intro-skip:focus-visible{border-color:#00e5ff;outline:none}',
   '.oracle-intro-note{color:#a9a9c0;font-size:.9rem;margin:0;text-align:center}',
+  '.oracle-intro-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}',
+  '.oracle-intro-mute{padding:10px 14px;border-radius:8px;border:1px solid #2a2a44;background:#1a1a2e;color:#f2f2f8;font:inherit;font-weight:700;cursor:pointer;min-height:44px}',
+  '.oracle-intro-volume{width:140px;min-height:44px;accent-color:#00e5ff}',
   '@media (prefers-reduced-motion:reduce){.oracle-intro-overlay{display:none}}',
 ].join('\n');

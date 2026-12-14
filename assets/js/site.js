@@ -1018,7 +1018,7 @@ function injectChrome(){
     document.body.appendChild(d);
   }
   // (2026-12-05) The header nav is hardcoded in each HTML file
-  // (7 links: Home, Shop, About, Music, Create, Radio, Heart Rise;
+  // (7 links: Home, Shop, About, Music, Create, Radio, Vicinova;
   // Merch / Podcast / Nerd Hub / Chart Prices live in the footer).
   // It is NOT rebuilt here — the per-page navs are the source of truth.
   /* ---------- "18+ ZONE" big neon sign (Do Whatever Community) ----------
@@ -2467,7 +2467,7 @@ function setHeaderSignedOut(btn) {
   var logo = btn.querySelector(".aml-logo");
   var sub = btn.querySelector(".aml-sub");
   if (logo) logo.textContent = "🍬 Make a profile!";
-  if (sub) sub.textContent = "Join the Rise!";
+  if (sub) sub.textContent = "Join Vicinova!";
   btn.href = "community.html";
   if (btn.__dwcSignOut) { btn.removeEventListener("click", headerSignOutHandler); btn.__dwcSignOut = false; }
 }

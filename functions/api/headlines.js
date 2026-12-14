@@ -1,10 +1,10 @@
 // GET /api/headlines — the Community's own most eye-catching posts.
 // Top posts by engagement (hearts × 2 + comments), newest first on ties.
 // Forum + creator posts ONLY. Adult posts are NEVER in Headlines — the
-// 18+ area is separate from YourSpace, so adult content lives only in
+// 18+ area is separate from Vicinova, so adult content lives only in
 // the #/adult area (which fetches kind=adult explicitly). Self-contained:
 // Community posts only, no external news source or API. Used by the
-// #/headlines page and the headlines strip on YourSpace.
+// #/headlines page and the headlines strip on Vicinova.
 // Query: ?device_id= (kept for compatibility) &limit= (default 10, max 25).
 import { json, noDb, getDb, shapePost, badgesForProfiles, profileByDevice, filterVisiblePosts } from "./_lib.js";
 
@@ -24,7 +24,7 @@ export async function onRequestGet({ env, request }) {
   ).all();
   const rows = await filterVisiblePosts(db, caller, (results || []).filter((r) => {
     // Adult posts are NEVER in Headlines — the 18+ area is separate
-    // from YourSpace. Adult content lives only in the #/adult area.
+    // from Vicinova. Adult content lives only in the #/adult area.
     if ((r.kind ?? "forum") === "adult") return false;
     return true;
   }));

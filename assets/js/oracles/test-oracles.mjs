@@ -30,6 +30,7 @@ import { createStoragePod, normalizePod, nextPodUpgrade, upgradePod, podUsed, po
 import { SECRET_LAB_AUDIO_META, secretLabAudioBytes } from './secret-lab-audio.js';
 import { createHash } from 'node:crypto';
 import { shouldPlayIntro, reducedMotionActive, hasSeenIntro, markIntroSeen, clearIntroSeen, INTRO_SEEN_KEY, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
+import { MUTATION_COST_LUCRE, MUTATION_COOLDOWN_MS, MUTATION_CHANCE, MUTATION_TRAITS, STAT_RANGES, createMutationLabState, normalizeMutationLab, parentCooldownRemaining, isParentReady, formatCooldown, contributionSpeciesId, blendName, shinyRateFor, previewFusion, validateFusion, fuseBreachlings } from './mutation-lab.js';
 
 let passed = 0;
 let failed = 0;
@@ -1012,6 +1013,122 @@ console.log('== Battle rules Dec 9 (Chris) ==');
   check('alley vending + lab shutter on town map',
     MAPS.town.rows.some((r) => r.includes('V')) && MAPS.town.rows.some((r) => r.includes('6'))
     && MAPS.town.rows.some((r) => r.includes('a')));
+}
+
+console.log('== Mutation Lab (Dec 13, 2026) ==');
+{
+  const NOW = 1766000000000;
+  const mkState = (lucre = 500) => {
+    const s = createDefaultState();
+    s.lucre = lucre;
+    s.storagePod = { capacity: 12, freeUpgradeUsed: true, upgrades: 3 };
+    const a = createOracleInstance('boulderbit', { id: 'parent-a', attitude: 'Brave', palette: 'Moss Green', rng: mulberry32(11) });
+    const b = createOracleInstance('sparkit', { id: 'parent-b', attitude: 'Curious', palette: 'Volt Yellow', rng: mulberry32(22) });
+    s.oracles = [a, b];
+    s.party = [a.id];
+    return s;
+  };
+  check('mutation constants 150 Lucre / 7d / 12%', MUTATION_COST_LUCRE === 150
+    && MUTATION_COOLDOWN_MS === 7 * 24 * 60 * 60 * 1000 && MUTATION_CHANCE === 0.12);
+  check('default state carries mutationLab slice', eq(createDefaultState().mutationLab, createMutationLabState()));
+  check('normalizeMutationLab repairs junk', eq(normalizeMutationLab(null), createMutationLabState())
+    && normalizeMutationLab({ cooldowns: { x: 'soon', y: NOW }, history: 'no', totalFusions: -3 }).cooldowns.y === NOW
+    && normalizeMutationLab({ cooldowns: { x: 'soon' } }).cooldowns.x === undefined);
+  check('loadOrCreate backfills mutationLab on old saves', (() => {
+    const old = createDefaultState(); delete old.mutationLab;
+    const store = { v: JSON.stringify(old), load() { return JSON.parse(this.v); }, save(s) { this.v = JSON.stringify(s); }, clear() {} };
+    return eq(loadOrCreate(store).mutationLab, createMutationLabState());
+  })());
+  check('formatCooldown', formatCooldown(0) === 'ready' && formatCooldown(45 * 60000) === '45m'
+    && formatCooldown(MUTATION_COOLDOWN_MS) === '7d 0h');
+  check('preview mixes species/type/palette', (() => {
+    const s = mkState(); const p = previewFusion(s.oracles[0], s.oracles[1]);
+    return p.costLucre === 150 && eq(p.speciesOptions.sort(), ['boulderbit', 'sparkit'])
+      && p.paletteBlend === 'Moss Green × Volt Yellow' && p.shinyRate === 1024
+      && p.statRanges.spd[0] <= 8 && p.statRanges.spd[1] >= 14;
+  })());
+  check('shiny odds improve with shiny parents', shinyRateFor({}, {}) === 1024
+    && shinyRateFor({ isShiny: true }, {}) === 256
+    && shinyRateFor({ isShiny: true }, { isShiny: true }) === 64);
+  check('blendName original, never a parent name', (() => {
+    const rng = mulberry32(7);
+    for (let i = 0; i < 200; i++) {
+      const n = blendName('Boulderbit', 'Sparkit', rng);
+      if (n === 'Boulderbit' || n === 'Sparkit' || n.length < 5) return false;
+    }
+    return blendName('Murmlet', 'Murmlet', mulberry32(3)) !== 'Murmlet';
+  })());
+  check('validate: same/unknown/poor/pod-full refuse', (() => {
+    const s = mkState();
+    const poor = mkState(149);
+    const full = mkState(); full.storagePod.capacity = 1; // 1 in pod (parent-b), party holds parent-a
+    return validateFusion(s, 'parent-a', 'parent-a', NOW).reason === 'same-parent'
+      && validateFusion(s, 'parent-a', 'nope', NOW).reason === 'unknown-parent'
+      && validateFusion(poor, 'parent-a', 'parent-b', NOW).reason === 'not-enough-lucre'
+      && validateFusion(full, 'parent-a', 'parent-b', NOW).reason === 'pod-full'
+      && validateFusion(s, 'parent-a', 'parent-b', NOW).ok;
+  })());
+  // Happy path, deterministic rng.
+  const s0 = mkState();
+  const snapshot = JSON.stringify(s0);
+  const res = fuseBreachlings(s0, 'parent-a', 'parent-b', { now: NOW, rng: mulberry32(42) });
+  const baby = res.offspring;
+  check('fusion succeeds, input state untouched', res.ok && JSON.stringify(s0) === snapshot && res.state !== s0);
+  check('cost deducted, parents kept, baby added to box not party', res.state.lucre === 350
+    && res.state.oracles.length === 3 && eq(res.state.party, ['parent-a'])
+    && res.state.oracles.some((o) => o.id === 'parent-a') && res.state.oracles.some((o) => o.id === 'parent-b'));
+  check('baby is level-1 mix of parents', baby.level === 1
+    && ['boulderbit', 'sparkit'].includes(baby.speciesId)
+    && baby.type === getSpecies(baby.speciesId).type
+    && baby.fusion.secondaryType === (baby.speciesId === 'boulderbit' ? 'Jupitar' : 'Terra')
+    && baby.palette === 'Moss Green × Volt Yellow'
+    && baby.name !== 'Boulderbit' && baby.name !== 'Sparkit' && baby.fusion.speciesName === getSpecies(baby.speciesId).name
+    && eq(baby.fusion.parentIds, ['parent-a', 'parent-b']));
+  check('baby stats inside doc ranges (+1 mutation slack), hp/sp full', Object.entries(STAT_RANGES).every(([k, [lo, hi]]) =>
+    baby.stats[k] >= lo - 2 && baby.stats[k] <= hi + 2) // chr tilt may dip 2 under
+    && baby.hp === baby.maxHp && baby.maxHp === maxHpFor(1, baby.stats.end) && baby.sp === baby.maxSp);
+  check('baby growth stats one from each parent species', baby.growthStats.length === 2
+    && baby.growthStats[0] !== baby.growthStats[1]
+    && getSpecies('boulderbit').growthStats.includes(baby.growthStats[0]));
+  check('dex marked owned for baby species', res.state.dex[baby.speciesId]?.owned === true);
+  check('both parents on 7d cooldown, history recorded', !isParentReady(res.state.mutationLab, 'parent-a', NOW)
+    && parentCooldownRemaining(res.state.mutationLab, 'parent-b', NOW) === MUTATION_COOLDOWN_MS
+    && isParentReady(res.state.mutationLab, 'parent-a', NOW + MUTATION_COOLDOWN_MS)
+    && res.state.mutationLab.totalFusions === 1 && res.state.mutationLab.history[0].offspringId === baby.id);
+  check('refuse while cooling down, allow after 7d', (() => {
+    const again = fuseBreachlings(res.state, 'parent-a', 'parent-b', { now: NOW + 1000, rng: mulberry32(1) });
+    const later = fuseBreachlings(res.state, 'parent-a', 'parent-b', { now: NOW + MUTATION_COOLDOWN_MS, rng: mulberry32(1) });
+    return !again.ok && again.reason === 'parent-cooling-down' && again.state === res.state
+      && later.ok && later.state.lucre === 200 && later.state.mutationLab.totalFusions === 2;
+  })());
+  check('evolved parent contributes base form', (() => {
+    const s = mkState();
+    s.oracles[0] = createOracleInstance('briarback', { id: 'parent-a', rng: mulberry32(5) });
+    return contributionSpeciesId(s.oracles[0]) === 'sproutle'
+      && previewFusion(s.oracles[0], s.oracles[1]).speciesOptions.includes('sproutle');
+  })());
+  // Bot sweep: 400 fusions — distribution + invariants every time.
+  {
+    let mutations = 0; let shinies = 0; let speciesA = 0; let okAll = true;
+    for (let i = 0; i < 400; i++) {
+      const s = mkState(1000);
+      if (i % 2 === 0) { s.oracles[0].isShiny = true; s.oracles[1].isShiny = true; }
+      const r = fuseBreachlings(s, 'parent-a', 'parent-b', { now: NOW + i, rng: mulberry32(1000 + i) });
+      const b = r.offspring;
+      if (!r.ok || !b || r.state.lucre !== 850 || b.level !== 1
+        || !['boulderbit', 'sparkit'].includes(b.speciesId)
+        || !ATTITUDES.some((a) => a.name === b.attitude)
+        || (b.fusion.mutation && !MUTATION_TRAITS.some((t) => t.id === b.fusion.mutation.id))) okAll = false;
+      if (r.mutation) mutations += 1;
+      if (b?.isShiny) shinies += 1;
+      if (b?.speciesId === 'boulderbit') speciesA += 1;
+    }
+    console.log(`   mutation bot sweep: mutations ${mutations}/400, shinies ${shinies}/400 (half two-shiny-parent), parent-A species ${speciesA}/400`);
+    check('bot sweep invariants hold 400/400', okAll);
+    check('mutation rate near 12%', mutations > 24 && mutations < 80, `${mutations}`);
+    check('species coin-flip near 50/50', speciesA > 150 && speciesA < 250, `${speciesA}`);
+    check('shiny parents pass sparkle down (some shinies in sweep)', shinies >= 1, `${shinies}`);
+  }
 }
 
 console.log(`\n${passed} passed, ${failed} failed.`);

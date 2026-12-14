@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Breachlings — Rare Candy Reserve">
 <meta name="twitter:description" content="Breachlings — raise the Aeons who broke the firewall. Collect them, train them, battle them, trade them, or just sell them.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=editor26">
+<link rel="stylesheet" href="assets/css/style.css?v=vicinova1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -236,6 +236,7 @@ body.area-overlay-open{overflow:hidden}
 .scenery--trade{background:linear-gradient(160deg,#0f766e,#134e4a 60%,#0b2e2a)}
 .scenery--options{background:linear-gradient(180deg,#475569,#1e293b 70%,#0f172a)}
 .scenery--explore{background:linear-gradient(180deg,#7ec8f7,#a8dff7 45%,#5da244)}
+.scenery--mutation{background:radial-gradient(420px 200px at 25% -10%,rgba(74,222,128,.45),transparent 70%),radial-gradient(360px 200px at 85% 0%,rgba(168,85,247,.4),transparent 70%),linear-gradient(180deg,#123524,#0a1f16 60%,#07150e)}
 .area-overlay__scenery::before{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.28));z-index:1}
 
 /* Mall walk-in (Dec 6, 2026) — Hawkins's alley storyboard, integrated:
@@ -891,13 +892,13 @@ body.oracle-anim-reduced .mall-purse__coin,body.oracle-anim-reduced .mall-celebr
       <a href="create.html" data-page="create">Create</a>
       <a href="podcast.html" data-page="podcast">Podcast</a>
       <a href="radio.html" data-page="radio">VNR</a>
-      <a href="community.html" data-page="community">Heart Rise</a>
+      <a href="community.html" data-page="community">Vicinova</a>
       <a href="nerd.html" data-page="nerd">Nerd Hub</a>
       <a href="chart-prices.html" data-page="chart">Chart Prices <span class="dwc-chart-dollar">$</span></a>
       
     </nav>
     <div class="head-actions">
-      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join the Rise!</span></a>
+      <a class="aml-btn" data-dwc-header-btn href="community.html"><span class="aml-logo">🍬 Make a profile!</span><span class="aml-sub">Join Vicinova!</span></a>
       <script>/* (2026-11-30, QA #13) pre-paint header: apply the cached sign-in before the page paints, so a signed-in member never sees "Make a profile!" flash. site.js re-verifies it by fetch at boot. */(function(){try{var d=localStorage.getItem("dwc-device-id"),u=localStorage.getItem("dwc-header-user");if(!d||!u)return;var b=document.querySelector("[data-dwc-header-btn]");if(!b)return;var l=b.querySelector(".aml-logo"),s=b.querySelector(".aml-sub");if(l)l.textContent="\uD83D\uDC4B Sign out";if(s)s.textContent="@"+u;b.href="#";b.__dwcSignOut=true;b.addEventListener("click",function(e){e.preventDefault();try{localStorage.removeItem("dwc-device-id");localStorage.removeItem("dwc-header-user");}catch(err){}location.reload();});}catch(e){}})();</script>
       <button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
     </div>
@@ -945,6 +946,7 @@ body.oracle-anim-reduced .mall-purse__coin,body.oracle-anim-reduced .mall-celebr
     <a class="wood-sign" data-route="ranch" href="#/ranch">Ranch</a>
     <a class="wood-sign" data-route="mall" href="#/mall">Mall</a>
     <a class="wood-sign" data-route="trade" href="#/trade">Trade &amp; Sell</a>
+    <a class="wood-sign" data-route="mutation" href="#/mutation">🧬 Mutation Lab</a>
     <a class="wood-sign" data-route="options" href="#/options">Options</a>
   </nav>
   <!-- Dec 6, 2026 — area overlay: menu buttons NAVIGATE here. Each area opens
@@ -992,7 +994,7 @@ body.oracle-anim-reduced .mall-purse__coin,body.oracle-anim-reduced .mall-celebr
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=dec13sq"></script>
-<script type="module" src="assets/js/oracles/ui.js?v=22"></script>
+<script src="assets/js/site.js?v=vicinova1"></script>
+<script type="module" src="assets/js/oracles/ui.js?v=23"></script>
 </body>
 </html>

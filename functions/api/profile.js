@@ -21,7 +21,7 @@ import {
 } from "./_auth.js";
 
 
-// Heart Rise simple-editor flags (Dec 13 2026, staged) — owner-set
+// Vicinova simple-editor flags (Dec 13 2026, staged) — owner-set
 // age_restricted + starter preset/background name. _lib.js parseTheme
 // strips unknown theme keys, so these live in a lazy table (same
 // pattern as member_blocks in direct-messages.js); no migration run
@@ -886,7 +886,7 @@ export async function onRequestPost({ env, request }) {
       if (pc.awarded) lucreOut.profile_complete = pc.balance;
     }
   }
-  // Heart Rise flags save (Dec 13 2026): partial — only fields sent
+  // Vicinova flags save (Dec 13 2026): partial — only fields sent
   // change; the editor posts age_restricted / hre_preset / hre_bg
   // alongside profile_theme in the same Puck save path.
   if (row && existing && (typeof a.age_restricted === "boolean" || a.age_restricted === 0 || a.age_restricted === 1 || Number.isInteger(a.hre_preset) || typeof a.hre_bg === "string")) {

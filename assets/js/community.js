@@ -1137,7 +1137,7 @@ function fileDownloadUrl(url) {
 
 // ---------- routing ----------
 var NAV = [
-  ["street", "💗 Heart Rise"], ["inbox", "📨 Inbox"], ["chat", "💬 Live Chat"], ["market", "Flea Market"],
+  ["street", "💗 Vicinova"], ["inbox", "📨 Inbox"], ["chat", "💬 Live Chat"], ["market", "Flea Market"],
   // ["trade", "⇄ Up for Trade"], // HIDDEN 2026-11-21 — trade system not built yet; re-add this line to bring the button back.
   ["flea", "🔨 Auction House"], ["cardcheck", "🔍 Card Check"],
   ["adult", "🌙 After Dark 18+"], ["find", "✨ Find Seller / Buyer"], ["headlines", "🔥 Headlines"], ["receipts", "🧾 My receipts"], ["orders", "📦 My Orders"], ["payouts", "💰 Payouts"],
@@ -6448,7 +6448,7 @@ function aboutMeAppendCss(css) {
 // or loses saved settings; it only changes which sections show, their
 // order, and the arrangement.
 var PAGE_FORMATS = [
-  { id: "social", name: "Social", icon: "👥", desc: "Heart Rise — a social profile: about, feed, friends, photos. The modernized default. Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances." },
+  { id: "social", name: "Social", icon: "👥", desc: "Vicinova — a social profile: about, feed, friends, photos. The modernized default. Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances." },
   { id: "seller", name: "Seller", icon: "🛒", desc: "Your page as a shop — what you sell and your ratings first, like an eBay profile." },
   { id: "website", name: "Website", icon: "🌐", desc: "Your page as a personal website — your own content first, links, about." },
   { id: "blog", name: "Blog", icon: "📝", desc: "A blog — your videos and posts first, long reads with pictures between the paragraphs, and your code box front and centre for the layout." },
@@ -7635,8 +7635,8 @@ function renderView() {
   viewStreet(el);
 }
 
-// ---------- Heart Rise (The Street) ----------
-// ---------- Heart Rise (The Street) ----------
+// ---------- Vicinova (The Street) ----------
+// ---------- Vicinova (The Street) ----------
 // Feed redesign (v3.14) — the feed sits directly below the profile
 // card: profile at the top, feed right underneath, composer at the top
 // of the feed. The big hero stays on the page shell (compact), and the
@@ -7670,9 +7670,9 @@ async function viewStreet(el) {
     "</div></div>" +
     '<div id="dwc-feed"><p style="color:var(--muted)">Loading posts…</p></div>' +
     '<div id="dwc-tags"><p style="color:var(--muted)">Loading tags…</p></div>' +
-    '<details class="card dwc-how"><summary><strong>How Heart Rise works — read this first</strong></summary><p style="margin:8px 0 0">Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances.</p><ul class="dwc-rules-list">' +
+    '<details class="card dwc-how"><summary><strong>How Vicinova works — read this first</strong></summary><p style="margin:8px 0 0">Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances.</p><ul class="dwc-rules-list">' +
     "<li><strong>List it free, sell it fair</strong> — listing costs nothing; a fair 6% cut on a sale keeps the street running.</li>" +
-    "<li><strong>Sell anything legal</strong> — not just cards. Adult content lives in its own separate 18+ area (🌙 After Dark), never mixed into Heart Rise — and only if you’ve proved your age (see Rules &amp; After Dark).</li>" +
+    "<li><strong>Sell anything legal</strong> — not just cards. Adult content lives in its own separate 18+ area (🌙 After Dark), never mixed into Vicinova — and only if you’ve proved your age (see Rules &amp; After Dark).</li>" +
     "<li><strong>Ask &amp; learn</strong> — post on any topic, tag it so people can find it, and heart the good stuff (❤️ hearts only — no downvotes here).</li>" +
     "<li><strong>One account per person</strong>, and 🚩 Report on any post sends an alert to the owner.</li></ul>" +
     '<p><button type="button" class="btn ghost small" onclick="DWC.go(\'rules\')">Read the full rules →</button></p></details>' +
@@ -7736,7 +7736,7 @@ async function viewStreet(el) {
 // The Community's own most eye-catching posts, ranked by engagement
 // (hearts × 2 + comments). Community posts only — no outside news.
 // Adult posts are NEVER in Headlines — the 18+ area is separate from
-// Heart Rise (the endpoint excludes kind=adult entirely).
+// Vicinova (the endpoint excludes kind=adult entirely).
 function headlineCardHTML(h) {
   return '<article class="card dwc-headline" onclick="DWC.go(\'post/' + h.id + '\')" style="cursor:pointer" role="link" tabindex="0" onkeydown="if(event.key===\'Enter\')DWC.go(\'post/' + h.id + '\')">' +
     '<div class="dwc-headline-eng">🔥 ' + (h.engagement || 0) + ' · ❤️ ' + (h.score || 0) + ' · 💬 ' + (h.comment_count || 0) + "</div>" +
@@ -7763,7 +7763,7 @@ async function loadHeadlinesStrip() {
     '<p style="margin:8px 0 0"><button type="button" class="btn ghost small" onclick="DWC.go(\'headlines\')">See all headlines →</button></p></section>';
 }
 async function viewHeadlines(el) {
-  el.innerHTML = '<section class="card"><h2 class="dwc-neon-head" style="margin-top:0">🔥 Headlines</h2><p style="color:var(--muted)">Heart Rise’s own most eye-catching posts — ranked by hearts and comments. No outside news, just what the street is shouting about.</p></section><div id="dwc-headlines-list"><p style="color:var(--muted)">Loading headlines…</p></div>';
+  el.innerHTML = '<section class="card"><h2 class="dwc-neon-head" style="margin-top:0">🔥 Headlines</h2><p style="color:var(--muted)">Vicinova’s own most eye-catching posts — ranked by hearts and comments. No outside news, just what the street is shouting about.</p></section><div id="dwc-headlines-list"><p style="color:var(--muted)">Loading headlines…</p></div>';
   var data = await apiGet("/headlines?device_id=" + encodeURIComponent(deviceId()) + "&limit=10");
   var list = (data && data.headlines) || [];
   state.headlines = list;
@@ -8033,7 +8033,7 @@ async function viewThread(el, postId) {
   var data = await postP;
   var p = data && data.post;
   if (!p) {
-    el.innerHTML = '<div class="note">That post is gone, or it’s in the 18+ area and this account isn’t age-verified.</div><p><button type="button" class="btn ghost" onclick="DWC.go(\'street\')">← Back to Heart Rise</button></p>';
+    el.innerHTML = '<div class="note">That post is gone, or it’s in the 18+ area and this account isn’t age-verified.</div><p><button type="button" class="btn ghost" onclick="DWC.go(\'street\')">← Back to Vicinova</button></p>';
     return;
   }
   window.__dwcThreadKind = p.kind;
@@ -9673,10 +9673,10 @@ function gbFrameColors(th) {
 // comments + heart). GB/GBA frames render a handheld around the
 // picture instead of a round ring.
 // No profile picture (never set, or the pfp photo was deleted): the
-// Heart Rise placeholder avatar (2026-11-23) — the ONE fallback
-// everywhere a member has no photo: the Heart Rise symbol itself
+// Vicinova placeholder avatar (2026-11-23) — the ONE fallback
+// everywhere a member has no photo: the Vicinova symbol itself
 // (images/heart-rise-official.webp), just the image. Chris's call:
-// the RCR mark placeholder is out; the Heart Rise symbol is the
+// the RCR mark placeholder is out; the Vicinova symbol is the
 // default picture now. It replaces the Vita Nova logo in the big
 // picture slot and the 🍬 emoji span in lists, and fills the spots
 // that used to render nothing at all. .dwc-avatar-none /
@@ -11896,7 +11896,7 @@ async function viewAdult(el) {
         ? '<img src="' + esc(wimg) + '" alt="Welcome to the 18+ area" class="dwc-welcome-img">'
         : '<div class="dwc-welcome-slot"><p>🌙</p><p><strong>Welcome picture slot</strong></p><p style="font-size:13px;color:var(--muted)">Chris uploads his own welcome picture here. The slot is empty until he does — no stock photo.</p></div>') +
       '<p>This area is for age-verified members only. A typed birthday alone is never enough — a real photo ID check is what opens the door.</p>' +
-      '<p class="dwc-review-note">🔒 <strong>Your ID is safe here.</strong> Joining Heart Rise is free, and selling regular stuff never needs an ID — ID is only for adult content and digital assets. When you do verify, your ID photo goes into a private vault for Chris to check, and it is permanently deleted the moment he approves or rejects it. Nothing is stored — no photo, no ID number, no birthdate. The only thing kept is a simple ‘age verified’ mark on your account.</p>' +
+      '<p class="dwc-review-note">🔒 <strong>Your ID is safe here.</strong> Joining Vicinova is free, and selling regular stuff never needs an ID — ID is only for adult content and digital assets. When you do verify, your ID photo goes into a private vault for Chris to check, and it is permanently deleted the moment he approves or rejects it. Nothing is stored — no photo, no ID number, no birthdate. The only thing kept is a simple ‘age verified’ mark on your account.</p>' +
       (st && st.pending ? '<p class="dwc-info">🕐 Your ID is waiting for review — Chris reviews every ID himself.</p>' : "") +
       "</section>" +
       DFM_HTML +
@@ -13690,7 +13690,7 @@ window.DWC = {
         "The shop is still running a quick database update; try saving again later." + avatarNote + bannerNote + videoNote + musicNote + pwNote + recNote);
     } else {
       // Build 5 — an operator edit names the member whose page saved.
-      setNotice((state.adminEditingMemberId ? "Saved @" + data.profile.username + "’s page." : (isNew ? "Welcome to Heart Rise, @" + data.profile.username + " — you're on." : "Profile saved.")) + avatarNote + bannerNote + videoNote + musicNote + pwNote + recNote);
+      setNotice((state.adminEditingMemberId ? "Saved @" + data.profile.username + "’s page." : (isNew ? "Welcome to Vicinova, @" + data.profile.username + " — you're on." : "Profile saved.")) + avatarNote + bannerNote + videoNote + musicNote + pwNote + recNote);
     }
     // The save went through — clear the unsaved-changes state on the
     // form that's on screen right now, so "Profile saved." never sits

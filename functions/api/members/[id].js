@@ -29,7 +29,7 @@ export async function onRequestGet({ env, request, params }) {
   if (isAdultCreator && !canViewAdult) {
     return json({ member: null, gated: true, gate_reason: "adult_creator", username: row.username });
   }
-  // Owner age-restricted flag (Dec 13 2026, Heart Rise editor): the
+  // Owner age-restricted flag (Dec 13 2026, Vicinova editor): the
   // owner ticked "age-restrict my page" — unverified / under-18
   // viewers get the gate, no profile details leak. Owner + operator
   // + ID-verified 18+ pass. Server-enforced here, not client blur.

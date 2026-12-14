@@ -1,6 +1,6 @@
-// /api/instagram-embed — Heart Rise / Rare Candy Reserve "works with
+// /api/instagram-embed — Vicinova / Rare Candy Reserve "works with
 // Instagram" helper (staged, Dec 13 2026). Ally, not competitor:
-// Facebook and Instagram stay the social home; Heart Rise is the
+// Facebook and Instagram stay the social home; Vicinova is the
 // teaching layer that links back to them.
 //
 // What this endpoint does:
@@ -45,8 +45,8 @@ const OEMBED_ENDPOINT = "https://graph.facebook.com/v21.0/instagram_oembed";
 const DEFAULT_HANDLE = "steadyheartmusic";
 
 const POSITIONING =
-  "Heart Rise and Rare Candy Reserve work with Instagram and Facebook — allies, not competitors. " +
-  "Your posts stay on Instagram in Instagram's own player; Heart Rise is where the teaching happens.";
+  "Vicinova and Rare Candy Reserve work with Instagram and Facebook — allies, not competitors. " +
+  "Your posts stay on Instagram in Instagram's own player; Vicinova is where the teaching happens.";
 
 function cleanText(value, max) {
   return String(value == null ? "" : value).replace(/\0/g, "").trim().slice(0, max);

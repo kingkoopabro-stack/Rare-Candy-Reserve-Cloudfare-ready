@@ -15,7 +15,7 @@ import {
   applyInfatuation,
 applyConsumableEffect } from './engine.js';
 import { BAG_MAX_SLOTS, ITEM_DEFS, CONSUMABLES, consumableEffect, slotsUsed, useItem, removeItem, addItem } from './bag.js';
-import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
+import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, musicVolume, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
 import { WREN_LINES, wrenLine } from './data/wren.js';
 import { SPECIES, SKILL_STAT, getSpecies } from './data/species.js';
 import { getAttitude } from './data/attitudes.js';
@@ -33,6 +33,7 @@ import { createAvatarState, avatarSvg, avatarEditorHtml, avatarEnlargeHtml, owns
 import { PLATFORM_FEE_RATE, SALE_CURRENCIES, feeFor, sellerReceives, SAMPLE_TRADERS, sampleCounterpartyId, createTradeState, createListing, cancelListing, markListingSold, validateSwap, createSwapOffer, acceptSwapOffer, declineSwapOffer, cancelSwapOffer } from './trade.js';
 import { MALL_WALKIN_DEFS_SVG, MALL_WALKIN_SCENES, MALL_SHOP_SIGNS, MALL_LOCKED_NOTES, mallFacadeSvg } from './mall-walkin-scenes.js';
 import { shouldPlayIntro, playFirstHatchIntro, hasSeenIntro, reducedMotionActive, INTRO_PLAYER_CSS, INTRO_VIDEO_DEFAULT_URL } from './intro-player.js';
+import { MUTATION_COST_LUCRE, MUTATION_CHANCE, normalizeMutationLab, parentCooldownRemaining, formatCooldown, previewFusion, validateFusion, fuseBreachlings } from './mutation-lab.js';
 import {
   DAILY_CHR_BUDGET_HOURS, RANCH_CHR_CAP, FAMILIARITY_LEARN_AT, chrGain, familiarityGain,
   ranchExpPerHour, rollVibeSkillPickup, learnSkill, vibeCheck, formatElapsed, fullHours,
@@ -70,6 +71,7 @@ if (typeof state.displayOracleId !== 'string') state.displayOracleId = null; // 
 if (state.avatar === undefined) state.avatar = null; // player trainer avatar (avatar.js) — null = default
 if (!state.dex) state.dex = {};
 if (!state.care) state.care = {}; // { [oracleId]: { feed: ms, play: ms, rest: ms } }
+state.mutationLab = normalizeMutationLab(state.mutationLab); // Mutation Lab (Dec 13, 2026)
 
 function save() { LocalStorageAdapter.save(state); syncStateSoon(); }
 
@@ -259,6 +261,7 @@ const AREA_SCENERY = {
   trade: { label: 'Trade & Sell', blurb: 'Pass a captured spirit to another user.', dressing: '🤝', cls: 'scenery--trade', arrival: 'A busy little market corner — Aeons change hands here, for Lucre or for real money.' },
   explore: { label: 'Explore — Lantern Hollow', blurb: 'Your room, your street, tall grass full of wild Aeons.', dressing: '🧭', cls: 'scenery--explore', arrival: 'Morning in Lantern Hollow. Your house, the Mall down the path, and grass that rustles like it knows your name.' },
   options: { label: 'Options', blurb: 'Music, animations, notifications — tune it all here.', dressing: '⚙️', cls: 'scenery--options', arrival: 'A quiet side room with all the dials — music, motion, and how your Aeon follows you.' },
+  mutation: { label: 'Mutation Lab', blurb: 'Two Breachlings, one brand-new baby — parents keep living their lives.', dressing: '🧬', cls: 'scenery--mutation', arrival: 'Warm glass tanks bubble softly. Two parents, one new little life — nobody gets consumed, everybody rests after.' },
 };
 
 // Wren first-visit talk bubble (Dec 6, 2026): shows once per user, replayable
@@ -398,7 +401,7 @@ async function maybePlayIntro(isFirstHatch) {
     document.head.appendChild(style);
     introCssInjected = true;
   }
-  playFirstHatchIntro(); // not awaited — the hatch result shows underneath
+  playFirstHatchIntro({ volume: musicVolume(state.options) }); // not awaited — hatch shows underneath
 }
 
 // Ranch field mood (Dec 6, 2026) — derived from EXISTING fields only:
@@ -1071,6 +1074,10 @@ function renderOptions() {
     <p class="muted">Settings save per user and apply immediately — no restart, no reload.</p>
     ${rows}
     <div class="toggle-row">
+      <div><strong>Music volume</strong><p class="muted">How loud the area, battle, lab and tour music plays. 0% mutes it; the Music toggle above still turns it fully off.</p></div>
+      <label><input type="range" min="0" max="100" step="5" value="${Math.round(musicVolume(state.options) * 100)}" data-option-music-volume aria-label="Music volume"> <span data-option-music-volume-val>${Math.round(musicVolume(state.options) * 100)}%</span></label>
+    </div>
+    <div class="toggle-row">
       <div><strong>Game Boy controls opacity</strong><p class="muted">How see-through the Explore D-pad / A / B / START / SELECT overlay is. Lower = more of the town shows through.</p></div>
       <label><input type="range" min="15" max="100" step="5" value="${Math.round((state.options.gbOpacity ?? 0.55) * 100)}" data-option-gb-opacity aria-label="Game Boy controls opacity"> <span data-option-gb-opacity-val>${Math.round((state.options.gbOpacity ?? 0.55) * 100)}%</span></label>
     </div>
@@ -1257,7 +1264,7 @@ function startBattleMusic() {
   if (!ctx) return;
   stopBattleMusic(); // never stack loops — stop the old one first
   battleMusicMaster = ctx.createGain();
-  battleMusicMaster.gain.value = 0.5;
+  battleMusicMaster.gain.value = 0.5 * musicVolume(state.options);
   battleMusicMaster.connect(ctx.destination);
   battleMusicStep = 0;
   battleMusicNextTime = ctx.currentTime + 0.06;
@@ -2821,6 +2828,69 @@ function renderTrade() {
   ${pastSwaps.length ? `<p class="muted">Past offers: ${pastSwaps.map((s) => `${esc(s.counterpartyName)} — ${esc(s.status)}`).join(' · ')}</p>` : ''}`;
 }
 
+// --- Mutation Lab (#/mutation, Dec 13, 2026) — two Breachlings -> a new
+// baby. All rules live in mutation-lab.js; this only renders + calls it.
+let mutationUi = { picks: [], message: '', lastBabyId: null };
+function renderMutationLab() {
+  const now = Date.now();
+  mutationUi.picks = mutationUi.picks.filter((id) => state.oracles.some((o) => o.id === id));
+  const [pickA, pickB] = mutationUi.picks.map((id) => state.oracles.find((o) => o.id === id));
+  const preview = pickA && pickB ? previewFusion(pickA, pickB) : null;
+  const check = pickA && pickB ? validateFusion(state, pickA.id, pickB.id, now) : null;
+  const baby = mutationUi.lastBabyId ? state.oracles.find((o) => o.id === mutationUi.lastBabyId) : null;
+  const reasonText = {
+    'same-parent': 'Pick two different Breachlings.',
+    'unknown-parent': 'One of those Breachlings is not in your collection anymore.',
+    'not-enough-lucre': `You hold ${state.lucre} Lucre — a fusion costs ${MUTATION_COST_LUCRE}.`,
+    'parent-cooling-down': 'A parent is still resting from its last fusion (7-day cooldown).',
+    'pod-full': `Your storage pod is full (${podUsed(state)}/${podCapacity(state)}) — free a spot or upgrade the pod first, so the baby has somewhere to land.`,
+  };
+  const parentCard = (o) => {
+    const remaining = parentCooldownRemaining(state.mutationLab, o.id, now);
+    const picked = mutationUi.picks.includes(o.id);
+    const slot = mutationUi.picks.indexOf(o.id);
+    return `<article class="neon-card oracle-card">
+      ${spriteHtml(o, 'md')}
+      <h3>${esc(o.nickname || o.name)}${genderMarkerHtml(o)} ${o.isShiny ? '<span title="Shiny">★</span>' : ''}</h3>
+      <p>${esc(o.type)} · Lv ${o.level} · ${esc(o.attitude)} · ${esc(o.palette || '')}</p>
+      <p class="muted">${remaining > 0 ? `Resting — ready in ${formatCooldown(remaining)}` : 'Ready to fuse'}</p>
+      <p><button class="btn ${picked ? '' : 'ghost'}" data-mutation-pick="${esc(o.id)}" type="button" ${remaining > 0 && !picked ? 'disabled' : ''}>${picked ? `Parent ${slot === 0 ? 'A' : 'B'} ✓ (tap to unpick)` : 'Pick as parent'}</button></p>
+    </article>`;
+  };
+  return `
+  <h2>🧬 Mutation Lab</h2>
+  <p class="muted">Pick <strong>two</strong> of your Breachlings and the Lab blends them into <strong>one brand-new baby</strong> — mixed species, stats, palette, attitude, and an original name. Parents are <strong>never consumed</strong>; each one rests for <strong>7 days</strong> after. One fusion costs <strong>${MUTATION_COST_LUCRE} Lucre</strong> (you hold ${state.lucre}). There's a <strong>${Math.round(MUTATION_CHANCE * 100)}% mutation chance</strong> for a visible trait + a stat nudge, and shiny parents pass down better shiny odds. The baby lands in your collection box (pod ${podUsed(state)}/${podCapacity(state)}).</p>
+  ${mutationUi.message ? `<p class="note" role="status">${esc(mutationUi.message)}</p>` : ''}
+  ${baby ? `<div class="neon-card hatch-card">
+      ${spriteHtml(baby, 'lg')}
+      <h3>Meet ${esc(baby.nickname || baby.name)}! ${baby.isShiny ? '★ SHINY' : ''}</h3>
+      <p>${esc(baby.fusion?.speciesName || baby.name)} · ${esc(baby.type)}${baby.fusion?.secondaryType ? ` (with a ${esc(baby.fusion.secondaryType)} streak)` : ''} · Lv ${baby.level} · ${esc(baby.attitude)}</p>
+      <p class="muted">Palette: ${esc(baby.palette || '')} · Markings: ${esc(baby.fusion?.markings || '')}${baby.fusion?.mutation ? ` · <strong>Mutation: ${esc(baby.fusion.mutation.name)}!</strong>` : ''}</p>
+      <p class="muted">${STAT_LABELS.map(([k, label]) => `${label} ${baby.stats[k]}`).join(' · ')}</p>
+      <p><a class="btn ghost" href="#/oracles">See it in My Aeons →</a></p>
+    </div>` : ''}
+  ${state.oracles.length < 2 ? '<p class="muted">You need at least two Breachlings to fuse — hatch or capture another one first.</p>' : `
+  <h3>Pick two parents (${mutationUi.picks.length}/2)</h3>
+  <div class="oracle-grid">${state.oracles.map(parentCard).join('')}</div>`}
+  ${preview ? `<div class="neon-card">
+      <h3>Fusion preview</h3>
+      <p><strong>${esc(pickA.nickname || pickA.name)}</strong> × <strong>${esc(pickB.nickname || pickB.name)}</strong></p>
+      <p class="muted">Baby species: ${preview.speciesOptions.map((id) => esc(getSpecies(id)?.name || id)).join(' or ')} · Type: ${preview.typeOptions.map(esc).join(' / ')} · Palette: ${esc(preview.paletteBlend)} · Attitude: ${preview.attitudeOptions.map(esc).join(' or ')} (small wild-card chance) · Shiny: 1 in ${preview.shinyRate} · Mutation: ${Math.round(preview.mutationChance * 100)}%</p>
+      <p class="muted">Stat ranges: ${STAT_LABELS.map(([k, label]) => `${label} ${preview.statRanges[k][0]}–${preview.statRanges[k][1]}`).join(' · ')}</p>
+      ${check && !check.ok ? `<p class="note">${esc(reasonText[check.reason] || check.reason)}</p>` : ''}
+      <p>
+        <button class="btn" data-mutation-fuse type="button" ${check?.ok ? '' : 'disabled'}>Fuse for ${MUTATION_COST_LUCRE} Lucre 🧬</button>
+        <button class="btn ghost" data-mutation-clear type="button">Clear picks</button>
+      </p>
+    </div>` : ''}
+  ${state.mutationLab.history.length ? `<h3>Lab history (${state.mutationLab.totalFusions} fusion${state.mutationLab.totalFusions === 1 ? '' : 's'})</h3>
+  <div class="oracle-grid">${state.mutationLab.history.map((h) => `<article class="neon-card oracle-card">
+      <h3>${esc(h.offspringName)} ${h.isShiny ? '★' : ''}</h3>
+      <p class="muted">${esc((h.parentNames || []).join(' × '))} → ${esc(getSpecies(h.speciesId)?.name || h.speciesId)}${h.mutationId ? ` · mutation: ${esc(h.mutationId)}` : ''}</p>
+      <p class="muted">${new Date(h.atMs).toLocaleDateString()} · ${h.costLucre} Lucre</p>
+    </article>`).join('')}</div>` : ''}`;
+}
+
 // --- Placeholders (Phase 2/3)
 // --- Explore (#/explore) — tile overworld (Dec 7, 2026). The canvas game
 // mounts after render; destroyed when leaving the route so keyboard
@@ -2869,6 +2939,7 @@ function syncExploreMount() {
     getStory: () => ({ ...state.story }),
     setStory: (patch) => { state.story = { ...state.story, ...patch }; save(); },
     musicEnabled: () => shouldPlayMusic(state.options),
+    musicVolume: () => musicVolume(state.options),
     onLabMusic: (on) => { labMusicActive = !!on; syncAreaMusic(); },
     labInfo: () => {
       const target = state.oracles.find((o) => evolutionFor(o, state.bag));
@@ -3079,6 +3150,7 @@ const ROUTES = {
   mall: { label: 'Mall', render: renderMall },
   trade: { label: 'Trade & Sell', render: renderTrade },
   explore: { label: 'Explore', render: renderExplore },
+  mutation: { label: 'Mutation Lab', render: renderMutationLab },
   options: { label: 'Options', render: renderOptions },
 };
 
@@ -3263,6 +3335,14 @@ function updateTradeFeePreview() {
   el.textContent = tradeFeePreviewText(priceInput?.value || '', currencySel?.value || 'PayPal');
 }
 document.addEventListener('input', (e) => {
+  if (e.target.matches('[data-option-music-volume]')) {
+    state.options.musicVolume = Number(e.target.value) / 100;
+    const val = document.querySelector('[data-option-music-volume-val]');
+    if (val) val.textContent = e.target.value + '%';
+    save(); syncAreaMusic();
+    if (battleMusicMaster) battleMusicMaster.gain.value = 0.5 * musicVolume(state.options);
+    return;
+  }
   if (e.target.matches('[data-option-gb-opacity]')) {
     state.options.gbOpacity = Number(e.target.value) / 100;
     const val = document.querySelector('[data-option-gb-opacity-val]');
@@ -3465,6 +3545,39 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.partyRemove) {
     state.party = state.party.filter((id) => id !== t.dataset.partyRemove);
+    save(); render(); return;
+  }
+  // --- Mutation Lab (Dec 13, 2026) ---
+  if (t.dataset.mutationPick) {
+    const id = t.dataset.mutationPick;
+    if (mutationUi.picks.includes(id)) mutationUi.picks = mutationUi.picks.filter((x) => x !== id);
+    else if (mutationUi.picks.length < 2) mutationUi.picks.push(id);
+    else mutationUi.picks = [mutationUi.picks[1], id]; // third pick replaces Parent A
+    mutationUi.message = '';
+    render(); return;
+  }
+  if (t.hasAttribute('data-mutation-clear')) {
+    mutationUi.picks = []; mutationUi.message = ''; render(); return;
+  }
+  if (t.hasAttribute('data-mutation-fuse')) {
+    if (mutationUi.picks.length !== 2) { mutationUi.message = 'Pick two parents first.'; render(); return; }
+    const res = fuseBreachlings(state, mutationUi.picks[0], mutationUi.picks[1]);
+    if (!res.ok) {
+      mutationUi.message = {
+        'same-parent': 'Pick two different Breachlings.',
+        'unknown-parent': 'One of those Breachlings is not in your collection anymore.',
+        'not-enough-lucre': `You hold ${state.lucre} Lucre — a fusion costs ${MUTATION_COST_LUCRE}.`,
+        'parent-cooling-down': 'A parent is still resting from its last fusion (7-day cooldown).',
+        'pod-full': 'Your storage pod is full — free a spot or upgrade the pod first.',
+      }[res.reason] || 'The Lab could not fuse those two.';
+      render(); return;
+    }
+    state = res.state;
+    mutationUi.lastBabyId = res.offspring.id;
+    mutationUi.picks = [];
+    mutationUi.message = res.mutation
+      ? `The tanks hum… a MUTATION! ${res.offspring.name} was born with ${res.mutation.name}! Both parents are resting for 7 days.`
+      : `The tanks hum… ${res.offspring.name} was born! Both parents are resting for 7 days.`;
     save(); render(); return;
   }
   if (t.dataset.useItem && FLOPPY_DISCS[t.dataset.useItem]) {
@@ -4447,6 +4560,7 @@ function syncAreaMusic() {
   ids.forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
+    el.volume = musicVolume(state.options);
     if (id === targetId && wantPlay) {
       if (el.paused) {
         const p = el.play();

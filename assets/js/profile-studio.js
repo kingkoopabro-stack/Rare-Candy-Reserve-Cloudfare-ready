@@ -831,7 +831,7 @@
     state.settings.onboarding.done = true;
     renderPreview(); persist();
     api("save", { settings: state.settings, layout: state.layout, menuLinks: state.menuLinks }).then(function (r) {
-      status(r && r.ok ? "Saved to your profile ✓" : "Draft saved on this device — sign in on Heart Rise to publish it to your profile.");
+      status(r && r.ok ? "Saved to your profile ✓" : "Draft saved on this device — sign in on Vicinova to publish it to your profile.");
       if (state.panel === "dashboard") renderDrawer();
     });
   }

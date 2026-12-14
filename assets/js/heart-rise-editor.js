@@ -1,4 +1,4 @@
-/* Heart Rise simple editor (Dec 13 2026, staged local — NOT live until Chris taps push)
+/* Vicinova simple editor (Dec 13 2026, staged local — NOT live until Chris taps push)
    Wix-model front door: starter presets by default, 20-background dropdown,
    fancy centered Drag & Drop button above Edit Profile, simple canvas with
    insert/drag/resize/fonts/links/buttons/pics/GIFs/cart/Content catalogue.
@@ -248,7 +248,7 @@
     if (!deviceId() || !server.profile) { status("Sign in first to publish a layout."); return; }
     var name = prompt("Layout name (free for everyone, with your name on it):", (PRESETS[state.preset] ? PRESETS[state.preset][0].replace(/^\S+\s/, "") : "My layout"));
     if (!name) return;
-    api("/layouts", { device_id: deviceId(), action: "publish", name: name, description: "Made with the Heart Rise Drag & Drop editor",
+    api("/layouts", { device_id: deviceId(), action: "publish", name: name, description: "Made with the Vicinova Drag & Drop editor",
       css: ".dwc-myprofile{background:" + BGS[state.bg][1] + ";}", theme_json: JSON.stringify(mergedTheme()) })
       .then(function (d) { status(d && d.ok ? "Layout published ✓ Code " + (d.code || "") + " — others can grab it in the Layout Store." : "Publish failed: " + ((d && d.error) || "try again")); });
   }

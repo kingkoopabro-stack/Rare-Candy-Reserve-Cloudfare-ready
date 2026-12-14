@@ -2486,3 +2486,13 @@ html.app-mode .cart-line .qty button{min-width:44px;min-height:44px;font-size:18
 #dwc-fullpreview-page .dwc-website .dwc-website-banner,#dwc-style-preview-page .dwc-website .dwc-website-banner{width:100%;max-width:100%;margin-left:0}
 .dwc-myprofile .dwc-profile-row h2{overflow-wrap:anywhere;line-height:1.2}
 @media (max-width:640px){.dwc-header-name{font-size:20px;left:64px}.dwc-header-tag{display:none}.dwc-header-user{left:64px}}
+
+/* Checkout privacy notice (2026-12-13) */
+.privacy-here{background:none;border:0;padding:0;color:var(--cyan,#00cfff);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+.square-badge{display:inline-block;margin-left:6px;padding:2px 9px;border:1px solid rgba(255,255,255,.35);border-radius:999px;font-size:.78em;font-weight:700;white-space:nowrap}
+.privacy-scrim{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.privacy-scrim[hidden]{display:none}
+.privacy-box{position:relative;max-width:640px;width:100%;max-height:88vh;overflow:auto;background:#14101f;color:#f2eefc;border:1px solid rgba(0,207,255,.35);border-radius:16px;padding:22px 22px 18px;line-height:1.6;font-size:.95rem;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.privacy-box h2{margin:0 84px 8px 0;font-size:1.25rem}
+.privacy-close{position:absolute;top:14px;right:14px}
+@media (max-width:560px){.privacy-box{padding:18px 16px 14px;font-size:.92rem}.square-badge{margin:6px 0 0}}

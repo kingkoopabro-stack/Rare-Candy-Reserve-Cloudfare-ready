@@ -1006,7 +1006,8 @@ function injectChrome(){
         '<header><b>🛒 Your cart</b><button class="btn ghost small" onclick="closeCart()">Close ✕</button></header>' +
         '<div class="body" id="cartBody"></div>' +
         '<div class="foot"><div id="cartFootTotal" style="font-weight:900;font-size:18px"></div>' +
-        '<p style="margin:10px 0 0"><a class="btn" href="shop.html#checkout" onclick="goToCheckout(event)">Go to checkout →</a></p></div>' +
+        '<p style="margin:10px 0 0"><a class="btn" href="shop.html#checkout" onclick="goToCheckout(event)">Go to checkout →</a></p>' +
+        '<p style="margin:8px 0 0;font-size:.8rem">&#9632; Secure checkout by Square &middot; <button type="button" class="privacy-here" data-privacy-open aria-haspopup="dialog">Data collection policy</button></p></div>' +
       '</aside>' +
       '<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">' +
         '<div class="box"><div class="photo" id="lbPhoto" style="cursor:default"></div>' +
@@ -2945,3 +2946,44 @@ async function initSquareCheckout(){
     } else { msg.textContent=j.error||"Payment failed — nothing was charged."; btn.disabled=false; }
   };
 }
+
+/* ---------- Data Collection & Checkout Privacy Notice (Chris, 2026-12-13) ----------
+   Square-only checkout. Charity promise copy (0.5% of yearly profits from
+   Jan 1, 2027, charity chosen by public user vote) lives in index/shop. */
+(function(){
+  var NOTICE =
+    '<h2 id="privacyNoticeTitle">Data Collection &amp; Checkout Privacy Notice</h2>' +
+    '<p><i>Effective December 13, 2026 &middot; Rare Candy Reserve &middot; rarecandyreserve.org</i></p>' +
+    '<p><b>Card payments are processed by Square (Block, Inc.).</b> When you pay by card, your card number is entered into Square&rsquo;s secure payment form and sent directly to Square. <b>Your card number never touches, and is never stored on, rarecandyreserve.org or its servers.</b> Rare Candy Reserve cannot see, store, share, sell, or use your card number or payment credentials.</p>' +
+    '<p><b>What we do receive:</b> only the order details needed to fulfill your purchase &mdash; your name, shipping address, email address, the items ordered, and the order total and payment status, as provided through checkout/Square.</p>' +
+    '<p><b>How that information is used:</b> solely to fulfill and ship your order, provide customer support, and keep records required for legal and tax purposes. <b>We never sell your information. We never share it for advertising or marketing. We never use it for any purpose beyond fulfilling your order, support, and legal/tax records.</b></p>' +
+    '<p><b>No ads, no Google checkout, no ad trackers at checkout.</b> We don&rsquo;t allow ads for a reason, and we don&rsquo;t allow Google checkout for a reason. We take measures to ensure the privacy of your data and content to the maximum extent possible.</p>' +
+    '<p><b>What you post is yours.</b> Content you post on Vicinova belongs to you. As disclosed at signup in our <a href="tos.html">Terms of Service</a>, site administrators can view content and account information as described there for safety, moderation, and operation of the site.</p>' +
+    '<p><b>Square&rsquo;s role:</b> information Square collects to process your payment is governed by Square&rsquo;s own privacy policy: <a href="https://squareup.com/us/en/legal/general/privacy" target="_blank" rel="noopener">squareup.com/us/en/legal/general/privacy</a>. The same applies to PayPal or Cash App if you choose those methods, under their respective privacy policies.</p>' +
+    '<p><b>Questions?</b> Reach out through our <a href="contact.html">Contact Us</a> page. Thank you for shopping at Rare Candy Reserve.</p>';
+  var lastFocus=null;
+  function ensure(){
+    if(document.getElementById("privacyNotice")) return;
+    var d=document.createElement("div");
+    d.innerHTML='<div class="privacy-scrim" id="privacyNotice" hidden>' +
+      '<div class="privacy-box" role="dialog" aria-modal="true" aria-labelledby="privacyNoticeTitle">' +
+      '<button type="button" class="btn ghost small privacy-close" data-privacy-close aria-label="Close privacy notice">Close ✕</button>' +
+      NOTICE + '</div></div>';
+    document.body.appendChild(d);
+    d.querySelector("[data-privacy-close]").addEventListener("click",close);
+    d.firstChild.addEventListener("click",function(e){ if(e.target===e.currentTarget) close(); });
+  }
+  function open(){ ensure(); lastFocus=document.activeElement;
+    var m=document.getElementById("privacyNotice"); m.hidden=false;
+    document.body.style.overflow="hidden";
+    var c=m.querySelector("[data-privacy-close]"); if(c) c.focus(); }
+  function close(){ var m=document.getElementById("privacyNotice"); if(!m) return;
+    m.hidden=true; document.body.style.overflow="";
+    if(lastFocus && lastFocus.focus) lastFocus.focus(); }
+  document.addEventListener("click",function(e){
+    if(e.target.closest && e.target.closest("[data-privacy-open]")){ e.preventDefault(); open(); }});
+  document.addEventListener("keydown",function(e){
+    var m=document.getElementById("privacyNotice");
+    if(e.key==="Escape" && m && !m.hidden) close(); });
+  window.openPrivacyNotice=open; window.closePrivacyNotice=close;
+})();

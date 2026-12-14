@@ -1916,34 +1916,50 @@ function renderShopGrids(){
   const isBuyable = it => !it.draft && !it.comingSoon && !it.outOfStock && typeof it.price === "number";
   const homeCount = document.getElementById("homeListingCount");
   if(homeCount) homeCount.textContent = (PRODUCTS.filter(isBuyable).length + catVis.filter(isBuyable).length) + " live listings";
-  // (2026-12-05) Category banners — one at a time, above the grids.
-  // (2026-12-06) Compact design: full picture shown smaller with a
-  // neon border, category name UNDER the image in small 16-bit pixel
-  // font (Press Start 2P, loaded in shop.html). Each area gets its own
-  // banner where a photo exists; categories without a photo get no
-  // banner (see list below). The static shop-entry banner in shop.html
-  // hides while a category banner shows, so the two never stack.
+  // (2026-12-13, Chris) Category banners — every category gets a
+  // smaller horizontal title plate (1200x360 webp in
+  // R2 IMAGES bucket, key cat-banners/<cat>.webp, served via
+  // /api/images?key=) whose picture fits that category: his own
+  // stock photos first (Drive/site), generated generic genre art
+  // only where no real photo exists (magic, onepiece, shadowfist,
+  // football). Fancy signature RCR border + title plate in style.css.
+  // The static shop-entry photo hides while a banner shows.
   document.querySelectorAll(".dwc-cat-banner").forEach(function (el) { el.remove(); });
-  var catBanner = null;
-  if(shopFilter.cat === "all") catBanner = {src:"images/banner-all.jpg", alt:"All — Poltchageist and Mewtwo ex in display frames with Jigglypuff", label:"ALL", caption:"if we don't have your card, we will soon!"};
-  else if(shopFilter.cat === "cards") catBanner = {src:"images/banner-cards.jpg", alt:"Cards — every card type we can get for you", label:"CARDS", caption:"Every card type we can get for YOU!"};
-  else if(shopFilter.cat === "ungraded") catBanner = {src:"images/banner-ungraded-cards.jpg", alt:"Ungraded cards — a pile of raw cards in top loaders", label:"UNGRADED CARDS", caption:""};
-  else if(["football","basketball","baseball"].indexOf(shopFilter.cat) !== -1) catBanner = {src:"images/banner-sports.jpg", alt:"Best sports cards we can find", label:"SPORTS", caption:""};
-  else if(shopFilter.cat === "accessories") catBanner = {src:"images/banner-accessories.jpg", alt:"TCG accessories — a pile of cards in top loaders, sports and Yu-Gi-Oh and Pokemon", label:"TCG ACCESSORIES", caption:""};
-  else if(shopFilter.cat === "prints") catBanner = {src:"images/banner-prints.jpg", alt:"3D prints — deck boxes, green, honeycomb and drip", label:"3D PRINTS", caption:""};
-  else if(shopFilter.cat === "pokemon") catBanner = {src:"images/banner-pokemon.jpg", alt:"Pokemon TCG — Gengar ex CGC 9 with matching figure", label:"POKEMON TCG", caption:""};
-  else if(shopFilter.cat === "graded") catBanner = {src:"images/banner-graded.jpg", alt:"Graded cards — CGC 10 Copperajah ex and Rampardos ex in display stands", label:"GRADED CARDS", caption:""};
-  // No banner image yet for: yugioh, magic, l5r,
-  // deadlands, onepiece, shadowfist, handhelds, comics, sealed,
-  // games, collectibles, christmas, unopened — Chris to send
-  // photos for those areas.
+  var CAT_BANNERS = {
+    all:{label:"ALL",alt:"All — framed cards and a figure on the shop display",caption:"if we don't have your card, we will soon!"},
+    cards:{label:"CARDS",alt:"Cards — rows of trading cards in the shop boxes",caption:"Every card type we can get for YOU!"},
+    ungraded:{label:"UNGRADED CARDS",alt:"Ungraded cards — raw cards fanned in top loaders"},
+    graded:{label:"GRADED CARDS",alt:"Graded cards — slabbed cards in display stands"},
+    pokemon:{label:"POKEMON TCG",alt:"Pokemon TCG — graded Gengar ex with matching printed figure"},
+    yugioh:{label:"YU-GI-OH!",alt:"Yu-Gi-Oh! — sealed Konami booster pack"},
+    magic:{label:"MAGIC: THE GATHERING",alt:"Magic: The Gathering — fantasy spell cards, gems and a spellbook"},
+    l5r:{label:"LEGEND OF THE FIVE RINGS",alt:"Legend of the Five Rings — rows of cards and packs"},
+    deadlands:{label:"DEADLANDS",alt:"Deadlands — card packs and rows from the shop stock"},
+    onepiece:{label:"ONE PIECE",alt:"One Piece — pirate adventure cards, straw hat, compass and skull-and-crossbones emblem"},
+    shadowfist:{label:"SHADOWFIST",alt:"Shadowfist — martial-arts action cards, red silk sash and shadow-fist emblem"},
+    football:{label:"FOOTBALL",alt:"Football — Bernie Kozar Playoff card from the shop stock"},
+    basketball:{label:"BASKETBALL",alt:"Basketball — classic basketball cards on display stands"},
+    baseball:{label:"BASEBALL",alt:"Baseball — Babe Ruth collector tin and card set"},
+    accessories:{label:"TCG ACCESSORIES",alt:"TCG accessories — rotating hexagonal card display tower"},
+    handhelds:{label:"HANDHELDS",alt:"Handhelds — RG476H playing Kingdom Hearts beside a second handheld console"},
+    comics:{label:"COMICS",alt:"Comics — X-Force, Storm and Earthworm Jim comic books from the shop stock"},
+    sealed:{label:"SEALED",alt:"Sealed — three sealed booster packs from the shop stock"},
+    christmas:{label:"CHRISTMAS",alt:"Christmas — honeycomb bauble ornaments with pine and lights"},
+    unopened:{label:"UNOPENED",alt:"Unopened — sealed Zelda figure in its package beside a blue ocarina"},
+    prints:{label:"3D PRINTS",alt:"3D prints — printed deck boxes in green, honeycomb and drip"},
+    games:{label:"GAMES & TECH",alt:"Games and tech — Raspberry Pi in a printed retro console shell"},
+    collectibles:{label:"COLLECTIBLES",alt:"Collectibles — enamel pins from the shop display"},
+    music:{label:"A STEADY HEART MUSIC",alt:"A Steady Heart Music — End of the year album artwork"}
+  };
+  var catBanner = CAT_BANNERS[shopFilter.cat] || null;
   var gridEl = document.getElementById("productGrid");
   if(catBanner && gridEl){
     gridEl.insertAdjacentHTML("beforebegin",
-      '<figure class="dwc-cat-banner" style="max-width:min(560px,92%);margin:16px auto 0;text-align:center">' +
-      '<img src="' + catBanner.src + '" alt="' + catBanner.alt + '" style="width:100%;height:auto;display:block;border-radius:12px">' +
-      '<div class="dwc-cat-banner-label" style="font-family:\'Press Start 2P\',\'Courier New\',ui-monospace,monospace">' + catBanner.label + '</div>' +
-      (catBanner.caption ? '<figcaption style="margin-top:8px">' + catBanner.caption + '</figcaption>' : "") +
+      '<figure class="dwc-cat-banner"><div class="dwc-cat-banner-frame">' +
+      '<img src="/api/images?key=cat-banners%2F' + shopFilter.cat + '.webp" alt="' + catBanner.alt + '" width="1200" height="360" loading="lazy" decoding="async">' +
+      '<div class="dwc-cat-banner-label">' + catBanner.label + '<small>Rare Candy Reserve</small></div>' +
+      '</div>' +
+      (catBanner.caption ? '<figcaption>' + catBanner.caption + '</figcaption>' : "") +
       '</figure>');
   }
   var entryImg = document.querySelector('img[src="images/dec5-29-magic-johnson-pikachu-display.jpg"]');

@@ -278,16 +278,21 @@
         font: b.font || "", fx: b.fx || "", color: b.color || "", size: b.size || 0, align: b.align || "left" };
     });
   }
-  /* Real scaled miniature of a template: its bg + its actual blocks/FX,
-     positioned by the same x/y/w the page uses (y scaled /560). */
+  /* Clean miniature (Dec 17 fix): stacked flow layout of the template's
+     real heading/chip/item/bar — never absolute blocks, so nothing can
+     overlap or blob at any size. What you see is the page structure. */
   function templateMini(i) {
-    var blocks = presetBlocks(i).map(function (b) {
-      return '<div class="hre-mini-block' + fxClass(b) + '" style="left:' + b.x + "%;top:" + Math.round(b.y / 5.6) +
-        "%;width:" + b.w + "%;font-family:" + esc(FONTS[b.font] || "inherit") + '"><div class="hre-block-body">' +
-        /* minis live inside a <button>: nested <button> would break parsing */
-        blockHTML(b).replace(/<button[^>]*>/g, '<span class="hre-mini-btn">').replace(/<\/button>/g, "</span>") + "</div></div>";
-    }).join("");
-    return '<span class="hre-mini" style="background:' + esc(BGS[PRESETS[i][2]][1]) + '" aria-hidden="true">' + blocks + "</span>";
+    var bs = presetBlocks(i);
+    var head = bs[0] || {}, chip = bs[1] || {}, item = bs[2] || {}, bar = bs[3] || {};
+    function short(s,n){ s=String(s||""); return s.length>n ? s.slice(0,n-1)+"\u2026" : s; }
+    var chipTxt = chip.type==="music" ? "\uD83C\uDFB5 Latest song" : short(chip.text,26);
+    var itemTxt = item.type==="divider" ? "\uD83C\uDF08\u2501\u2501\u2501\u2501\u2501" : short(item.text,34);
+    var barTxt = bar.type==="subscribe" ? "\u2B50 Subscribe "+bar.text+"/mo" : short(bar.text,26);
+    return '<span class="hre-mini" style="background:' + esc(BGS[PRESETS[i][2]][1]) + '" aria-hidden="true">' +
+      '<span class="hre-mini-title" style="font-family:' + esc(FONTS[head.font] || "inherit") + '">' + esc(short(head.text,22)) + "</span>" +
+      '<span class="hre-mini-chip">' + esc(chipTxt) + "</span>" +
+      '<span class="hre-mini-item">' + esc(itemTxt) + "</span>" +
+      '<span class="hre-mini-bar">' + esc(barTxt) + "</span></span>";
   }
   function applyTemplate(i, replace) {
     state.preset = i; state.bg = PRESETS[i][2]; server.bgDirty = true;
@@ -406,7 +411,7 @@
     if (b.type === "sticker") return '<div class="hre-sticker" style="' + st + '">' + esc(b.text) + "</div>";
     if (b.type === "pic" || b.type === "gif") return '<img src="' + esc(absUrl(b.text) || b.text) + '" alt="">';
     if (b.type === "heading") return "<h2 style='margin:0;" + st + "'>" + esc(b.text) + "</h2>";
-    if (b.type === "button") return '<button type="button" style="font:inherit;padding:10px 18px;border-radius:999px">' + esc(b.text) + "</button>";
+    if (b.type === "button") return '<button type="button" style="font:inherit;padding:10px 18px;border-radius:14px 4px 14px 4px">' + esc(b.text) + "</button>";
     if (b.type === "link") return '<a href="' + esc(safeHref(b.href)) + '" style="color:#00e5ff">' + esc(b.text) + "</a>";
     if (b.type === "cart") return "🛒 " + esc(b.text) + ' <button type="button" data-addcart="' + esc(b.text) + '">+ Add</button>';
     if (b.type === "subscribe") return "⭐ Subscribe — " + esc(b.text) + "/mo <span class='hre-note'>(payments pending Square production)</span>";

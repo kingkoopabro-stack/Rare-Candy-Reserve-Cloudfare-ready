@@ -184,3 +184,36 @@
 @media(max-width:760px){.hre-sec{scroll-margin-top:84px}}
 .hre-block-body{overflow-wrap:anywhere}
 .hre-block-body h2{line-height:1.15}
+
+/* Dec 17 fix-all (Chris screenshot): clean minis, no blobs, themed tickets */
+.hre-mini{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;padding:10px 7px;aspect-ratio:3/4;text-align:center;color:#fff}
+.hre-mini-title{font-size:13px;font-weight:900;line-height:1.15;text-shadow:0 1px 8px rgba(0,0,0,.75);overflow-wrap:anywhere}
+.hre-mini-chip{font-size:8.5px;font-weight:900;line-height:1.2;padding:3px 7px;border-radius:8px 3px 8px 3px;background:linear-gradient(135deg,#ffee00,#ff9a00);color:#2b1055;border:1.5px dashed #ff2d95;max-width:100%}
+.hre-mini-item{font-size:8.5px;line-height:1.3;padding:5px 6px;border-radius:9px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.45);max-width:100%;overflow-wrap:anywhere}
+.hre-mini-bar{font-size:9px;font-weight:900;line-height:1.2;padding:5px 8px;border-radius:10px 3px 10px 3px;color:#fff;background:linear-gradient(115deg,rgba(255,45,149,.75),rgba(11,11,20,.92) 55%,rgba(0,229,255,.65));border:1.5px solid rgba(255,255,255,.65);box-shadow:0 3px 10px rgba(0,0,0,.45);max-width:100%}
+.hre-fx-candy .hre-block-body{border-radius:14px 4px 14px 4px;background:linear-gradient(115deg,rgba(255,45,149,.7),rgba(11,11,20,.92) 55%,rgba(0,229,255,.6));border:2px solid rgba(255,255,255,.55)}
+.hre-dd,.hre-btn,.hre-tabs button,.hre-add-toggle{border-radius:14px 4px 14px 4px;background:linear-gradient(115deg,rgba(255,45,149,.55),rgba(11,11,20,.94) 45%,rgba(0,229,255,.45));border:2px solid rgba(255,255,255,.5);color:#fff;box-shadow:0 3px 0 rgba(255,45,149,.55),0 8px 20px rgba(0,0,0,.45);animation:none}
+.hre-dd{font-size:20px;padding:13px 30px}
+.hre-preset{overflow:hidden}
+@media(max-width:760px){
+ .hre-presets{grid-template-columns:repeat(3,1fr);gap:8px}
+ .hre-mini{padding:7px 4px;gap:4px}
+ .hre-mini-title{font-size:10.5px}
+ .hre-mini-chip,.hre-mini-item{font-size:7.5px}
+ .hre-mini-bar{font-size:8px;padding:4px 5px}
+ .hre-preset b{font-size:12px}.hre-preset span{font-size:10px;line-height:1.25}
+ .hre-dd{font-size:17px;padding:12px 22px;width:auto}
+}
+/* Dec17b: rail minis readable on TV, canvas not stretched wall-to-wall */
+.hre-mini .hre-mini-title{font-size:15px}
+.hre-mini .hre-mini-chip{font-size:10px}
+.hre-mini .hre-mini-item{font-size:10px}
+.hre-mini .hre-mini-bar{font-size:11px}
+.hre-editor .hre-canvas{max-width:980px;margin-left:auto;margin-right:auto;width:100%}
+.hre-move{min-height:36px;background:linear-gradient(90deg,rgba(255,45,149,.85),rgba(124,77,255,.85));font-size:13px}
+@media(max-width:760px){
+ .hre-mini .hre-mini-title{font-size:11px}
+ .hre-mini .hre-mini-chip,.hre-mini .hre-mini-item{font-size:7.5px}
+ .hre-mini .hre-mini-bar{font-size:8px}
+ .hre-move{min-height:48px}
+}

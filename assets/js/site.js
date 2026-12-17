@@ -78,7 +78,7 @@ const PRODUCTS = [
    desc:"Custom 3D-printed hard-shell cover for AirPods Pro 2nd generation (USB-C) — hot pink lid, teal base, embossed palms, VI emblem and Vice City script on the lid. Snug fit, lid opens free, cutouts for charging + pairing button, lanyard loop ready. AirPods and charging case NOT included — cover only. Unofficial fan-inspired design; not affiliated with Apple Inc. or Rockstar Games.",
    price:22.00, ship:"+ shipping (by location)", icon:"🎧",
    imgs:["images/airpods-case-closed.jpg"]},
-  {id:"enamel-pins", slug:"enamel-pins", tag:"ENAMEL PINS · Collectible", name:"Enamel Pins — Choose Your Pin (Retro $9 / Regular $5)",
+  {id:"enamel-pins", slug:"enamel-pins", tag:"ENAMEL PINS · Collectible", name:"Enamel Pins — Choose Your Pin (from $5 · Retro $9 · N64 $10)",
    desc:"Enamel pins — collectible, actual size. Retro pins $9.00 each, regular pins $5.00 each, N64 logo $10.00. Pick your pin from the dropdown. Unofficial fan-inspired designs.",
    price:5.00, ship:"+ shipping (by location)", icon:"📌",
    imgs:["images/dec5-46-pins-default.jpg","images/enamel-pins-case-closeup.jpg","images/dec5-37-pins-zelda-stones.jpg","images/dec5-30-pins-display-case.jpg","images/dec5-36-pins-closeup-n64.jpg"],

@@ -2604,3 +2604,82 @@ html.app-mode .cart-line .qty button{min-width:44px;min-height:44px;font-size:18
 .oracle-rune{width:18px;height:22px;font-size:10px}
 .navrow{max-width:100%;box-sizing:border-box}
 @media(max-width:900px){.head-actions{flex-wrap:wrap;justify-content:center}.oracle-runes{order:3;width:100%;justify-content:center}}
+
+/* Dec 14 button theme (Chris: plain RGB pills clunky; themed, never plain pill)
+   Candy-wrapper ticket: dark glass, neon gradient border, candy-stripe shine,
+   notched corners, sparkle marker, lift on hover. Small is actually small. */
+.btn,.aml-btn,nav.main a.active,.dwc-shop-chip.active,.tp-visbtn.active{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:2px solid transparent;border-radius:14px 4px 14px 4px;
+  background:
+    linear-gradient(115deg,rgba(255,45,149,.22),rgba(11,11,20,.92) 38%,rgba(0,229,255,.18) 78%,rgba(124,77,255,.25)) padding-box,
+    var(--grad) border-box;
+  color:#fff;font-weight:900;letter-spacing:.02em;text-decoration:none;cursor:pointer;
+  padding:10px 18px;font-size:15px;line-height:1.25;text-align:center;
+  box-shadow:0 3px 0 rgba(255,45,149,.55),0 8px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+.btn::before{content:"✦";color:#ffe600;text-shadow:0 0 8px rgba(255,230,0,.9);font-size:.85em;flex:none}
+.btn:hover,.aml-btn:hover{transform:translateY(-2px) rotate(-.4deg);filter:brightness(1.18);
+  box-shadow:0 5px 0 rgba(0,229,255,.55),0 14px 28px rgba(255,45,149,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(255,45,149,.55)}
+.btn:focus-visible,.aml-btn:focus-visible{outline:3px solid #ffe600;outline-offset:2px}
+.btn.small{padding:7px 13px;font-size:13px;border-radius:11px 3px 11px 3px;min-height:34px}
+.btn.primary{background:linear-gradient(115deg,rgba(255,45,149,.55),rgba(124,77,255,.5) 55%,rgba(0,229,255,.45)) padding-box,var(--grad) border-box;color:#fff}
+.btn.ghost{background:linear-gradient(115deg,rgba(0,229,255,.14),rgba(11,11,20,.9)) padding-box,linear-gradient(90deg,var(--cyan),#7c4dff) border-box;color:#8ef1ff;border:2px solid transparent}
+.btn.ghost::before{color:var(--cyan);text-shadow:0 0 8px rgba(0,229,255,.9)}
+.btn.ghost:hover{background:linear-gradient(115deg,rgba(0,229,255,.35),rgba(11,11,20,.85)) padding-box,var(--grad) border-box;color:#fff}
+.btn.teal{background:linear-gradient(115deg,rgba(0,229,255,.4),rgba(11,11,20,.85)) padding-box,linear-gradient(90deg,#00e5ff,#22ff88) border-box;color:#fff}
+.aml-btn{padding:8px 16px;font-size:14px;animation:none}
+nav.main a.active{padding:7px 14px;font-size:14px}
+.dwc-shop-chip.active,.tp-visbtn.active{color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+@media(max-width:640px){.btn{padding:9px 14px;font-size:14px}.btn.small{padding:7px 11px;font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.btn,.aml-btn{transition:none}.btn:hover{transform:none}}
+
+/* Dec14 homepage fixes: logo padding, opaque sticky header (no hero bleed),
+   sign-out/cart never clipped/truncated, centered checkout notice */
+header.site{background:#0b0b14;backdrop-filter:none;z-index:100}
+.navrow{padding:10px 14px;box-sizing:border-box}
+.logo{padding-left:6px;flex:none}
+.head-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.head-actions .aml-btn{max-width:none;white-space:normal}
+.head-actions .aml-btn .aml-sub{overflow:visible;text-overflow:clip}
+.head-actions .cart-btn{flex:none;margin-right:4px}
+.pay-note{margin-left:auto!important;margin-right:auto!important;text-align:center}
+.xmas-snow{z-index:1!important;opacity:.5}
+header.site,main.wrap,footer.site{position:relative}
+header.site{z-index:100}
+
+.head-actions .aml-btn .aml-logo,.head-actions .aml-btn .aml-sub{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.tunein-8bit{border-radius:14px 4px 14px 4px;background:linear-gradient(115deg,rgba(34,255,136,.35),rgba(11,11,20,.92)) padding-box,linear-gradient(90deg,#22ff88,#00e5ff,#ff2d95) border-box;border:2px solid transparent;color:#b6ffd9;box-shadow:4px 4px 0 rgba(255,45,149,.7)}
+@media(max-width:900px){.head-actions{justify-content:center}}
+
+
+/* Dec14 (Chris): secure-checkout plop tucked into a small CREATURE-tile-style
+   chip; full notice expands on click/tap (details/summary, no JS needed). */
+.square-chip-wrap{display:block;width:fit-content;max-width:100%;margin:0 auto 14px;text-align:center}
+.square-chip{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:3px 10px;background:rgba(11,11,20,.72);border:1px solid var(--line);border-radius:4px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.02em;cursor:pointer;list-style:none;text-shadow:0 0 6px rgba(124,77,255,.55);transition:color .15s,border-color .15s}
+.square-chip::-webkit-details-marker{display:none}
+.square-chip::after{content:"▾";font-size:10px;opacity:.8}
+.square-chip-wrap[open] .square-chip::after{content:"▴"}
+.square-chip:hover,.square-chip:focus-visible{color:var(--ink);border-color:var(--violet);text-shadow:0 0 10px rgba(124,77,255,.9);outline:none}
+.square-chip-panel{max-width:640px;margin:8px auto 0;padding:10px 14px;border:1px solid rgba(0,207,255,.22);border-radius:14px;background:rgba(0,207,255,.04);color:#b8b0c8;font-size:.85rem;line-height:1.55;text-align:center}
+@media(max-width:640px){.square-chip{min-height:32px;padding:5px 12px;font-size:12.5px}.square-chip-panel{max-width:calc(100vw - 32px)}}
+
+.square-chip-link{text-decoration:none}
+.square-chip-link::after{content:"→"}
+
+/* Dec 17 fix-all (Chris screenshot): header never giant/clipped on phone,
+   Taffy call button small + tucked so it covers nothing important. */
+.tp-btn{width:46px;height:46px;right:10px;bottom:10px;opacity:.94}
+.tp-btn svg{width:21px;height:21px}
+@media(max-width:760px){
+ .tp-btn{width:44px;height:44px;right:8px;bottom:8px}
+ .head-actions{flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+ .head-actions .aml-btn{flex:0 1 auto;max-width:calc(100vw - 130px);min-height:44px;padding:7px 12px;white-space:nowrap;flex-wrap:nowrap}
+ .head-actions .aml-btn .aml-logo{font-size:13px;white-space:nowrap}
+ .head-actions .aml-btn .aml-sub{font-size:8.5px;white-space:nowrap}
+ .head-actions .cart-btn{flex:none;min-height:44px;margin-right:0}
+ .oracle-runes{order:3;width:100%;justify-content:center}
+ .navrow{padding:8px 10px}
+}

@@ -37,7 +37,7 @@ export const CATALOGUE = {
   "variations": {}
  },
  "enamel-pins": {
-  "name": "Enamel Pins — Choose Your Pin (Retro $9 / Regular $5)",
+  "name": "Enamel Pins — Choose Your Pin (from $5 · Retro $9 · N64 $10)",
   "price_cents": 500,
   "shipping_cents": null,
   "max_qty": null,

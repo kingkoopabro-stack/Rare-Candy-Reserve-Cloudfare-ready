@@ -2425,7 +2425,11 @@ async function boot(){
   injectChrome();
   setupMobileNav();
   syncProfileButton();
-  initOracleRunes();
+  // CREATURE link TAKEN DOWN Dec 17, 2026 (Chris direct request): header rune
+  // tiles that spelled CREATURE and led to oracle.html are disabled until the
+  // game is finished. initOracleRunes() is intentionally NOT called — the
+  // function, oracle.html and all game files are kept intact for relaunch.
+  // initOracleRunes();
   await loadShopOverrides();
   await loadShopStock();
   const page = document.body.dataset.page || "";

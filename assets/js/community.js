@@ -12320,6 +12320,28 @@ function formErr(form, msg) {
 async function refreshProfile() {
   var data = await apiGet("/profile?device_id=" + encodeURIComponent(deviceId()));
   state.profile = (data && data.profile) || null;
+  // Top Friends fallback (2026-12-18, third pass): the structural fix
+  // attached resolved top_friends to this response server-side
+  // (withTopFriends in functions/api/profile.js), and the code is
+  // proven correct locally — but the LIVE /api/profile response still
+  // arrived without top_friends (captured live fixture 2026-12-18
+  // 22:25 UTC has the key absent entirely), so the deployed function
+  // is not the pushed one, or withTopFriends fails against live D1
+  // and its best-effort catch swallows it to []. Either way the
+  // client cannot rely on that field. Resolve here, ONCE, from the
+  // endpoint that is proven live — /api/members/:id resolves the
+  // cards server-side for the live page today — so state.profile
+  // carries the cards before any consumer (above all the Design
+  // editor's Preview) renders, synchronously, with no click-time
+  // fetch and no race. Best-effort: any failure leaves the profile
+  // exactly as the server sent it.
+  try {
+    var _p = state.profile;
+    if (_p && (!_p.top_friends || !_p.top_friends.length) && _p.top_friend_ids && _p.top_friend_ids.length) {
+      var _own = await apiGet("/members/" + _p.id + "?device_id=" + encodeURIComponent(deviceId()));
+      if (_own && _own.member && _own.member.top_friends && _own.member.top_friends.length) _p.top_friends = _own.member.top_friends;
+    }
+  } catch (e) {}
   // (2026-12-18, profile fix) an account with NO password can only
   // ever sign in on this one browser — clear the storage or switch
   // devices and the owner is into operator recovery codes. That's

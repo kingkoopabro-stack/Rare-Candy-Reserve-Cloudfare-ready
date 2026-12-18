@@ -12,8 +12,27 @@ import {
   recordActivityDay, grantUnlocks, parseTheme, isFreeFrame, unlockForFrame,
   isFreeDivider, unlockForDivider,
   badgeListFor, cleanDisplayBadges, adultCreatorIds, awardLucre, LUCRE_AWARDS,
-  deliverOutbound, isOperator, recordAuditLog,
+  deliverOutbound, isOperator, recordAuditLog, topFriendCards,
 } from "./_lib.js";
+
+// Top Friends, resolved server-side (2026-12-18, structural fix) —
+// shapeProfile carries only top_friend_ids, so every client consumer
+// that renders a member page from the OWN-profile shape (above all the
+// Design editor's Preview) had to re-resolve the cards itself, and the
+// preview's fetch-based resolution raced/missed in the real browser:
+// Preview showed NO Top Friends box while the live page (which uses
+// /api/members/:id, resolved server-side) showed Top 4. Resolve here,
+// exactly as members/[id].js does — ids sliced to the member's picked
+// topfriends_count, cards built by topFriendCards — so the profile
+// shape ALWAYS carries the same top_friends the live page renders.
+// Best-effort: any failure leaves an empty list, never an error.
+async function withTopFriends(db, row, shaped) {
+  try {
+    const tfCount = parseTheme(row.profile_theme).topfriends_count || 8;
+    shaped.top_friends = await topFriendCards(db, (shaped.top_friend_ids || []).slice(0, tfCount));
+  } catch { shaped.top_friends = []; }
+  return shaped;
+}
 import { txEmailHtml } from "./_mail.js";
 import {
   hashPassword, checkPasswordStrength, isValidEmail, issueToken,
@@ -68,6 +87,7 @@ export async function onRequestGet({ env, request }) {
     const t = await db.prepare("SELECT * FROM profiles WHERE id = ? LIMIT 1").bind(targetId).first();
     if (!t) return json({ profile: null });
     const tp = shapeProfile(t);
+    await withTopFriends(db, t, tp);
     tp.recovery_email = ""; tp.pending_email = "";
     tp.payout_method = ""; tp.payout_handle = ""; tp.sms_number = "";
     Object.assign(tp, await hreFlagsFor(db, t.id));
@@ -80,6 +100,7 @@ export async function onRequestGet({ env, request }) {
   await recordActivityDay(db, row.id);
   const grants = await grantUnlocks(db, row.id);
   const profile = shapeProfile(row);
+  await withTopFriends(db, row, profile);
   profile.unlocked_frames = grants.unlocked;
   profile.unlock_counts = grants.counts;
   // Badges (v3.9) — full list with earned flags for the Badge display,
@@ -865,6 +886,7 @@ export async function onRequestPost({ env, request }) {
   }
   const lucreOut = {};
   if (row) {
+    await withTopFriends(db, row, profileOut);
     const grants = await grantUnlocks(db, row.id);
     profileOut.unlocked_frames = grants.unlocked;
     profileOut.unlock_counts = grants.counts;

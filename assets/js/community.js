@@ -15755,48 +15755,38 @@ window.DWC = {
     if (!blocks) blocks = t.page_blocks || [];
     var merged = Object.assign({}, t, { page_blocks: blocks, page_layout: "flow", puck_draft: null });
     var fake = Object.assign({}, state.profile, { is_mine: false, profile_theme: JSON.stringify(merged) });
-    // Top Friends (2026-12-18 follow-up): renderMemberPage draws the
-    // Top Friends box from m.top_friends — the RESOLVED cards the
-    // /api/members/:id endpoint builds server-side (topFriendCards).
-    // state.profile comes from /api/profile, whose shape carries only
-    // top_friend_ids, never the resolved cards — so this preview used
-    // to render NO Top Friends box while the live page showed it.
-    // Resolve them the same way the live page gets them: the member
-    // record for the owner's own id (which also applies the member's
-    // topfriends_count slice server-side, exactly like live). A copy
-    // already resolved on the owner's own member page is used first;
-    // any failure falls back to rendering without the box rather than
-    // blocking the preview.
-    var showPreview = function () {
-      state._fpScrollY = window.scrollY;
-      state._fpViewingMember = state.viewingMember || null;
-      state._fpDownPos = null;
-      ov.hidden = false;
-      document.body.classList.add("dwc-fullpreview-open");
-      document.body.style.overflow = "hidden";
-      ov.addEventListener("pointerdown", DWC._fpTrackDown, true);
-      ov.addEventListener("click", DWC._fpDismissClick, true);
-      document.addEventListener("keydown", DWC._fpDismissKey);
-      renderMemberPage(page, fake, { draft: true });
-      var body = document.getElementById("dwc-fullpreview-body");
-      if (body) body.scrollTop = 0;
-    };
+    // Top Friends (2026-12-18, structural fix): renderMemberPage draws
+    // the Top Friends box from m.top_friends — RESOLVED cards. The
+    // first follow-up fix resolved them here in the client (a copy on
+    // the owner's member page, else an async /api/members/:id fetch
+    // before rendering) — it passed every local test, mocked AND
+    // full-stack, yet still failed in the real browser: the preview
+    // depended on navigation history (viewingMember) or on a network
+    // fetch racing the render, and if the fetch was slow, failed, or
+    // the check came before it landed, the box simply never appeared.
+    // The resolution now happens SERVER-side: /api/profile attaches
+    // top_friends to the profile shape (withTopFriends in
+    // functions/api/profile.js, same topFriendCards + count slice as
+    // /api/members/:id), so state.profile ALWAYS carries the cards and
+    // this preview renders synchronously, identical to live, with no
+    // fetch and no race. The viewingMember copy stays as a fallback
+    // for a profile loaded before that server change.
     var ownTf = null;
-    if (state.viewingMember && state.profile && state.viewingMember.id === state.profile.id && state.viewingMember.top_friends && state.viewingMember.top_friends.length) ownTf = state.viewingMember.top_friends;
-    else if (state.profile.top_friends && state.profile.top_friends.length) ownTf = state.profile.top_friends;
-    if (ownTf) {
-      fake.top_friends = ownTf;
-      showPreview();
-    } else if (state.profile.top_friend_ids && state.profile.top_friend_ids.length) {
-      apiGet("/members/" + state.profile.id + "?device_id=" + encodeURIComponent(deviceId()))
-        .then(function (data) {
-          if (data && data.member && data.member.top_friends) fake.top_friends = data.member.top_friends;
-          showPreview();
-        })
-        .catch(function () { showPreview(); });
-    } else {
-      showPreview();
-    }
+    if (state.profile.top_friends && state.profile.top_friends.length) ownTf = state.profile.top_friends;
+    else if (state.viewingMember && state.viewingMember.id === state.profile.id && state.viewingMember.top_friends && state.viewingMember.top_friends.length) ownTf = state.viewingMember.top_friends;
+    if (ownTf) fake.top_friends = ownTf;
+    state._fpScrollY = window.scrollY;
+    state._fpViewingMember = state.viewingMember || null;
+    state._fpDownPos = null;
+    ov.hidden = false;
+    document.body.classList.add("dwc-fullpreview-open");
+    document.body.style.overflow = "hidden";
+    ov.addEventListener("pointerdown", DWC._fpTrackDown, true);
+    ov.addEventListener("click", DWC._fpDismissClick, true);
+    document.addEventListener("keydown", DWC._fpDismissKey);
+    renderMemberPage(page, fake, { draft: true });
+    var pvBody = document.getElementById("dwc-fullpreview-body");
+    if (pvBody) pvBody.scrollTop = 0;
   },
   closePagePreview: function () {
     var ov = document.getElementById("dwc-fullpreview");

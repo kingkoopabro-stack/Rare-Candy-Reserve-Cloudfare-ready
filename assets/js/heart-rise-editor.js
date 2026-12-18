@@ -111,7 +111,15 @@
       var blocks = blocksFromTheme(server.theme);
       if (blocks) state.blocks = blocks;
       saveLocal(); mountRefresh();
-      status("Loaded your saved page ✓ (@ " + (data.profile.username || "member") + ")");
+      // (2026-12-18, profile fix) honest cross-editor warning: this
+      // page was last built in the Design editor (flow layout).
+      // Saving here switches it to this drag canvas and replaces the
+      // Design editor's blocks — say so BEFORE it happens, not after.
+      if (server.theme.page_layout === "flow" && server.theme.puck && Array.isArray(server.theme.puck.content) && server.theme.puck.content.length) {
+        status("⚠️ This page was last built in the Design editor. Saving here switches it to the drag canvas and replaces those blocks — your words and pictures above are what will be on the page.");
+      } else {
+        status("Loaded your saved page ✓ (@ " + (data.profile.username || "member") + ")");
+      }
       return true;
     });
   }
@@ -119,7 +127,8 @@
     return state.blocks.slice(0, 40).map(function (b) {
       var base = { id: String(b.id || newId()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 12) || newId(),
         x: Math.max(0, Math.min(95, Math.round(b.x))), y: Math.max(0, Math.min(95, Math.round(b.y / 6))),
-        w: Math.max(10, Math.min(100, Math.round(b.w))), h: 0, font: FONTS[b.font] ? b.font : "", opacity: 100, align: ["left","center","right"].indexOf(b.align)>=0 ? b.align : "left", color: /^#[0-9a-fA-F]{6}$/.test(b.color||"") ? b.color : "", size: b.size ? Math.max(8,Math.min(96,Math.round(b.size))) : "" };
+        w: Math.max(10, Math.min(100, Math.round(b.w))), h: 0, font: FONTS[b.font] ? b.font : "", opacity: 100, align: ["left","center","right"].indexOf(b.align)>=0 ? b.align : "left", color: /^#[0-9a-fA-F]{6}$/.test(b.color||"") ? b.color : "", size: b.size ? Math.max(8,Math.min(96,Math.round(b.size))) : "",
+        fx: FX[b.fx] ? b.fx : "" };
       if (b.type === "heading") return Object.assign(base, { type: "text", text: b.text, label: "", url: "", src: "", size: base.size || 32, bold: true });
       if (b.type === "sticker") return Object.assign(base, { type: "text", text: b.text, label: "", url: "", src: "", size: base.size || 20, bold: true });
       if (b.type === "music") return Object.assign(base, { type: "minicard", text: b.text, label: "", url: "", src: "" });
@@ -242,7 +251,7 @@
     document.getElementById("hre-publish").addEventListener("click", publishLayout);
     document.getElementById("hre-age").addEventListener("change", function (e) { state.ageGate = e.target.checked; saveSoon(state.ageGate ? "age-restricted" : "age restriction off"); });
   }
-  function mountRefresh() { var old = document.getElementById("hre-front"); if (old) old.remove(); mount(); }
+  function mountRefresh() { var old = document.getElementById("hre-front"); if (old) old.remove(); if (typeof hreFrontWanted !== "function" || hreFrontWanted()) mount(); }
   /* Templates: each preset is a real distinct page (bg + 4 styled blocks).
      The miniature previews render THESE blocks on THE bg, scaled down —
      what you see in the mini is what tapping it puts on your page. */
@@ -722,7 +731,21 @@
     return wrap;
   }
 
-  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { openCanvas(location.hash === "#catalogue"); loadServer().then(function (ok) { if (ok) { var w = document.getElementById("hre-canvas-wrap"); if (w) { w.remove(); openCanvas(location.hash === "#catalogue"); status("Loaded your saved page ✓ (@ " + ((server.profile && server.profile.username) || "member") + ")"); } } }); } else { mount(); loadServer(); } }
+  // (2026-12-18, profile fix) the front door belongs on the community
+  // home view ONLY. It used to mount above #dwc-app on every route —
+  // and since it lives outside #dwc-app, the giant template picker
+  // then sat on top of member pages, the design editor, everything,
+  // for the whole session. Mount on home hashes, remove on all
+  // others, and follow hash changes.
+  function hreFrontWanted() {
+    var h = location.hash || "";
+    return h === "" || h === "#/" || h === "#/street" || h === "#/home";
+  }
+  function hreFrontSync() {
+    if (hreFrontWanted()) { mount(); }
+    else { var f = document.getElementById("hre-front"); if (f) f.remove(); }
+  }
+  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { openCanvas(location.hash === "#catalogue"); loadServer().then(function (ok) { if (ok) { var w = document.getElementById("hre-canvas-wrap"); if (w) { w.remove(); openCanvas(location.hash === "#catalogue"); status("Loaded your saved page ✓ (@ " + ((server.profile && server.profile.username) || "member") + ")"); } } }); } else { hreFrontSync(); window.addEventListener("hashchange", hreFrontSync); loadServer(); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   window.HeartRiseEditor = { mount: mount, openCanvas: openCanvas, renderInbox: renderInbox, saveServer: saveServer, backgrounds: BGS, presets: PRESETS };
 })();

@@ -2493,7 +2493,12 @@ export function parseTheme(stored) {
     var btype = BLOCK_TYPES.indexOf(String(it.type || "")) >= 0 ? String(it.type) : "";
     if (!btype) return null;
     var bx = Math.max(0, Math.min(100, parseInt(it.x, 10) || 0));
-    var by = Math.max(0, Math.min(100, parseInt(it.y, 10) || 0));
+    // (2026-12-18, profile fix) y is in 6px units (the renderer places
+    // blocks at y*6 px and sizes the canvas tallest*6 px), so a tall
+    // canvas legitimately runs past 100 — the old 100 cap silently
+    // crushed every block below ~600px onto the same line at the
+    // bottom of the canvas. 400 units = 2400px, plenty for any page.
+    var by = Math.max(0, Math.min(400, parseInt(it.y, 10) || 0));
     var bw = Math.max(5, Math.min(100, parseInt(it.w, 10) || 50));
     var bh = Math.max(0, Math.min(100, parseInt(it.h, 10) || 0));
     var btext = String(it.text || "").replace(/[<>]/g, "");
@@ -2511,12 +2516,16 @@ export function parseTheme(stored) {
     bsize = (isFinite(bsize) && bsize >= 8 && bsize <= 96) ? bsize : "";
     var bop = Math.max(10, Math.min(100, parseInt(it.opacity, 10) || 100));
     var balign = ["left", "center", "right"].indexOf(String(it.align || "")) >= 0 ? String(it.align) : "left";
+    // (2026-12-18, profile fix) the drag editor's per-block effect
+    // (glow/neon/etc.) used to be stripped here, so effects showed in
+    // the editor but never on the live page. Allow-list passthrough.
+    var bfx = ["glow", "neon", "rainbow", "glass", "candy", "gold", "float", "spin", "pulse", "sticker"].indexOf(String(it.fx || "")) >= 0 ? String(it.fx) : "";
     var blabel = String(it.label || "").replace(/[<>\n\r]/g, "").slice(0, 40);
     if (btype === "text" && !btext.trim()) return null;
     if ((btype === "image" || btype === "gif") && !bsrc) return null;
     if ((btype === "link" || btype === "button") && (!blabel || !burl)) return null;
     if (btype === "embed" && !burl) return null;
-    return { id: bid, type: btype, x: bx, y: by, w: bw, h: bh, text: btext, url: burl, src: bsrc, color: bcolor, bg: bbg, font: bfont, size: bsize, opacity: bop, align: balign, bold: it.bold === true, italic: it.italic === true, underline: it.underline === true, label: blabel };
+    return { id: bid, type: btype, x: bx, y: by, w: bw, h: bh, text: btext, url: burl, src: bsrc, color: bcolor, bg: bbg, font: bfont, size: bsize, opacity: bop, align: balign, bold: it.bold === true, italic: it.italic === true, underline: it.underline === true, label: blabel, fx: bfx };
   }).filter(Boolean);
   // Puck page editor (2026-11-25) — structured block data for the
   // drag-and-drop editor. Stored alongside page_blocks (which the live

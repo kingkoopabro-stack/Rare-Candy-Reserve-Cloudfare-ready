@@ -8562,7 +8562,7 @@ async function viewPayouts(el) {
 // with it — that box already lives in Edit Profile > About Me
 // (Layout Converter), which is where members edit code.
 // =====================================================================
-var PUCK_EDITOR_VERSION = "v14"; // bump when assets/js/puck-editor.js is rebuilt
+var PUCK_EDITOR_VERSION = "v16"; // bump when assets/js/puck-editor.js is rebuilt
 function designOpenEditor() {
   location.hash = "#/design";
 }
@@ -8767,10 +8767,56 @@ async function viewDesignEditor(el) {
     // change in Edit Profile › My links, video in Edit Profile ›
     // Video. The Player bar has no settings of its own — its sound
     // is picked in Banner & look above.
-    '<div class="note" style="margin:0 0 12px">🧭 <strong>What lives where:</strong> the Outline lists the blocks you can move here. Your links (Connect) and your video live in fixed spots on the page — change links in Edit Profile › My links, and the video in Edit Profile › Video. The Player bar has no settings of its own — pick its sound in Banner &amp; look above.' +
-    (migratedOnlyDefaultPlayer ? ' New here? Your page starts with the Steady Wave player — tap <strong>🎨 Layouts</strong> in the editor toolbar to pick a ready-made look, or drag blocks in below.' : "") +
+    // (2026-12-18, profile fix + Wix-format direction) The editor now
+    // wears a Wix-style shell — original code, Vicinova branding, the
+    // familiar format: a top bar (page picker, Desktop/Phone canvas
+    // switch, Save draft / Preview / Publish on the right), a left
+    // icon rail (Add, Layouts, Blocks, Help, Back), the canvas in the
+    // middle. Under the shell it is still Puck: structured JSON in,
+    // ONE renderer (renderMemberPage) for the Preview button and the
+    // live page, so preview == live by construction. The top-bar
+    // buttons drive the editor through window.__vicinovaEditor (the
+    // bridge the bundle registers) — one save path, no duplicates.
+    '<div class="dwc-ed-shell">' +
+    '<div class="dwc-ed-topbar">' +
+    '<span class="dwc-ed-brand">✦ Vicinova <strong>Studio</strong></span>' +
+    '<label class="dwc-ed-page">Page: <select disabled aria-label="Page being edited"><option>Profile page</option></select></label>' +
+    '<span class="dwc-ed-devices" role="group" aria-label="Canvas width">' +
+    '<button type="button" id="dwc-ed-dev-desktop" class="on">🖥 Desktop</button>' +
+    '<button type="button" id="dwc-ed-dev-phone">📱 Phone</button>' +
+    '</span>' +
+    '<span class="dwc-ed-actions">' +
+    '<span id="dwc-ed-status" role="status"></span>' +
+    '<button type="button" id="dwc-ed-draft" class="btn ghost small">💾 Save draft</button>' +
+    '<button type="button" id="dwc-ed-preview" class="btn small">👁 Preview</button>' +
+    '<button type="button" id="dwc-ed-publish" class="btn small dwc-ed-pub">🚀 Publish — make it live</button>' +
+    '<a class="btn ghost small" href="#/member/' + p.id + '" target="_blank" rel="noopener">View live page ↗</a>' +
+    '</span>' +
     '</div>' +
-    '<div id="dwc-puck-editor" style="height:calc(100vh - 120px);min-height:560px"></div>' + codeHTML;
+    '<div class="dwc-ed-body">' +
+    '<nav class="dwc-ed-rail" aria-label="Editor tools">' +
+    '<button type="button" id="dwc-ed-add"><span>＋</span>Add</button>' +
+    '<button type="button" id="dwc-ed-layouts"><span>🎨</span>Layouts</button>' +
+    '<button type="button" id="dwc-ed-blocks"><span>🧱</span>Blocks</button>' +
+    '<button type="button" id="dwc-ed-helpbtn"><span>❓</span>Help</button>' +
+    '<button type="button" id="dwc-ed-exit"><span>←</span>My page</button>' +
+    '</nav>' +
+    '<div class="dwc-ed-canvas" id="dwc-ed-canvas"><div id="dwc-puck-editor" style="height:calc(100vh - 170px);min-height:520px"></div></div>' +
+    '</div>' +
+    '<div class="dwc-ed-help" id="dwc-ed-help" hidden>' +
+    '<h3 style="margin:0 0 8px">❓ How this editor works — 60 seconds</h3>' +
+    '<ol style="margin:0 0 10px;padding-left:20px;line-height:1.65">' +
+    '<li><strong>Add a block:</strong> click a block type on the left of the canvas (Text, Image, Button…) — it drops onto your page. Or drag it in.</li>' +
+    '<li><strong>Move it:</strong> click the block, then drag it — or use the <strong>↑ Up / ↓ Down</strong> buttons in the editor toolbar. Click a block to change its words, picture, colours and effects on the right.</li>' +
+    '<li><strong>💾 Save draft</strong> keeps your work WITHOUT going live. <strong>👁 Preview</strong> shows the draft exactly as visitors will see it — same renderer as the real page.</li>' +
+    '<li><strong>🚀 Publish — make it live</strong> (top bar) makes it live for everyone. Nothing goes live until you hit Publish.</li>' +
+    '<li><strong>📱 Phone button</strong> (top bar) narrows the canvas so you can check the phone look before you publish.</li>' +
+    '</ol>' +
+    '<p style="margin:0">🧭 <strong>What lives where:</strong> the block list covers the blocks you can move here. Your links (Connect) and your video live in fixed spots on the page — change links in Edit Profile › My links, and the video in Edit Profile › Video. The Player bar has no settings of its own — pick its sound in Banner &amp; look above.' +
+    (migratedOnlyDefaultPlayer ? ' New here? Your page starts with the Steady Wave player — tap <strong>🎨 Layouts</strong> to pick a ready-made look, or add blocks below.' : "") +
+    '</p>' +
+    '</div>' +
+    '</div>' + codeHTML;
   // Wire the three small sections (each its own partial save).
   (function wireDesignSections() {
     var infoAvatar = null; // shrunk {dataBase64, mimeType} waiting to save
@@ -9001,6 +9047,75 @@ async function viewDesignEditor(el) {
   // Dec 5 fix #6: keep the drag announcements honest (see
   // installPuckDropGuard above).
   installPuckDropGuard();
+  // (2026-12-18) Wire the Wix-style shell (see the shell markup
+  // above). Every button drives the ONE existing save/preview path —
+  // the shell adds no second way to save anything.
+  (function wireEditorShell() {
+    var status = document.getElementById("dwc-ed-status");
+    var say = function (m) { if (status) status.textContent = m; };
+    var api = function () { return window.__vicinovaEditor || null; };
+    var draftBtn = document.getElementById("dwc-ed-draft");
+    if (draftBtn) draftBtn.addEventListener("click", function () {
+      var a = api();
+      if (!a) { say("Editor still loading — one second…"); return; }
+      if (!a.isDirty()) { say("Nothing new to save yet — change something first, then Save draft lights up."); return; }
+      say("Saving draft…");
+      Promise.resolve(a.saveDraft()).then(function () { say("Draft saved ✓ — not live yet."); }).catch(function () { say("Draft didn't save — check the editor's own message above the canvas."); });
+    });
+    var pubBtn = document.getElementById("dwc-ed-publish");
+    if (pubBtn) pubBtn.addEventListener("click", function () {
+      var a = api();
+      if (!a) { say("Editor still loading — one second…"); return; }
+      say("Publishing…");
+      Promise.resolve(a.publish()).then(function () { say("Published ✓ — your live page has it now."); }).catch(function () { say("Publish didn't finish — check the editor's own message above the canvas."); });
+    });
+    var pvBtn = document.getElementById("dwc-ed-preview");
+    if (pvBtn) pvBtn.addEventListener("click", function () {
+      var a = api();
+      if (a && a.isDirty()) say("Preview shows your last SAVED draft — hit 💾 Save draft first to preview the newest changes.");
+      DWC.previewDesignDraft();
+    });
+    var canvas = document.getElementById("dwc-ed-canvas");
+    var devD = document.getElementById("dwc-ed-dev-desktop");
+    var devP = document.getElementById("dwc-ed-dev-phone");
+    var setDevice = function (phone) {
+      if (canvas) { canvas.style.maxWidth = phone ? "430px" : ""; canvas.style.margin = phone ? "0 auto" : ""; }
+      if (devD) devD.classList.toggle("on", !phone);
+      if (devP) devP.classList.toggle("on", phone);
+      say(phone ? "Phone width — this is how your page stacks on a phone." : "Desktop width.");
+    };
+    if (devD) devD.addEventListener("click", function () { setDevice(false); });
+    if (devP) devP.addEventListener("click", function () { setDevice(true); });
+    var puckBtn = function (label) {
+      var btns = document.querySelectorAll("#dwc-puck-editor button");
+      for (var i = 0; i < btns.length; i++) if ((btns[i].textContent || "").indexOf(label) !== -1) return btns[i];
+      return null;
+    };
+    var addBtn = document.getElementById("dwc-ed-add");
+    if (addBtn) addBtn.addEventListener("click", function () {
+      if (host) host.scrollIntoView({ block: "start" });
+      say("Block types are on the left of the canvas — click one to add it, or drag it onto the page.");
+    });
+    var layBtn = document.getElementById("dwc-ed-layouts");
+    if (layBtn) layBtn.addEventListener("click", function () {
+      var b = puckBtn("Layouts");
+      if (b) { b.click(); say("Pick a layout to restyle the whole page in one go — Publish keeps it."); }
+      else say("Layouts live in the editor toolbar (🎨 Layouts).");
+    });
+    var blkBtn = document.getElementById("dwc-ed-blocks");
+    if (blkBtn) blkBtn.addEventListener("click", function () {
+      if (host) host.scrollIntoView({ block: "start" });
+      say("Your blocks are listed on the left of the canvas. Click one to select it, then ↑ Up / ↓ Down in the editor toolbar moves it.");
+    });
+    var helpBtn = document.getElementById("dwc-ed-helpbtn");
+    var help = document.getElementById("dwc-ed-help");
+    if (helpBtn && help) helpBtn.addEventListener("click", function () {
+      help.hidden = !help.hidden;
+      if (!help.hidden) help.scrollIntoView({ block: "nearest" });
+    });
+    var exitBtn = document.getElementById("dwc-ed-exit");
+    if (exitBtn) exitBtn.addEventListener("click", function () { location.hash = "#/member/" + p.id; });
+  })();
 }
 
 // ---------- Members ----------
@@ -9166,9 +9281,16 @@ function tickerHTML(m, th) {
   // and the animation shifts exactly one unit (-25%), so the text is
   // always on screen. The old padding-left:100% + -100% shift left the
   // ticker blank most of the cycle.
-  var unit = isBtc
+  var unitBody = isBtc
     ? '<span class="dwc-btc-price">₿ Loading Bitcoin price…</span><span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>'
     : esc(m.ticker_text) + '<span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>';
+  // (2026-12-18, profile fix) each repeat is wrapped in a
+  // .dwc-ticker-unit that is at least as wide as the strip itself
+  // (see style.css), so a short unit — the BTC price is the worst
+  // case — shows ONE copy on screen at a time instead of tiling the
+  // same price across the whole strip like spam. The 4 copies + the
+  // -25% shift stay: the loop is still seamless.
+  var unit = '<span class="dwc-ticker-unit">' + unitBody + "</span>";
   var inner = unit + unit + unit + unit;
   return '<div class="dwc-ticker" style="color:' + esc(color) + '"' + (isBtc ? ' data-btc-ticker="1"' : "") + '><div class="dwc-ticker-inner">' + inner + "</div></div>";
 }
@@ -9975,7 +10097,7 @@ function pageBlocksHTML(blocks, m, mth) {
     var type = String(b.type || "");
     if (KNOWN.indexOf(type) < 0) return;
     var x = clampNum(b.x, 0, 0, 100);
-    var y = clampNum(b.y, 0, 0, 100);
+    var y = clampNum(b.y, 0, 0, 400);
     var w = clampNum(b.w, 100, 5, 100);
     var h = clampNum(b.h, 0, 0, 100);
     if (h > 100 - y) h = 100 - y; // never run past the bottom edge
@@ -10014,7 +10136,7 @@ function pageBlocksHTML(blocks, m, mth) {
       var iw = clampNum(b.w, 100, 10, 100);
       inner = isFlow
         ? '<div style="text-align:' + ial + '"><img src="' + esc(String(b.src).trim().slice(0, 500)) + '" alt="' + esc(b.text || b.label || "Image") + '" loading="lazy" style="width:' + iw + '%;max-width:100%;height:auto;display:inline-block"></div>'
-        : '<img src="' + esc(String(b.src).trim().slice(0, 500)) + '" alt="' + esc(b.text || b.label || "Image") + '" loading="lazy" style="max-width:100%;height:auto;display:block">';
+        : '<img src="' + esc(String(b.src).trim().slice(0, 500)) + '" alt="' + esc(b.text || b.label || "Image") + '" loading="lazy" style="width:100%;max-width:100%;height:auto;max-height:440px;object-fit:contain;display:block">';
     } else if (type === "gif") {
       var gurl = resolveGifUrl(b.src || "");
       if (!gurl) return;
@@ -10022,7 +10144,7 @@ function pageBlocksHTML(blocks, m, mth) {
       var gw = clampNum(b.w, 100, 10, 100);
       inner = isFlow
         ? '<div style="text-align:' + gal + '"><img src="' + esc(gurl) + '" alt="' + esc(b.text || b.label || "GIF") + '" loading="lazy" style="width:' + gw + '%;max-width:100%;height:auto;display:inline-block"></div>'
-        : '<img src="' + esc(gurl) + '" alt="' + esc(b.text || b.label || "GIF") + '" loading="lazy" style="max-width:100%;height:auto;display:block">';
+        : '<img src="' + esc(gurl) + '" alt="' + esc(b.text || b.label || "GIF") + '" loading="lazy" style="width:100%;max-width:100%;height:auto;max-height:440px;object-fit:contain;display:block">';
     } else if (type === "link" || type === "button") {
       var label = String(b.label || b.text || "").trim();
       if (!label || !isHttps(b.url)) return;
@@ -10117,6 +10239,12 @@ function pageBlocksHTML(blocks, m, mth) {
       inner = miniPlayerHTML(mth, m, "chip");
     }
     if (inner === null) return;
+    // (2026-12-18, profile fix) HRE block effects finally render live:
+    // the editor saves fx on the block, the server now keeps it, and
+    // the hre-fx-* classes (heart-rise-editor.css, loaded on this
+    // page) do the rest — same classes the editor canvas uses.
+    var fxCls = "";
+    if (b.fx && ["glow", "neon", "rainbow", "glass", "candy", "gold", "float", "spin", "pulse", "sticker"].indexOf(String(b.fx)) >= 0) fxCls = " hre-fx-" + String(b.fx);
     if (mth && mth.page_layout === "flow") {
       // Puck flow layout (2026-11-25): blocks stack in document order —
       // no absolute positioning, so nothing can overlap and the editor
@@ -10124,20 +10252,34 @@ function pageBlocksHTML(blocks, m, mth) {
       // `inner` markup above is shared by both modes: one renderer.
       var fstyle = "margin:0 0 14px;opacity:" + op;
       if (type === "spacer") fstyle += ";height:24px";
-      out.push('<div class="dwc-block dwc-block-' + type + '" style="' + fstyle + '">' + inner + "</div>");
+      out.push('<div class="dwc-block dwc-block-' + type + fxCls + '" style="' + fstyle + '">' + inner + "</div>");
       return;
     }
-    tallest = Math.max(tallest, y + (h > 0 ? h : 10));
-    var wstyle = "left:" + x + "%;top:" + y + "%;width:" + w + "%;opacity:" + op;
-    if (type === "spacer") wstyle += ";height:" + (h > 0 ? h + "%" : "24px");
-    else if (type === "divider" && h > 0) wstyle += ";height:" + h + "%";
-    out.push('<div class="dwc-block dwc-block-' + type + '" style="' + wstyle + '">' + inner + "</div>");
+    // A block with no saved height still takes room: an image/GIF at
+    // canvas width is roughly 60 units (360px) tall, text ~10. The old
+    // flat 10 for everything let a bottom image spill past the canvas
+    // and get clipped by the overflow cut.
+    var hEst = h > 0 ? h : ((type === "image" || type === "gif") ? 60 : 10);
+    tallest = Math.max(tallest, y + hEst);
+    // (2026-12-18, profile fix) y is in 6px units everywhere else in
+    // this system (the canvas height below is tallest*6 px, and the
+    // HRE editor saves y = canvas px / 6) — but the block top used to
+    // be y% of the canvas's own height, so blocks landed at wrong,
+    // scattered places and tall images spilled past the canvas. Top
+    // is now the same px the editor used: y*6 px.
+    var wstyle = "left:" + x + "%;top:" + Math.round(y * 6) + "px;width:" + w + "%;opacity:" + op;
+    if (type === "spacer") wstyle += ";height:" + (h > 0 ? Math.round(h * 6) + "px" : "24px");
+    else if (type === "divider" && h > 0) wstyle += ";height:" + Math.round(h * 6) + "px";
+    out.push('<div class="dwc-block dwc-block-' + type + fxCls + '" style="' + wstyle + '">' + inner + "</div>");
   });
   if (!out.length) return "";
   if (mth && mth.page_layout === "flow") return '<div class="dwc-blocks-canvas dwc-blocks-flow">' + out.join("") + "</div>";
   var tallPx = Math.round(tallest * 6);
-  var padBottom = tallPx > 400 ? (tallPx - 400 + 24) : 24;
-  return '<div class="dwc-blocks-canvas" style="position:relative;min-height:400px;padding-bottom:' + padBottom + 'px">' + out.join("") + "</div>";
+  // Explicit height in the same px units the blocks are placed with,
+  // and overflow hidden so a block can never spill into the sections
+  // below the canvas (the old min-height + padding-bottom shell let
+  // tall images bleed out and left giant empty areas).
+  return '<div class="dwc-blocks-canvas" style="position:relative;height:' + (tallPx + 24) + 'px;overflow:hidden">' + out.join("") + "</div>";
 }
 
 async function viewMember(el, memberId, previewOp) {
@@ -12178,6 +12320,17 @@ function formErr(form, msg) {
 async function refreshProfile() {
   var data = await apiGet("/profile?device_id=" + encodeURIComponent(deviceId()));
   state.profile = (data && data.profile) || null;
+  // (2026-12-18, profile fix) an account with NO password can only
+  // ever sign in on this one browser — clear the storage or switch
+  // devices and the owner is into operator recovery codes. That's
+  // the "login is a pain" trap, and it bit the site owner himself.
+  // Nudge once per session, plainly, with the way out.
+  try {
+    if (state.profile && !state.profile.has_password && !sessionStorage.getItem("dwc_pw_nudge")) {
+      sessionStorage.setItem("dwc_pw_nudge", "1");
+      setNotice("🔑 Your account has no password yet — right now this browser is the only way in. Set a password in Edit profile → Account & payouts so you can sign in anywhere, like any other site.");
+    }
+  } catch (e) {}
   // (2026-11-30, issue #6) remember the username for the site header:
   // site.js applies it instantly on every page (no network wait), so
   // the header never flashes "Make a profile!" for a signed-in member.
@@ -15576,6 +15729,42 @@ window.DWC = {
       if (pvGrab) pvGrab.addEventListener("click", pvToggle);
       page.appendChild(clone);
     }
+    var body = document.getElementById("dwc-fullpreview-body");
+    if (body) body.scrollTop = 0;
+  },
+  // (2026-12-18, profile fix) the Design editor's true preview: the
+  // saved Puck draft (or the live layout when no draft exists),
+  // converted to page_blocks and rendered by renderMemberPage into
+  // the same full-page preview overlay the Edit Profile preview
+  // uses — one renderer for preview and live, so they cannot drift.
+  // is_mine is false on purpose: this is the visitor's view.
+  previewDesignDraft: function () {
+    var ov = document.getElementById("dwc-fullpreview");
+    var page = document.getElementById("dwc-fullpreview-page");
+    if (!ov || !page || !state.profile) return;
+    var t = parseThemeClient(state.profile.profile_theme || "");
+    var src = (t.puck_draft && Array.isArray(t.puck_draft.content) && t.puck_draft.content.length) ? t.puck_draft : t.puck;
+    var blocks = null;
+    if (src && window.PuckEditor && typeof window.PuckEditor.puckToBlocks === "function") {
+      // puckToBlocks returns { blocks, dropped } — the array is on
+      // .blocks (the editor's own publish path destructures it the
+      // same way). Taking the return value itself as the array left
+      // page_blocks a non-array and the preview rendered no blocks.
+      try { var conv = window.PuckEditor.puckToBlocks(src); blocks = (conv && Array.isArray(conv.blocks)) ? conv.blocks : null; } catch (e) { blocks = null; }
+    }
+    if (!blocks) blocks = t.page_blocks || [];
+    var merged = Object.assign({}, t, { page_blocks: blocks, page_layout: "flow", puck_draft: null });
+    var fake = Object.assign({}, state.profile, { is_mine: false, profile_theme: JSON.stringify(merged) });
+    state._fpScrollY = window.scrollY;
+    state._fpViewingMember = state.viewingMember || null;
+    state._fpDownPos = null;
+    ov.hidden = false;
+    document.body.classList.add("dwc-fullpreview-open");
+    document.body.style.overflow = "hidden";
+    ov.addEventListener("pointerdown", DWC._fpTrackDown, true);
+    ov.addEventListener("click", DWC._fpDismissClick, true);
+    document.addEventListener("keydown", DWC._fpDismissKey);
+    renderMemberPage(page, fake, { draft: true });
     var body = document.getElementById("dwc-fullpreview-body");
     if (body) body.scrollTop = 0;
   },

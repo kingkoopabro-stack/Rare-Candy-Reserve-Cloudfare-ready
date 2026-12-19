@@ -823,6 +823,39 @@ var IMAGE_MIMES_CLIENT = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 // Only files the browser can't read at all (e.g. HEIC) still error.
 // Extra fields (origKB, newKB, width, height, shrunk) ride along so
 // callers can show a "resized to fit" note.
+// Pre-blurred preview for locked posts (Dec 19, 2026) — made HERE, in
+// the poster's browser, so no image service is needed: draw the fitted
+// photo tiny (48px on the long side), then back up at low quality. The
+// result is recognisable as "there's a photo here" and nothing more.
+// The server stores it in the PUBLIC bucket; the original goes to the
+// private vault and its URL is never sent to non-buyers. Returns
+// { dataBase64, mimeType } or null (preview is best-effort — the lock
+// holds either way; without one the post shows a plain locked card).
+function makeBlurredPreview(photo) {
+  return new Promise(function (resolve) {
+    try {
+      if (!photo || !photo.dataBase64) return resolve(null);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) return resolve(null);
+          var scale = 48 / Math.max(w, h);
+          var tw = Math.max(1, Math.round(w * scale)), th = Math.max(1, Math.round(h * scale));
+          var small = document.createElement("canvas"); small.width = tw; small.height = th;
+          var sx = small.getContext("2d"); sx.drawImage(img, 0, 0, tw, th);
+          var big = document.createElement("canvas"); big.width = Math.min(480, w); big.height = Math.max(1, Math.round(big.width * h / w));
+          var bx = big.getContext("2d"); bx.imageSmoothingEnabled = true; bx.drawImage(small, 0, 0, big.width, big.height);
+          var url = big.toDataURL("image/jpeg", 0.6);
+          var parts = String(url).split(",");
+          resolve(parts[1] ? { dataBase64: parts[1], mimeType: "image/jpeg" } : null);
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = "data:" + (photo.mimeType || "image/jpeg") + ";base64," + photo.dataBase64;
+    } catch (e) { resolve(null); }
+  });
+}
 function fileToImage(file, maxBytes, opts) {
   var o = opts || {};
   return fitImageForUpload(file, {
@@ -7207,16 +7240,36 @@ function verificationBadge(p) {
 // Default state for every photo: normal, fully visible, free to view.
 // Blur and pay-to-unlock apply ONLY when the poster/seller explicitly
 // ticked the box when posting. The author always sees their own photo
-// unblurred. A blurred photo shows a blurred preview + a tap-to-reveal
-// toggle (a preview control, not DRM). A pay-locked photo stays blurred
-// for everyone but the author — the only path is the "Pay to unlock"
-// button, which opens a private chat with the seller; the receipt marked
-// done in that chat is the unlock record. There is no payment backend and
-// no automatic unlock: the image URL itself is still fetchable by anyone
-// with the link, so this is a preview control, not access control.
+// unblurred.
+// REAL LOCK (Dec 19, 2026): pay-locked posts are locked SERVER-side now.
+// The original lives in the private vault bucket; the API only ever
+// sends non-entitled viewers preview_image_url (a pre-blurred copy in
+// the public bucket) — the original's URL is not in the payload at all.
+// Entitled viewers (author, paid buyers, operator) get media_url, the
+// /api/media door, which re-checks entitlement on every fetch. Posts
+// from before the vault (media_locked false, image_url present) keep
+// the old CSS-blur preview behaviour until the backfill moves them.
+function mediaDoorUrl(p, kind) {
+  if (!p.media_url) return "";
+  return p.media_url + "&kind=" + kind + "&device_id=" + encodeURIComponent(deviceId());
+}
 function postPhotoHTML(p) {
-  if (!p.image_url) return "";
   var mine = state.profile && state.profile.id === p.author_id;
+  // Server-locked post: entitled viewers load the original through the
+  // media door; everyone else only ever has the blurred preview.
+  if (p.media_locked) {
+    if (p.media_url) {
+      p = Object.assign({}, p, { image_url: mediaDoorUrl(p, "image") });
+    } else if (p.preview_image_url) {
+      return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.preview_image_url) + '" alt="Locked photo — blurred preview" loading="lazy">' +
+        watermarkOverlayHTML(p, null, false) +
+        '<div class="dwc-photo-overlay"><span>🔒 Locked — Pay to unlock · ' + money(p.price_cents) + '</span></div>' +
+        '<div class="dwc-wm-warn">⚖️ Watermarked to the buyer — redistribution of this is punishable by law. Every copy carries the buyer’s name and sale number.</div></div>';
+    } else {
+      return '<div class="dwc-photowrap"><div class="dwc-photo-overlay"><span>🔒 Locked — Pay to unlock · ' + money(p.price_cents) + '</span></div></div>';
+    }
+  }
+  if (!p.image_url) return "";
   var locked = !!p.pay_unlock && p.price_cents > 0 && !mine;
   var blurred = !!p.blur_photo && !mine;
   // Watermarked content: creator posts and pay-to-unlock posts carry the
@@ -7256,8 +7309,23 @@ function postPhotoHTML(p) {
 // videos carry the watermark too — and on video it DRIFTS (see
 // .dwc-wm-video in style.css), so it can't be cropped out in one spot.
 function postVideoHTML(p) {
-  if (!p.video_url) return "";
   var mine = state.profile && state.profile.id === p.author_id;
+  // Server-locked post (Dec 19, 2026): entitled viewers stream through
+  // the media door; everyone else gets the blurred poster (the photo
+  // preview) or a plain locked card — never the video itself.
+  if (p.media_locked) {
+    if (p.media_url) {
+      p = Object.assign({}, p, { video_url: mediaDoorUrl(p, "video") });
+    } else if (p.preview_image_url) {
+      return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.preview_image_url) + '" alt="Locked video — blurred preview" loading="lazy">' +
+        watermarkOverlayHTML(p, null, true) +
+        '<div class="dwc-photo-overlay"><span>🔒 Locked video — Pay to unlock · ' + money(p.price_cents) + '</span></div>' +
+        '<div class="dwc-wm-warn">⚖️ Watermarked to the buyer — redistribution of this is punishable by law. Every copy carries the buyer’s name and sale number.</div></div>';
+    } else if (!p.image_url && !p.preview_image_url) {
+      return '<div class="dwc-photowrap"><div class="dwc-photo-overlay"><span>🔒 Locked video — Pay to unlock · ' + money(p.price_cents) + '</span></div></div>';
+    }
+  }
+  if (!p.video_url) return "";
   var locked = !!p.pay_unlock && p.price_cents > 0 && !mine;
   var blurred = !!p.blur_photo && !mine;
   var wm = (p.is_creator || p.pay_unlock) && !mine;
@@ -12743,6 +12811,14 @@ window.DWC = {
     };
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
+    // Locked posts (Dec 19, 2026): a replacement photo always carries a
+    // fresh blurred preview. The server only uses it when the post is
+    // actually locked (it decides from the stored row) — for a public
+    // post the extra field is simply ignored.
+    if (photo) {
+      var eprev = await makeBlurredPreview(photo);
+      if (eprev) body.preview_image = eprev;
+    }
     var data = await apiPut("/posts/" + postId, body);
     if (!data || !data.ok) return formErr(form, (data && data.error) || "Couldn't save that edit.");
     setNotice(data.video_skipped || data.image_skipped ? "Saved — but the media didn't attach yet; the shop is still running a database update." : "Post updated (" + (data.edit_count || 0) + " of 3 edits used).");
@@ -13840,12 +13916,12 @@ window.DWC = {
         if (curLayout.puck) theme.puck = curLayout.puck;
         if (curLayout.puck_draft) theme.puck_draft = curLayout.puck_draft;
         if (curLayout.page_layout) theme.page_layout = curLayout.page_layout;
-        /* F2 guard (Dec 19, settings-clash audit): divider_unlocks is
-           read by parseThemeClient but written by NO form control —
-           this from-scratch theme rebuild used to wipe it on every
-           save. Carry it forward like the layout fields above. Any
-           future parse-only key belongs in this carry list. */
-        if (curLayout.divider_unlocks && curLayout.divider_unlocks.length) theme.divider_unlocks = curLayout.divider_unlocks;
+        /* Dec 19 (round-trip test follow-up): the old F2 divider_unlocks
+           carry-forward was removed — the theme field is dead. Real
+           divider unlocks live in the profile_unlocks TABLE (granted by
+           grantUnlocks server-side) and nothing renders from the theme
+           copy; parseThemeClient also filtered it against the wrong key
+           map, so it could only ever carry []. The table is untouched. */
       }
       body.profile_theme = JSON.stringify(theme);
     }
@@ -14189,6 +14265,13 @@ window.DWC = {
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
     if (printFile) body.print_file = { dataBase64: printFile.dataBase64, fileName: printFile.fileName };
+    // Locked post (Dec 19, 2026): attach the browser-made blurred
+    // preview — the server stores the original in the private vault and
+    // only this preview in the public bucket.
+    if (photo && (body.pay_unlock || body.blur_photo)) {
+      var prev = await makeBlurredPreview(photo);
+      if (prev) body.preview_image = prev;
+    }
     var data = await apiPost("/posts", body);
     if (!data || !data.ok) return formErr(form, (data && data.error) || "Couldn't post that.");
     delete gifPick[gk];

@@ -31,7 +31,7 @@ export async function onRequestGet({ env, request }) {
   const shaped = [];
   const badgeMap = await badgesForProfiles(db, rows.map((r) => r.author_id));
   for (const r of rows) {
-    const post = await shapePost(db, r, { id: r.author_id, username: r.author_username, occupation: r.author_occupation, avatar_blob_key: r.author_avatar, badges: badgeMap.get(r.author_id) || [] });
+    const post = await shapePost(db, r, { id: r.author_id, username: r.author_username, occupation: r.author_occupation, avatar_blob_key: r.author_avatar, badges: badgeMap.get(r.author_id) || [] }, caller);
     // Engagement: hearts count double, comments count once.
     post.engagement = (post.score || 0) * 2 + (post.comment_count || 0);
     shaped.push(post);

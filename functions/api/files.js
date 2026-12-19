@@ -15,8 +15,19 @@ export async function onRequestGet({ env, request }) {
   if (db) {
     const deviceId = q.get("device_id") || "";
     if (!deviceId) return new Response("Age-verified members only", { status: 403 });
-    const me = await db.prepare("SELECT age_verified FROM profiles WHERE device_id = ? LIMIT 1").bind(deviceId).first();
+    const me = await db.prepare("SELECT id, age_verified, is_operator FROM profiles WHERE device_id = ? LIMIT 1").bind(deviceId).first();
     if (!me || me.age_verified !== 1) return new Response("Age-verified members only", { status: 403 });
+    // Pay-locked posts (Dec 19, 2026): when this file belongs to a
+    // pay-locked post, age verification alone is NOT enough — the caller
+    // must be the author, a paid buyer, or the operator. Files on free
+    // posts keep the age gate only, exactly as before.
+    try {
+      const post = await db.prepare("SELECT id, profile_id, pay_unlock, price_cents FROM posts WHERE file_blob_key = ? LIMIT 1").bind(key).first();
+      if (post && post.pay_unlock === 1 && (post.price_cents ?? 0) > 0 && me.id !== post.profile_id && me.is_operator !== 1) {
+        const sale = await db.prepare("SELECT id FROM content_sales WHERE post_id = ? AND buyer_id = ? LIMIT 1").bind(post.id, me.id).first();
+        if (!sale) return new Response("Locked — buy it from the seller to unlock.", { status: 403, headers: { "cache-control": "private, no-store" } });
+      }
+    } catch { /* posts/sales tables not there yet — age gate still applies */ }
   }
   const obj = await env.IMAGES.get(key);
   if (!obj) return new Response("Not found", { status: 404 });

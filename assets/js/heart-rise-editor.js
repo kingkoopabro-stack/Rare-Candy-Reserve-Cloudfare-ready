@@ -89,7 +89,14 @@
      canvas blocks on save, so nothing a member built in the Design /
      Puck editor can be silently deleted by opening this editor.
      Foreign blocks the member cannot see here are never dropped —
-     worst case they sit below the canvas blocks on the live page. */
+     worst case they sit below the canvas blocks on the live page.
+     F1b (Dec 19, round-trip test): a MIXED page — HRE puck items AND
+     older page_blocks side by side — must keep BOTH families. When the
+     puck branch is taken, the page_blocks are stashed whole in
+     foreignBlocks too (the canvas never edits page_blocks directly —
+     it rebuilds them from its own puck items — so the stash can never
+     double up), and toPageBlocks re-appends them after the canvas
+     blocks, exactly like the blocks-branch case. */
   var foreignBlocks = [];
   var foreignPuck = [];
 
@@ -100,11 +107,15 @@
     var puck = theme.puck && Array.isArray(theme.puck.content) ? theme.puck.content : [];
     var hre = puck.filter(function (it) { return it && it.props && it.props.hre_type; });
     foreignPuck = puck.filter(function (it) { return !(it && it.props && it.props.hre_type); });
-    if (hre.length) return hre.map(function (it) {
+    if (hre.length) {
+      /* F1b: mixed page — the older page_blocks ride along whole. */
+      foreignBlocks = (Array.isArray(theme.page_blocks) ? theme.page_blocks : []).slice();
+      return hre.map(function (it) {
       var p = it.props;
       return { id: it.id || newId(), type: p.hre_type, text: p.hre_text || "", href: p.hre_href || "#",
         x: Number(p.hre_x) || 5, y: Number(p.hre_y) || 30, w: Number(p.hre_w) || 35, font: p.hre_font || "", price: p.hre_price || "", fx: FX[p.hre_fx] ? p.hre_fx : "", color: /^#[0-9a-fA-F]{6}$/.test(p.hre_color||"") ? p.hre_color : "", size: Number(p.hre_size) || 0, align: ["left","center","right"].indexOf(p.hre_align)>=0 ? p.hre_align : "left" };
-    });
+      });
+    }
     var pbs = Array.isArray(theme.page_blocks) ? theme.page_blocks : [];
     if (!pbs.length) return null;
     var rev = { text: "text", image: "pic", gif: "gif", link: "link", button: "button", catalogue: "catalogue" };

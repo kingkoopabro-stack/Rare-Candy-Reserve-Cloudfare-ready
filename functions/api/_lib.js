@@ -529,6 +529,84 @@ export async function putVideo(env, prefix, deviceId, video, maxBytes = 15000000
   return { ok: true, key };
 }
 
+// --- Pay-locked media (Dec 19, 2026 — the real server-side lock) --------
+// Paid originals NEVER touch the public bucket. They live in the PRIVATE
+// R2 bucket bound as VAULT (no r2.dev subdomain, no custom domain — the
+// bucket simply has no public door) under random UUID keys, so a key
+// can't be guessed from a post id or filename. Only pre-blurred previews
+// live in the public IMAGES bucket. Originals are served exclusively by
+// /api/media, which checks the caller is the author, has a paid
+// content_sales row for the post, or is the operator, and answers with
+// Cache-Control: private, no-store — a buyer's unlocked copy can never
+// be shared onward by the CDN edge or a shared browser.
+// Until the VAULT binding exists (dashboard step), locked uploads fail
+// CLOSED with a plain message — never fall back to the public bucket.
+export function vaultReady(env) { return !!(env && env.VAULT); }
+const VAULT_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "video/mp4": ".mp4", "video/webm": ".webm", "video/quicktime": ".mov" };
+export async function putVaultImage(env, img, maxBytes = 2500000) {
+  const dec = decodeImage(img, maxBytes);
+  if (!dec.ok) return dec;
+  if (!env.VAULT) return { ok: false, error: "Locked uploads aren't switched on yet — the private vault is still being connected. Post without the lock for now, or try again later." };
+  const key = `locked/${crypto.randomUUID()}${VAULT_EXT[dec.mime] || ""}`;
+  await env.VAULT.put(key, dec.bytes, { httpMetadata: { contentType: dec.mime } });
+  return { ok: true, key };
+}
+export async function putVaultVideo(env, video, maxBytes = 15000000) {
+  const dec = decodeVideo(video, maxBytes);
+  if (!dec.ok) return dec;
+  if (!env.VAULT) return { ok: false, error: "Locked uploads aren't switched on yet — the private vault is still being connected. Post without the lock for now, or try again later." };
+  const key = `locked/${crypto.randomUUID()}${VAULT_EXT[dec.mime] || ""}`;
+  await env.VAULT.put(key, dec.bytes, { httpMetadata: { contentType: dec.mime } });
+  return { ok: true, key };
+}
+// The pre-blurred preview is made in the poster's browser (canvas blur —
+// no image service needed) and uploaded like a normal photo; it lands in
+// the PUBLIC bucket under previews/ and is safe to CDN-cache forever.
+export async function putPreviewImage(env, img, maxBytes = 600000) {
+  const dec = decodeImage(img, maxBytes);
+  if (!dec.ok) return dec;
+  if (!env.IMAGES) return { ok: false, error: "Image uploads aren't connected yet — the shop is still setting up community photo storage." };
+  const key = `previews/${crypto.randomUUID()}.jpg`;
+  await env.IMAGES.put(key, dec.bytes, { httpMetadata: { contentType: dec.mime } });
+  return { ok: true, key };
+}
+// A post's media counts as LOCKED when it is pay-to-unlock with a price
+// (the original is a paid asset), or blur-only AND its original already
+// sits in the vault (media_vault = 1, set at upload/backfill time).
+// Blur-only posts whose originals still live in the public bucket keep
+// the old tap-to-reveal preview behaviour until the backfill moves them.
+export function postMediaLocked(row) {
+  if (!row) return false;
+  if (row.pay_unlock === 1 && (row.price_cents ?? 0) > 0) return true;
+  return row.media_vault === 1 && row.blur_photo === 1;
+}
+// Entitlement for one post: author, operator, or a paid content_sales
+// row naming this caller as buyer of this post. The sales table missing
+// (migration not run) reads as "no purchases", never as entitled.
+// NOTE: isOperator needs env, so callers with env should check it
+// themselves too — this helper covers author + purchase.
+export async function viewerOwnsPost(db, post, viewer) {
+  if (!post || !viewer) return false;
+  if (viewer.id === post.profile_id) return true;
+  try {
+    const row = await db.prepare("SELECT id FROM content_sales WHERE post_id = ? AND buyer_id = ? LIMIT 1").bind(post.id, viewer.id).first();
+    return !!row;
+  } catch { return false; }
+}
+// Batch version for feed shaping: the set of post ids (from `rows`) this
+// viewer has paid for. One query for the whole page of posts.
+export async function ownedPostIds(db, viewer, rows) {
+  const out = new Set();
+  if (!viewer || !rows || !rows.length) return out;
+  const ids = rows.filter((r) => r && r.pay_unlock === 1).map((r) => Number(r.id)).filter(Boolean);
+  if (!ids.length) return out;
+  try {
+    const { results } = await db.prepare(`SELECT post_id FROM content_sales WHERE buyer_id = ? AND post_id IN (${ids.map(() => "?").join(",")})`).bind(viewer.id, ...ids).all();
+    for (const r of (results || [])) out.add(Number(r.post_id));
+  } catch { /* no sales table yet — nobody owns anything */ }
+  return out;
+}
+
 // --- Uploaded music (2026-11-23, Bands) -----------------------------------
 // One track per profile, stored in the same IMAGES R2 bucket under the
 // "profile-music/" prefix. Same shape as video (base64 JSON), same
@@ -1523,22 +1601,47 @@ export async function postCountsForPosts(db, postIds) {
   return map;
 }
 
-export async function shapePost(db, row, author) {
+export async function shapePost(db, row, author, viewer) {
   // Single-post path (thread/headline views): fetch this post's counts
-  // through the same batch helper, then shape synchronously.
+  // through the same batch helper, then shape synchronously. `viewer`
+  // is optional; without one, locked media shapes fail closed.
   const counts = await postCountsForPosts(db, [row.id]);
-  return shapePostWithCounts(row, author, counts.get(Number(row.id)) || emptyPostCounts());
+  let entitled = false;
+  if (postMediaLocked(row)) {
+    entitled = !!viewer && (viewer.id === row.profile_id || await viewerOwnsPost(db, row, viewer));
+  }
+  return shapePostWithCounts(row, author, counts.get(Number(row.id)) || emptyPostCounts(), entitled);
 }
 
 // Sync shaper — the feed calls this per row with counts fetched once
 // by postCountsForPosts, so shaping 50 posts costs no extra queries.
-export function shapePostWithCounts(row, author, c) {
+// `entitled` (Dec 19, 2026): true when the CALLER may see this post's
+// original media (author / paid buyer / operator). Callers pass it per
+// row; it defaults to false, so any shaping path that doesn't resolve
+// the viewer fails CLOSED — a locked post's raw key never leaves the
+// server in a URL, only the pre-blurred preview does.
+export function shapePostWithCounts(row, author, c, entitled) {
   const counts = c || emptyPostCounts();
+  const lockedMedia = postMediaLocked(row);
+  const canSeeOriginal = !lockedMedia || entitled === true;
   return {
     id: row.id, title: row.title, body: row.body, category: row.category,
     kind: row.kind ?? "forum", flair: row.flair ?? "", tags: parseTags(row.tags),
     allow_comments: row.allow_comments === 1,
-    image_url: imageUrl(row.image_blob_key), video_url: videoUrl(row.video_blob_key ?? null), gif_url: row.gif_url ?? null, gif_label: row.gif_label ?? "",
+    // Vault originals (media_vault = 1) NEVER get a direct /api/images
+    // URL — not even for entitled viewers. Their only path is media_url
+    // below (the /api/media door, which streams from the private
+    // bucket). Pre-vault originals (public bucket) keep direct URLs.
+    image_url: canSeeOriginal && row.media_vault !== 1 ? imageUrl(row.image_blob_key) : null,
+    video_url: canSeeOriginal && row.media_vault !== 1 ? videoUrl(row.video_blob_key ?? null) : null,
+    // Pay-locked media (Dec 19, 2026): everyone gets the pre-blurred
+    // preview (public bucket, safe to cache); entitled viewers ALSO get
+    // media_url — the /api/media door, which re-checks entitlement
+    // server-side on every fetch and never exposes the vault key.
+    preview_image_url: lockedMedia ? imageUrl(row.preview_blob_key ?? null) : null,
+    media_locked: lockedMedia,
+    media_url: lockedMedia && canSeeOriginal ? `/api/media?post=${row.id}` : null,
+    gif_url: row.gif_url ?? null, gif_label: row.gif_label ?? "",
     verification_status: row.verification_status ?? "not_checked",
     verification_summary: row.verification_summary ?? "",
     auth_real: counts.auth_real, auth_fake: counts.auth_fake, auth_unsure: counts.auth_unsure,
@@ -1564,7 +1667,10 @@ export function shapePostWithCounts(row, author, c) {
     pay_unlock: row.pay_unlock === 1,
     // Event posts — date/time/place (empty until the migration runs).
     event_date: row.event_date ?? "", event_time: row.event_time ?? "", event_place: row.event_place ?? "",
-    file_url: fileUrl(row.file_blob_key ?? null),
+    // A pay-locked post's attached file is a paid asset too: non-entitled
+    // viewers get no file URL at all (files.js ALSO checks the purchase
+    // server-side — this just keeps the URL out of the payload).
+    file_url: canSeeOriginal ? fileUrl(row.file_blob_key ?? null) : null,
     file_name: row.file_name ?? "", file_mime: row.file_mime ?? "",
     file_size: row.file_size ?? 0,
     created_at: iso(row.created_at),

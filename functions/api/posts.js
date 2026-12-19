@@ -10,7 +10,7 @@
 import {
   json, noDb, getDb, readJson, profileByDevice, isOperator, shapePost, shapePostWithCounts, postCountsForPosts,
   CATEGORIES, ADULT_CATEGORIES, CREATOR_GENRES, normalizeTags, normalizeCreatorTags,
-  parseTags, putImage, putVideo, putPrintFile, nowMs, notifyMentions,
+  parseTags, putImage, putVideo, putPrintFile, putVaultImage, putVaultVideo, putPreviewImage, vaultReady, postMediaLocked, ownedPostIds, nowMs, notifyMentions,
   createNotification, badgesForProfiles, awardLucre, LUCRE_AWARDS, filterVisiblePosts, silenceCheck, bannedMemberCheck,
   parseTheme, isFriendWith, isBanActive,
 } from "./_lib.js";
@@ -142,8 +142,13 @@ export async function onRequestGet({ env, request }) {
   const shaped = [];
   const badgeMap = await badgesForProfiles(db, rows.map((r) => r.author_id));
   const countsMap = await postCountsForPosts(db, rows.map((r) => r.id));
+  // Locked media (Dec 19, 2026): one batch query for the caller's paid
+  // posts; the operator is entitled to everything (moderation). Rows
+  // the caller isn't entitled to shape with preview-only media.
+  const ownedIds = await ownedPostIds(db, caller, rows);
   for (const r of rows) {
-    shaped.push(shapePostWithCounts(r, { id: r.author_id, username: r.author_username, occupation: r.author_occupation, avatar_blob_key: r.author_avatar, badges: badgeMap.get(r.author_id) || [] }, countsMap.get(Number(r.id))));
+    const entitled = !!caller && (caller.id === r.profile_id || callerIsOp || ownedIds.has(Number(r.id)));
+    shaped.push(shapePostWithCounts(r, { id: r.author_id, username: r.author_username, occupation: r.author_occupation, avatar_blob_key: r.author_avatar, badges: badgeMap.get(r.author_id) || [] }, countsMap.get(Number(r.id)), entitled));
   }
   shaped.sort((a, b) => {
     if (sort === "top") return b.score - a.score || b.id - a.id;
@@ -186,19 +191,41 @@ export async function onRequestPost({ env, request }) {
     return fail("Pick one of the street's corners.");
   }
   const tags = normalizeTags(a.tags || []).join(",");
-  let imageKey = null;
+  // Pay-locked routing (Dec 19, 2026): a post that will be pay-locked
+  // (creator post, pay_unlock ticked, price > 0) or blur-only on a
+  // creator post stores its ORIGINALS in the private VAULT bucket under
+  // UUID keys — never in the public bucket — and its pre-blurred
+  // preview (made in the poster's browser) in the public bucket.
+  // Decided here, before the creator branch computes its own flags,
+  // from the same inputs that branch uses.
+  const willLock = a.is_creator === true && kind === "adult" &&
+    ((a.pay_unlock === true && Math.round(Number(a.price_cents || 0)) > 0) || a.blur_photo === true);
+  let imageKey = null, previewKey = null, mediaVault = 0;
   if (a.image) {
-    const up = await putImage(env, "post-images", String(a.device_id), a.image, 2500000);
-    if (!up.ok) return fail(up.error);
-    imageKey = up.key;
+    if (willLock) {
+      const up = await putVaultImage(env, a.image, 2500000);
+      if (!up.ok) return fail(up.error);
+      imageKey = up.key; mediaVault = 1;
+      if (a.preview_image) { const pv = await putPreviewImage(env, a.preview_image, 600000); if (pv.ok) previewKey = pv.key; }
+    } else {
+      const up = await putImage(env, "post-images", String(a.device_id), a.image, 2500000);
+      if (!up.ok) return fail(up.error);
+      imageKey = up.key;
+    }
   }
   // Short video clip (v3.5) — MP4 / WebM / MOV, max 15 MB, max 60s
   // (the 60s limit is checked in the browser before upload).
   let videoKey = null;
   if (a.video) {
-    const up = await putVideo(env, "post-videos", String(a.device_id), a.video, 15000000);
-    if (!up.ok) return fail(up.error);
-    videoKey = up.key;
+    if (willLock) {
+      const up = await putVaultVideo(env, a.video, 15000000);
+      if (!up.ok) return fail(up.error);
+      videoKey = up.key; mediaVault = 1;
+    } else {
+      const up = await putVideo(env, "post-videos", String(a.device_id), a.video, 15000000);
+      if (!up.ok) return fail(up.error);
+      videoKey = up.key;
+    }
   }
 
   // Insert with graceful fallback for columns the live D1 table doesn't
@@ -274,19 +301,23 @@ export async function onRequestPost({ env, request }) {
     // v3.2 blur/pay-unlock columns sit in the list like any other column
     // now (the tryInsert combos below drop them when the live table
     // doesn't have them yet, same as video_blob_key).
-    const creatorCols = ["profile_id", "category", "kind", "flair", "tags", "image_blob_key", "video_blob_key", "gif_url", "gif_label", "verification_status", "verification_summary", "title", "body", "blur_photo", "pay_unlock", "is_creator", "content_genre", "price_cents", "file_blob_key", "file_name", "file_mime", "file_size", "created_at", "updated_at"];
+    const creatorCols = ["profile_id", "category", "kind", "flair", "tags", "image_blob_key", "video_blob_key", "gif_url", "gif_label", "verification_status", "verification_summary", "title", "body", "blur_photo", "pay_unlock", "is_creator", "content_genre", "price_cents", "file_blob_key", "file_name", "file_mime", "file_size", "preview_blob_key", "media_vault", "created_at", "updated_at"];
     const creatorVals = [me.id, a.category, kind, flair, creatorTags, imageKey, videoKey,
       a.gif_url ? String(a.gif_url).slice(0, 500) : null,
       String(a.gif_label || "").slice(0, 80), vs, vsum, title, body,
       blurPhoto, payUnlock,
-      1, genre, priceCents, fileKey, fileName, fileMime, fileSize, now, now];
+      1, genre, priceCents, fileKey, fileName, fileMime, fileSize, previewKey, mediaVault, now, now];
     let creatorRes;
     try {
       creatorRes = await tryInsert(creatorCols, creatorVals, [
         { drop: [] },
         { drop: ["video_blob_key"] },
+        { drop: ["preview_blob_key", "media_vault"] },
+        { drop: ["video_blob_key", "preview_blob_key", "media_vault"] },
         { drop: ["blur_photo", "pay_unlock"] },
         { drop: ["video_blob_key", "blur_photo", "pay_unlock"] },
+        { drop: ["blur_photo", "pay_unlock", "preview_blob_key", "media_vault"] },
+        { drop: ["video_blob_key", "blur_photo", "pay_unlock", "preview_blob_key", "media_vault"] },
       ]);
     } catch (e) {
       // Every attempt hit a missing column — v3 columns not there yet.

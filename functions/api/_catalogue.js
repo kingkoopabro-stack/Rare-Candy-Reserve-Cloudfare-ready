@@ -7,14 +7,6 @@
 // Regenerate whenever hardcoded prices in site.js change; editor
 // (D1) price changes need no regeneration.
 export const CATALOGUE = {
- "dicks-gift-card-80": {
-  "name": "$80 Dick's Sporting Goods Digital Gift Card — 35% Off",
-  "price_cents": 5200,
-  "shipping_cents": 0,
-  "max_qty": 1,
-  "out_of_stock": false,
-  "variations": {}
- },
  "tsp": {
   "name": "TSP — Modded Trimui Smart Pro (CrossMix, 128GB Card)",
   "price_cents": 10120,

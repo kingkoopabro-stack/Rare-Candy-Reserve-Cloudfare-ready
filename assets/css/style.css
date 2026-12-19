@@ -1280,7 +1280,7 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .dwc-cat-banner::after{bottom:-11px;right:14px}
 .dwc-cat-banner-frame{position:relative;border:2px solid #ffd700;border-radius:14px;overflow:hidden;background:#0b0b14}
 .dwc-cat-banner img{width:100%;aspect-ratio:10/3;object-fit:cover;display:block}
-.dwc-cat-banner-frame::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,5,16,.72),rgba(5,5,16,.18) 52%,transparent 78%),linear-gradient(0deg,rgba(5,5,16,.55),transparent 45%);pointer-events:none}
+.dwc-cat-banner-frame::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,5,16,.50),transparent 42%);pointer-events:none}
 .dwc-cat-banner-label{position:absolute;z-index:2;left:18px;bottom:16px;max-width:82%;padding:9px 14px;border:1.5px solid rgba(255,215,0,.85);border-radius:999px;background:rgba(8,8,20,.78);font-family:"Press Start 2P","Courier New",ui-monospace,monospace;font-size:14px;line-height:1.55;letter-spacing:.06em;text-transform:uppercase;color:#ffe600;text-shadow:2px 2px 0 #000}
 .dwc-cat-banner-label small{display:block;margin-top:5px;font-family:inherit;font-size:9px;letter-spacing:.14em;color:#ffd7ef;text-shadow:1px 1px 0 #000}
 .dwc-cat-banner figcaption{margin-top:10px;font-size:14px;color:var(--muted);text-align:center}

@@ -14,7 +14,7 @@
 // downloads per buyer. Buying is NEVER blocked by the quota — only
 // keeping a stored copy is.
 import {
-  nowMs, iso, money,
+  nowMs, iso, money, PLATFORM_FEE_PERCENT,
   notifyBuyerSeller, notifyTeam, createContentSale,
 } from "./_lib.js";
 import { platformFeeCents, squareConfigured, squarePaymentRequired, creditSeller } from "./_square.js";
@@ -250,6 +250,29 @@ export async function orderContentPointers(db, order) {
   return ptr;
 }
 
+// WALLET HOLD for digital sales (Dec 19, 2026 — Chris's spec): a
+// digital order's wallet credit lands in payout_entries with status
+// 'holding' and matures 24h later (timestamp rule in /api/wallet —
+// no writer needed; only matured money is payout-able). Square card
+// orders are EXCLUDED by the caller-visible rule inside: their net
+// was already credited to the Square seller ledger at payment, and a
+// wallet credit too would pay the seller twice. Manual digital sales
+// (member-to-member money the site never touched) are exactly what
+// the hold is for. Guarded once-only by the order's own sale_credit
+// row; best-effort — a wallet hiccup never fails the payment flow.
+export async function creditDigitalSaleHold(db, order, now) {
+  try {
+    if (!order || !order.id || !order.seller_id) return;
+    if (order.square_payment_id) return; // Square ledger already credited this sale
+    const existing = await db.prepare("SELECT id FROM payout_entries WHERE order_id = ? AND kind = 'sale_credit' LIMIT 1").bind(order.id).first();
+    if (existing) return;
+    const fee = Math.round(((order.amount_cents || 0) * PLATFORM_FEE_PERCENT) / 100);
+    await db.prepare(
+      "INSERT INTO payout_entries (profile_id, kind, amount_cents, note, status, order_id, created_at) VALUES (?, 'sale_credit', ?, ?, 'holding', ?, ?)",
+    ).bind(order.seller_id, (order.amount_cents || 0) - fee + (order.shipping_cents || 0), order.item_title || "Digital content", order.id, now).run();
+  } catch { /* best-effort — the sale itself already logged */ }
+}
+
 // Log the CS# sale for a digital order (sequential CS#, buyer IP
 // server-side only, watermark text built server-side). Returns
 // { isDigital, csNumber, watermarkText }. A missing content_sales
@@ -303,6 +326,7 @@ export async function finalizePaidOrder(db, order, session, buyerIp, actor) {
     });
   }
   const { isDigital, csNumber, watermarkText } = await logDigitalSaleForOrder(db, order, buyerIp, now);
+  if (isDigital) await creditDigitalSaleHold(db, order, now);
   // A custom request paid through its order moves requested/accepted → paid.
   try {
     await db.prepare("UPDATE creator_requests SET status = 'paid', updated_at = ? WHERE order_id = ? AND status = 'accepted'").bind(now, order.id).run();
@@ -358,6 +382,7 @@ export async function markOrderPaidManual(db, order, marker, note) {
     } else throw e;
   }
   const { isDigital, csNumber, watermarkText } = await logDigitalSaleForOrder(db, order, "", now);
+  if (isDigital) await creditDigitalSaleHold(db, order, now);
   // A custom request paid through its order moves accepted → paid
   // (same transition the Square path makes in finalizePaidOrder).
   try {

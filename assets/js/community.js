@@ -8671,7 +8671,8 @@ async function viewPayouts(el) {
   el.innerHTML =
     '<section aria-label="Payouts and wallet"><h2 style="margin-top:0">💰 Payouts</h2>' +
     '<div class="dwc-payout-row"><div class="dwc-payout-main"><h3>Your wallet</h3>' +
-    "<p>Available <strong style=\"color:var(--green)\">" + money(data.balance_cents) + "</strong> · Pending <strong>" + money(data.pending_cents) + "</strong> · Lifetime <strong>" + money(data.lifetime_cents) + "</strong></p>" +
+    "<p>Available <strong style=\"color:var(--green)\">" + money(data.balance_cents) + "</strong> · Pending <strong>" + money(data.pending_cents) + "</strong>" + (data.holding_cents ? " · On hold (24h) <strong>" + money(data.holding_cents) + "</strong>" : "") + " · Lifetime <strong>" + money(data.lifetime_cents) + "</strong></p>" +
+    (data.square_balance_cents ? "<p style=\"color:var(--muted);font-size:13px\">Card-sale balance (Square): <strong>" + money(data.square_balance_cents) + "</strong> — credited at payment, paid out manually by Chris.</p>" : "") +
     (data.payout_method ? "<p style=\"color:var(--muted);font-size:13px\">Manual payments: " + esc(data.payout_method) + " · " + esc(data.payout_handle) + " — change it in Edit Profile → Account &amp; payouts.</p>" : "<p style=\"color:var(--muted);font-size:13px\">No manual payout method yet — add one in Edit Profile → Account &amp; payouts if you take payments in private chat.</p>") +
     (data.balance_cents > 0 ? "<p style=\"color:var(--muted);font-size:13px\">The wallet is for older/manual sales only — card sales go straight to your linked bank.</p>" : "") +
     "</div>" +
@@ -8685,9 +8686,13 @@ async function viewPayouts(el) {
         (DWC_STRIPE_DOWN ? '<p class="dwc-warn">Card sales are collected through Square and paid out manually. Manual payments in private chat (PayPal / Cash App) also work.</p>' : '')) +
     "</div></div>" +
     '<div class="dwc-payout-row"><div class="dwc-payout-main"><h3>Payout history</h3>' +
-    '<p><button type="button" class="btn ghost small" onclick="DWC.exportPayoutCSV()">⬇ Download CSV</button> <span style="color:var(--muted);font-size:13px">Your orders + payouts as a spreadsheet.</span></p>' +
+    '<p><button type="button" class="btn ghost small" onclick="DWC.exportPayoutCSV()">⬇ Download CSV</button> <label style="font-size:13px;color:var(--muted)">Tax year <select id="dwc-tax-year"><option value="">All years</option>' + [0, 1, 2].map(function (n) { var y = new Date().getFullYear() - n; return '<option value="' + y + '">' + y + "</option>"; }).join("") + '</select></label> <span style="color:var(--muted);font-size:13px">Your orders + payouts as a spreadsheet, with a totals row for taxes.</span></p>' +
     (data.entries.length ? "<details><summary>" + data.entries.length + " entries — show</summary><ul class=\"dwc-entries\">" + data.entries.map(function (e) {
-      return "<li><strong>" + money(e.amount_cents) + "</strong> · " + esc(e.kind) + " · " + esc(e.status) + " · " + esc(e.note || "") + " · " + fmtDate(e.created_at) + "</li>";
+      var bd = "";
+      if (e.kind === "sale_credit" && e.gross_cents != null) bd = " · sold " + money(e.gross_cents) + " − 6% fee " + money(e.fee_cents || 0) + (e.shipping_cents ? " + shipping " + money(e.shipping_cents) : "") + " = you keep " + money(e.amount_cents);
+      else if (e.kind === "sale_credit" && e.gross_candidates && e.gross_candidates.length) bd = " · sold " + e.gross_candidates.map(function (g) { return money(g); }).join(" or ") + " (fee rounds to the same net) = you keep " + money(e.amount_cents);
+      var hold = (e.status === "holding" && e.available_at) ? " · on hold until " + fmtDate(e.available_at) : "";
+      return "<li><strong>" + money(e.amount_cents) + "</strong> · " + esc(e.kind) + " · " + esc(e.status) + " · " + esc(e.note || "") + bd + hold + " · " + fmtDate(e.created_at) + "</li>";
     }).join("") + "</ul></details>" : "<p>No wallet activity yet — it lands here when an order is marked delivered.</p>") +
     "</div></div></section>";
 }
@@ -14887,31 +14892,44 @@ window.DWC = {
   },
   // Payout history export — orders + wallet entries as a CSV download,
   // built client-side from the same data the Payouts tab shows.
-  exportPayoutCSV: async function () {
+  exportPayoutCSV: async function (yearArg) {
+    var yearSel = document.getElementById("dwc-tax-year");
+    var year = String(yearArg || (yearSel && yearSel.value) || "");
+    var inYear = function (isoStr) { return !year || String(isoStr || "").slice(0, 4) === year; };
     var w = await apiGet("/wallet?device_id=" + encodeURIComponent(deviceId()));
     var selling = await apiGet("/my-sales?device_id=" + encodeURIComponent(deviceId()));
     var buying = await apiGet("/my-orders?device_id=" + encodeURIComponent(deviceId()));
     function csvCell(v) { var s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
     var rows = [["date", "type", "item", "other_party", "amount_usd", "fee_usd", "seller_gets_usd", "status"]];
     ((selling && selling.orders) || []).forEach(function (o) {
+      if (!inYear(o.created_at)) return;
       rows.push([fmtDate(o.created_at), "sale", o.item_title, "@" + o.buyer_username, (o.amount_cents / 100).toFixed(2), ((o.fee_cents || 0) / 100).toFixed(2), ((o.seller_gets_cents || 0) / 100).toFixed(2), o.status]);
     });
     ((buying && buying.orders) || []).forEach(function (o) {
+      if (!inYear(o.created_at)) return;
       rows.push([fmtDate(o.created_at), "purchase", o.item_title, "@" + o.seller_username, (o.amount_cents / 100).toFixed(2), "", "", o.status]);
     });
     ((w && w.entries) || []).forEach(function (e) {
-      rows.push([fmtDate(e.created_at), "wallet_" + e.kind, e.note || "", "", (e.amount_cents / 100).toFixed(2), "", "", e.status]);
+      if (!inYear(e.created_at)) return;
+      var grossCell = e.gross_cents != null ? (e.gross_cents / 100).toFixed(2) : (e.kind === "sale_credit" ? "" : (e.amount_cents / 100).toFixed(2));
+      var feeCell = e.fee_cents != null ? (e.fee_cents / 100).toFixed(2) : (e.gross_candidates ? "same net for gross " + e.gross_candidates.map(function (g) { return (g / 100).toFixed(2); }).join(" or ") : "");
+      rows.push([fmtDate(e.created_at), "wallet_" + e.kind, e.note || "", "", grossCell, feeCell, e.kind === "sale_credit" ? (e.amount_cents / 100).toFixed(2) : "", e.status]);
     });
+    var tGross = 0, tFee = 0, tNet = 0;
+    rows.slice(1).forEach(function (r) { if (r[1] === "sale") { tGross += parseFloat(r[4]) || 0; tFee += parseFloat(r[5]) || 0; tNet += parseFloat(r[6]) || 0; } });
+    rows.push([]);
+    rows.push(["TOTALS" + (year ? " — tax year " + year : " — all years"), "sales (from My Sales rows)", "gross_usd", tGross.toFixed(2), "platform_fees_usd", tFee.toFixed(2), "you_kept_usd", tNet.toFixed(2)]);
+    rows.push(["NOTE", "Totals cover order sales (the sale rows above). Wallet sale_credit rows list each credit's own gross/fee/net; chat content sales whose gross rounds to the same net say so in their fee cell instead of guessing."]);
     var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n");
     var blob = new Blob([csv], { type: "text/csv" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "rare-candy-reserve-payouts.csv";
+    a.download = "rare-candy-reserve-payouts" + (year ? "-" + year : "") + ".csv";
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    setNotice("Payout history downloaded as a CSV.");
+    setNotice(year ? ("Payout history for " + year + " downloaded as a CSV.") : "Payout history downloaded as a CSV.");
   },
   sendChat: async function (form) {
     var fd = new FormData(form);

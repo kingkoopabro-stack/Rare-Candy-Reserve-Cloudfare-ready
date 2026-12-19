@@ -23,7 +23,7 @@
 //   received) }. The caller must be a participant in an OPEN conversation.
 // If the v3 migration (with the receipts table) hasn't run yet, both
 // answer a clean "not set up yet" instead of crashing.
-import { json, noDb, getDb, readJson, profileByDevice, iso, money, nowMs } from "./_lib.js";
+import { json, noDb, getDb, readJson, profileByDevice, iso, money, nowMs, PLATFORM_FEE_PERCENT } from "./_lib.js";
 
 function notSetup() {
   return json({ ok: false, error: "Receipts aren't set up yet — the shop is still running a quick database update." });
@@ -172,6 +172,25 @@ export async function onRequestPost({ env, request }) {
           ).bind(next, convId, receiptId, conv.post_id, buyerId, buyerName, sellerId, sellerName, itemTitle, amountCents, buyerIp, wm, now).run();
           csNumber = next;
           watermarkText = wm;
+          // WALLET HOLD (Dec 19, 2026 — Chris's spec): a recorded
+          // content sale credits the seller's wallet under the 24h
+          // hold — status 'holding', net of the 6% platform fee (fee
+          // on the sale amount; content sales have no shipping). It
+          // matures by timestamp in /api/wallet (no writer needed)
+          // and only matured money can be requested as a payout.
+          // Guarded by the CS# so a retry can never double-credit,
+          // and best-effort: a wallet hiccup never loses the receipt
+          // or the CS# — a missing credit is visible, not silent
+          // money loss on the receipt itself.
+          try {
+            const already = await db.prepare("SELECT id FROM payout_entries WHERE profile_id = ? AND kind = 'sale_credit' AND note LIKE ? LIMIT 1").bind(sellerId, "%CS#" + next + "%").first();
+            if (!already) {
+              const fee = Math.round((amountCents * PLATFORM_FEE_PERCENT) / 100);
+              await db.prepare(
+                "INSERT INTO payout_entries (profile_id, kind, amount_cents, note, status, order_id, created_at) VALUES (?, 'sale_credit', ?, ?, 'holding', NULL, ?)",
+              ).bind(sellerId, amountCents - fee, itemTitle + " — content sale CS#" + next + " (24h hold) — fee $" + (fee / 100).toFixed(2) + " of $" + (amountCents / 100).toFixed(2), now).run();
+            }
+          } catch { /* wallet credit is best-effort — receipt + CS# already saved */ }
           break;
         } catch (e2) {
           const msg2 = String((e2 && e2.message) || e2);

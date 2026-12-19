@@ -6,6 +6,9 @@
 .hre-preset{border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;border:2px solid transparent;color:#fff;min-height:96px}
 .hre-preset:hover,.hre-preset.sel{border-color:#fff;transform:translateY(-2px)}
 .hre-preset b{display:block;font-size:17px}.hre-preset span{font-size:13px;opacity:.9}
+/* YourSpace sub-line (Chris, Dec 19): "social media" in small white
+   font directly under the preset name. */
+.hre-preset .hre-preset-sub{display:block;font-size:11px;color:#fff;opacity:.95;letter-spacing:.4px;margin-top:1px}
 .hre-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0}
 .hre select{padding:10px 14px;border-radius:10px;font-size:16px;max-width:100%}
 .hre-dd{display:block;margin:16px auto;padding:18px 42px;font-size:24px;font-weight:900;border:0;border-radius:999px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff);background-size:200% 100%;box-shadow:0 8px 28px rgba(255,45,149,.45);animation:hreShift 4s linear infinite}

@@ -36,10 +36,16 @@
     ["Ice Blue", "linear-gradient(160deg,#dff6ff,#8fd8ff)", "#dff6ff", ""],
     ["Rainbow Silk", "linear-gradient(90deg,#ff2d95,#ff9a00,#ffee00,#33ff66,#00e5ff,#7c4dff)", "#ff2d95", "rgb-gradient"]
   ];
+  /* Preset names per Chris (Dec 19): neutral kinds anyone can pick —
+     no trade-specific starters (no card shop / nursery). Same order,
+     same background index, same layout slots as before; only the name,
+     blurb and template wording changed. YourSpace carries a small
+     "social media" sub-line under its name. */
   var PRESETS = [
-    ["🎴 Card Shop", "Sell cards & collectibles", 0], ["🎵 Musician", "Songs, shows, merch", 1],
-    ["🎨 Creator", "Art, files, commissions", 9], ["🛍️ Store", "Catalogue + cart buttons", 5],
-    ["🌱 Nursery", "Plants & local pickup", 3], ["✨ Blank Canvas", "Start from scratch", 16]
+    ["🏪 Merchant/Store", "Sell anything — your shop front", 0], ["🎵 Musician Page", "Songs, shows, merch", 1],
+    ["🎨 Content Creator", "Art, files, commissions", 9], ["🎮 Streamer", "Stream, chat, followers", 5],
+    ["📝 Blogger", "Posts, stories, updates", 3], ["👥 YourSpace", "", 16],
+    ["✨ Blank Canvas", "Start from scratch", 16]
   ];
   var FONTS = { "": "inherit", serif: "Georgia,serif", typewriter: "'Courier New',monospace", comic: "'Comic Sans MS',cursive", rounded: "'Arial Rounded MT Bold',Arial,sans-serif", playfair: "'Playfair Display',Georgia,serif", vibes: "'Great Vibes',cursive", cinzel: "Cinzel,Georgia,serif", orbitron: "Orbitron,monospace", bangers: "Bangers,Impact,sans-serif", dancing: "'Dancing Script',cursive", pacifico: "Pacifico,cursive", lobster: "Lobster,cursive" };
   /* Dec 14 MAX: per-block style FX. Renderer already supported color/bg/
@@ -214,7 +220,7 @@
       '<p class="hre-sub">Wix order: 1 Templates → 2 Background → 3 Add your stuff → 4 Style it. Everything saves to your profile.</p>' +
       '<p class="hre-note">1 · Templates — tap one, that exact page (miniature above) becomes yours:</p>' +
       '<div class="hre-presets">' + PRESETS.map(function (p, i) {
-        return '<button type="button" class="hre-preset' + (state.preset === i ? " sel" : "") + '" data-preset="' + i + '">' + templateMini(i) + '<b>' + p[0] + "</b><span>" + p[1] + "</span></button>";
+        return '<button type="button" class="hre-preset' + (state.preset === i ? " sel" : "") + '" data-preset="' + i + '">' + templateMini(i) + '<b>' + p[0] + "</b>" + (p[0].indexOf("YourSpace") >= 0 ? '<span class="hre-preset-sub">social media</span>' : "<span>" + p[1] + "</span>") + "</button>";
       }).join("") + "</div>" +
       '<div class="hre-row"><label>🖼️ Background <select id="hre-bg">' +
       BGS.map(function (b, i) { return '<option value="' + i + '"' + (state.bg === i ? " selected" : "") + ">" + b[0] + "</option>"; }).join("") +
@@ -257,9 +263,9 @@
      what you see in the mini is what tapping it puts on your page. */
   function presetBlocks(i) {
     var T = [
-      [ { type: "heading", text: "My Card Shop", y: 24, w: 85, font: "playfair", fx: "glow", color: "#ffd7ef", size: 34, align: "center" },
-        { type: "sticker", text: "⭐ Rares & holos", y: 120, w: 62, font: "", fx: "sticker", align: "center" },
-        { type: "cart", text: "Featured card — $25", y: 215, w: 78, font: "", fx: "glass", align: "center" },
+      [ { type: "heading", text: "My Store", y: 24, w: 85, font: "playfair", fx: "glow", color: "#ffd7ef", size: 34, align: "center" },
+        { type: "sticker", text: "⭐ Featured picks", y: 120, w: 62, font: "", fx: "sticker", align: "center" },
+        { type: "cart", text: "Featured item — $25", y: 215, w: 78, font: "", fx: "glass", align: "center" },
         { type: "catalogue", text: "My catalogue", y: 345, w: 82, font: "", fx: "candy", align: "center" } ],
       [ { type: "heading", text: "My Music", y: 24, w: 85, font: "pacifico", fx: "rainbow", size: 36, align: "center" },
         { type: "music", text: "Latest song — press play", y: 125, w: 84, font: "", fx: "float", align: "center" },
@@ -269,20 +275,24 @@
         { type: "sticker", text: "🎨 Commissions open", y: 120, w: 68, font: "", fx: "sticker", align: "center" },
         { type: "text", text: "Art, files & custom work — made by hand, made to order.", y: 215, w: 84, font: "", fx: "glass", align: "center" },
         { type: "catalogue", text: "My catalogue", y: 345, w: 82, font: "", fx: "glow", align: "center" } ],
-      [ { type: "heading", text: "My Store", y: 24, w: 85, font: "cinzel", fx: "gold", color: "#ffe9a8", size: 34, align: "center" },
-        { type: "cart", text: "Best seller — $10", y: 125, w: 78, font: "", fx: "glass", align: "center" },
+      [ { type: "heading", text: "My Stream", y: 24, w: 85, font: "cinzel", fx: "gold", color: "#ffe9a8", size: 34, align: "center" },
+        { type: "cart", text: "🔴 Live — come hang out", y: 125, w: 78, font: "", fx: "glass", align: "center" },
         { type: "catalogue", text: "My catalogue", y: 255, w: 82, font: "", fx: "gold", align: "center" },
-        { type: "button", text: "🛍️ Shop now", y: 385, w: 64, font: "", fx: "candy", align: "center" } ],
-      [ { type: "heading", text: "My Nursery", y: 24, w: 85, font: "dancing", fx: "float", color: "#d8ffd8", size: 36, align: "center" },
-        { type: "text", text: "Plants raised with love — local pickup, ask me anything.", y: 125, w: 84, font: "", fx: "glass", align: "center" },
-        { type: "cart", text: "🌱 Starter plant — $8", y: 255, w: 76, font: "", fx: "candy", align: "center" },
+        { type: "button", text: "🎮 Follow me", y: 385, w: 64, font: "", fx: "candy", align: "center" } ],
+      [ { type: "heading", text: "My Blog", y: 24, w: 85, font: "dancing", fx: "float", color: "#d8ffd8", size: 36, align: "center" },
+        { type: "text", text: "New posts, stories and updates — written by me, in my own words.", y: 125, w: 84, font: "", fx: "glass", align: "center" },
+        { type: "cart", text: "📝 Latest post — read it here", y: 255, w: 76, font: "", fx: "candy", align: "center" },
         { type: "catalogue", text: "My catalogue", y: 375, w: 82, font: "", fx: "glow", align: "center" } ],
+      [ { type: "heading", text: "Your name here", y: 24, w: 85, font: "rounded", fx: "rainbow", size: 34, align: "center" },
+        { type: "text", text: "About me — my page, my people, my posts.", y: 125, w: 84, font: "", fx: "glass", align: "center" },
+        { type: "music", text: "My song — press play", y: 255, w: 84, font: "", fx: "float", align: "center" },
+        { type: "button", text: "👋 Add me", y: 385, w: 64, font: "", fx: "candy", align: "center" } ],
       [ { type: "heading", text: "Your name here", y: 24, w: 85, font: "", fx: "", size: 32, align: "center" },
         { type: "text", text: "Hold the ⠿ bar on a block to move it. Corners resize. Double-tap to edit.", y: 125, w: 85, font: "", fx: "glass", align: "center" },
         { type: "divider", text: "", y: 250, w: 84, font: "", fx: "", align: "center" },
         { type: "button", text: "✨ Make it yours", y: 300, w: 64, font: "", fx: "candy", align: "center" } ]
     ];
-    return (T[i] || T[5]).map(function (b) {
+    return (T[i] || T[6]).map(function (b) {
       return { id: newId(), type: b.type, text: b.text, href: "#", x: Math.round((100 - b.w) / 2), y: b.y, w: b.w,
         font: b.font || "", fx: b.fx || "", color: b.color || "", size: b.size || 0, align: b.align || "left" };
     });
@@ -444,7 +454,7 @@
   ];
   function openCanvas(showCatalogue) {
     if (document.getElementById("hre-canvas-wrap")) return;
-    if (!state.blocks.length) state.blocks = presetBlocks(state.preset == null ? 5 : state.preset);
+    if (!state.blocks.length) state.blocks = presetBlocks(state.preset == null ? 6 : state.preset);
     var wrap = document.createElement("div");
     wrap.className = "hre-canvas-wrap hre-editor"; wrap.id = "hre-canvas-wrap";
     wrap.innerHTML =

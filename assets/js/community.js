@@ -3645,6 +3645,7 @@ function profileVideoSectionHTML(p, th) {
 function profileHideSectionsHTML(p, th) {
   var hidden = (th && th.hide_sections) || [];
   return '<div class="dwc-layoutbox" id="dwc-sec-show"><h4 style="margin:0 0 6px">👀 What to hide on my page — tick a box to hide that part</h4>' +
+    '<p class="dwc-offmode-note dwc-website-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px dashed var(--amber,#ffb020);border-radius:8px;color:var(--amber,#ffb020);font-size:13px">⚠️ <strong>Mostly off right now:</strong> Website look replaces your MySpace columns, so these hide-boxes have nothing to hide — your picture, name, listings and Message link are all Website look shows. Switch Page style back to <strong>MySpace look</strong> to use them. Your ticks stay saved.</p>' +
     "<p style=\"margin:0 0 8px\">Tick a box to hide that part from visitors. Untick to bring it back. Nothing here deletes anything. Your picture, name, and bio always show.</p>" +
     '<div class="dwc-checkgrid">' +
     SECTION_HIDE_IDS.filter(function (k) { return k !== "radio"; }).map(function (k) {
@@ -3740,6 +3741,8 @@ function websiteFieldsHTML(p) {
     '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">On: visitors see this line on your page (MySpace look only — in Website look this line stays hidden whatever the box says). Off: this line does not appear on your page at all. Your words stay saved here — tick the box and save to bring them back.</p>' +
     '<label>Recent accomplishments</label><textarea name="accomplishments" rows="3" maxlength="500" placeholder="What have you pulled off lately?">' + val("accomplishments") + "</textarea></div>" +
     '<h4 style="margin:14px 0 6px">🌐 Custom page — your own code IS the page</h4>' +
+    '<p class="dwc-offmode-note dwc-myspace-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px dashed var(--amber,#ffb020);border-radius:8px;color:var(--amber,#ffb020);font-size:13px">⚠️ <strong>Off right now:</strong> your page is in MySpace look, so this code does NOT show on your page. Switch Page style (above) to <strong>Website look</strong> to turn it on — your code stays saved here either way.</p>' +
+    '<p class="dwc-offmode-note dwc-website-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--green,#35d07f);border-radius:8px;color:var(--green,#35d07f);font-size:13px">✅ <strong>On:</strong> Website look is on, so the code below IS your page (your listings and message link still show under it).</p>' +
     '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">Write your own page here — HTML for the words and pictures, and your CSS in the code box below for how it looks. When Website look is on and this box has something in it, this code IS your page (it replaces the MySpace columns — your listings and message link still show below it). Scripts and iframes are stripped out for safety — plain HTML only.</p>' +
     '<label>Your website page (HTML) — only shows when Website look is on; this code IS your page</label>' +
     '<textarea name="custom_page_html" rows="8" maxlength="8000" placeholder="e.g. Welcome to my shop — cards, prints, and more." oninput="DWC.customPagePreview(this)">' + esc(th.custom_page_html || "") + '</textarea>' +
@@ -3964,7 +3967,27 @@ function profileFormHTML(p) {
     // renderAccount clears the flag right after this render.
     (state.signupFirstEditor ? '<p class="note" id="dwc-editor-first-run" style="margin:0 0 12px">👋 This is the full editor — everything is optional, and nothing saves until you hit Save profile. Use “Find a setting…” to jump to anything. <button type="button" class="dwc-linklike" onclick="DWC.dismissEditorBanner()">Got it ✕</button></p>' : "") +
     '<div class="dwc-sticky-save" id="dwc-sticky-save"><span id="dwc-sticky-dirty" style="visibility:hidden">✏️ Unsaved changes</span><span id="dwc-sticky-err" hidden style="color:#ff5d73;font-weight:700;font-size:13px"></span><button type="submit" class="btn small dwc-sticky-save-btn">Save profile</button> <button type="button" class="btn ghost small" onclick="DWC.previewProfile()">👀 Preview</button></div>' +
-    '<p class="dwc-editnav" style="margin:0 0 12px;color:var(--muted);font-size:13px">Jump to: <a href="#dwc-sec-about" onclick="DWC.editorJump(\'dwc-sec-about\');return false;">About Me</a> · <a href="#dwc-sec-name" onclick="DWC.editorJump(\'dwc-sec-name\');return false;">Name &amp; display</a> · <a href="#dwc-sec-picture-h" onclick="DWC.editorJump(\'dwc-sec-picture-h\');return false;">Picture &amp; banner</a> · <a href="#dwc-sec-buttons" onclick="DWC.editorJump(\'dwc-sec-buttons\');return false;">Buttons</a> · <a href="#dwc-sec-links" onclick="DWC.editorJump(\'dwc-sec-links\');return false;">My links</a> · <a href="#dwc-sec-top8" onclick="DWC.editorJump(\'dwc-sec-top8\');return false;">Top Friends</a> · <a href="#dwc-sec-video" onclick="DWC.editorJump(\'dwc-sec-video\');return false;">Video</a> · <a href="#dwc-sec-gifblock" onclick="DWC.editorJump(\'dwc-sec-gifblock\');return false;">GIF block</a> · <a href="#dwc-sec-bg" onclick="DWC.editorJump(\'dwc-sec-bg\');return false;">Page background</a> · <a href="#dwc-sec-taffy" onclick="DWC.editorJump(\'dwc-sec-taffy\');return false;">Layouts</a> · <a href="#dwc-sec-radio" onclick="DWC.editorJump(\'dwc-sec-radio\');return false;">Music</a> · <a href="#dwc-sec-style" onclick="DWC.editorJump(\'dwc-sec-style\');return false;">Page style</a> · <a href="#dwc-sec-badges" onclick="DWC.editorJump(\'dwc-sec-badges\');return false;">Badges</a> · <a href="#dwc-sec-ticker" onclick="DWC.editorJump(\'dwc-sec-ticker\');return false;">Ticker</a> · <a href="#dwc-sec-show" onclick="DWC.editorJump(\'dwc-sec-show\');return false;">What shows</a> · <a href="#dwc-sec-selling" onclick="DWC.editorJump(\'dwc-sec-selling\');return false;">Selling</a> · <a href="#dwc-sec-account" onclick="DWC.editorJump(\'dwc-sec-account\');return false;">Account &amp; payouts</a> · <a href="#dwc-sec-pageurl" onclick="DWC.editorJump(\'dwc-sec-pageurl\');return false;">Page URL</a> · <a href="#dwc-sec-overlay" onclick="DWC.editorJump(\'dwc-sec-overlay\');return false;">Overlays</a></p>' +
+    '<p class="dwc-editnav"><span class="dwc-navlabel">Jump to:</span> ' +
+    '<a href="#dwc-sec-about" onclick="DWC.editorJump(\'dwc-sec-about\');return false;">About Me</a>' +
+    '<a href="#dwc-sec-name" onclick="DWC.editorJump(\'dwc-sec-name\');return false;">Name &amp; display</a>' +
+    '<a href="#dwc-sec-picture-h" onclick="DWC.editorJump(\'dwc-sec-picture-h\');return false;">Picture &amp; banner</a>' +
+    '<a href="#dwc-sec-buttons" onclick="DWC.editorJump(\'dwc-sec-buttons\');return false;">Buttons</a>' +
+    '<a href="#dwc-sec-links" onclick="DWC.editorJump(\'dwc-sec-links\');return false;">My links</a>' +
+    '<a href="#dwc-sec-top8" onclick="DWC.editorJump(\'dwc-sec-top8\');return false;">Top Friends</a>' +
+    '<a href="#dwc-sec-video" onclick="DWC.editorJump(\'dwc-sec-video\');return false;">Video</a>' +
+    '<a href="#dwc-sec-gifblock" onclick="DWC.editorJump(\'dwc-sec-gifblock\');return false;">GIF block</a>' +
+    '<a href="#dwc-sec-bg" onclick="DWC.editorJump(\'dwc-sec-bg\');return false;">Page background</a>' +
+    '<a href="#dwc-sec-taffy" onclick="DWC.editorJump(\'dwc-sec-taffy\');return false;">Layouts</a>' +
+    '<a href="#dwc-sec-radio" onclick="DWC.editorJump(\'dwc-sec-radio\');return false;">Music</a>' +
+    '<a href="#dwc-sec-style" onclick="DWC.editorJump(\'dwc-sec-style\');return false;">Page style</a>' +
+    '<a href="#dwc-sec-badges" onclick="DWC.editorJump(\'dwc-sec-badges\');return false;">Badges</a>' +
+    '<a href="#dwc-sec-ticker" onclick="DWC.editorJump(\'dwc-sec-ticker\');return false;">Ticker</a>' +
+    '<a href="#dwc-sec-show" onclick="DWC.editorJump(\'dwc-sec-show\');return false;">What shows</a>' +
+    '<a href="#dwc-sec-selling" onclick="DWC.editorJump(\'dwc-sec-selling\');return false;">Selling</a>' +
+    '<a href="#dwc-sec-account" onclick="DWC.editorJump(\'dwc-sec-account\');return false;">Account &amp; payouts</a>' +
+    '<a href="#dwc-sec-pageurl" onclick="DWC.editorJump(\'dwc-sec-pageurl\');return false;">Page URL</a>' +
+    '<a href="#dwc-sec-overlay" onclick="DWC.editorJump(\'dwc-sec-overlay\');return false;">Overlays</a>' +
+    '</p>' +
     '<p id="dwc-unsaved-note" class="dwc-unsaved" hidden>✏️ You have unsaved changes — hit <strong>Save profile</strong> (top right, always visible) to keep them. Nothing saves until you do.</p>' +
     // Build 5 — operator editing a member's page: say so plainly, and
     // name what never changes from here (the server enforces it too).
@@ -6849,6 +6872,7 @@ function linksPlacementHTML(th) {
   var hlp = (th && th.header_links_pos) || "";
   var active = side === "left" ? "left" : side === "right" ? "right" : hlp === "below" ? "header-below" : hlp === "bottom" ? "header-bottom" : "";
   return '<h4 style="margin:14px 0 6px">↔️ Where the links sit</h4>' +
+  '<p class="dwc-offmode-note dwc-website-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px dashed var(--amber,#ffb020);border-radius:8px;color:var(--amber,#ffb020);font-size:13px">⚠️ <strong>Off right now:</strong> in Website look your links ride in the Connect block — side placement and stacking only apply in <strong>MySpace look</strong>. Your picks stay saved.</p>' +
   '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Where the links block goes on your page, and how it stacks. Same settings the Layout Bot uses — change it here or ask the bot, same result.</p>' +
   '<label>Links placement</label><div class="dwc-presets">' +
   '<button type="button" class="dwc-pill' + (active === "" ? " active" : "") + '" onclick="DWC.applyLinksSide(\'\')">With the buttons</button>' +

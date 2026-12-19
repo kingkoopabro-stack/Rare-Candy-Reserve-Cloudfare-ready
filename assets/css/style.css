@@ -2104,6 +2104,21 @@ span.dwc-cassette-tape{cursor:default}
 #dwc-account .dwc-edit-group { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 10px 0; }
 #dwc-account .dwc-edit-group > summary { cursor: pointer; font-weight: 700; font-size: 15px; padding: 2px 0; }
 #dwc-account .dwc-edit-group > summary:hover { color: var(--pink); }
+/* Editor guardrails + Wix pass (2026-12-19, Chris): the quick-jump
+   chips ride directly under the sticky Save bar so a member can hop
+   sections without scrolling the whole form, on desktop and phone.
+   Section headers get real finger-size tap targets, and off-mode
+   notes (rendered by community.js) explain why a setting is inert
+   instead of failing silently. */
+.dwc-editnav{position:sticky;top:203px;z-index:59;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dwc-editnav .dwc-navlabel{font-weight:700;color:var(--muted);font-size:12px;margin-right:2px}
+.dwc-editnav a{display:inline-block;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel2,var(--panel));color:var(--text);text-decoration:none;font-size:13px;line-height:1.2}
+.dwc-editnav a:hover{border-color:var(--pink);color:var(--pink)}
+@media(max-width:640px){.dwc-editnav{top:248px}.dwc-editnav a{padding:9px 12px;font-size:13px}}
+#dwc-account .dwc-edit-group > summary{padding:12px 4px;min-height:24px}
+#dwc-account .dwc-edit-group{scroll-margin-top:280px}
+#dwc-account [id^="dwc-sec-"]{scroll-margin-top:280px}
+@media(max-width:640px){#dwc-account .dwc-edit-group, #dwc-account [id^="dwc-sec-"]{scroll-margin-top:330px}}
 /* Edit profile — compact (§13.2). Editor-only, scoped to #dwc-account form. */
 #dwc-account form .dwc-layoutbox { padding: 10px; margin: 10px 0; }
 #dwc-account form h3, #dwc-account form h4 { margin: 10px 0 4px; }

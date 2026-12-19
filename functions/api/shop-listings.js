@@ -8,6 +8,8 @@
 // GET answers { listings: [] } instead of crashing when the migration
 // hasn't run yet.
 import { json, noDb, getDb, readJson, profileByDevice, isOperator, nowMs } from "./_lib.js";
+import { ensureStockTables } from "./_stock.js";
+import { ensureSoldRuleTables } from "./_sold-rule.js";
 
 const ID_RE = /^[a-z0-9-]{3,60}$/;
 // Photos/video: absolute https:// links, or the site's own R2 URLs
@@ -172,6 +174,23 @@ export async function onRequestPost({ env, request }) {
   }
   if (isRename) {
     await db.prepare("DELETE FROM shop_listing_overrides WHERE id = ?").bind(originalId).run();
+  }
+  // Sold-listing rule (Chris 2026-12-19): an editor mark-sold starts
+  // the 5-day clock (first flip only — INSERT OR IGNORE keeps the
+  // original date); setting a listing back to for-sale un-retires it
+  // and clears any seeded clock.
+  if (hasSoldCol && outOfStock === 1) {
+    try {
+      await ensureStockTables(db);
+      await db.prepare(`INSERT OR IGNORE INTO shop_stock (id, qty, sold_out_at, updated_at)
+        VALUES (?, 0, ?, ?)`).bind(id, nowMs(), nowMs()).run();
+    } catch { /* stock tables are best-effort here */ }
+  } else if (hasSoldCol && outOfStock === 0) {
+    try {
+      await ensureSoldRuleTables(db);
+      await db.prepare("DELETE FROM shop_retired WHERE id = ?").bind(id).run();
+      await db.prepare("DELETE FROM shop_meta WHERE key = ?").bind("sold_clock_seed:" + id).run();
+    } catch { /* best-effort */ }
   }
   const row = await db.prepare("SELECT * FROM shop_listing_overrides WHERE id = ? LIMIT 1").bind(id).first();
   return json({ ok: true, listing: row ? shapeOverride(row) : null, square_status: "square_ready", square_message: "Saved — Square / PayPal / Cash App checkout uses this price.", sold_unsupported: soldUnsupported });

@@ -297,9 +297,9 @@ const CATALOG = [
    imgs:["images/copperajah-ex-front.jpg"],
    desc:"Draft listing — approved price $15.00, not posted to eBay yet. CGC GEM MINT 10, cert 6102490197, 300 HP, Snow Hazard 088/071 Super Rare Holo."},
   /* New slabs — photographed, not priced yet. comingSoon: show photo + assessment, no price, not buyable. */
-  {id:"cat-spearow", slug:"spearow-psa10", ebay:null, icon:"🐦", tag:"Graded Card · PSA 10 · Pokemon TCG · SOLD OUT", name:"Spearow — Art Rare, PSA 10 GEM MT", price:null, img:null, outOfStock:true,
-   imgs:["images/spearow-psa10-front.jpg"],
-   desc:"Spearow, 2025 Pokémon M1L JP #074, Art Rare, Japanese. PSA GEM MT 10, cert 127913713."},
+  /* cat-spearow removed Dec 19, 2026 — Chris: the listing's picture never
+     deployed live (the URL serves the homepage HTML, not the photo), so the
+     sold-out listing looked like an error. Listing removed entirely. */
   {id:"cat-grovyle", slug:"grovyle-cgc9", ebay:null, icon:"🦎", tag:"Graded Card · CGC 9 · Pokemon TCG · SOLD OUT", name:"Grovyle — Reverse Holo, CGC 9 MINT", price:null, img:null, outOfStock:true,
    imgs:["images/grovyle-cgc9-front.jpg"],
    desc:"Grovyle, Pokémon (2009), Arceus 39/99, Reverse Holo. Attacks Quick Attack / Cut, 80 HP. CGC MINT 9, cert 6098149057."},
@@ -794,7 +794,6 @@ const SERVICES = [
 const SLABS = [
   ["images/copperajah-ex-front.jpg","Copperajah ex","Snow Hazard · CGC 10 GEM MINT"],
   ["images/vulpix-v-front.jpg","Alolan Vulpix V","Silver Tempest · CGC 8.5"],
-  ["images/spearow-psa10-front.jpg","Spearow — Art Rare","2025 M1L JP · PSA 10 GEM MT"],
   ["images/sabrina-mr-mime-front.jpg","Sabrina's Mr. Mime","Gym 2, 1999 JP · CGC 9 MINT"],
   ["images/grovyle-cgc9-front.jpg","Grovyle — Reverse Holo","Arceus 39/99 · CGC 9 MINT · SOLD OUT"],
   ["images/rayquaza-v-front.jpg","Rayquaza V","Japanese VSTAR Universe · CGC 9 · SOLD OUT"],
@@ -878,7 +877,7 @@ function applyShopOverrides(){
    untracked/unlimited, exactly as before. Decrements happen server-
    side on confirmed PayPal IPN / Square webhook sales, or by Chris's
    Mark sold tap for Cash App (the site cannot see Cash App). */
-const SOLD_OUT_HIDE_DAYS = Infinity; // Chris, Dec 19 2026 00:45: sold listings STAY UP greyed + crossed as SOLD OUT — never auto-hide (supersedes the 3-day hide and the 5-day retire idea)
+const SOLD_OUT_HIDE_DAYS = 5; // Chris, Dec 19 2026 01:44 (final synthesis): sold listings display greyed + crossed SOLD OUT; a GRADED CARD or any one-time (non-restockable) sale then AUTO-REMOVES after 5 days of showing sold out. Restockable items NEVER auto-remove — they stay greyed until restocked. (The 00:45 stay-up rule and the 00:40 5-day rule combined; server sweep in functions/api/_sold-rule.js enforces the same rule for editor/hardcoded sold-out listings.)
 let shopStockPromise = null;
 function loadShopStock(){
   if(shopStockPromise) return shopStockPromise;
@@ -890,6 +889,10 @@ function loadShopStock(){
       clearTimeout(t);
       const d = await r.json();
       applyShopStock((d && Array.isArray(d.stock)) ? d.stock : []);
+      if(d && Array.isArray(d.retired)) for(const rid of d.retired){
+        const rit = PRODUCTS.find(p => p.id === rid) || CATALOG.find(c => c.id === rid);
+        if(rit) rit.hiddenSoldOut = true;
+      }
     } catch(e){ /* stock endpoint down: shop renders untracked, never blocked */ }
     return true;
   })();
@@ -904,7 +907,9 @@ function applyShopStock(rows){
     it.soldOutAt = row.sold_out_at || null;
     if(row.qty <= 0){
       it.outOfStock = true;
-      if(row.sold_out_at && Date.now() - row.sold_out_at > SOLD_OUT_HIDE_DAYS * 86400000) it.hiddenSoldOut = true;
+      it.restockable = row.restockable === true;
+      // Restockable sold-out stays up greyed + crossed; only one-offs hide at 5 days.
+      if(!it.restockable && row.sold_out_at && Date.now() - row.sold_out_at > SOLD_OUT_HIDE_DAYS * 86400000) it.hiddenSoldOut = true;
     } else {
       it.maxQty = row.qty;
     }
@@ -2150,7 +2155,7 @@ function showDetail(id){
   const c = findItem(id); if(!c) return false;
   // (2026-12-04) Drafts are hidden everywhere public — a direct ?item= link
   // to one falls back to the shop grid instead of showing the draft.
-  if(c.draft) return false;
+  if(c.draft || c.hiddenSoldOut) return false;
   const grid = document.getElementById("catalogSection"), feat = document.getElementById("featuredSection");
   const det = document.getElementById("detailView"); if(!det) return false;
   if(grid) grid.style.display = "none";

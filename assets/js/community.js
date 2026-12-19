@@ -9381,8 +9381,9 @@ function dividerColorFor(th, id) {
 function dividerHTML(id, color) {
   // "None — no line" must mean no line: an empty/unknown id used to
   // fall back to the Simple line, so picking None still drew one.
-  // (Chris, member 1, still gets his goldswirl default — the caller
-  // in viewMember passes it explicitly; that default is deliberate.)
+  // (2026-12-19, Chris's order: the member-1 goldswirl default was
+  // removed from viewMember — no divider is ever forced. An empty
+  // divider draws nothing, for every member including member 1.)
   if (!id || !DIVIDERS[id]) return "";
   var d = DIVIDERS[id];
   var col = color || d.color || "#9a9ab0";
@@ -10508,7 +10509,7 @@ function renderMemberPage(el, m, opts) {
   var top8Section = ((!isWebsite && !hidden("top8") && topFriends.length)
     ? '<section class="card dwc-topfriends-box"><h3 style="margin-top:0">🌟 Top ' + tfCount + '</h3><p style="color:var(--muted);font-size:13px;margin-top:0">Thanks for the add — these are the ' + tfCount + '.</p>' + topFriendsRowHTML(topFriends) + "</section>"
     : "");
-  var divId = mth.divider || (m.id === 1 ? "goldswirl" : "");
+  var divId = mth.divider || "";
   var dividerStr = (top8Section && !hidden("comments")) ? dividerHTML(divId, dividerColorFor(mth, divId)) : "";
   // v3.7 — page comments (spec section 9): anyone who added this
   // member can leave a comment — public, friends-only, or private.

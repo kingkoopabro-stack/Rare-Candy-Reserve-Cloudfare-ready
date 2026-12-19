@@ -1142,6 +1142,7 @@ var NAV = [
   ["flea", "🔨 Auction House"], ["cardcheck", "🔍 Card Check"],
   ["adult", "🌙 After Dark 18+"], ["find", "✨ Find Seller / Buyer"], ["headlines", "🔥 Headlines"], ["receipts", "🧾 My receipts"], ["orders", "📦 My Orders"], ["payouts", "💰 Payouts"],
   ["members", "Members"], ["reports", "🚩 Reports"], ["rules", "Rules & After Dark"],
+  ["projects", "📁 Project Repo"], // Project Repo (Dec 18 2026) — was planned as "Projects"; ships as Project Repo per Chris's spec.
   ["admin", "🛡️ Admin"], ["team", "👥 Team"],
 ];
 // Team check for the client (mirrors isTeamRole in functions/api/_lib.js).
@@ -1163,6 +1164,7 @@ function parseRoute() {
   if (qi >= 0) { q = n.slice(qi + 1); n = n.slice(0, qi); }
   if (n === "post" && parts[1]) return { name: "thread", postId: parts[1] };
   if (n === "listing" && parts[1]) return { name: "listing", listingId: parts[1] };
+  if (n === "project" && parts[1]) return { name: "project", repoId: parts[1] }; // Project Repo detail (#/projects is the list, via NAV)
   if (n === "member" && parts[1]) {
     // Build 5 — operator preview: #/member/<id>?preview=operator renders
     // the member's page as the operator sees it, read-only. The query
@@ -1274,7 +1276,7 @@ function render() {
     return '<button type="button" class="dwc-pill' + (active === item[0] ? " active" : "") + (item[0] === "find" ? " dwc-pill-find" : "") + '" onclick="DWC.go(\'' + item[0] + '\')">' + esc(label) + "</button>";
   };
   var moreItems = gatedNav.filter(function (item) {
-    return ["inbox", "chat", "flea", "cardcheck", "find", "orders", "payouts", "members", "reports", "rules", "admin", "team"].indexOf(item[0]) >= 0;
+    return ["inbox", "chat", "flea", "cardcheck", "find", "orders", "payouts", "members", "reports", "rules", "admin", "team", "projects"].indexOf(item[0]) >= 0;
   });
   html += '<div class="dwc-big-nav" role="navigation" aria-label="Main sections">' +
     '<button type="button" class="btn' + (active === "street" ? " active" : "") + '" onclick="DWC.go(\'street\')">🏠 Feed</button>' +
@@ -4095,6 +4097,17 @@ function profileFormHTML(p) {
     '<option value="normal"' + (th.pic_position !== "top" ? " selected" : "") + '>Normal — banner on top, picture below</option>' +
     '<option value="top"' + (th.pic_position === "top" ? " selected" : "") + '>On top — picture first, banner below it</option>' +
     "</select>" +
+    '<label>Picture fit — how your picture sits in its frame</label>' +
+    '<select name="theme_avatar_fit">' +
+    '<option value=""' + (th.avatar_fit !== "cover" ? " selected" : "") + '>Show my whole picture — never crop it</option>' +
+    '<option value="cover"' + (th.avatar_fit === "cover" ? " selected" : "") + '>Fill the frame — crop the edges to fill it</option>' +
+    "</select>" +
+    '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">Whole picture is the default, so heads and logos never get cut off. Fill only looks better for photos that are already close to square.</p>' +
+    '<label>Picture shape — round or square frame</label>' +
+    '<select name="theme_avatar_shape">' +
+    '<option value=""' + (th.avatar_shape !== "square" ? " selected" : "") + '>Circle</option>' +
+    '<option value="square"' + (th.avatar_shape === "square" ? " selected" : "") + '>Square — good for logos</option>' +
+    "</select>" +
     '<label>🖼️ Picture frame — the ring around your picture (tap your picture on your page to enlarge it and comment)</label>' +
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Some frames unlock as you use the site — post, comment, and show up daily to earn them. Locked frames are greyed out with what they need.</p>' +
     picFramePickerHTML(p, th) +
@@ -5257,7 +5270,7 @@ function parseThemeClient(stored) {
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch (e) { return empty; }
   if (!obj || typeof obj !== "object") return empty;
   var hex = function (v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()) ? String(v).trim() : ""; };
-  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
+  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
   var img = String(obj.bg_image_url || "").trim().slice(0, 500);
   out.bg_image_url = /^https:\/\//i.test(img) ? img : "";
   var gif = String(obj.bg_gif_url || "").trim().slice(0, 500);
@@ -5370,6 +5383,9 @@ function parseThemeClient(stored) {
   out.pic_position = (obj.pic_position === "normal" || obj.pic_position === "top") ? obj.pic_position : "";
   var frameIds = PIC_FRAMES.map(function (f) { return f.id; });
   out.pic_frame = frameIds.indexOf(String(obj.pic_frame || "")) >= 0 ? String(obj.pic_frame) : "";
+  // Avatar fit/shape (Dec 18) — "" = show whole picture, circle frame.
+  out.avatar_fit = (obj.avatar_fit === "cover") ? "cover" : "";
+  out.avatar_shape = (obj.avatar_shape === "square") ? "square" : "";
   out.blood_color = hex(obj.blood_color);
   var gbModes = GB_FRAME_MODES.map(function (m) { return m.id; });
   out.gb_mode = gbModes.indexOf(String(obj.gb_mode || "")) >= 0 ? String(obj.gb_mode || "") : "";
@@ -7097,7 +7113,7 @@ function layoutPreviewInnerHTML(p) {
   return '<div class="dwc-myprofile dwc-onebox dwc-previewbox' + btnSizeCls + '">' +
     ((p && p.website_mode) ? "" : pageOverlayHTML(th, p)) +
     tickerHTML(p, th) + (p && th.ticker_source !== "btc" ? vibeTickerHTML(p, th) : "") + gifTop +
-    '<div class="dwc-mypage-head">' + (th.hide_avatar ? "" : (p && p.avatar_url ? '<img class="dwc-avatar" src="' + esc(p.avatar_url) + '" alt="" style="width:64px;height:64px">' : rcrAvatarHTML("", "width:64px;height:64px"))) + '<div><h3 style="margin:0">@' + esc(p ? (p.username || "yourname") : "yourname") + (p ? " " + badgeHTML(p) + achBadgeIconsHTML((th.display_badges || []).map(function (k) { return { key: k }; })) : "") + '</h3><p class="dwc-meta">' + esc(!hidden("occupation") && p && p.occupation ? p.occupation : "your vibe here") + "</p></div></div>" +
+    '<div class="dwc-mypage-head">' + (th.hide_avatar ? "" : (p && p.avatar_url ? '<img class="dwc-avatar' + avatarFitCls(th) + '" src="' + esc(p.avatar_url) + '" alt="" style="width:64px;height:64px">' : rcrAvatarHTML("", "width:64px;height:64px"))) + '<div><h3 style="margin:0">@' + esc(p ? (p.username || "yourname") : "yourname") + (p ? " " + badgeHTML(p) + achBadgeIconsHTML((th.display_badges || []).map(function (k) { return { key: k }; })) : "") + '</h3><p class="dwc-meta">' + esc(!hidden("occupation") && p && p.occupation ? p.occupation : "your vibe here") + "</p></div></div>" +
     gifAboveVideo +
     (fmtPrev === "musician" ? audioDiv + actionsDiv + gifBelowVideo : actionsDiv + gifBelowVideo + audioDiv) +
     ((fmtPrev === "website" && p && p.my_links && p.my_links.length && (th.hide_sections || []).indexOf("links") < 0) ? '<div class="dwc-links-row dwc-header-links">' + myLinksButtonsHTML(p.my_links) + "</div>" : "") +
@@ -7630,6 +7646,8 @@ function renderView() {
   if (r.name === "team") return viewTeam(el);
   if (r.name === "adult") return viewAdult(el);
   if (r.name === "tag") return viewTag(el, r.tag, r.adult);
+  if (r.name === "projects") return (typeof viewProjectRepo === "function") ? viewProjectRepo(el) : viewStreet(el);
+  if (r.name === "project") return (typeof viewProjectRepoDetail === "function") ? viewProjectRepoDetail(el, Number(r.repoId)) : viewStreet(el);
   if (r.name === "thread") return viewThread(el, Number(r.postId));
   if (r.name === "listing") return viewListing(el, Number(r.listingId));
   viewStreet(el);
@@ -9806,6 +9824,18 @@ function gbFrameColors(th) {
 // class ("" / " dwc-avatar-sm" / " dwc-avatar-big"); style is an
 // optional inline style (the 36px lists).
 var RCR_AVATAR_SRC = "images/heart-rise-balloon.webp";
+// Avatar fit/shape (Dec 18) — the base .dwc-avatar CSS shows the WHOLE
+// picture (contain, no cropping). A member can opt back into fill-crop
+// (avatar_fit "cover") and/or a square frame for logos (avatar_shape
+// "square") in Edit Profile → Picture & banner. These classes ride on
+// the owner's avatar wherever their theme is in hand (page header,
+// picture viewer, previews) so preview == live.
+function avatarFitCls(th) {
+  var c = "";
+  if (th && th.avatar_fit === "cover") c += " dwc-avatar-fit-cover";
+  if (th && th.avatar_shape === "square") c += " dwc-avatar-square";
+  return c;
+}
 function rcrAvatarHTML(cls, style) {
   return '<img class="dwc-avatar' + (cls || "") + '" src="' + RCR_AVATAR_SRC + '" alt="Rare Candy Reserve — upload a new profile picture"' + (style ? ' style="' + style + '"' : "") + ">";
 }
@@ -9821,7 +9851,7 @@ function picAvatarHTML(m, th) {
   var big = !th || th.pic_size !== "smaller";
   var sizeCls = big ? " dwc-avatar-big" : "";
   var img = m.avatar_url
-    ? '<img class="dwc-avatar' + sizeCls + '" src="' + esc(m.avatar_url) + '" alt="">'
+    ? '<img class="dwc-avatar' + sizeCls + avatarFitCls(th) + '" src="' + esc(m.avatar_url) + '" alt="">'
     : rcrAvatarHTML(sizeCls);
   var style = "";
   if (frame === "blood" && th && th.blood_color) style = ' style="--blood:' + esc(th.blood_color) + '"';
@@ -10807,7 +10837,7 @@ function picViewerPhotoHTML(pv) {
   var frame = th.pic_frame || "none";
   var style = "";
   if (frame === "blood" && th.blood_color) style = ' style="--blood:' + esc(th.blood_color) + '"';
-  var img = '<img class="dwc-avatar dwc-picviewer-img" src="' + esc(photo.url) + '" alt="' + esc(photo.label || "Profile picture") + '">';
+  var img = '<img class="dwc-avatar dwc-picviewer-img' + avatarFitCls(th) + '" src="' + esc(photo.url) + '" alt="' + esc(photo.label || "Profile picture") + '">';
   if (frame === "gb" || frame === "gba") {
     var cols = gbFrameColors(th);
     style = ' style="--gb-c1:' + cols[0] + ';--gb-c2:' + cols[1] + ';--gb-c3:' + cols[2] + '"';
@@ -13557,6 +13587,8 @@ window.DWC = {
       if (picPos === "normal" || picPos === "top") theme.pic_position = picPos;
       var picFrame = String(fd.get("theme_pic_frame") || "");
       if (PIC_FRAMES.some(function (f) { return f.id === picFrame; })) theme.pic_frame = picFrame;
+      theme.avatar_fit = String(fd.get("theme_avatar_fit") || "") === "cover" ? "cover" : "";
+      theme.avatar_shape = String(fd.get("theme_avatar_shape") || "") === "square" ? "square" : "";
       var bloodCol = hexOk(fd.get("theme_blood_color"));
       if (bloodCol) theme.blood_color = bloodCol;
       var gbMode = String(fd.get("theme_gb_mode") || "");
@@ -15273,6 +15305,8 @@ window.DWC = {
     if (th.pic_size) { setVal("theme_pic_size", th.pic_size); setPills("data-picsizebtn", th.pic_size); }
     if (th.pic_position) { setVal("theme_pic_position", th.pic_position); setPills("data-picposbtn", th.pic_position); }
     if (th.pic_frame) { setVal("theme_pic_frame", th.pic_frame); setPills("data-picframebtn", th.pic_frame); }
+    if (th.avatar_fit) setVal("theme_avatar_fit", th.avatar_fit);
+    if (th.avatar_shape) setVal("theme_avatar_shape", th.avatar_shape);
     // Soundscape presets (2026-11-22): a preset that names a sound
     // brings its sound with it — look + sound as one. Presets that
     // don't name one leave the member's pick alone.
@@ -17585,6 +17619,8 @@ window.DWC = {
     th.pic_position = (picPos === "normal" || picPos === "top") ? picPos : "";
     var picFrame = get("theme_pic_frame");
     th.pic_frame = PIC_FRAMES.some(function (f) { return f.id === picFrame; }) ? picFrame : "";
+    th.avatar_fit = get("theme_avatar_fit") === "cover" ? "cover" : "";
+    th.avatar_shape = get("theme_avatar_shape") === "square" ? "square" : "";
     th.blood_color = hexOk(get("theme_blood_color"));
     var gbMode = get("theme_gb_mode");
     th.gb_mode = GB_FRAME_MODES.some(function (gm) { return gm.id === gbMode; }) ? gbMode : "";

@@ -533,7 +533,12 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .dwc-payout-row summary{cursor:pointer;color:var(--muted);font-size:13px}
 .dwc-profile-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
 .dwc-profile-card{margin:16px 0}
-.dwc-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--violet)}
+/* Avatars show the WHOLE picture by default (Dec 18, Chris: heads were
+   cropped by cover) — contain + black back, same treatment the placeholder
+   logo already had. Fill-crop is an opt-in per member (avatar_fit=cover). */
+.dwc-avatar{width:56px;height:56px;border-radius:50%;object-fit:contain;background:#000;border:2px solid var(--violet)}
+.dwc-avatar-fit-cover{object-fit:cover}
+.dwc-avatar-square{border-radius:10px}
 .dwc-avatar-none{display:inline-flex;align-items:center;justify-content:center;font-size:26px;background:var(--panel2)}
 /* No profile picture (2026-11-21) — the VNR logo fills the avatar slot
    (whole logo visible, black back), with "Upload a new pfp" under it
@@ -1149,7 +1154,9 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .dwc-picviewer-card{position:relative;max-width:min(560px,94vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
 .dwc-picviewer-close{position:absolute;top:8px;right:8px;z-index:2}
 .dwc-picviewer-photo{margin:8px 0}
-.dwc-picviewer-img{width:min(320px,80vw);height:min(320px,80vw);object-fit:cover;border-radius:50%}
+.dwc-picviewer-img{width:min(320px,80vw);height:min(320px,80vw);object-fit:contain;background:#000;border-radius:50%}
+.dwc-picviewer-img.dwc-avatar-fit-cover{object-fit:cover}
+.dwc-picviewer-img.dwc-avatar-square{border-radius:12px}
 .dwc-picviewer-photo .dwc-picframe-gb{width:min(300px,86vw)}
 .dwc-picviewer-photo .dwc-picframe-gba{width:min(340px,86vw)}
 .dwc-picviewer-label{color:var(--muted);font-size:13px;margin:6px 0}

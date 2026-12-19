@@ -664,3 +664,7 @@ CREATE TABLE IF NOT EXISTS repo_updates (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_repo_updates_repo ON repo_updates (repo_id);
+
+-- Site bulletin (Dec 19, 2026): the current operator notice lives in
+-- the EXISTING shop_meta table under key 'site_bulletin' (JSON value) —
+-- no new table. functions/api/bulletin.js reads/writes that one row.

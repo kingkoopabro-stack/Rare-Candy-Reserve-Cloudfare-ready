@@ -520,6 +520,16 @@ export async function onRequestPost({ env, request }) {
         incoming.music_file_url = fileUrl(musicKey);
         themeIn = incoming;
       }
+      // F11 guard (Dec 19, settings-clash audit): music_file_approved is
+      // an OPERATOR decision. The member's own Edit Profile form used to
+      // round-trip it as a hidden field, so any member could submit it
+      // set. From a non-operator save, the stored value always wins —
+      // the flag only ever changes through the operator path.
+      if (!isOperator(env, existing)) {
+        const currentTheme = parseTheme(existing.profile_theme);
+        incoming.music_file_approved = !!currentTheme.music_file_approved;
+        themeIn = incoming;
+      }
     }
     v3Sets.push("profile_theme = ?");
     v3Vals.push(cleanTheme(themeIn));

@@ -351,6 +351,10 @@ function playerSkinPreviewHTML(th) {
 // player switched on still get the radio (no migration needed).
 function audioSectionHTML(m, th, opts) {
   var noAuto = opts && opts.noAutoplay;
+  /* F5 sync (Dec 19, settings-clash audit): "Hide the player" is the
+     master off for this box — it wins over every sound pick, so the
+     member's tick always does what it says. */
+  if (th && (th.hide_sections || []).indexOf("radio") >= 0) return "";
   var pick = (th && th.soundscape) || ((m && m.show_vnr_player) ? "radio" : "");
   if (pick === "radio") {
     // Steady Wave idle state (2026-12-05, ad-readiness #7) — this <audio>
@@ -3682,6 +3686,23 @@ function pageSlugSectionHTML(p) {
   return html;
 }
 
+// Site bulletin — operator composer (Dec 19, 2026). Only rendered for
+// the operator (Chris is member 1 / is_operator); the server enforces
+// the same gate on POST /api/bulletin. Chris writes ONE notice here
+// and every member sees it at the top of the Street until they
+// dismiss it — it is not a DM and sends nothing to anyone's inbox.
+function bulletinComposerHTML(p) {
+  if (!isTeamProfile(p)) return "";
+  return '<div class="dwc-layoutbox" id="dwc-sec-bulletin"><h4 style="margin:0 0 6px">📢 Site bulletin — one notice, every member sees it</h4>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Operator only. Whatever you post here shows as a banner at the top of the community home for every signed-in member — patch notes, heads-ups, “sorry for the hiccup” messages. It is NOT a message to anyone’s inbox. Members close it with “Got it”; posting a new one shows it to everyone again. Leave the title empty and save to take the current bulletin down.</p>' +
+    '<div id="dwc-bulletin-current"><p style="color:var(--muted);font-size:13px">Loading the current bulletin…</p></div>' +
+    '<label>Bulletin title</label><input id="dwc-bulletin-title" maxlength="120" placeholder="e.g. Site update — what just got fixed">' +
+    '<label>Bulletin message</label><textarea id="dwc-bulletin-body" rows="5" maxlength="2000" placeholder="Write it like you’d say it — what changed, what works now, and what to tap if something looks off."></textarea>' +
+    '<label>Button label (optional)</label><input id="dwc-bulletin-link-label" maxlength="60" placeholder="e.g. See what changed">' +
+    '<label>Button link (optional — a page on this site, like /shop.html, or a full https:// link)</label><input id="dwc-bulletin-link-url" maxlength="300" placeholder="/shop.html">' +
+    '<p style="margin:10px 0 0"><button type="button" class="btn" onclick="DWC.saveBulletin()">📢 Post bulletin to everyone</button> <button type="button" class="btn ghost" onclick="DWC.clearBulletin()">Take bulletin down</button> <span id="dwc-bulletin-status" style="color:var(--muted);font-size:13px"></span></p></div>';
+}
+
 // v3.9 — picture frame picker: 11 frames, locked ones greyed out with
 // their requirement. p.unlocked_frames comes from the profile GET.
 // v3.9 — picture frames as a <select> (was pill buttons + a hidden
@@ -3741,6 +3762,7 @@ function websiteFieldsHTML(p) {
     '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">On: visitors see this line on your page (MySpace look only — in Website look this line stays hidden whatever the box says). Off: this line does not appear on your page at all. Your words stay saved here — tick the box and save to bring them back.</p>' +
     '<label>Recent accomplishments</label><textarea name="accomplishments" rows="3" maxlength="500" placeholder="What have you pulled off lately?">' + val("accomplishments") + "</textarea></div>" +
     '<h4 style="margin:14px 0 6px">🌐 Custom page — your own code IS the page</h4>' +
+    '<p class="dwc-offmode-note dwc-website-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px dashed var(--amber,#ffb020);border-radius:8px;color:var(--amber,#ffb020);font-size:13px">⚠️ <strong>Heads up:</strong> while this code box has something in it, it replaces your whole page layout — your drag-and-drop blocks, overlays, GIF block and reveal buttons don’t show. They stay saved; clear this box (and save) to bring them back.</p>' +
     '<p class="dwc-offmode-note dwc-myspace-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px dashed var(--amber,#ffb020);border-radius:8px;color:var(--amber,#ffb020);font-size:13px">⚠️ <strong>Off right now:</strong> your page is in MySpace look, so this code does NOT show on your page. Switch Page style (above) to <strong>Website look</strong> to turn it on — your code stays saved here either way.</p>' +
     '<p class="dwc-offmode-note dwc-website-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--green,#35d07f);border-radius:8px;color:var(--green,#35d07f);font-size:13px">✅ <strong>On:</strong> Website look is on, so the code below IS your page (your listings and message link still show under it).</p>' +
     '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">Write your own page here — HTML for the words and pictures, and your CSS in the code box below for how it looks. When Website look is on and this box has something in it, this code IS your page (it replaces the MySpace columns — your listings and message link still show below it). Scripts and iframes are stripped out for safety — plain HTML only.</p>' +
@@ -4061,10 +4083,10 @@ function profileFormHTML(p) {
     '<h3 class="dwc-edit-group-h" id="dwc-sec-name">🎨 Name &amp; display — your name’s color, font, and glow</h3>' +
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">This is where your name lives. Color, font, glow — all in one place, so you never have to hunt for them.</p>' +
 '<label><input type="checkbox" name="theme_accent_use" style="width:auto"' + (th.accent_color ? " checked" : "") + '> Name colour — use my own colour for my display name</label>' +
-'<input type="color" name="theme_accent_color" value="' + (th.accent_color || "#ff2d95") + '" style="width:64px;height:40px;padding:2px" oninput="DWC.setAccent(this.value)">' +
+'<input type="color" name="theme_accent_color" value="' + (th.accent_color || "#ff2d95") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_accent_use]\').checked=true;DWC.setAccent(this.value)">' +
 '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: your display name, headings, and links use this colour. Off: they use your layout’s colour. Your name still shows either way — only the colour changes.</p>' +
 '<label><input type="checkbox" name="theme_text_use" style="width:auto"' + (th.text_color ? " checked" : "") + '> Text colour — use my own colour for the page text</label>' +
-'<input type="color" name="theme_text_color" value="' + (th.text_color || "#f2f2f8") + '" style="width:64px;height:40px;padding:2px">' +
+'<input type="color" name="theme_text_color" value="' + (th.text_color || "#f2f2f8") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_text_use]\').checked=true">' +
 '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: all the writing on your page uses this colour. Off: your page text uses your layout’s colour. Your words still show either way — only the colour changes.</p>' +
 '<label>Name font — your display name only (overrides your vibe’s name font)</label><select name="theme_name_font">' + THEME_FONTS.map(function (f) { return '<option value="' + f.id + '"' + (th.name_font === f.id ? " selected" : "") + ">" + esc(f.name) + "</option>"; }).join("") + "</select>" +
 '<label>Page text font — the rest of your page (this is what your old “Font” pick is now — it still works exactly as before)</label><select name="theme_font">' + THEME_FONTS.map(function (f) { return '<option value="' + f.id + '"' + (th.font === f.id ? " selected" : "") + ">" + esc(f.name) + "</option>"; }).join("") + "</select>" +
@@ -4234,7 +4256,7 @@ function profileFormHTML(p) {
     "<p style=\"margin:0 0 8px\">Pickers only — nothing changes unless you tick a box or pick something. Tick a box to use that colour. Unticking a box puts that thing back to your layout’s colour — nothing disappears, it just goes back to the layout. Background color is either/or with a picture or a preset: ticking the color turns both off, and picking a picture or preset turns the color off. Your custom CSS can still override them with !important.</p>" +
     '<div class="dwc-themebox">' +
     '<label><input type="checkbox" name="theme_bg_use" style="width:auto" onchange="DWC.bgColorUseChanged(this)"' + (th.bg_color ? " checked" : "") + '> Background colour — use my own colour for the page background</label>' +
-    '<input type="color" name="theme_bg_color" value="' + (th.bg_color || "#12002e") + '" style="width:64px;height:40px;padding:2px">' +
+    '<input type="color" name="theme_bg_color" value="' + (th.bg_color || "#12002e") + '" style="width:64px;height:40px;padding:2px" oninput="var u=this.form.querySelector(\'input[name=theme_bg_use]\');if(!u.checked){u.checked=true;DWC.bgColorUseChanged(u);}">' +
     '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: your page background is this colour. It turns your background picture and preset off. Off: your layout’s background shows instead (your vibe’s background, or the plain site background if you have no layout). Your picture and preset do not come back on their own — pick one again above if you want it.</p>' +
     '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">Your background picture lives in the “Page background” group above — pick a preset, a picture, or None, one at a time, so nothing can cover it up.</p>' +
 
@@ -4275,8 +4297,8 @@ function profileFormHTML(p) {
       '<input name="theme_soundcloud_url" maxlength="500" value="' + esc(th.soundcloud_url || "") + '" placeholder="https://soundcloud.com/artist/song-name" oninput="DWC.musicUrlChanged(this, false)" onchange="DWC.musicUrlChanged(this, true)">' +
       '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">SoundCloud tries to autoplay — browsers may still hold it paused on a first visit until the visitor clicks anywhere on the page. No sign-in needed: visitors hear the full song.</p>' +
       '<p id="dwc-soundcloud-error" style="margin:4px 0 0;color:#ff6b6b;font-size:13px" hidden></p></div>' +
-      '<label><input type="checkbox" name="show_vnr_player" style="width:auto"' + (audioPickValue(th, p) === "radio" ? " checked" : "") + '> Show the player on my page</label>' +
-      '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: visitors see the player and can tap play. Off: no player shows, even if a sound is picked. (Picking Nothing above also hides it.)</p>' +
+      '<label><input type="checkbox" name="show_vnr_player" style="width:auto"' + (audioPickValue(th, p) === "radio" ? " checked" : "") + '> Steady Wave radio player — on when the radio is picked above</label>' +
+      '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">This box follows the sound pick above: it is on exactly when Steady Wave radio is picked, and picking anything else turns it off. To hide the player entirely, tick “Hide the player from my page” below — that one wins over every pick.</p>' +
       '<label>How the player looks</label><select name="theme_player_skin" onchange="DWC.playerSkinPicked(this)"' + ((th.soundscape && th.soundscape !== "spotify" && th.soundscape !== "soundcloud") ? "" : " disabled") + '>' +
       PLAYER_SKINS.map(function (sk) { return '<option value="' + sk.id + '"' + ((th.player_skin || "") === sk.id ? " selected" : "") + ">" + esc(sk.name) + "</option>"; }).join("") + "</select>" +
       '<div id="dwc-player-preview" style="margin-top:8px">' + playerSkinPreviewHTML(th) + '</div>' +
@@ -4362,7 +4384,7 @@ function profileFormHTML(p) {
     }).join("") + "</div>" +
     '<p id="dwc-effect-note" style="margin:4px 0 0;color:var(--muted);font-size:13px"></p>' +
     '<label><input type="checkbox" name="theme_comment_border_use" style="width:auto"' + (th.comment_border_color ? " checked" : "") + ' onchange="DWC.commentBorderUseChanged(this)"> Use a custom colour for comment-picture borders</label>' +
-    '<input name="theme_comment_border_color" type="color" value="' + esc(/^#[0-9a-fA-F]{6}$/.test(th.comment_border_color || "") ? th.comment_border_color : "#000000") + '" style="width:64px;height:36px;padding:2px">' +
+    '<input name="theme_comment_border_color" type="color" value="' + esc(/^#[0-9a-fA-F]{6}$/.test(th.comment_border_color || "") ? th.comment_border_color : "#000000") + '" style="width:64px;height:36px;padding:2px" oninput="var u=this.form.querySelector(\'input[name=theme_comment_border_use]\');if(!u.checked){u.checked=true;DWC.commentBorderUseChanged(u);}">' +
     '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: the little pictures next to page comments get a border in this colour. It turns the RGB border effect above off. Off: comment pictures use the RGB border effect (if ticked) or the normal border.</p>' +
     '</details>' +
     '<details class="dwc-edit-group dwc-edit-cat"><summary data-sum="spacing">↔️ Spacing — ' + ((th.pad_page || th.pad_cards || th.pad_header) ? "custom" : "Normal") + '</summary>' +
@@ -4458,7 +4480,7 @@ function profileFormHTML(p) {
         (isNew ? "" : accountSectionHTML(p)) +
     '<label>Birthday — month / day only shows publicly, never the year' + (isNew ? " (required — one account per person)" : "") + "</label>" +
     '<input name="birthday" type="date" value="' + (p && p.birthday ? esc(p.birthday) : "") + '"' + (isNew ? " required" : "") + ">" + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🔗 Page URL</summary>' +
-    (isNew ? "" : pageSlugSectionHTML(p)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat" data-fmt="social blog musician creator"><summary data-sum="overlay">🖼️ Make it one picture — ' + ((th.overlay_items && th.overlay_items.length) ? th.overlay_items.length + (th.overlay_items.length === 1 ? " item placed" : " items placed") : "no overlays yet") + '</summary>' +
+    (isNew ? "" : pageSlugSectionHTML(p) + bulletinComposerHTML(p)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat" data-fmt="social blog musician creator"><summary data-sum="overlay">🖼️ Make it one picture — ' + ((th.overlay_items && th.overlay_items.length) ? th.overlay_items.length + (th.overlay_items.length === 1 ? " item placed" : " items placed") : "no overlays yet") + '</summary>' +
     overlayEditorHTML(th) +
     '</details>' +
     '</div>' +    // (The old single-form signup tail — full name / password / recovery
@@ -7696,6 +7718,7 @@ async function viewStreet(el) {
       '<p class="dwc-feed-hint">This is where everyone’s posts live — newest first. Write in the box below and your post shows up right here, at the top of the feed. Tap a tag to see more like it, tap 🔖 to save a post for later.</p>' +
       '<p class="dwc-feed-hint"><strong>A non-politically-affiliated platform that protects your amendments and your rights.</strong></p>' +
     "</section>" +
+    '<div id="dwc-bulletin"></div>' +
     '<div id="dwc-headlines-strip"></div>' +
     '<div id="dwc-composer"></div>' +
     '<div class="dwc-filters"><div role="group" aria-label="Filter by corner"><span class="dwc-filter-label">Show posts about:</span>' +
@@ -7722,6 +7745,7 @@ async function viewStreet(el) {
     "<p style=\"margin:6px 0 0\">Hi, I'm Taffy! I build layouts, help with code, and answer questions about building your site. I can also help with support, reports, blocking, and FAQ — anything site-related.</p></div></div>" +
     taffyHelpHTML() + "</section>";
   renderComposer("street");
+  loadBulletin();
   loadHeadlinesStrip();
   var savesP = loadSavedServer();
   var unified = state.sort === "new" && !state.category && !state.friendsOnly && !state.savedOnly;
@@ -7791,10 +7815,37 @@ function headlineCardHTML(h) {
     '<p style="margin:8px 0 0"><a href="#/post/' + h.id + '" class="dwc-titlelink">Open post →</a></p>' +
     "</article>";
 }
+// ---------- Site bulletin (Dec 19, 2026, Chris) ----------
+// ONE operator-posted notice for every member at once — deliberately
+// NOT a DM and NOT a per-user notification. The current bulletin comes
+// from /api/bulletin (one shop_meta row); members see it as a banner
+// at the top of the Street until they dismiss it. Dismissal remembers
+// the bulletin id on this device, so a NEW bulletin (new id) shows
+// again, and members who join later still see the current one.
+async function loadBulletin() {
+  var host = $("dwc-bulletin");
+  if (!host) return;
+  if (!state.profile) { host.innerHTML = ""; return; }
+  var data = await apiGet("/bulletin");
+  var b = data && data.bulletin;
+  if (!b || !b.id) { host.innerHTML = ""; return; }
+  var seen = "";
+  try { seen = localStorage.getItem("dwc-bulletin-seen") || ""; } catch (e) {}
+  if (seen === b.id) { host.innerHTML = ""; return; }
+  state.bulletin = b;
+  host.innerHTML =
+    '<section class="card dwc-bulletin-card" style="border:2px solid var(--pink);margin-bottom:12px" role="note">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+    '<h3 style="margin:0">📢 ' + esc(b.title) + '</h3>' +
+    '<button type="button" class="btn ghost small" onclick="DWC.dismissBulletin()" aria-label="Dismiss this notice">Got it ✕</button></div>' +
+    '<p style="margin:8px 0 0;white-space:pre-wrap">' + esc(b.body) + '</p>' +
+    (b.link_url && b.link_label ? '<p style="margin:8px 0 0"><a class="btn small" href="' + esc(b.link_url) + '">' + esc(b.link_label) + '</a></p>' : "") +
+    '<p style="margin:8px 0 0;color:var(--muted);font-size:12px">Site notice from the Rare Candy Reserve team · ' + fmtDate(b.updated_at) + '</p>' +
+    "</section>";
+}
 async function loadHeadlinesStrip() {
   var host = $("dwc-headlines-strip");
-  if (!host) return;
-  var data = await apiGet("/headlines?device_id=" + encodeURIComponent(deviceId()) + "&limit=3");
+  if (!host) return;  var data = await apiGet("/headlines?device_id=" + encodeURIComponent(deviceId()) + "&limit=3");
   var list = (data && data.headlines) || [];
   if (!list.length) { host.innerHTML = ""; return; }
   host.innerHTML =
@@ -10007,7 +10058,12 @@ function websiteSectionsHTML(m, mth, preview) {
   // website look hides the personal bits. On the live page they don't
   // render at all; in the edit preview they render dimmed so the member
   // sees what stays hidden while professional mode is on.
-  var pro = !!(m && m.website_mode);
+  // F4 sync (Dec 19, settings-clash audit): "website page" truth is the
+  // SAME combined test renderMemberPage uses — website_mode column OR
+  // the Website page format. This function used to read website_mode
+  // alone, so a member on the Website format pill with the toggle off
+  // got website chrome but their personal fields still published.
+  var pro = !!m && (!!m.website_mode || pageFormatFor(mth, m) === "website");
   if (pro && !preview) return "";
   var dimTag = preview ? ' <span style="color:var(--muted);font-size:12px">' + (pro ? "👁️ Hidden in Website look" : "👁️ Hidden — tick Show to publish") + "</span>" : "";
   var rows = "";
@@ -12435,6 +12491,48 @@ async function refreshStats() {
 window.DWC = {
   go: go,
   dismissNotice: function () { if (state._noticeTimer) { clearTimeout(state._noticeTimer); state._noticeTimer = null; } setNotice(null); },
+  // Site bulletin: remember this bulletin's id on this device so it
+  // stays dismissed — a newer bulletin has a new id and shows again.
+  dismissBulletin: function () {
+    if (state.bulletin && state.bulletin.id) { try { localStorage.setItem("dwc-bulletin-seen", state.bulletin.id); } catch (e) {} }
+    var host = $("dwc-bulletin");
+    if (host) host.innerHTML = "";
+  },
+  // Operator bulletin composer (Edit Profile → Page URL section).
+  // Loads the current bulletin into the box so Chris edits what's live
+  // instead of guessing; save/clear go through /api/bulletin, which
+  // re-checks operator server-side.
+  loadBulletinComposer: async function () {
+    var host = $("dwc-bulletin-current");
+    if (!host) return;
+    var data = await apiGet("/bulletin");
+    var b = data && data.bulletin;
+    state.currentBulletin = b || null;
+    if (!b) { host.innerHTML = '<p style="color:var(--muted);font-size:13px">No bulletin is up right now — members see nothing.</p>'; return; }
+    host.innerHTML = '<p style="margin:0 0 8px;font-size:13px">📢 <strong>Live now:</strong> ' + esc(b.title) + ' <span style="color:var(--muted)">(' + fmtDate(b.updated_at) + ')</span></p>';
+    var t = $("dwc-bulletin-title"), bd = $("dwc-bulletin-body"), ll = $("dwc-bulletin-link-label"), lu = $("dwc-bulletin-link-url");
+    if (t) t.value = b.title || "";
+    if (bd) bd.value = b.body || "";
+    if (ll) ll.value = b.link_label || "";
+    if (lu) lu.value = b.link_url || "";
+  },
+  saveBulletin: async function () {
+    var st = $("dwc-bulletin-status");
+    var title = ($("dwc-bulletin-title") || {}).value || "";
+    var body = ($("dwc-bulletin-body") || {}).value || "";
+    if (!title.trim() || !body.trim()) { if (st) st.textContent = "Give it a title and a message first — or use “Take bulletin down” to clear it."; return; }
+    if (st) st.textContent = "Posting…";
+    var data = await apiPost("/bulletin", { device_id: deviceId(), action: "set", title: title, body: body, link_label: ($("dwc-bulletin-link-label") || {}).value || "", link_url: ($("dwc-bulletin-link-url") || {}).value || "" });
+    if (st) st.textContent = data && data.ok ? "✅ Posted — every signed-in member sees it at the top of the Street." : "⚠️ " + ((data && data.error) || "Couldn't post it — try again.");
+    if (data && data.ok) DWC.loadBulletinComposer();
+  },
+  clearBulletin: async function () {
+    var st = $("dwc-bulletin-status");
+    if (st) st.textContent = "Taking it down…";
+    var data = await apiPost("/bulletin", { device_id: deviceId(), action: "clear" });
+    if (st) st.textContent = data && data.ok ? "✅ Bulletin is down — members see nothing." : "⚠️ " + ((data && data.error) || "Couldn't take it down — try again.");
+    if (data && data.ok) { var t = $("dwc-bulletin-title"), bd = $("dwc-bulletin-body"); if (t) t.value = ""; if (bd) bd.value = ""; DWC.loadBulletinComposer(); }
+  },
   setCategory: function (c) { state.category = c; renderView(); },
   setSort: function (s) { state.sort = s; renderView(); },
   setFriendsOnly: function (on) { state.friendsOnly = !!on; renderView(); },
@@ -12692,6 +12790,7 @@ window.DWC = {
     state.signupStep = 0;
     await refreshProfile();
     state.editingProfile = true; state.signupOpen = true; renderAccount(); var el = $("dwc-account"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (document.getElementById("dwc-bulletin-current")) DWC.loadBulletinComposer();
   },
   // Human check didn't load (slow mobile) — reload it without losing the form.
   retryChallenge: function () { var el = $("dwc-challenge"); if (el) el.innerHTML = "Loading human check…"; state.challenge = null; loadChallenge(); },
@@ -13741,6 +13840,12 @@ window.DWC = {
         if (curLayout.puck) theme.puck = curLayout.puck;
         if (curLayout.puck_draft) theme.puck_draft = curLayout.puck_draft;
         if (curLayout.page_layout) theme.page_layout = curLayout.page_layout;
+        /* F2 guard (Dec 19, settings-clash audit): divider_unlocks is
+           read by parseThemeClient but written by NO form control —
+           this from-scratch theme rebuild used to wipe it on every
+           save. Carry it forward like the layout fields above. Any
+           future parse-only key belongs in this carry list. */
+        if (curLayout.divider_unlocks && curLayout.divider_unlocks.length) theme.divider_unlocks = curLayout.divider_unlocks;
       }
       body.profile_theme = JSON.stringify(theme);
     }

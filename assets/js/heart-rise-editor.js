@@ -82,12 +82,24 @@
   }
   var uid = 0;
   function newId() { return "hre" + (++uid) + Date.now().toString(36).slice(-4); }
+  /* F1 guard (Dec 19, settings-clash audit): blocks this canvas cannot
+     represent must survive a round-trip untouched. blocksFromTheme
+     stashes every foreign page_block and every puck item without
+     hre_type here at load; mergedTheme re-appends them AFTER the
+     canvas blocks on save, so nothing a member built in the Design /
+     Puck editor can be silently deleted by opening this editor.
+     Foreign blocks the member cannot see here are never dropped —
+     worst case they sit below the canvas blocks on the live page. */
+  var foreignBlocks = [];
+  var foreignPuck = [];
 
   /* ---------- server load / save (existing Puck save path) ---------- */
   function blocksFromTheme(theme) {
+    foreignBlocks = []; foreignPuck = [];
     if (!theme) return null;
     var puck = theme.puck && Array.isArray(theme.puck.content) ? theme.puck.content : [];
     var hre = puck.filter(function (it) { return it && it.props && it.props.hre_type; });
+    foreignPuck = puck.filter(function (it) { return !(it && it.props && it.props.hre_type); });
     if (hre.length) return hre.map(function (it) {
       var p = it.props;
       return { id: it.id || newId(), type: p.hre_type, text: p.hre_text || "", href: p.hre_href || "#",
@@ -96,6 +108,7 @@
     var pbs = Array.isArray(theme.page_blocks) ? theme.page_blocks : [];
     if (!pbs.length) return null;
     var rev = { text: "text", image: "pic", gif: "gif", link: "link", button: "button", catalogue: "catalogue" };
+    foreignBlocks = pbs.filter(function (b) { return !rev[b.type]; });
     return pbs.filter(function (b) { return rev[b.type]; }).map(function (b) {
       return { id: b.id || newId(), type: rev[b.type], text: b.type === "image" || b.type === "gif" ? (b.src || "") : (b.label || b.text || ""),
         href: b.url || "#", x: b.x || 5, y: Math.round((b.y || 5) * 6), w: b.w || 35, font: b.font || "", price: "" };
@@ -123,6 +136,8 @@
       // Design editor's blocks — say so BEFORE it happens, not after.
       if (server.theme.page_layout === "flow" && server.theme.puck && Array.isArray(server.theme.puck.content) && server.theme.puck.content.length) {
         status("⚠️ This page was last built in the Design editor. Saving here switches it to the drag canvas and replaces those blocks — your words and pictures above are what will be on the page.");
+      } else if (foreignBlocks.length || foreignPuck.length) {
+        status("Loaded your saved page ✓ (@ " + (data.profile.username || "member") + ") — " + (foreignBlocks.length + foreignPuck.length) + " block(s) from the other editor ride along untouched; this canvas can't move them, and saving here never deletes them.");
       } else {
         status("Loaded your saved page ✓ (@ " + (data.profile.username || "member") + ")");
       }
@@ -130,7 +145,7 @@
     });
   }
   function toPageBlocks() {
-    return state.blocks.slice(0, 40).map(function (b) {
+    var own = state.blocks.slice(0, 40).map(function (b) {
       var base = { id: String(b.id || newId()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 12) || newId(),
         x: Math.max(0, Math.min(95, Math.round(b.x))), y: Math.max(0, Math.min(95, Math.round(b.y / 6))),
         w: Math.max(10, Math.min(100, Math.round(b.w))), h: 0, font: FONTS[b.font] ? b.font : "", opacity: 100, align: ["left","center","right"].indexOf(b.align)>=0 ? b.align : "left", color: /^#[0-9a-fA-F]{6}$/.test(b.color||"") ? b.color : "", size: b.size ? Math.max(8,Math.min(96,Math.round(b.size))) : "",
@@ -152,16 +167,22 @@
       if (b.type === "divider" || b.type === "minicard") return true;
       return true;
     });
+    /* F1 guard: foreign blocks ride along untouched, after the canvas
+       blocks, never dropped. */
+    return own.concat(foreignBlocks);
   }
   function toPuck() {
     var map = { text: "Text", heading: "Text", sticker: "Text", music: "MiniPlayerCard", divider: "Divider", pic: "Image", gif: "Gif", link: "LinkButton", button: "LinkButton", cart: "Catalogue", subscribe: "LinkButton", catalogue: "Catalogue" };
-    return { content: state.blocks.slice(0, 40).map(function (b) {
+    var ownContent = state.blocks.slice(0, 40).map(function (b) {
       return { type: map[b.type] || "Text", id: String(b.id || newId()).slice(0, 24),
         props: { hre_type: b.type, hre_text: String(b.text || "").slice(0, 500), hre_href: String(b.href || "#").slice(0, 500),
           hre_x: Math.round(b.x), hre_y: Math.round(b.y), hre_w: Math.round(b.w), hre_font: b.font || "", hre_price: String(b.price || ""), hre_fx: FX[b.fx] ? b.fx : "", hre_color: b.color || "", hre_size: Number(b.size) || 0, hre_align: b.align || "left",
           text: String(b.text || "").slice(0, 500), label: String(b.text || "").slice(0, 40),
           src: absUrl(b.text), url: absUrl(safeHref(b.href)) || SITE + "/community.html" } };
-    }), root: { props: {} } };
+    });
+    /* F1 guard: puck items without hre_type (built in the Design/Puck
+       editor) ride along untouched too. */
+    return { content: ownContent.concat(foreignPuck), root: { props: {} } };
   }
   function mergedTheme() {
     var theme = Object.assign({}, server.theme || {});

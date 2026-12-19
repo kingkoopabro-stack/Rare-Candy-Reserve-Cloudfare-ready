@@ -27,6 +27,33 @@ export function detectOffsiteSale(text) {
   return { flagged, reasons: flagged ? reasons : [], severity: !flagged ? "none" : strong ? "high" : "medium" };
 }
 
+// OFF-SITE BLOCK (Dec 19, 2026 — Chris: "like eBay and Mercari does").
+// The detector above only FLAGS for review. This gate is what callers
+// use BEFORE saving a message/comment: a STRONG signal (explicit
+// leave-platform language or naming another chat app) BLOCKS the send
+// and the sender sees the warning; softer signals (a lone phone
+// number / handle / email, or "text me at") still just flag, so an
+// innocent message never gets eaten. Every block is ALSO raised as an
+// admin flag, so repeats are visible in the queue even though the
+// message itself never landed. The warning copy is deliberately about
+// protection, not punishment — it never mentions fees being dodged.
+export const OFFSITE_WARNING = "Heads up — that message looks like it's moving a sale off Rare Candy Reserve, so it wasn't sent. Keeping sales on the site is what protects both sides: the sale is recorded, the seller's payout is covered, and there's a trail if anything goes wrong. Please keep the deal here — you can send payments, receipts and locked content right in this chat.";
+
+const DEAL_CONTEXT = /\b(pay|paid|buy|sell|sale|price|deal|order|ship|offer|money|fee|checkout|finish|complete|send)\b|\$\s?\d/i;
+
+export function offsiteBlock(text) {
+  const d = detectOffsiteSale(text);
+  if (!d.flagged) return { block: false, flagged: false, reasons: [], severity: "none" };
+  // leave-platform language is a block on its own (it only ever means
+  // one thing). Naming another app blocks only with a deal in the
+  // same breath — "check out my telegram channel for art streams" is
+  // a member sharing their stuff, not moving a sale, and eating that
+  // message would punish exactly the wrong person.
+  const strong = d.reasons.includes("leave-platform")
+    || (d.reasons.includes("other-app") && DEAL_CONTEXT.test(String(text || "")));
+  return { block: strong, flagged: true, reasons: d.reasons, severity: d.severity };
+}
+
 // score comes from the nudity-detector provider wired at publish
 // (scan hook in moderation.js). No score = pending, never a claim.
 export function classifyNudity(input = {}) {

@@ -18,7 +18,7 @@
 // NO CHAT ARCHIVING, for privacy: no archive table, no export of old
 // chats, no "archived chats" view — expired DMs are deleted, not kept.
 import { json, noDb, getDb, readJson, profileByDevice, imageUrl, iso, nowMs, createNotification, putFileAttachment, deleteBlob } from "./_lib.js";
-import { SELF_DESTRUCT_MS, detectOffsiteSale, raiseAdminFlag } from "./_moderation.js";
+import { SELF_DESTRUCT_MS, detectOffsiteSale, offsiteBlock, OFFSITE_WARNING, raiseAdminFlag } from "./_moderation.js";
 import { squareConfigured, squareCreatePayment } from "./_square.js";
 import { viewerAdultVerified } from "./profile.js";
 
@@ -328,6 +328,23 @@ export async function onRequestPost({ env, request }) {
   if (body.length > 500) return json({ ok: false, error: "Write a message (up to 500 characters)." });
   const other = await db.prepare("SELECT id, username FROM profiles WHERE id = ? LIMIT 1").bind(toId).first();
   if (!other) return json({ ok: false, error: "That member doesn't exist." });
+  // OFF-SITE BLOCK (Dec 19, 2026): a strong move-off-platform signal
+  // stops the send BEFORE anything is stored or uploaded, the sender
+  // sees the protection warning, and the attempt is flagged for the
+  // admin queue (contextId 0 — the message never landed). Soft
+  // signals keep the old behaviour: send + flag, below.
+  if (body) {
+    const gate = offsiteBlock(body);
+    if (gate.block) {
+      await raiseAdminFlag(db, me, {
+        kind: "offsite-sale", severity: "high", subjectProfileId: me.id,
+        contextType: "dm", contextId: 0,
+        detail: `@${me.username} tried to move a sale off-site in a DM to @${other.username} — message BLOCKED before sending (${gate.reasons.join(", ")}): “${body.slice(0, 140)}”`,
+        dedupeKey: `offsite-block:dm:${me.id}:${toId}:${nowMs()}`,
+      });
+      return json({ ok: false, error: OFFSITE_WARNING, offsite_blocked: true });
+    }
+  }
   const bk = await blockKinds(db, me.id, toId);
   if (bk.iBlocked) return json({ ok: false, error: "You blocked @" + other.username + " — unblock them in your Inbox to message them." });
   if (bk.theyBlocked) return json({ ok: false, error: "This member isn't accepting messages from you." });

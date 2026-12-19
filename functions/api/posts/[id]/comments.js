@@ -2,6 +2,7 @@
 // only to age-verified callers).
 // POST /api/posts/:id/comments — addComment (optional GIF).
 import { json, noDb, getDb, readJson, profileByDevice, imageUrl, nowMs, createNotification, notifyMentions, badgesForProfiles, awardLucre, LUCRE_AWARDS, commentReactionCounts, silenceCheck, bannedMemberCheck } from "../../_lib.js";
+import { detectOffsiteSale, offsiteBlock, OFFSITE_WARNING, raiseAdminFlag } from "../../_moderation.js";
 
 export async function onRequestGet({ env, request, params }) {
   const db = getDb(env);
@@ -53,6 +54,20 @@ export async function onRequestPost({ env, request, params }) {
   if (post.allow_comments !== 1 && post.profile_id !== me.id) return fail("The author turned comments off on this post — existing comments stay up, but no new ones for now.");
   const body = String(a.body || "").trim().slice(0, 2000);
   if (!body && !a.gif_url) return fail("Write something or pick a GIF.");
+  // OFF-SITE PROTECTION (Dec 19, 2026): same gate as DMs — a strong
+  // move-off-platform signal blocks the comment before it's stored
+  // and the attempt is flagged; soft signals post normally and are
+  // flagged for review after the insert.
+  const gate = body ? offsiteBlock(body) : { block: false, flagged: false, reasons: [] };
+  if (gate.block) {
+    await raiseAdminFlag(db, me, {
+      kind: "offsite-sale", severity: "high", subjectProfileId: me.id,
+      contextType: "post", contextId: id,
+      detail: `@${me.username} tried to move a sale off-site in a comment on post #${id} — comment BLOCKED before posting (${gate.reasons.join(", ")}): “${body.slice(0, 140)}”`,
+      dedupeKey: `offsite-block:comment:${me.id}:${id}:${nowMs()}`,
+    });
+    return fail(OFFSITE_WARNING);
+  }
   const r = await db.prepare(
     "INSERT INTO comments (post_id, profile_id, body, gif_url, gif_label, created_at) VALUES (?, ?, ?, ?, ?, ?)",
   ).bind(id, me.id, body, a.gif_url ? String(a.gif_url).slice(0, 500) : null, String(a.gif_label || "").slice(0, 80), nowMs()).run();
@@ -67,6 +82,16 @@ export async function onRequestPost({ env, request, params }) {
       ref_type: "comment", ref_id: r.meta.last_row_id,
       text: `@${me.username} replied to your post`,
       link: `#/thread/${id}`,
+    });
+  }
+  // Soft off-site signal in a comment that posted: flag for review.
+  if (gate.flagged) {
+    const soft = detectOffsiteSale(body);
+    await raiseAdminFlag(db, me, {
+      kind: "offsite-sale", severity: soft.severity, subjectProfileId: me.id,
+      contextType: "post", contextId: id,
+      detail: `@${me.username} may be taking a sale off-site in a comment on post #${id} (${soft.reasons.join(", ")}): “${body.slice(0, 140)}”`,
+      dedupeKey: `offsite-sale:comment:${r.meta.last_row_id}`,
     });
   }
   // Lucre (v3.11) — 10 for commenting, once per comment.

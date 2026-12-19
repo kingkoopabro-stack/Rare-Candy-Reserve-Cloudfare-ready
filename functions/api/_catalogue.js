@@ -70,14 +70,14 @@ export const CATALOGUE = {
  },
  "amby-deck": {
   "name": "Modded Amby Deck — Fully Modded Handheld (Choose Black, Indigo or Retro Gray)",
-  "price_cents": 21160,
+  "price_cents": 23000,
   "shipping_cents": null,
   "max_qty": null,
   "out_of_stock": false,
   "variations": {
-   "Black": 21160,
-   "Indigo": 21160,
-   "Retro Gray": 21160
+   "Black": 23000,
+   "Indigo": 23000,
+   "Retro Gray": 23000
   }
  },
  "amby-flip": {
@@ -288,13 +288,13 @@ export const CATALOGUE = {
  },
  "cat-mimikyu": {
   "name": "Mimikyu Horror House GX — Raw",
-  "price_cents": 27600,
+  "price_cents": 30000,
   "shipping_cents": null,
   "max_qty": null,
   "out_of_stock": false,
   "variations": {
-   "Card alone (penny sleeve + top loader)": 27600,
-   "With color-matched toploader display (+$4.00)": 28000
+   "Card alone (penny sleeve + top loader)": 30000,
+   "With color-matched toploader display (+$4.00)": 30400
   }
  },
  "cat-toploader-display": {
@@ -443,26 +443,26 @@ export const CATALOGUE = {
  },
  "cat-amby-glow": {
   "name": "Amby Glow — Modded AMOLED Flagship (Dimensity 8300)",
-  "price_cents": 31004,
+  "price_cents": 33700,
   "shipping_cents": null,
   "max_qty": null,
   "out_of_stock": false,
   "variations": {
-   "Modded — fully decked out (case + wrist wrap + anti-shock case)": 31004,
-   "Modded — machine only": 29164,
-   "Stock — unmodded, ordered when you buy (allow extra time)": 25484
+   "Modded — fully decked out (case + wrist wrap + anti-shock case)": 33700,
+   "Modded — machine only": 31700,
+   "Stock — unmodded, ordered when you buy (allow extra time)": 27700
   }
  },
  "cat-amby-metal": {
   "name": "Amby Metal — Modded Metal Flagship (Dimensity 8300)",
-  "price_cents": 35420,
+  "price_cents": 38500,
   "shipping_cents": null,
   "max_qty": null,
   "out_of_stock": false,
   "variations": {
-   "Modded — fully decked out (case + wrist wrap + anti-shock case)": 35420,
-   "Modded — machine only": 33580,
-   "Stock — unmodded, ordered when you buy (allow extra time)": 29900
+   "Modded — fully decked out (case + wrist wrap + anti-shock case)": 38500,
+   "Modded — machine only": 36500,
+   "Stock — unmodded, ordered when you buy (allow extra time)": 32500
   }
  },
  "cat-amby-slide": {
@@ -479,12 +479,12 @@ export const CATALOGUE = {
  },
  "cat-amby-vert": {
   "name": "Amby Vert — Modded Vertical Handheld (T820)",
-  "price_cents": 21160,
+  "price_cents": 23000,
   "shipping_cents": null,
   "max_qty": null,
   "out_of_stock": false,
   "variations": {
-   "Modded — fully decked out (case + wrist wrap + anti-shock case)": 21160,
+   "Modded — fully decked out (case + wrist wrap + anti-shock case)": 23000,
    "Modded — machine only": 19320,
    "Stock — unmodded, ordered when you buy (allow extra time)": 15640
   }
@@ -510,7 +510,7 @@ export const CATALOGUE = {
   "variations": {
    "4GB — Modded — fully decked out (case + wrist wrap + anti-shock case)": 18952,
    "4GB — Modded — machine only": 17112,
-   "8GB — Modded — fully decked out (case + wrist wrap + anti-shock case)": 21160,
+   "8GB — Modded — fully decked out (case + wrist wrap + anti-shock case)": 23000,
    "8GB — Modded — machine only": 19320,
    "4GB — Stock — unmodded, ordered when you buy (allow extra time)": 13432,
    "8GB — Stock — unmodded, ordered when you buy (allow extra time)": 15640
@@ -942,6 +942,14 @@ export const CATALOGUE = {
    "1 bauble (your color — green, red, or white)": 1104,
    "Set of 3 — one of each color": 2999
   }
+ },
+ "cat-hideaway-ornament": {
+  "name": "Hideaway Twist-Top Stash Ornament — 3D Printed",
+  "price_cents": 500,
+  "shipping_cents": null,
+  "max_qty": null,
+  "out_of_stock": false,
+  "variations": {}
  },
  "cat-giftbox-gable": {
   "name": "Foldable Gift Box — Any Color Choice, 3D Printed",

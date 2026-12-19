@@ -1,11 +1,12 @@
 // POST /api/shop-coupon — coupon once-per-account ledger.
 // {action:"check"|"redeem", device_id, code}
-// MERRYCHRISTMAS67: 8% off cart over $8.00 (amount math is client-side
-// at PayPal/Cash App checkout; this ledger enforces once per account).
+// MERRYCHRISTMAS67: 8% off the first $200 of the cart (max $16.00;
+// amount math is client-side at PayPal/Cash App checkout and
+// server-side at Square checkout; this ledger enforces once per account).
 // Guests (no profile) get ok:true, guest:true — client device flag applies.
 import { json, noDb, getDb, readJson, profileByDevice, nowMs } from "./_lib.js";
 
-const CODES = { MERRYCHRISTMAS67: { pct: 8, min_cents: 800 } };
+const CODES = { MERRYCHRISTMAS67: { pct: 8, cap_cents: 20000 } };
 
 async function ensure(db) {
   await db.prepare(

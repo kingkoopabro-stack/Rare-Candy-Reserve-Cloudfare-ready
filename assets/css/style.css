@@ -2721,3 +2721,39 @@ header.site{z-index:100}
 .dwc-ed-canvas{flex:1 1 auto;min-width:0;background:#0d0b18;transition:max-width .25s ease}
 .dwc-ed-help{padding:14px 18px;background:#17142a;border-top:1px solid #2a2a3d;color:#e8e8f2;font-size:14px;line-height:1.55}
 @media (max-width:700px){.dwc-ed-rail{min-width:52px}.dwc-ed-rail button{font-size:10px;padding:7px 2px}#dwc-ed-status{max-width:200px}}
+
+/* Dick's gift card photo (2026-12-18, staged): the listing now uses the
+   cropped card-only photo (1440x952, ~3:2 landscape — see site.js note),
+   but the shop card frame is .photo.tall (3:4 portrait) with
+   object-fit:cover, which would slice the sides off the card. Match the
+   frame to the photo so the whole gift card shows at any width. */
+[data-shop-card="dicks-gift-card-80"] .photo{aspect-ratio:3/2}
+
+/* ---- Mobile shop fix (2026-12-18, staged — Chris's iPhone SE screenshots
+   IMG_8545/46/47 of the LIVE shop on mobile web, NOT app mode) ----
+   Root causes, all in the ≤640px 2-column shop grid (~160px cards):
+   1. .card{overflow-wrap:anywhere} (global, above) is inherited by the
+      buy buttons, and the flex .card-actions row shrinks each .btn below
+      its longest word — so "Pay with Cash App" broke mid-word ("Cas/h/App").
+   2. Card <select> sat inline in the ~130px content box and truncated
+      ("Fully decked ou…").
+   3. Shop titles are line-clamped to 2 lines (uniform-card rule above),
+      which at ~130px wide cut names to "TSP — Modded…" fragments.
+   Fix: shop grids go ONE column on phones (desktop + app-mode 2-col are
+   untouched — html.app-mode rules outrank these), buy buttons stack
+   full-width with normal word wrapping, titles un-clamp so the full name
+   wraps, and variant selects take the full card width. */
+@media (max-width:640px){
+  #productGrid,#catalogGrid{grid-template-columns:1fr}
+  #productGrid .card-actions,#catalogGrid .card-actions{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  #productGrid .card-actions .btn,#catalogGrid .card-actions .btn{width:100%;box-sizing:border-box;text-align:center;overflow-wrap:normal;word-break:normal}
+  #productGrid .card h3,#catalogGrid .card h3{display:block;-webkit-line-clamp:none;overflow:visible}
+  #productGrid .card select,#catalogGrid .card select{display:block;width:100%;max-width:100%;box-sizing:border-box;margin-top:4px}
+}
+
+/* (Dec 18, 2026) Option-group swatches: circular chips showing a
+   filament's general color scheme under its dropdown (optGroupsHTML). */
+.opt-swatch-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.opt-swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;flex:0 0 auto}
+.opt-swatch:hover{transform:scale(1.12)}
+.opt-swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--cyan,#00e5ff)}

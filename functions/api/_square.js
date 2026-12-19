@@ -20,7 +20,11 @@ import { PLATFORM_FEE_PERCENT, nowMs } from "./_lib.js";
 import { CATALOGUE } from "./_catalogue.js";
 
 export const SQUARE_PURPOSES = ["catalogue", "marketplace", "menu", "pay_to_unlock", "subscribe", "auto_sale", "offer", "order"];
-export const COUPONS = { MERRYCHRISTMAS67: { pct: 8, min_cents: 800 } };
+// Coupon rule (Chris, 2026-12-18): the 8% is a CAP, not a cutoff —
+// it applies to the first $200.00 of the subtotal only, so the max
+// discount is $16.00 and big orders still get it without eating
+// too much profit.
+export const COUPONS = { MERRYCHRISTMAS67: { pct: 8, cap_cents: 20000 } };
 
 export function squareConfigured(env) {
   return Boolean(env && env.SQUARE_ACCESS_TOKEN && env.SQUARE_APPLICATION_ID && env.SQUARE_LOCATION_ID);
@@ -225,8 +229,7 @@ export async function recomputeCart(db, env, rawItems, couponCode) {
   if (code) {
     const c = COUPONS[code];
     if (!c) return { ok: false, error: "That coupon code doesn't look right." };
-    if (subtotal <= c.min_cents) return { ok: false, error: code + " needs a cart over $" + (c.min_cents / 100).toFixed(2) + "." };
-    discount = Math.round(subtotal * c.pct / 100);
+    discount = Math.round(Math.min(subtotal, c.cap_cents) * c.pct / 100);
     coupon = code;
   }
   const taxBps = Math.max(0, Math.min(2000, parseInt(env?.SQUARE_TAX_RATE_BPS, 10) || 0));

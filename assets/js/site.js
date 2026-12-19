@@ -57,6 +57,33 @@ const MUSIC_LINKS = {
    (cityscape + ON AIR). No JS swap — the <img> src in the HTML is
    the banner. Do not re-add a swap. */
 
+/* ---------- filament color selector (Dec 18, 2026) ----------
+   THE standard filament picker for every print listing on the site
+   (Chris, Dec 18 23:32 ET): wherever a buyer picks a filament for a
+   printed item, it is this "Filament color" dropdown. Each option
+   carries a `swatch` — a general color scheme shown as a circular
+   chip (shades matched to Chris's spool photos, Dec 18) — and
+   optGroupsHTML renders ALL the chips as a preview row under the
+   select, so buyers see every color at a glance; tapping a chip
+   picks that filament. Every filament offered here is a Silk PLA+.
+   To put the picker on any print listing, add filamentColorGroup()
+   to its options array. Edit the colors HERE and every listing
+   using the picker follows. */
+const FILAMENT_COLORS = [
+  {label:"Rainbow Forest — Silk PLA+", swatch:"linear-gradient(135deg,#ffe066,#7ac74f 40%,#2e9e6b 70%,#1b7f9e)"},
+  {label:"Rainbow Universe — Silk PLA+", swatch:"linear-gradient(135deg,#b388ff,#ff8ac2 35%,#7dd0ff 65%,#9bf6c9)"},
+  {label:"Candy Rainbow — Silk PLA+", swatch:"linear-gradient(135deg,#ff5da2,#ff9f43 45%,#ffe14d 70%,#8be04e)"},
+  {label:"Cosmo Canyon — Silk PLA+", swatch:"linear-gradient(135deg,#ffb37a,#ff8fab 35%,#a8d8f0 65%,#a9e5bb)"},
+  {label:"Blue/Green Quad Color — Silk PLA+", swatch:"linear-gradient(135deg,#1246c9,#0e8a8a 35%,#17b169 65%,#b5bd45)"},
+  {label:"Sky Blue — Silk PLA+", swatch:"linear-gradient(135deg,#f2f6ff,#bcd3f7)"},
+  {label:"Clover Green — Silk PLA+", swatch:"linear-gradient(135deg,#5ec95e,#1e7d3a)"},
+  {label:"Rose Red — Silk PLA+", swatch:"linear-gradient(135deg,#ff5d7a,#c9184a)"},
+  {label:"Marble Stone — Silk PLA+", swatch:"linear-gradient(135deg,#f4f1ea,#c9c2b4)"}
+];
+function filamentColorGroup(){
+  return { label:"Filament color", options: FILAMENT_COLORS.map(f => ({ label:f.label, price_delta:0, swatch:f.swatch })) };
+}
+
 /* ---------- shop data (copy + prices verbatim from the live site / eBay) ---------- */
 const PRODUCTS = [
   /* Dec 7, 2026 — Chris's $80 Dick's Sporting Goods digital gift card,
@@ -64,11 +91,15 @@ const PRODUCTS = [
      cart at one. The 8% Christmas sale does NOT stack on this one: the
      price is already the sale price (originalPrice 80 → 35% OFF badge),
      and no code anywhere auto-applies another 8%. Digital delivery, so
-     no shipping charge. Mark outOfStock / remove the moment it sells. */
+     no shipping charge. Mark outOfStock / remove the moment it sells.
+     Dec 18, 2026 (staged): photo switched to dicks-gift-card-80-card.jpg —
+     a crop of the original photo to just the card. The original
+     (dicks-gift-card-80.jpg / .svg) is a portrait shot with heavy blurred
+     bars baked in above/below the card, which read as broken on mobile. */
   {id:"dicks-gift-card-80", slug:"dicks-sporting-goods-gift-card-80", tag:"GIFT CARD · Digital Delivery · Only 1 Available", name:"$80 Dick's Sporting Goods Digital Gift Card — 35% Off", badge:"🎁 Only 1 available — 35% off",
    desc:"$80.00 Dick's Sporting Goods digital gift card for $52.00 — 35% off, and there is only ONE available. Guaranteed to work or your money back — money-back guarantee. Upon payment you will receive an email or text (your choice) with the invoice number, receipt, and the code to use the gift card for $80.00. Digital delivery only — nothing ships, no shipping charge. I got it by accident meaning to get an ebay gift card but they phased them out on an extension that gives me free gift cards worth 80.00 for shopping using it and cashback. Link for it is on all my links link at bottom of the site.",
    price:52.00, originalPrice:80.00, ship:"Digital delivery — no shipping", shipping_charge:0, maxQty:1, quantity:1, icon:"🎁",
-   imgs:["images/dicks-gift-card-80.svg"]},
+   imgs:["/api/images?key=images%2Fdicks-gift-card-80-card.jpg"]},
   {id:"tsp", slug:"modded-tsp", tag:"HANDHELD · Modded TSP", name:"TSP — Modded Trimui Smart Pro (CrossMix, 128GB Card)",
    desc:"Modded TSP (Trimui Smart Pro) — better than stock. CrossMix OS installed, fresh 128GB name-brand microSD (stock card replaced). Big 4.96-inch 720p screen, RGB-lit sticks, 5000mAh battery. Plays PS1, PSP, DS and more full speed, plus Morrowind, GTA and PC classics via PortMaster. Loaded with free ports and cool stuff. Fully decked out ($101.20) comes with everything — pink protective case + wrist strap included. Machine only ($87.40) is just the handheld — add the pink case for $9.20 or the wrist strap for $4.60. Modded to order — ready to play out of the box. (we do not condone piracy of any kind)",
    price:101.20, ship:"+ shipping (by location)", icon:"🎮",
@@ -85,9 +116,9 @@ const PRODUCTS = [
    variations:[{label:"N64 Logo", price:10.00},{label:"PaRappa (PaRappa the Rapper) — retro", price:9.00},{label:"Master Onion — retro", price:9.00},{label:"Sunny Funny (Sunny Flower) — retro", price:9.00},{label:"DJ Fuzzybear — retro", price:9.00},{label:"Water Temple Stone (Zelda: Ocarina of Time) — retro", price:9.00},{label:"Fire Badge (Zelda: Ocarina of Time) — retro", price:9.00},{label:"Green Temple Badge (Zelda: Ocarina of Time) — retro", price:9.00},{label:"Autism / Artistic Pin", price:5.00},{label:"Fueled by ADHD Pin", price:5.00},{label:"Pink Seahorse", price:5.00},{label:"Tipsy Face", price:5.00},{label:"Georgia Peach", price:5.00},{label:"Rabbot", price:5.00},{label:"Apple", price:5.00},{label:"Saturn Heart", price:5.00},{label:"Leek", price:5.00},{label:"Cherries", price:5.00},{label:"Paper Airplane", price:5.00},{label:"Totoro", price:5.00},{label:"Girl in Rabbit Suit", price:5.00},{label:"Planetary Badge", price:5.00},{label:"Strawberry", price:5.00}]},
   {id:"amby-deck", slug:"modded-amby-deck", tag:"HANDHELD · Modded Amby Deck", name:"Modded Amby Deck — Fully Modded Handheld (Choose Black, Indigo or Retro Gray)",
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. The ultimate fully moddable alternative to a Switch — cheaper, better features, and way more customization, for less cost overall, since all you need to pay for is the console and me modding it to your taste. See the real photo in the gallery — I use mine like a desktop, too. Immediate payment required. 12-day money-back guarantee. Fully modded and playable — faster than most PCs out of the box. Big 120Hz touchscreen, RGB backlit sticks, 8GB RAM + 128GB storage, Android. Plays PS2, GameCube, 3DS, PSP and Dreamcast, plus PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Loaded with free ports and cool stuff. Case applied, wrist wrap installed, and anti-shock case included. Modded to order. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)",
-   price:211.60, ship:"+ shipping (by location)", icon:"🎮",
+   price:230.00, ship:"+ shipping (by location)", icon:"🎮",
    imgs:["images/amby-deck-two.jpg","images/amby-rg476h-real.jpg"],
-   variations:[{label:"Black", price:211.60},{label:"Indigo", price:211.60},{label:"Retro Gray", price:211.60}]},
+   variations:[{label:"Black", price:230.00},{label:"Indigo", price:230.00},{label:"Retro Gray", price:230.00}]},
   {id:"amby-flip", slug:"modded-amby-flip", tag:"HANDHELD · Modded Amby FLIP", name:"Amby FLIP — Modded Flip Handheld (Android 12, 3.5-inch Touchscreen)",
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. Immediate payment required. 12-day money-back guarantee. Amby FLIP — the flip handheld. Flip it open to play, spin the screen, close it up and it doubles as a clock. Gorgeous 3.5-inch IPS touchscreen at 720×720, Unisoc Tiger T618 chip, 3GB RAM + 32GB storage, Android 12, 2000mAh battery. WiFi 5 + Bluetooth 5.0, USB-C DAC to 3.5mm headphone jack, high-fidelity stereo speakers, D-pad joystick mapping, swappable high/low L2/R2 shoulder buttons. Plays PS2, Wii, GameCube, 3DS, PSP, Dreamcast, Saturn, PS1, DS, N64, Arcade, NeoGeo, GBA, GBC, GB, SNES, NES, Genesis, Master System, Game Gear, MSX, PC Engine, WonderSwan and N-Gage, plus Android games and PC games via streaming. Four ways to play: cast to TV like a home console, stream and play AAA titles, handheld mode, or Wi-Fi multiplayer with a friend. Switch watch faces, raise a virtual pet, and grab games with the RixelHK game downloader and AI assistant. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Modded to order — ready to play out of the box. Choose Polar Black (aluminum alloy + ABS plastic), Aurora Silver (full aluminum alloy), or Polar Black + Bag with the carry bag included. In the box: console, USB charging cable, lanyard, high shoulder buttons (L2/R2), user manual, color box, screen protector — bag variant adds the bag. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. Buyer pays shipping. (we do not condone piracy of any kind)",
    price:96.60, ship:"+ shipping (by location)", icon:"🎮",
@@ -298,9 +329,9 @@ const CATALOG = [
   {id:"cat-volcanion", slug:"volcanion-firered", ebay:null, icon:"🃏", tag:"Raw Card · Game", name:"Volcanion Cards + Pokémon FireRed GBA", price:92.00, img:null,
    imgs:["images/volcanion-firered.jpg"],
    desc:"Two Volcanion cards (130 HP, one English, one Japanese) plus a Pokémon FireRed GBA cartridge in a clear case, photographed with an Eevee keychain."},
-  {id:"cat-mimikyu", slug:"mimikyu-gx-raw", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Mimikyu Horror House GX — Raw", price:276.00, img:null,
+  {id:"cat-mimikyu", slug:"mimikyu-gx-raw", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Mimikyu Horror House GX — Raw", price:300.00, img:null,
    imgs:["images/mimikyu-gx-raw.jpg"],
-   variations:[{label:"Card alone (penny sleeve + top loader)", price:276.00},{label:"With color-matched toploader display (+$4.00)", price:280.00}],
+   variations:[{label:"Card alone (penny sleeve + top loader)", price:300.00},{label:"With color-matched toploader display (+$4.00)", price:304.00}],
    desc:"Raw Mimikyu TAG TEAM GX card (Horror House GX). Sleeved, held in hand. Best Offer accepted — strong grading potential (PSA 10 is 5–8x raw), message the shop."},
   {id:"cat-toploader-display", slug:"toploader-display-green", ebay:null, icon:"🖼️", tag:"3D PRINT · Display", name:"3D-Printed Toploader Display Frame — Green", price:15.00, img:null,
    imgs:["images/reshiram-zekrom-gx-charizard.jpg"],
@@ -350,21 +381,21 @@ const CATALOG = [
    imgs:["images/tsp-slide.jpg"],
    variations:[{label:"Fully decked out — everything included", price:96.60},{label:"Machine only — no case, no wrist strap", price:82.80},{label:"Machine only + protective case", price:92.00},{label:"Machine only + wrist strap", price:87.40}],
    desc:"TSP SLIDE — the flip handheld, modded and ready to play. Folds closed to protect the screen in your pocket or bag, flips open to play. muOS installed, fresh 128GB name-brand microSD (stock card replaced). Crisp 3.5-inch 4:3 screen, 3300mAh battery, WiFi + Bluetooth, mini HDMI out. Plays GBA, NES, SNES, Genesis and PS1 full speed, plus light N64. Loaded with free ports and cool stuff. Fully decked out ($96.60) comes with everything — protective case + wrist strap included. Machine only ($82.80) is just the handheld — add the protective case for $9.20 or the wrist strap for $4.60. Modded to order — ready to play out of the box. (we do not condone piracy of any kind)"},
-  {id:"cat-amby-glow", slug:"amby-glow", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Glow", name:"Amby Glow — Modded AMOLED Flagship (Dimensity 8300)", price:310.04, img:null,
+  {id:"cat-amby-glow", slug:"amby-glow", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Glow", name:"Amby Glow — Modded AMOLED Flagship (Dimensity 8300)", price:337.00, img:null,
    imgs:["images/amby-glow.jpg"],
-   variations:[{label:"Modded — fully decked out (case + wrist wrap + anti-shock case)", price:310.04},{label:"Modded — machine only", price:291.64},{label:"Stock — unmodded, ordered when you buy (allow extra time)", price:254.84}],
+   variations:[{label:"Modded — fully decked out (case + wrist wrap + anti-shock case)", price:337.00},{label:"Modded — machine only", price:317.00},{label:"Stock — unmodded, ordered when you buy (allow extra time)", price:277.00}],
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. Immediate payment required. 12-day money-back guarantee. Amby Glow — the brightest screen in the lineup. Big 5.48-inch AMOLED at 1920×1080, Dimensity 8300 chip, 8GB RAM + 128GB storage (12GB + 256GB available), Android 14. RGB-lit capacitive sticks, Hall triggers, 6-axis gyro, active fan + heat-pipe cooling, USB-C 1080p out, 27W fast charging, 5500mAh battery. Plays PS2, GameCube, Wii and light Switch, plus Android apps and PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Decked-out version has the case applied, wrist wrap installed, and anti-shock case included. Modded to order — ready to play out of the box. Stock version is unmodded and ordered when you buy — please allow a little extra time. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)"},
-  {id:"cat-amby-metal", slug:"amby-metal", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Metal", name:"Amby Metal — Modded Metal Flagship (Dimensity 8300)", price:354.20, img:null,
+  {id:"cat-amby-metal", slug:"amby-metal", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Metal", name:"Amby Metal — Modded Metal Flagship (Dimensity 8300)", price:385.00, img:null,
    imgs:["images/amby-metal.jpg"],
-   variations:[{label:"Modded — fully decked out (case + wrist wrap + anti-shock case)", price:354.20},{label:"Modded — machine only", price:335.80},{label:"Stock — unmodded, ordered when you buy (allow extra time)", price:299.00}],
+   variations:[{label:"Modded — fully decked out (case + wrist wrap + anti-shock case)", price:385.00},{label:"Modded — machine only", price:365.00},{label:"Stock — unmodded, ordered when you buy (allow extra time)", price:325.00}],
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. Immediate payment required. 12-day money-back guarantee. Amby Metal — CNC aluminum alloy body, premium in the hand. Gorgeous 4.7-inch 120Hz touchscreen, Dimensity 8300 chip, 12GB RAM + 256GB storage, Android 14, 5300mAh battery with 27W charging, Wi-Fi 6E. Plays PS2, GameCube, Wii and light Switch, plus Android apps and PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Silicone protective case included, plus case + wrist strap on the decked-out version. Modded to order — ready to play out of the box. Stock version is unmodded and ordered when you buy — please allow a little extra time. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)"},
   {id:"cat-amby-slide", slug:"amby-slide", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Slide", name:"Amby Slide — Modded Slide-Out Handheld (120Hz)", price:193.20, img:null,
    imgs:["images/amby-slide.jpg"],
    variations:[{label:"Modded — fully decked out (case + wrist wrap + anti-shock case)", price:193.20},{label:"Modded — machine only", price:174.80},{label:"Stock — unmodded, ordered when you buy (allow extra time)", price:138.00}],
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. Immediate payment required. 12-day money-back guarantee. Amby Slide — the controls slide out, PSP Go-style, and tuck away for your pocket. Gorgeous 4.7-inch 120Hz touchscreen, Unisoc T820 chip, 8GB RAM + 128GB storage, Android 13, 5000mAh battery. Capacitive Hall joysticks, TF card up to 2TB. Plays PS2, GameCube, 3DS and light Wii, plus Android apps and PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Decked-out version has the case applied, wrist wrap installed, and anti-shock case included. Modded to order — ready to play out of the box. Stock version is unmodded and ordered when you buy — please allow a little extra time. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)"},
-  {id:"cat-amby-vert", slug:"amby-vert", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Vert", name:"Amby Vert — Modded Vertical Handheld (T820)", price:211.60, img:null,
+  {id:"cat-amby-vert", slug:"amby-vert", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Vert", name:"Amby Vert — Modded Vertical Handheld (T820)", price:230.00, img:null,
    imgs:["images/amby-vert.jpg"],
-   variations:[{label:"Modded — fully decked out (case + wrist wrap + anti-shock case)", price:211.60},{label:"Modded — machine only", price:193.20},{label:"Stock — unmodded, ordered when you buy (allow extra time)", price:156.40}],
+   variations:[{label:"Modded — fully decked out (case + wrist wrap + anti-shock case)", price:230.00},{label:"Modded — machine only", price:193.20},{label:"Stock — unmodded, ordered when you buy (allow extra time)", price:156.40}],
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. Immediate payment required. 12-day money-back guarantee. Amby Vert — the vertical powerhouse. 4-inch 960×720 multi-touch screen, Unisoc T820 chip, 8GB RAM + 128GB storage, Android 13, 5500mAh battery (about 8 hours). Big-angle 3D Hall joysticks, RGB lighting, 6-axis gyro, fan + heat-pipe cooling, USB-C 1080p out. Plays PS2, GameCube and 3DS, plus Android apps and PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Decked-out version has the case applied, wrist wrap installed, and anti-shock case included. Modded to order — ready to play out of the box. Stock version is unmodded and ordered when you buy — please allow a little extra time. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)"},
   {id:"cat-amby-cube", slug:"amby-cube", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Cube", name:"Amby Cube — Modded Square-Screen Handheld (T820)", price:177.56, img:null,
    imgs:["images/amby-cube.jpg"],
@@ -372,7 +403,7 @@ const CATALOG = [
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. Immediate payment required. 12-day money-back guarantee. Amby Cube — the square one. 3.95-inch 720×720 touchscreen, Unisoc T820 chip, 8GB RAM + 128GB storage, Android 13, 5200mAh battery (about 7 hours). Hall sticks + Hall triggers, 16M-color RGB joystick lighting, 6-axis gyro, active fan cooling, USB-C 1080p out. Plays PS2, GameCube, Wii and light 3DS, plus Android apps and PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Decked-out version has the case applied, wrist wrap installed, and anti-shock case included. Modded to order — ready to play out of the box. Stock version is unmodded and ordered when you buy — please allow a little extra time. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)"},
   {id:"cat-amby-big", slug:"amby-big", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Big", name:"Amby Big — Modded Big-Screen Handheld (Snapdragon)", price:189.52, img:null,
    imgs:["images/amby-big.jpg"],
-   variations:[{label:"4GB — Modded — fully decked out (case + wrist wrap + anti-shock case)", price:189.52},{label:"4GB — Modded — machine only", price:171.12},{label:"8GB — Modded — fully decked out (case + wrist wrap + anti-shock case)", price:211.60},{label:"8GB — Modded — machine only", price:193.20},{label:"4GB — Stock — unmodded, ordered when you buy (allow extra time)", price:134.32},{label:"8GB — Stock — unmodded, ordered when you buy (allow extra time)", price:156.40}],
+   variations:[{label:"4GB — Modded — fully decked out (case + wrist wrap + anti-shock case)", price:189.52},{label:"4GB — Modded — machine only", price:171.12},{label:"8GB — Modded — fully decked out (case + wrist wrap + anti-shock case)", price:230.00},{label:"8GB — Modded — machine only", price:193.20},{label:"4GB — Stock — unmodded, ordered when you buy (allow extra time)", price:134.32},{label:"8GB — Stock — unmodded, ordered when you buy (allow extra time)", price:156.40}],
    desc:"A poor man’s Steam Deck — better than anything you’ll find in this country. Be one of the few who own a machine this powerful, modded to add even more functionality when it arrives. Immediate payment required. 12-day money-back guarantee. Amby Big — the biggest screen here. 5.5-inch 1920×1080 multi-touch screen, Snapdragon G1 Gen 2 chip, 4GB or 8GB RAM + 64GB or 128GB storage, Android 14, 6000mAh battery (about 8 hours), 18W charging. 3D Hall joysticks + Hall triggers, 16M-color RGB stick lighting, active cooling. Plays PS2, GameCube, Wii and 3DS, plus Android apps and PC games via Winlator. Fresh name-brand microSD (stock card replaced), tuned OS and programs pre-installed to your taste. Decked-out versions have the case applied, wrist wrap installed, and anti-shock case included. Modded to order — ready to play out of the box. Stock versions are unmodded and ordered when you buy — please allow a little extra time. Ordered a modded one? Message Rare Candy Reserve on Facebook and tell us how you want your console customized — OS, programs, setup, anything. We order your unit when you buy and mod it to your wants when it arrives in the mail, then ship it out to you. Please allow a little extra time. (we do not condone piracy of any kind)"},
   {id:"cat-amby-duo", slug:"amby-duo", ebay:null, icon:"🎮", tag:"Handheld · Modded Amby Duo", name:"Amby Duo — Modded Dual-Screen Handheld", price:151.80, img:null,
    imgs:["images/amby-duo.jpg"],
@@ -647,6 +678,28 @@ const CATALOG = [
    variations:[{label:"1 bauble (your color — green, red, or white)", price:11.04, originalPrice:12.00},{label:"Set of 3 — one of each color", price:29.99, originalPrice:36.00}],
    imgs:["images/honeycomb-christmas-baubles-1.jpg","images/dec5-11-ornaments-baubles-2nd.jpg","images/honeycomb-christmas-baubles-2.jpg","images/honeycomb-christmas-baubles-3.jpg","images/honeycomb-christmas-baubles-4.jpg"],
    desc:"Honeycomb Christmas baubles, green / red / white, 3D printed in-house at Rare Candy Reserve. Light, shatterproof, and made to hang on your tree. Made to order — pick one bauble in your color, or a set of three with one of each color."},
+  /* Dec 18, 2026 — hideaway twist-top stash ornament, priced per Chris
+     Dec 18 23:28 ET (supersedes the Dec 14 staged sheet's $9.99 base):
+     1 for $5.00, 2 for $7.00, 3 for $9.00, 4 for $14.00. Quantity is an
+     options group (base $5.00 + deltas) so the filament color can be a
+     second group; the matching D1 override row (same options JSON) is
+     in the push bundle SQL so Square checkout recomputes the same
+     totals server-side. Filament colors carry a general circular
+     swatch gradient matched to Chris's spool photos Dec 18 — photo-
+     sourced filaments are Silk PLA+ (Chris Dec 18 23:31 ET). NO
+     filament upcharge deltas here: Chris's stated prices are the
+     prices for every color. */
+  {id:"cat-hideaway-ornament", slug:"hideaway-twist-top-stash-ornament", ebay:null, icon:"🎄", tag:"Christmas · 3D Print · Hideaway Ornament", name:"Hideaway Twist-Top Stash Ornament — 3D Printed", price:5.00, img:null,
+   options:[
+    {label:"Quantity", options:[
+     {label:"1 ornament", price_delta:0},
+     {label:"2 ornaments", price_delta:2},
+     {label:"3 ornaments", price_delta:4},
+     {label:"4 ornaments", price_delta:9}]},
+    filamentColorGroup()
+   ],
+   imgs:["/api/images?key=images%2Fhideaway-ornament-open.jpg","/api/images?key=images%2Fhideaway-ornament-lid.jpg","/api/images?key=images%2Fhideaway-ornament-inside.jpg"],
+   desc:"Hideaway twist-top stash ornament, 3D printed in-house at Rare Candy Reserve. It looks like a Christmas ornament — but the lid twists off and there's a hidden stash compartment inside for small items. Hang it on the tree by the loop on the lid and nobody knows it's a stash box. These are BIG ornaments, printed with around 68 grams of filament each. Pick your quantity, then pick your filament color from the dropdown — the swatches show each filament's general color scheme, and every ornament in your set is printed in the color you choose. Made to order."},
   /* Dec 5, 2026 — foldable gift box priced per filename: any color, pack of 5
      $8.00, pack of 10 $15.00, pack of 20 $16.00. Original photos as-is
      (dark-background batch not approved yet). */
@@ -920,8 +973,30 @@ function optGroupsHTML(item){
       // closed select — the title shows the whole option.
       return `<option value="${oi}" title="${o.label}${suffix}">${o.label}${suffix}</option>`;
     }).join("");
-    return `<label style="margin-top:2px">${g.label}:</label><select id="opt-${item.id}-${gi}" onchange="updateOptPrice('${item.id}')">${opts}</select>`;
+    // (Dec 18, 2026) Swatch groups: an option may carry a `swatch` CSS
+    // background (a general color scheme — gradient or solid). The
+    // group then gets a row of circular chips under its select; a chip
+    // click picks that option, and picking in the select highlights
+    // the matching chip. Groups without swatches render exactly as
+    // before.
+    const swRow = g.options.some(o => o.swatch)
+      ? `<div class="opt-swatch-row" data-swatch-row="${item.id}-${gi}">${g.options.map((o, oi) => o.swatch ? `<button type="button" class="opt-swatch${oi===0 ? " active" : ""}" data-oi="${oi}" style="background:${o.swatch}" title="${o.label}" aria-label="${o.label}" onclick="pickOptSwatch('${item.id}',${gi},${oi})"></button>` : "").join("")}</div>`
+      : "";
+    return `<label style="margin-top:2px">${g.label}:</label><select id="opt-${item.id}-${gi}" onchange="updateOptPrice('${item.id}');syncOptSwatches('${item.id}',${gi})">${opts}</select>${swRow}`;
   }).join("");
+}
+function pickOptSwatch(id, gi, oi){
+  const sel = optSel(id, gi);
+  if(sel) sel.value = String(oi);
+  updateOptPrice(id);
+  syncOptSwatches(id, gi);
+}
+function syncOptSwatches(id, gi){
+  const sel = optSel(id, gi);
+  const idx = sel ? parseInt(sel.value, 10) : 0;
+  document.querySelectorAll('[data-swatch-row="' + id + '-' + gi + '"]').forEach(row => {
+    row.querySelectorAll(".opt-swatch").forEach(b => b.classList.toggle("active", Number(b.dataset.oi) === idx));
+  });
 }
 function updateOptPrice(id){
   const item = findItem(id); if(!item || !item.options) return;
@@ -1305,19 +1380,20 @@ function setQty(idx, d){
   saveCart(); renderCart();
 }
 function cartTotal(){ return cart.reduce((t,i) => t + entryPrice(i)*(i && (i.qty||0)), 0); }
-/* Coupon MERRYCHRISTMAS67 (Chris 2026-12-11): 8% off items subtotal when
-   subtotal is over $8.00, once per account. Server check/redeem via
+/* Coupon MERRYCHRISTMAS67 (Chris 2026-12-11; rule updated 2026-12-18):
+   8% off the first $200 of the items subtotal — the discount is a CAP,
+   not a cutoff (max discount $16.00; a $350 order still gets $16 off),
+   once per account. Server check/redeem via
    /api/shop-coupon keyed to signed-in profile; guests fall back to this
    device. Redeemed only when checkout is actually started. */
-const COUPON={code:"MERRYCHRISTMAS67",pct:0.08,min:8};
+const COUPON={code:"MERRYCHRISTMAS67",pct:0.08,cap:200};
 let couponApplied=false, couponMsg="";
 function couponKey(){ try{return "rcr-coupon-used:"+COUPON.code+":"+(localStorage.getItem("dwc-device-id")||"guest");}catch(e){return "rcr-coupon-used";} }
-function couponDiscount(){ const t=cartTotal(); return (couponApplied && t>COUPON.min) ? +(t*COUPON.pct).toFixed(2) : 0; }
+function couponDiscount(){ const t=cartTotal(); return couponApplied ? +(Math.min(t,COUPON.cap)*COUPON.pct).toFixed(2) : 0; }
 function payableTotal(){ return +(cartTotal()-couponDiscount()).toFixed(2); }
 async function applyCoupon(){
   const inp=document.getElementById("couponCode"); const code=(inp?inp.value:"").trim().toUpperCase();
   if(code!==COUPON.code){ couponApplied=false; couponMsg="That code doesn't look right."; renderCart(); return; }
-  if(cartTotal()<=COUPON.min){ couponApplied=false; couponMsg="MERRYCHRISTMAS67 needs a cart over $8.00."; renderCart(); return; }
   try{ if(localStorage.getItem(couponKey())){ couponApplied=false; couponMsg="Already used on this account — once per account 🎄"; renderCart(); return; } }catch(e){}
   try{
     const did=localStorage.getItem("dwc-device-id")||"";
@@ -1376,7 +1452,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
         `<div class="cart-line" style="border-bottom:0"><div><b>Subtotal</b></div><div></div><div><b>${money(cartTotal())}</b></div></div>
          ${couponDiscount()?`<div class="cart-line" style="border-bottom:0;color:#7CFC00"><div>🎄 MERRYCHRISTMAS67 (−8%)</div><div></div><div><b>−${money(couponDiscount())}</b></div></div>
          <div class="cart-line" style="border-bottom:0"><div><b>Total after coupon</b></div><div></div><div><b>${money(payableTotal())}</b></div></div>`:""}
-         <div style="margin:12px 0"><label for="couponCode"><b>Coupon code</b> <span style="color:var(--muted);font-size:13px">(8% off orders over $8 — try MERRYCHRISTMAS67, once per account)</span></label>
+         <div style="margin:12px 0"><label for="couponCode"><b>Coupon code</b> <span style="color:var(--muted);font-size:13px">(8% off up to $200 of your order — try MERRYCHRISTMAS67, once per account)</span></label>
          <div style="display:flex;gap:8px;margin-top:6px"><input id="couponCode" placeholder="Coupon code" value="${couponApplied?COUPON.code:""}" style="flex:1;padding:10px;border-radius:10px"><button class="btn" type="button" onclick="applyCoupon()">Apply</button></div>
          ${couponMsg?`<p style="font-size:13px;margin:6px 0">${couponMsg}</p>`:""}</div>
          <div style="margin:12px 0"><label for="customerNote"><b>Note for Chris</b> <span style="color:var(--muted);font-size:13px">(optional — anything about your order)</span></label>
@@ -1501,7 +1577,7 @@ function cardDrawerHTML(p){
     ? `<a href="https://www.ebay.com/itm/${p.ebay}" target="_blank" rel="noopener">View on eBay ↗</a>`
     : "";
   const safeName = String(p.name || "").replace(/["<>]/g, "");
-  const thumb = (p.imgs && p.imgs[0]) ? `<img class="shop-drawer-thumb" src="${p.imgs[0].split("?")[0]}" alt="">` : "";
+  const thumb = (p.imgs && p.imgs[0]) ? `<img class="shop-drawer-thumb" src="${p.imgs[0].split("?")[0]}" alt="" loading="lazy" onerror="this.style.display='none'">` : "";
   return `<div class="shop-drawer" id="drawer-${p.id}" role="region" aria-label="More about ${safeName}" aria-hidden="true">
     <div class="shop-drawer-head"><div><strong>About this item</strong><div class="shop-drawer-name">${p.name}</div></div><div style="display:flex;gap:10px;align-items:flex-start">${thumb}<button type="button" class="shop-drawer-close" onclick="closeShopDrawers()" aria-label="Close">✕</button></div></div>
     ${p.desc ? `<p class="shop-drawer-desc">${p.desc}</p>${piracyNoteHTML(p)}` : ""}

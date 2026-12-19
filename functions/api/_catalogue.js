@@ -278,17 +278,7 @@ export const CATALOGUE = {
   "out_of_stock": false,
   "variations": {}
  },
- "cat-mimikyu": {
-  "name": "Mimikyu Horror House GX — Raw",
-  "price_cents": 30000,
-  "shipping_cents": null,
-  "max_qty": null,
-  "out_of_stock": false,
-  "variations": {
-   "Card alone (penny sleeve + top loader)": 30000,
-   "With color-matched toploader display (+$4.00)": 30400
-  }
- },
+ /* cat-mimikyu removed Dec 19, 2026 — Chris: listing gone entirely. */
  "cat-toploader-display": {
   "name": "3D-Printed Toploader Display Frame — Green",
   "price_cents": 1500,

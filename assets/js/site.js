@@ -264,6 +264,7 @@ const CATALOG = [
    imgs:["images/gengar-ex-front.jpg","images/gengar-ex-display.jpg","images/gengar-ex-closeup.jpg","images/gengar-ex-cgc-9-display-with-figure.jpg","images/gengar-ex-cgc-9-display-with-figure-2.jpg"],
    desc:"Gengar ex, Japanese Wild Force 047/071, CGC 9 MINT. Graded and slabbed, in mint condition. Comes with a red PETG 3D printed slab holder for display and a purple PLA+ bumper to match the card. Free glow bracelet with this Pokémon card order."},
   {id:"cat-cyberjudge", slug:"cyber-judge-pack", ebay:"168803775765", icon:"🃏", tag:"Sealed Pack · Pokemon TCG · SOLD OUT", name:"Pokemon Cyber Judge sv5M Japanese Booster Pack", price:null, img:null, outOfStock:true,
+   imgs:["images/cyber-judge-pack-front.jpg"],
    desc:"Pokémon Cyber Judge sv5M Japanese booster pack, still sealed in the plastic it came in. Brand new and in mint condition, just as it was the day it was received."},
   {id:"cat-beholder", slug:"beholder-mini", ebay:"168803858135", icon:"👁", tag:"Tabletop Miniature", name:"3D Printed Beholder Tabletop Miniature", price:18.00, img:null,
    imgs:["images/mini-beholder-group.jpg"],
@@ -297,6 +298,7 @@ const CATALOG = [
    desc:"Draft listing — approved price $15.00, not posted to eBay yet. CGC GEM MINT 10, cert 6102490197, 300 HP, Snow Hazard 088/071 Super Rare Holo."},
   /* New slabs — photographed, not priced yet. comingSoon: show photo + assessment, no price, not buyable. */
   {id:"cat-spearow", slug:"spearow-psa10", ebay:null, icon:"🐦", tag:"Graded Card · PSA 10 · Pokemon TCG · SOLD OUT", name:"Spearow — Art Rare, PSA 10 GEM MT", price:null, img:null, outOfStock:true,
+   imgs:["images/spearow-psa10-front.jpg"],
    desc:"Spearow, 2025 Pokémon M1L JP #074, Art Rare, Japanese. PSA GEM MT 10, cert 127913713."},
   {id:"cat-grovyle", slug:"grovyle-cgc9", ebay:null, icon:"🦎", tag:"Graded Card · CGC 9 · Pokemon TCG · SOLD OUT", name:"Grovyle — Reverse Holo, CGC 9 MINT", price:null, img:null, outOfStock:true,
    imgs:["images/grovyle-cgc9-front.jpg"],
@@ -328,19 +330,16 @@ const CATALOG = [
   {id:"cat-volcanion", slug:"volcanion-firered", ebay:null, icon:"🃏", tag:"Raw Card · Game", name:"Volcanion Cards + Pokémon FireRed GBA", price:92.00, img:null,
    imgs:["images/volcanion-firered.jpg"],
    desc:"Two Volcanion cards (130 HP, one English, one Japanese) plus a Pokémon FireRed GBA cartridge in a clear case, photographed with an Eevee keychain."},
-  {id:"cat-mimikyu", slug:"mimikyu-gx-raw", ebay:null, icon:"🃏", tag:"Raw Card · Pokemon TCG", name:"Mimikyu Horror House GX — Raw", price:300.00, img:null,
-   imgs:["images/mimikyu-gx-raw.jpg"],
-   variations:[{label:"Card alone (penny sleeve + top loader)", price:300.00},{label:"With color-matched toploader display (+$4.00)", price:304.00}],
-   desc:"Raw Mimikyu TAG TEAM GX card (Horror House GX). Sleeved, held in hand. Best Offer accepted — strong grading potential (PSA 10 is 5–8x raw), message the shop."},
+  /* cat-mimikyu removed Dec 19, 2026 — Chris: the Mimikyu Horror House GX raw listing is gone entirely. */
   {id:"cat-toploader-display", slug:"toploader-display-green", ebay:null, icon:"🖼️", tag:"3D PRINT · Display", name:"3D-Printed Toploader Display Frame — Green", price:15.00, img:null,
    imgs:["images/reshiram-zekrom-gx-charizard.jpg"],
    desc:"Green 3D-printed toploader display frame — holds your card up for display. Frame only; cards shown are for display only and are NOT included. Best Offer accepted — message the shop."},
-  {id:"cat-mega-evo", slug:"mega-evolution-packs", ebay:null, icon:"🃏", tag:"Sealed Pack · Pokemon TCG", name:"Pokémon Mega Evolution Sealed Booster Packs", price:7.36, img:null,
+  {id:"cat-mega-evo", slug:"mega-evolution-packs", ebay:null, icon:"🃏", tag:"Sealed Pack · Pokemon TCG · TEMPORARILY SOLD OUT", name:"Pokémon Mega Evolution Sealed Booster Packs", price:7.36, img:null, outOfStock:true,
    imgs:["images/mega-evolution-pack.jpg"],
-   desc:"Sealed Pokémon TCG Mega Evolution booster packs (10 additional game cards), English. At least 2 packs on hand."},
-  {id:"cat-jp-pack", slug:"japanese-pack-pink", ebay:null, icon:"🃏", tag:"Sealed Pack · Pokemon TCG", name:"Sealed Japanese Booster Pack — Pink/Red Art", price:4.60, img:null,
+   desc:"Sealed Pokémon TCG Mega Evolution booster packs (10 additional game cards), English. TEMPORARILY SOLD OUT (Dec 19, 2026) — restocking, it will be back; the photo stays up to show what was here."},
+  {id:"cat-jp-pack", slug:"japanese-pack-pink", ebay:null, icon:"🃏", tag:"Sealed Pack · Pokemon TCG · TEMPORARILY SOLD OUT", name:"Sealed Japanese Booster Pack — Pink/Red Art", price:4.60, img:null, outOfStock:true,
    imgs:["images/japanese-pack-pink.jpg"],
-   desc:"Sealed Japanese booster pack, pink/red art, barcode 4 521329 283982."},
+   desc:"Sealed Japanese booster pack, pink/red art, barcode 4 521329 283982. TEMPORARILY SOLD OUT (Dec 19, 2026) — not for sale right now; the photo stays up to show what was here."},
   {id:"cat-babe-ruth", slug:"babe-ruth-tin", ebay:null, icon:"⚾", tag:"Sports Card · Baseball", name:"Babe Ruth Metallic Impressions Collector Tin + 6-Card Set", price:16.56, img:null,
    imgs:["images/babe-ruth-tin.jpg"],
    desc:"Metallic Impressions “Special 6-Card Babe Ruth Edition” collector tin with the 6-card set — batting pose, “NEW YORK” jersey, pitching pose, and holding-bats designs, fronts and backs with bio/stats text."},
@@ -595,9 +594,9 @@ const CATALOG = [
    desc:"A Rare Candy Reserve booster pack — 20 retro football cards, chosen at random, sealed in a 3D-printed RCR pack box and shrink-wrapped with a tag. Tear it open to reveal your cards. This is an RCR-made repack, not a factory-sealed product."},
   /* Dec 6, 2026 — factory-sealed Pokemon Mega Evolution booster pack
      (IMG_6780, two packs in hand). Single pack price, Slabb's call. */
-  {id:"cat-mega-evo-pack", slug:"pokemon-mega-evolution-booster-pack", ebay:null, icon:"🃏", tag:"Sealed Pack · Pokemon TCG", name:"Pokemon Mega Evolution Booster Pack — Sealed", price:5.49, img:null,
+  {id:"cat-mega-evo-pack", slug:"pokemon-mega-evolution-booster-pack", ebay:null, icon:"🃏", tag:"Sealed Pack · Pokemon TCG · TEMPORARILY SOLD OUT", name:"Pokemon Mega Evolution Booster Pack — Sealed", price:5.49, img:null, outOfStock:true,
    imgs:["images/pokemon-mega-evolution-packs.jpg"],
-   desc:"Factory-sealed Pokemon Mega Evolution booster pack. Brand new and in mint condition, just as it was the day it was received."},
+   desc:"Factory-sealed Pokemon Mega Evolution booster pack. Brand new and in mint condition, just as it was the day it was received. TEMPORARILY SOLD OUT (Dec 19, 2026) — restocking, it will be back; the photo stays up to show what was here."},
   /* Dec 6, 2026 — Bernie Kozar single (IMG_8236, Playoff #19, Browns).
      Common card, in a toploader. $1.00, Slabb's call. */
   {id:"cat-bernie-kozar", slug:"bernie-kozar-playoff-19", ebay:null, icon:"🏈", tag:"Sports Card · Football", name:"Bernie Kozar — Playoff #19 (Cleveland Browns)", price:1.00, img:null,
@@ -879,7 +878,7 @@ function applyShopOverrides(){
    untracked/unlimited, exactly as before. Decrements happen server-
    side on confirmed PayPal IPN / Square webhook sales, or by Chris's
    Mark sold tap for Cash App (the site cannot see Cash App). */
-const SOLD_OUT_HIDE_DAYS = 3; // Chris can adjust: days SOLD OUT shows before auto-hide
+const SOLD_OUT_HIDE_DAYS = Infinity; // Chris, Dec 19 2026 00:45: sold listings STAY UP greyed + crossed as SOLD OUT — never auto-hide (supersedes the 3-day hide and the 5-day retire idea)
 let shopStockPromise = null;
 function loadShopStock(){
   if(shopStockPromise) return shopStockPromise;
@@ -1536,9 +1535,9 @@ function goToCheckout(e){
 function photoHTML(p, idx){
   const total = (p.imgs && p.imgs.length) || 3;
   if(p.imgs && p.imgs[idx]){
-    return `<div class="photo${idx===0 ? " tall" : ""}" onclick="openLightbox('${p.id}',${idx})">
+    return `<div class="photo${idx===0 ? " tall" : ""}${p.outOfStock ? " soldout" : ""}" onclick="openLightbox('${p.id}',${idx})">
     <span class="count">📷 ${idx+1} / ${total}</span>
-    <img src="${p.imgs[idx]}" alt="${p.name} — photo ${idx+1}" onerror="this.style.display='none'">
+    <img src="${p.imgs[idx]}" alt="${p.name} — photo ${idx+1}" onerror="this.style.display='none'">${p.outOfStock ? `<span class="soldout-x" aria-hidden="true">✕</span><span class="soldout-tag">SOLD OUT</span>` : ``}
   </div>`;
   }
   return `<div class="photo" onclick="openLightbox('${p.id}',${idx})">

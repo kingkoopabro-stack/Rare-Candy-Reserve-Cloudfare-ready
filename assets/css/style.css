@@ -1325,6 +1325,17 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
    stacked full-width, which is what made a blocks page read as a
    long vertical list. */
 .dwc-blocks-below{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin-top:16px}
+/* (2026-12-19, Chris) Blocks pages must lay out like the advertised
+   MySpace grid: the three columns share ONE row. Root cause of the
+   stacked look: the main column's rule is flex:1 1 auto — with basis
+   auto it sized to its content (the full-width Connect card + feed),
+   the row overflowed, and flex-wrap pushed every column onto its own
+   full-width line: the long vertical stack. Pin the three values
+   inside .dwc-blocks-below with a 0 basis on main so the row fits:
+   info 260, main flexes, side 300. */
+.dwc-blocks-below>.dwc-member-col-info{flex:0 0 260px}
+.dwc-blocks-below>.dwc-member-col-main{flex:1 1 0%}
+.dwc-blocks-below>.dwc-member-col-side{flex:0 0 300px}
 /* The post feed scrolls in its own region — the page doesn't have to
    grow forever for a member with a hundred posts. */
 .dwc-member-feed-list{max-height:720px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}

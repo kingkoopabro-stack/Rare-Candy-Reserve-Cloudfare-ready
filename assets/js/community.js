@@ -5441,7 +5441,7 @@ function parseThemeClient(stored) {
   out.subscribe_fee = (isFinite(sfee) && sfee > 0 && sfee <= 1000) ? sfee : 0;
   var spp = String(obj.subscribe_paypal_url || "").trim().slice(0, 500);
   out.subscribe_paypal_url = /^https:\/\//i.test(spp) ? spp : "";
-  var sps = String(obj.subscribe_stripe_url || "").trim().slice(0, 500);
+  var sps = String(obj.subscribe_stripe_url || obj.subscribe_square_url || "").trim().slice(0, 500);
   out.subscribe_stripe_url = /^https:\/\//i.test(sps) ? sps : "";
   // Blue pics (2026-11-23, Catalogue, Content Creators only) — "" =
   // subscribers only (the default), "public" = everyone.

@@ -1373,7 +1373,7 @@ function renderAccount() {
     if (!state.showFullSignin && typeof document !== "undefined" && document.body && document.body.classList.contains("dwc-route-member")) {
       el.innerHTML =
         '<section class="card" id="dwc-guest-signin-prompt" style="padding:8px 12px"><div class="dwc-profile-row" style="align-items:center">' +
-        '<div><strong style="margin:0">👋 Just looking?</strong> <span style="color:var(--muted);font-size:13px">This is a member’s page — sign in to comment, post, and buy, or make a free account.</span></div>' +
+        '<div><strong style="margin:0">👋 Just looking?</strong> <span style="color:var(--muted);font-size:13px">This is a member’s page — sign in to comment, post, and buy, or make a free account. A free profile is yours to use for anything: buy, sell, socialize, create, share, collab, produce, and grow while you level up your collection.</span></div>' +
         '<div style="margin-left:auto;white-space:nowrap"><button type="button" class="btn small" onclick="DWC.showSigninForm()">Sign in →</button> <button type="button" class="btn ghost small" onclick="DWC.openSignup()">Create free account</button></div>' +
         "</div></section>";
       return;

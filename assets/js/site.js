@@ -65,7 +65,11 @@ const MUSIC_LINKS = {
    chip (shades matched to Chris's spool photos, Dec 18) — and
    optGroupsHTML renders ALL the chips as a preview row under the
    select, so buyers see every color at a glance; tapping a chip
-   picks that filament. Every filament offered here is a Silk PLA+.
+   picks that filament. The Silk colors are Silk PLA+; the matte
+   PETG colors were added Dec 18, 2026 when Chris confirmed the
+   full 14-color set on the filament showcase poster (the poster
+   hangs in the homepage filament section and under this picker
+   on detail pages — images/filament-showcase.jpg).
    To put the picker on any print listing, add filamentColorGroup()
    to its options array. Edit the colors HERE and every listing
    using the picker follows. */
@@ -78,7 +82,12 @@ const FILAMENT_COLORS = [
   {label:"Sky Blue — Silk PLA+", swatch:"linear-gradient(135deg,#f2f6ff,#bcd3f7)"},
   {label:"Clover Green — Silk PLA+", swatch:"linear-gradient(135deg,#5ec95e,#1e7d3a)"},
   {label:"Rose Red — Silk PLA+", swatch:"linear-gradient(135deg,#ff5d7a,#c9184a)"},
-  {label:"Marble Stone — Silk PLA+", swatch:"linear-gradient(135deg,#f4f1ea,#c9c2b4)"}
+  {label:"Marble Stone — Silk PLA+", swatch:"linear-gradient(135deg,#f4f1ea,#c9c2b4)"},
+  {label:"Dark Blue — PETG", swatch:"linear-gradient(135deg,#1b3a6b,#0a1e42)"},
+  {label:"Matcha Green — PETG", swatch:"linear-gradient(135deg,#a8b97f,#7a9153)"},
+  {label:"Peach Pink — PETG", swatch:"linear-gradient(135deg,#ffc4a3,#f79d84)"},
+  {label:"Neon Yellow — PETG", swatch:"linear-gradient(135deg,#f4ff4d,#d8e021)"},
+  {label:"White — PETG", swatch:"linear-gradient(135deg,#ffffff,#e6e6e6)"}
 ];
 function filamentColorGroup(){
   return { label:"Filament color", options: FILAMENT_COLORS.map(f => ({ label:f.label, price_delta:0, swatch:f.swatch })) };
@@ -963,7 +972,7 @@ function optDefaultTotal(item){
   });
   return total;
 }
-function optGroupsHTML(item){
+function optGroupsHTML(item, withShowcase){
   return item.options.map((g, gi) => {
     const opts = g.options.map((o, oi) => {
       const d = Number(o.price_delta) || 0;
@@ -982,7 +991,16 @@ function optGroupsHTML(item){
     const swRow = g.options.some(o => o.swatch)
       ? `<div class="opt-swatch-row" data-swatch-row="${item.id}-${gi}">${g.options.map((o, oi) => o.swatch ? `<button type="button" class="opt-swatch${oi===0 ? " active" : ""}" data-oi="${oi}" style="background:${o.swatch}" title="${o.label}" aria-label="${o.label}" onclick="pickOptSwatch('${item.id}',${gi},${oi})"></button>` : "").join("")}</div>`
       : "";
-    return `<label style="margin-top:2px">${g.label}:</label><select id="opt-${item.id}-${gi}" onchange="updateOptPrice('${item.id}');syncOptSwatches('${item.id}',${gi})">${opts}</select>${swRow}`;
+    // (Dec 18, 2026) Filament showcase poster: on DETAIL pages only
+    // (withShowcase), the filament color group also shows Chris's
+    // poster — all 14 filament colors with names — as a reference
+    // under the picker. Same poster hangs in the homepage filament
+    // section (it replaced the flash-sale spot). Served from R2 via
+    // /api/images like every other listing photo.
+    const showcase = (withShowcase && g.label === "Filament color")
+      ? `<figure class="filament-showcase"><img src="/api/images?key=images%2Ffilament-showcase.jpg" alt="Rare Candy Reserve filament color chart — all 14 filament colors with their names" loading="lazy"><figcaption>Filament colors — Rare Candy Reserve</figcaption></figure>`
+      : "";
+    return `<label style="margin-top:2px">${g.label}:</label><select id="opt-${item.id}-${gi}" onchange="updateOptPrice('${item.id}');syncOptSwatches('${item.id}',${gi})">${opts}</select>${swRow}${showcase}`;
   }).join("");
 }
 function pickOptSwatch(id, gi, oi){
@@ -2173,7 +2191,7 @@ function showDetail(id){
     // nothing happened at all.
     const addFn = CATALOG.includes(c) ? "addCatalogToCart" : "addProductVarToCart";
     buyHtml = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${c.id}">${money(initTotal)}</span></p>
-      ${optGroupsHTML(c)}
+      ${optGroupsHTML(c, true)}
       <p style="margin-top:12px"><button class="btn" onclick="${addFn}('${c.id}')">Add to cart</button> <button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button> <button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button></p>`;
   } else if(c.variations){
     const opts = c.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");

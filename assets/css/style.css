@@ -2757,3 +2757,13 @@ header.site{z-index:100}
 .opt-swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;flex:0 0 auto}
 .opt-swatch:hover{transform:scale(1.12)}
 .opt-swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--cyan,#00e5ff)}
+
+/* (Dec 18, 2026) Filament showcase poster (Chris's 14-color chart):
+   under the filament picker on detail pages, and in the homepage
+   filament section that replaced the flash-sale spot. Reference
+   size, not a hero — capped width, full width on small screens. */
+.filament-showcase{margin:12px 0 4px;max-width:400px}
+.filament-showcase img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid rgba(255,255,255,.18)}
+.filament-showcase figcaption{font-size:12px;color:var(--muted);margin-top:6px;text-align:center}
+.filament-showcase-home{margin:16px auto 0;max-width:520px}
+.filament-showcase-home figcaption{font-size:13px}

@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Rare Candy Reserve — Level Up Your Collection">
 <meta name="twitter:description" content="Rare Candy Reserve is more than collecting. Learn, grow, thrive, profit, and create with your imagination. Make music, shop cards, set up shop, socialize, customize. Welcome to where there is always more.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=dec18combo1">
+<link rel="stylesheet" href="assets/css/style.css?v=filamentshowcase1">
 <style>
 /* (2026-12-03) Christmas on the front page: lights on the header, sale frame, falling snow. */
 .xmas-lights{height:26px;background-image:radial-gradient(circle 4px at 15px 17px,#ff5252 4px,rgba(255,82,82,0) 9px),radial-gradient(circle 4px at 55px 21px,#ffd700 4px,rgba(255,215,0,0) 9px),radial-gradient(circle 4px at 95px 17px,#22ff88 4px,rgba(34,255,136,0) 9px),radial-gradient(circle 4px at 75px 15px,#00cfff 4px,rgba(0,207,255,0) 9px),linear-gradient(#234d2c,#234d2c);background-size:120px 26px,120px 26px,120px 26px,120px 26px,100% 2px;background-position:0 0,0 0,0 0,0 0,0 4px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;animation:xmas-twinkle 1.8s ease-in-out infinite alternate}
@@ -188,7 +188,11 @@
     </section>
   </div>
 
-  <section class="deal-day">
+  <!-- (Dec 18, 2026) Flash sale HIDDEN for now at Chris's word — the
+       filament showcase poster below sits in this spot. Nothing was
+       deleted: remove the `hidden` attribute + inline display:none
+       from this section to bring the flash sale straight back. -->
+  <section class="deal-day" hidden style="display:none">
     <div class="kicker">⚡ Deal of the Day — today only</div>
     <h2>Flash sale: <span class="grad-text">Modded Trimui Smart Pro — $101.20 fully decked out</span></h2>
     <p style="color:var(--muted)">CrossMix installed, fresh 128GB card, pink case + wrist strap included. Or grab just the machine for $87.40 and add the case ($9.20) or wrist strap ($4.60). RGB-lit sticks, big 4.96" screen, ready to play out of the box. When it's gone, it's gone.</p>
@@ -199,6 +203,25 @@
     <figure style="margin-top:16px">
       <img src="images/trimui-smart-pro-black.jpg" alt="Modded Trimui Smart Pro handheld" style="max-width:520px;width:100%;border-radius:12px">
     </figure>
+  </section>
+
+  <!-- (Dec 18, 2026) Filament showcase — sits in the old flash-sale
+       spot while that section is hidden. Chris's poster: the RCR
+       logo over all 14 filament colors with their names (9 reflective
+       Silk PLA+ colors for Christmas prints and more, plus 5 PETG).
+       Served from R2 via /api/images like every other site photo. -->
+  <section class="deal-day filament-home" id="filamentShowcase">
+    <div class="kicker">🎨 Our filaments</div>
+    <h2>Filament colors: <span class="grad-text">Rare Candy Reserve</span></h2>
+    <p style="color:var(--muted)">Every color we print in — the shiny, reflective silk colors for Christmas prints and more, plus our PETG staples. Pick your color right in the dropdown on any print listing.</p>
+    <p style="color:var(--muted)">Supplies are limited on custom &amp; gradient filaments — they run out fast due to high demand, and if you wait to order, the especially colorful ones might be sold out. When they're gone, they're temporarily sold out until more product is ordered to make more and spool it up.</p>
+    <figure class="filament-showcase filament-showcase-home">
+      <img src="/api/images?key=images%2Ffilament-showcase.jpg" alt="Rare Candy Reserve filament color chart — all 14 filament colors with their names" loading="lazy">
+      <figcaption>Filament colors — Rare Candy Reserve</figcaption>
+    </figure>
+    <p class="btn-row" style="margin-top:16px">
+      <a class="btn" href="shop.html">Shop prints →</a>
+    </p>
   </section>
 
   <section>
@@ -316,6 +339,6 @@
   }
 })();
 </script>
-<script src="assets/js/site.js?v=dec18combo1"></script>
+<script src="assets/js/site.js?v=filamentshowcase1"></script>
 </body>
 </html>

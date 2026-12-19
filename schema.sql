@@ -577,3 +577,90 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   created_at INTEGER NOT NULL,
   last_seen_at INTEGER NOT NULL
 );
+-- Project Repo (2026-12-18, Chris spec) — Vicinova project repositories.
+-- GitHub-like but simpler: repos live in the owner's existing storage
+-- allocation, files in the IMAGES R2 bucket under the "projects/" prefix.
+-- Apply on the live D1 (dwc) BEFORE pushing the Project Repo bundle:
+--   wrangler d1 execute dwc --file=project-repo-migration.sql
+-- Same tables are appended to schema.sql for fresh-DB parity.
+-- Timestamps are INTEGER milliseconds since epoch; booleans INTEGER 0/1 —
+-- same conventions as the rest of the schema.
+
+CREATE TABLE IF NOT EXISTS project_repos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id INTEGER NOT NULL REFERENCES profiles(id),
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  readme TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'public', -- public | members | friends | private
+  status TEXT NOT NULL DEFAULT 'not_started', -- not_started | started | in_progress | collaborative | stuck | stuck_help | crisis | almost_done | finished
+  open_source INTEGER NOT NULL DEFAULT 0, -- 1 = gradient-heart badge: owner allows others to build on it (forkable)
+  comment_policy TEXT NOT NULL DEFAULT 'followers', -- followers | friends | open | off
+  github_url TEXT NOT NULL DEFAULT '',
+  drive_url TEXT NOT NULL DEFAULT '',
+  forked_from_id INTEGER REFERENCES project_repos(id),
+  rollback_snapshot_id INTEGER, -- owner's designated main rollback point (repo_snapshots.id)
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_project_repos_owner ON project_repos (owner_id);
+CREATE INDEX IF NOT EXISTS idx_project_repos_visibility ON project_repos (visibility);
+
+CREATE TABLE IF NOT EXISTS repo_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  repo_id INTEGER NOT NULL REFERENCES project_repos(id),
+  owner_id INTEGER NOT NULL REFERENCES profiles(id), -- charged against this member's storage allocation
+  name TEXT NOT NULL,
+  r2_key TEXT, -- NULL for link files
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  mime TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'upload', -- upload | link | fork
+  external_url TEXT, -- set for link files (GitHub / Drive / any https URL)
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_repo_files_repo ON repo_files (repo_id);
+CREATE INDEX IF NOT EXISTS idx_repo_files_owner ON repo_files (owner_id);
+
+CREATE TABLE IF NOT EXISTS repo_follows (
+  repo_id INTEGER NOT NULL REFERENCES project_repos(id),
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (repo_id, profile_id)
+);
+CREATE INDEX IF NOT EXISTS idx_repo_follows_profile ON repo_follows (profile_id);
+
+CREATE TABLE IF NOT EXISTS repo_comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  repo_id INTEGER NOT NULL REFERENCES project_repos(id),
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_repo_comments_repo ON repo_comments (repo_id);
+
+-- A snapshot is a full save state: repo metadata + the file list
+-- (names + R2 keys) as JSON. File bytes stay in R2 untouched, so a
+-- rollback re-points the file list at the snapshot's keys.
+CREATE TABLE IF NOT EXISTS repo_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  repo_id INTEGER NOT NULL REFERENCES project_repos(id),
+  owner_id INTEGER NOT NULL REFERENCES profiles(id),
+  label TEXT NOT NULL DEFAULT 'Save state',
+  payload TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_repo_snapshots_repo ON repo_snapshots (repo_id);
+
+-- Progress updates / milestones — the "big steps + triumphs" feed
+-- followers get notified about (notifications rows, kind update/triumph).
+CREATE TABLE IF NOT EXISTS repo_updates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  repo_id INTEGER NOT NULL REFERENCES project_repos(id),
+  profile_id INTEGER NOT NULL REFERENCES profiles(id),
+  title TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT 'step', -- step | triumph
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_repo_updates_repo ON repo_updates (repo_id);

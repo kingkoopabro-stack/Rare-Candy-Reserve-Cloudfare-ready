@@ -160,15 +160,15 @@ const CATALOG = [
   {id:"album-end-of-the-year", slug:"end-of-the-year-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"End of the year — Digital Album (18 Songs)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true, draft:true,
    imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
    desc:"End of the year — 18 songs by a steady heart (Vita Nova Records). Pre-save on Spotify now — out worldwide December 31, 2026. Every song written, sang and produced by Chris himself. Direct download price to be set by Chris — download delivered by email after payment is confirmed, money to Chris not a distributor. Pre-save is free on Spotify (tiny.cc/asteadyheart) and auto-adds to your library on release day. One album buy is about 1,550 streams: this is how independent music actually survives. Pre-save meanwhile: tiny.cc/asteadyheart"},
-  {id:"album-blooming-season", slug:"blooming-season-album", ebay:null, icon:"🌸", tag:"Music · Digital Album · A Steady Heart", name:"blooming season — Digital Album", price:10.00, img:null,
+  {id:"album-blooming-season", slug:"blooming-season-album", ebay:null, icon:"🌸", tag:"Music · Digital Album · A Steady Heart", name:"blooming season — Digital Album", price:10.00, img:"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/48/8c/d1/488cd1e9-9511-db1d-f10a-2a18d21ab711/artwork.jpg/600x600bb.jpg",
    ship:"Digital delivery by email — no shipping", shipping_charge:0,
    desc:"blooming season — the first a steady heart album, streaming now on Spotify and everywhere. Growing through the damage: acoustic emo-pop / hopecore, every note by Chris. Buy the whole album direct from Rare Candy Reserve for $10.00 — digital delivery by email after payment is confirmed (download-link setup being finished; Cash App after Chris confirms payment), and the money goes to Chris, not a distributor cut. Prefer your platform? Checkout happens on Apple/iTunes or whichever platform you pick from the music page. One album buy is about 1,550 streams: this is how independent music actually survives."},
   /* Dec 9, 2026 — verified Apple/iTunes catalog (iTunes lookup artist
      1870402975): select which album / EP / single to buy on platform.
      Direct RCR price unset (comingSoon); Apple price in desc is
      Apple's, checkout happens on Apple. Artwork: Apple CDN. */
-  {id:"album-self-titled", slug:"self-titled-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"Self titled — Digital Album (14 Songs)", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/f8/00/a9f80063-5914-c2d2-70b1-433046779e04/artwork.jpg/600x600bb.jpg", comingSoon:true, draft:true, ship:"Digital delivery — no shipping", shipping_charge:0,
-   desc:"Self titled — 14 songs by a steady heart. Buy on iTunes/Apple Music for $9.99 (checkout happens on Apple), pick another platform from the dropdown, or direct RCR price coming soon."},
+  {id:"album-self-titled", slug:"self-titled-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"Self titled — Digital Album (14 Songs)", price:9.99, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/f8/00/a9f80063-5914-c2d2-70b1-433046779e04/artwork.jpg/600x600bb.jpg",  ship:"Digital delivery — no shipping", shipping_charge:0,
+   desc:"Self titled — 14 songs by a steady heart. Buy the album on iTunes/Apple Music for $9.99 (checkout happens on Apple), preview any track right here, or pick another platform from the dropdown."},
   {id:"ep-blooming-season", slug:"blooming-season-ep", ebay:null, icon:"🌸", tag:"Music · Digital EP · A Steady Heart", name:"Blooming Season — EP (4 Songs)", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a6/d2/2e/a6d22e70-b8f5-5699-0d56-ef989078b5e5/artwork.jpg/600x600bb.jpg", comingSoon:true, draft:true, ship:"Digital delivery — no shipping", shipping_charge:0,
    desc:"Blooming Season EP — 4 songs by a steady heart. Buy on iTunes/Apple Music for $3.36 (checkout happens on Apple), pick another platform from the dropdown, or direct RCR price coming soon."},
   {id:"single-ilybwtlwd", slug:"ilybwtlwd-single", ebay:null, icon:"🎵", tag:"Music · Digital Single · A Steady Heart", name:"ILYBWTLWD — Single", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/31/49/d2/3149d2b0-607d-9d95-6a6b-73eb416ba671/artwork.jpg/600x600bb.jpg", comingSoon:true, draft:true, ship:"Digital delivery — no shipping", shipping_charge:0,
@@ -1722,6 +1722,55 @@ const MUSIC_APPLE_RELEASES = {
   "single-gas-station-dope": "https://music.apple.com/us/album/gas-station-dope-single/6786620376",
   "single-leaving-it-all-behind": "https://music.apple.com/us/album/leaving-it-all-behind-single/6773158830"
 };
+/* ---------- A Steady Heart — track previews (Dec 19, 2026) ----------
+   Chris's design: ONE music listing. A track dropdown with the same
+   preview iTunes serves (Apple's own preview audio, fetched from the
+   iTunes catalog), and one Buy Album button. Track data below was
+   pulled from the live iTunes catalog for the two albums that are
+   out now; "End of the year" (Dec 31) joins when Apple lists it. */
+const MUSIC_TRACKS = {"blooming": {"tracks": [{"n": "Start of the show", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b1/06/d5/b106d583-500e-f7f3-a67f-30b644106cf5/mzaf_17050270459957772172.plus.aac.p.m4a"}, {"n": "Look for the red flags", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b8/01/c4/b801c40e-a5c8-6a35-2a9f-cdd184316197/mzaf_18351933342915432739.plus.aac.p.m4a"}, {"n": "A thing called confidence", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9d/6a/e3/9d6ae378-c7cc-e713-dfe4-03a45ff7bae6/mzaf_11181783947519745516.plus.aac.p.m4a"}, {"n": "Our blooming season (Redux)", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/bf/f7/67bff718-07d0-1b16-5bc1-dacc62b92eb8/mzaf_954936374999045515.plus.aac.p.m4a"}, {"n": "Honest is the best policy", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/05/f3/78/05f378e2-5fe8-633f-297b-a85818941b22/mzaf_1161569573683933895.plus.aac.p.m4a"}, {"n": "Safe here by me", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0b/3a/a9/0b3aa9cf-f8aa-2083-a1ba-645bb66afa93/mzaf_3470361509293262136.plus.aac.p.m4a"}, {"n": "Make that stuff happen", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e2/cb/a0/e2cba026-dc60-b3c6-78fc-1a0f3c2009a3/mzaf_17858655330886236274.plus.aac.p.m4a"}, {"n": "You ruin everything and I let you", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/0f/b7/670fb70e-56da-1ef7-aeb2-10885ca4c328/mzaf_6455421243840594919.plus.aac.p.m4a"}, {"n": "So risqué", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bb/c3/af/bbc3af50-30df-fdfe-68c5-38658be9fc13/mzaf_17288374832016229863.plus.aac.p.m4a"}, {"n": "Used to", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a3/cd/c2/a3cdc2b3-56b3-4798-cbef-102722e1b40e/mzaf_10797119890594182767.plus.aac.p.m4a"}, {"n": "Aiming to tease me", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/db/19/46/db1946a1-2719-af1b-23d0-1c72ad31d136/mzaf_1253914552925278043.plus.aac.p.m4a"}, {"n": "I hate that I miss that city", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/11/8f/e4/118fe4b3-d9e3-f77a-2b0d-75a855c3e15b/mzaf_8709460540248510036.plus.aac.p.m4a"}, {"n": "Dreaming of seeing you again", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/01/9d/29/019d29c5-46ec-64e8-bf64-c49b27e4fa52/mzaf_2097305800803304568.plus.aac.p.m4a"}, {"n": "I still believe in you", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/38/96/6c/38966c32-fea7-b5a7-f5b4-1dc002e957cd/mzaf_13594918147073204814.plus.aac.p.m4a"}, {"n": "Betting it all on sun", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4e/b9/2d/4eb92da9-a795-0353-c410-bb4dcede317b/mzaf_415011475345517584.plus.aac.p.m4a"}, {"n": "The first sprout", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/53/69/7a536956-d27e-b756-0e72-293972aaaef6/mzaf_9119293149065247924.plus.aac.p.m4a"}, {"n": "Crossfire over my own words", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/45/fb/89/45fb8970-e0c1-bef1-859e-509d105fb431/mzaf_2388678681259293091.plus.aac.p.m4a"}, {"n": "Karma is such a killer", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/32/dc/ac/32dcac31-745c-9adb-b878-d54e7b8eb640/mzaf_13871785994523807659.plus.aac.p.m4a"}]}, "selftitled": {"tracks": [{"n": "Another night in Jacksonville", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/54/15/bd/5415bdfe-9db5-fc54-624f-bca372893e72/mzaf_7746375932681673542.plus.aac.p.m4a"}, {"n": "Our leaving song", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2e/dd/67/2edd6722-3828-23a2-aab9-b8c97a60fe08/mzaf_9960043329344798450.plus.aac.p.m4a"}, {"n": "She's got your smile", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/aa/6d/c0/aa6dc0a5-c116-7d6c-f322-f5d2ae60793d/mzaf_10520686250124815984.plus.aac.p.m4a"}, {"n": "When two worlds collide", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c4/fa/90/c4fa9076-9ed7-164a-ebb5-de007c620e20/mzaf_12766130620834902520.plus.aac.p.m4a"}, {"n": "Together once again", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/15/62/12/1562128d-7856-c209-f22b-ad6d82862587/mzaf_16633868877056506306.plus.aac.p.m4a"}, {"n": "Carousel Crush (Radio Edit)", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/6e/ef/4a6eef88-0902-97c8-73da-b74bc1c5a775/mzaf_3326462498198228791.plus.aac.p.m4a"}, {"n": "Look towards the light", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/95/fc/a0/95fca0ac-b151-822e-46e4-d00fd989ef22/mzaf_16533535520969248184.plus.aac.p.m4a"}, {"n": "Not stalling, I'm just styling", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/ee/f0/4beef051-f4cf-dd2a-9d84-efd6ce2e4086/mzaf_15618255852007183447.plus.aac.p.m4a"}, {"n": "Painted Letters", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fe/d4/d8/fed4d8a0-fdaa-0984-9385-550f4146fc4e/mzaf_2412416967386435370.plus.aac.p.m4a"}, {"n": "Shouldn't I be happy again?", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bc/5b/72/bc5b72e2-98a6-3732-8936-2646b903714c/mzaf_11183778456673714848.plus.aac.p.m4a"}, {"n": "They're just human", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/05/dc/20/05dc2084-3697-9ab5-efc1-5a4027df0657/mzaf_12996309357374542542.plus.aac.p.m4a"}, {"n": "Any other day", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/cf/78/01/cf780157-41b1-093d-e260-520e2b824608/mzaf_9660262492010443973.plus.aac.p.m4a"}, {"n": "Another Night in Jacksonville (Pop Punk Re-recording)", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bc/76/47/bc76477c-449a-e09b-393e-6444c128c6a8/mzaf_5005956686237892880.plus.aac.p.m4a"}, {"n": "Bloodrush in the Ballroom", "p": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cc/d3/26/ccd3268a-f639-6b07-7138-7652a3037104/mzaf_16604316992943468613.plus.aac.p.m4a"}]}};
+let _musicAudio = null;
+function musicAlbumOf(c){
+  if(!c) return null;
+  if(c.id === "album-blooming-season") return MUSIC_TRACKS.blooming;
+  if(c.id === "album-self-titled") return MUSIC_TRACKS.selftitled;
+  return null;
+}
+function musicTracksHTML(c){
+  const alb = musicAlbumOf(c); if(!alb) return "";
+  const opts = alb.tracks.map((t, i) => `<option value="${i}">${i + 1}. ${t.n}</option>`).join("");
+  return `<div style="margin-top:10px;text-align:left">
+    <label for="trk-${c.id}" style="font-size:13px;color:var(--muted)">🎧 Preview a track (same preview iTunes plays):</label>
+    <div style="display:flex;gap:6px;margin-top:4px;align-items:center">
+      <select id="trk-${c.id}" style="flex:1;min-width:0" onchange="musicTrackPick('${c.id}')">${opts}</select>
+      <button type="button" class="btn ghost" id="trkbtn-${c.id}" onclick="musicTrackPlay('${c.id}')">▶ Preview</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin:4px 0 0">Short preview clip, courtesy of Apple/iTunes.</p>
+  </div>`;
+}
+function musicTrackPick(id){
+  const a = _musicAudio;
+  if(a && !a.paused && a.dataset.forId === id){ a.pause(); }
+  const b = document.getElementById("trkbtn-" + id);
+  if(b) b.textContent = "▶ Preview";
+}
+function musicTrackPlay(id){
+  const sel = document.getElementById("trk-" + id); if(!sel) return;
+  const c = findItem(id); const alb = musicAlbumOf(c); if(!alb) return;
+  const t = alb.tracks[Number(sel.value)]; if(!t) return;
+  const btn = document.getElementById("trkbtn-" + id);
+  if(_musicAudio && !_musicAudio.paused && _musicAudio.dataset.forId === id && _musicAudio.dataset.src === t.p){
+    _musicAudio.pause(); if(btn) btn.textContent = "▶ Preview"; return;
+  }
+  if(_musicAudio) _musicAudio.pause();
+  document.querySelectorAll("[id^='trkbtn-']").forEach(b => { b.textContent = "▶ Preview"; });
+  _musicAudio = new Audio(t.p);
+  _musicAudio.dataset.forId = id; _musicAudio.dataset.src = t.p;
+  _musicAudio.addEventListener("ended", () => { if(btn) btn.textContent = "▶ Preview"; });
+  _musicAudio.play().catch(() => {});
+  if(btn) btn.textContent = "⏸ Pause";
+}
+
 function musicPlatformHTML(c){
   if(!/a steady heart/i.test((c.name || "") + " " + (c.tag || ""))) return "";
   const apple = MUSIC_APPLE_RELEASES[c.id] || MUSIC_LINKS.apple;
@@ -1789,6 +1838,7 @@ function catalogCard(c){
     <h3><a href="shop.html?item=${c.id}" style="color:var(--ink);text-decoration:none">${c.name}</a></h3>
     ${priceLine}
     ${musicPlatformHTML(c)}
+    ${musicTracksHTML(c)}
     <div class="card-foot">
     ${shopDrawerHasContent(c) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${c.id}')" aria-expanded="false" aria-controls="drawer-${c.id}">More info ▾</button>` : ""}
     <p class="card-actions">${buyBtn}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>
@@ -2221,6 +2271,14 @@ function showDetail(id){
     </div>
     <div class="dwc-detail-buy">
       ${buyHtml}
+      ${(() => { const alb = musicAlbumOf(c); if(!alb) return "";
+        const appleUrl = MUSIC_APPLE_RELEASES[c.id] || MUSIC_LINKS.apple;
+        const direct = c.id === "album-blooming-season";
+        return musicTracksHTML(c) + `<p style="margin-top:12px">`
+          + (direct ? `<button class="btn" onclick="addToCart('${c.id}')">Buy Album — $10.00 direct from RCR</button> ` : "")
+          + `<button class="btn ghost" onclick="window.open('${appleUrl}','_blank','noopener')">Buy Album on iTunes / Apple Music ↗</button></p>`
+          + `<p style="font-size:12px;color:var(--muted)">${direct ? "Direct from RCR: digital delivery by email after payment is confirmed — the money goes to Chris, not a distributor cut." : "Checkout happens on Apple."}</p>`;
+      })()}
       ${(c.ebay && !c.outOfStock) ? `<p><a href="https://www.ebay.com/itm/${c.ebay}" target="_blank" rel="noopener">View this item on eBay ↗</a></p>` : ""}
     </div>`;
   det.style.display = "block";

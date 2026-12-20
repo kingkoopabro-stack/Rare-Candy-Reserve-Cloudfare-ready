@@ -1,8 +1,9 @@
 # HANDOFF — staging preview tasks (Dec 19, 2026, late)
 
 - **Agent Role:** Slabb (main chat + after-conversation verification pass)
-- **Branch:** `staging` @ `9485f04cbab7ca4e51980186bb89e40216a0bc15` (base; the
-  changes below are in this staging tree, NOT pushed, production untouched)
+- **Branch:** `staging` @ `4b508cd7e02c29b92b95a502c4f8167ea1160730`
+  (pushed Dec 20, 2026 ~02:36 EST at Chris's tap; base was
+  `9485f04cbab7ca4e51980186bb89e40216a0bc15`. Production `main` untouched.)
 - **Preview URL:** https://staging.rarecandyreserve.pages.dev —
   remote browser check **REMOTE_UNVERIFIED** (VM headless Chromium cannot
   tunnel HTTPS through the outbound proxy; tested — fails for example.com
@@ -69,17 +70,30 @@
 - Screenshots: `tests/screenshots/{home,radio-live,radio-offair,shop}-{desktop,mobile}.png`
   (metadata stripped, verified read-back NONE; `-stripped` copies beside).
 
+## Push + gate check (Dec 20, 2026 ~02:36 EST)
+
+- 37 files pushed to `staging` at Chris's tap → commit
+  `4b508cd7e02c29b92b95a502c4f8167ea1160730`. Read-back on GitHub confirmed:
+  `swStatusLive` in `index.html`, `probeSwStream` in `assets/js/site.js`,
+  `HANDOFF.md` and `tests/preview.spec.mjs` present.
+- Gate check (`gate-check.mjs`, preview vs production): **DIFF** on exactly
+  `/`, `/shop.html`, `/community.html`, `/assets/js/site.js`; **SAME** on
+  `/assets/js/community.js`, `/assets/css/style.css` — the intended change
+  set only, nothing extra.
+- Screenshot PNGs were NOT pushed (the GitHub snapshot tool takes text
+  files only); they stay local in `tests/screenshots/` as evidence.
+
 ## Open bugs / unverified
 
-- Remote preview browser check: **REMOTE_UNVERIFIED** (proxy, above).
+- Remote preview browser check: **REMOTE_UNVERIFIED** (proxy, above) —
+  the gate check above verifies served bytes, not a browser render.
 - pnpm `@playwright/test` suite not yet run (install blocked, above) —
   equivalent checks passed, but do not claim the pnpm run happened.
-- Nothing here is pushed to the staging branch on GitHub yet, and nothing
-  is merged to production. Both wait for Chris's tap.
+- Nothing is merged to production. That waits for Chris's separate tap
+  after he reviews the staging preview.
 
 ## Next action
 
-- Chris: tap to retry `pnpm install` in `tests/` (or accept the equivalent
-  30/30), then tap to push this staging tree to the `staging` branch for
-  the Cloudflare preview + gate check. Production stays untouched until
-  a separate tap.
+- Chris: review https://staging.rarecandyreserve.pages.dev, then tap to
+  merge the same verified files to `main` (with live md5 verify after),
+  or hold. Optional: tap to retry `pnpm install` in `tests/`.

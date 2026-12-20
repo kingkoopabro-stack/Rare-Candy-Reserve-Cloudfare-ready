@@ -2672,29 +2672,25 @@ var STORE_DEMO_PROFILE = {
 };
 function storePreviewHTML(item) {
   if (!item) return "";
-  // The layout as its author made it — the member's own theme is NOT
-  // merged in here (that merge is for applying, not previewing).
+  // Preview truthfulness (Dec 19, 2026): the store preview renders
+  // the member's own page (or the labelled demo page when signed
+  // out) wearing the layout — through renderMemberPage, the live
+  // renderer — never the old single-column approximation. The data
+  // built here is exactly what the old preview used; only the
+  // renderer changed, so Apply/Try behave as before.
   var merged = Object.assign({}, item.theme || {});
-  // A website template's preview shows the website look (its custom
-  // page is the page) — force website_mode on the demo profile and
-  // fill in the demo name where the template says {{name}}.
   if (item.website) {
     merged.custom_page_html = String(merged.custom_page_html || "").split("{{name}}").join(STORE_DEMO_PROFILE.username);
   }
-  // §23.3: signed in, the preview IS the member's own page (their name,
-  // bio, links, Top Friends, picture) wearing the layout — the demo
-  // profile is only the signed-out fallback.
   var mine = state.profile;
   var fake = mine
     ? Object.assign({}, mine, { is_mine: true, website_mode: !!item.website, profile_theme: JSON.stringify(storeMergedTheme(item)) })
     : Object.assign({}, STORE_DEMO_PROFILE, { is_mine: false, website_mode: !!item.website, profile_theme: JSON.stringify(merged) });
-  var css = scopeStoreCSS(themeCSS(merged)) + scopeStoreCSS(scopeProfileCss(item.css));
-  ensureProfileFonts(merged);
+  if (item.css) fake.layout_css = item.css;
   return '<div id="dwc-store-preview" class="dwc-store-preview">' +
-    '<style>' + css + '</style>' +
-    '<h4 style="margin:0 0 6px">Preview — ' + (mine ? "your page" : "a demo page") + ' wearing “' + esc(item.name) + '”</h4>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">' + (mine ? "This is your page with the layout on — nothing saves until you hit Try or Apply, then Save profile." : "This is a sample page, not yours — nothing on your page changes until you hit Apply.") + '</p>' +
-    layoutPreviewInnerHTML(fake) +
+    '<h4 style="margin:0 0 6px">Preview — ' + (mine ? "your page" : "a demo page") + ' wearing \u201c' + esc(item.name) + '\u201d</h4>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">' + (mine ? "This is your real page with the layout on — nothing saves until you hit Try or Apply, then Save profile." : "This is a sample page, not yours — nothing on your page changes until you hit Apply.") + '</p>' +
+    '<p style="margin:0 0 4px"><button type="button" class="btn" onclick="DWC.showStoreTruthPreview(\'' + item.id + '\')">\uD83D\uDC40 See it exactly as visitors would</button></p>' +
     '</div>';
 }
 function phoneStoreHTML() {
@@ -3762,6 +3758,7 @@ function presetBackgroundsHTML(th) {
 }
 // v3.9 — website-look fields: each of the five has its own show checkbox.
 function websiteFieldsHTML(p) {
+  var dwcCodeOp = isTeamProfile(state.profile);
   var show = (p && p.website_show) || {};
   var th = parseThemeClient(p && p.profile_theme);
   var val = function (k) { return p ? esc(p[k] || "") : ""; };
@@ -3794,7 +3791,7 @@ function websiteFieldsHTML(p) {
     '<label><input type="checkbox" name="website_show_accomplishments" style="width:auto"' + chk("accomplishments") + '> Show my Recent accomplishments on my page</label>' +
     '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">On: visitors see this line on your page (MySpace look only — in Website look this line stays hidden whatever the box says). Off: this line does not appear on your page at all. Your words stay saved here — tick the box and save to bring them back.</p>' +
     '<label>Recent accomplishments</label><textarea name="accomplishments" rows="3" maxlength="500" placeholder="What have you pulled off lately?">' + val("accomplishments") + "</textarea></div>" +
-    '<h4 style="margin:14px 0 6px">🌐 Custom page — your own code IS the page</h4>' +
+    (dwcCodeOp ? '<h4 style="margin:14px 0 6px">🌐 Custom page — your own code IS the page</h4>' +
     '<p class="dwc-offmode-note dwc-website-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px dashed var(--amber,#ffb020);border-radius:8px;color:var(--amber,#ffb020);font-size:13px">⚠️ <strong>Heads up:</strong> while this code box has something in it, it replaces your whole page layout — your drag-and-drop blocks, overlays, GIF block and reveal buttons don’t show. They stay saved; clear this box (and save) to bring them back.</p>' +
     '<p class="dwc-offmode-note dwc-myspace-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px dashed var(--amber,#ffb020);border-radius:8px;color:var(--amber,#ffb020);font-size:13px">⚠️ <strong>Off right now:</strong> your page is in MySpace look, so this code does NOT show on your page. Switch Page style (above) to <strong>Website look</strong> to turn it on — your code stays saved here either way.</p>' +
     '<p class="dwc-offmode-note dwc-website-only" role="note" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--green,#35d07f);border-radius:8px;color:var(--green,#35d07f);font-size:13px">✅ <strong>On:</strong> Website look is on, so the code below IS your page (your listings and message link still show under it).</p>' +
@@ -3803,7 +3800,7 @@ function websiteFieldsHTML(p) {
     '<textarea name="custom_page_html" rows="8" maxlength="8000" placeholder="e.g. Welcome to my shop — cards, prints, and more." oninput="DWC.customPagePreview(this)">' + esc(th.custom_page_html || "") + '</textarea>' +
     '<p style="margin:4px 0 0;color:var(--muted);font-size:13px"><span id="dwc-custompage-count"></span>8,000 characters max — anything past that won’t save.</p>' +
     '<div id="dwc-custompage-preview" style="margin-top:8px"></div>' +
-    '<p style="margin:8px 0 0;color:var(--muted);font-size:13px">Page comments are optional on a Website look page too — hide them from “What shows on my page” below if you don\'t want them.</p></div>';
+    '<p style="margin:8px 0 0;color:var(--muted);font-size:13px">Page comments are optional on a Website look page too — hide them from “What shows on my page” below if you don\'t want them.</p></div>' : '<p style="margin:14px 0 0;color:var(--muted);font-size:13px">🌐 Custom page code is paused site-wide while we simplify the editor — your saved code is kept exactly as it is, and your page shows your normal layout.</p>');
 }
 
 // Account & payouts (2026-11-22) — ONE email, one place, near the top
@@ -3981,12 +3978,18 @@ function editorDividerHTML() { return dividerHTML("dots", "#9a9ab0"); }
 // mockup, and never a look the editor can't produce. Nothing changes
 // until "Use this look". More looks (including paid ones) live in the
 // Layout Store on the Taffy Phone.
-var STYLE_IDEA_IDS = ["store:rainy-night", "store:clean-professional", "store:80s-arcade", "store:kitsune-shrine"];
+// Style ideas refresh (Dec 19, 2026 — Chris): the rainy preset is
+// OUT of the strip, and the strip shows four FRESH looks in the
+// site's current brand (RGB gradient / neon / vaporwave) instead of
+// the oldest catalog entries. The Layout Store catalog itself is
+// untouched — members who already wear Rainy Night keep it; it just
+// isn't showcased anymore.
+var STYLE_IDEA_IDS = ["store:candy-pop", "store:cyber-street", "store:vaporwave-sunset", "store:sakura-drift"];
 function styleIdeasStripHTML() {
   var items = STYLE_IDEA_IDS.map(function (id) { return storeItemById(id); }).filter(Boolean);
   if (!items.length) return "";
   return '<section class="card" aria-label="Style ideas" style="margin:0 0 12px"><h3 style="margin-top:0">🎨 Style ideas — see what your page could look like</h3>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Four real looks from the Layout Store, all free. Tap one to see <strong>your</strong> page wearing it — the same live page visitors see, not a mockup. Nothing changes until you hit “Use this look”.</p>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Four fresh looks from the Layout Store, all free. Tap one to see <strong>your</strong> page wearing it — the same live page visitors see, not a mockup. Nothing changes until you hit “Use this look”. After that, fine-tune what shows in “What shows” — every section and button on your page can be switched on or off there.</p>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap">' + items.map(function (x) {
       return '<button type="button" class="btn ghost small" onclick="DWC.previewStyleIdea(\'' + x.id + '\')"><strong>' + esc(x.name) + '</strong> — ' + esc(x.tag || "") + '</button>';
     }).join("") + '</div>' +
@@ -4058,6 +4061,13 @@ function profileFormHTML(p) {
     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Your password is how you sign in anywhere — change it and verify your email in the “Account &amp; payouts” section further down this page. Your password is stored scrambled — nobody at the shop, not even Chris, can see it.</p></div>') +
     pageFormatPickerHTML(p, th) +
     '<div class="dwc-edit-cols">' +'<div class="dwc-edit-sec dwc-edit-about">' +'<h3 class="dwc-edit-group-h" id="dwc-sec-about" style="margin-top:14px">👤 About Me</h3>' +
+    // Dec 19, 2026 — the code surfaces in this section (the <style>
+    // block in About Me, the button-CSS box, the Layout Store publish
+    // box) are operator-only while the editor is simplified. For
+    // everyone else the whole section renders inside a display:none
+    // wrapper: the fields stay in the form, so a save can never wipe
+    // a member's saved code — they just can't see or edit it.
+    (isTeamProfile(state.profile) ? '' : '<div class="dwc-code-paused" style="display:none">') +
     '<label>Username (2–24 letters, numbers, _ . -)</label>' +
     '<input name="username" required minlength="2" maxlength="24" value="' + v("username") + '" placeholder="Your shop name / username">' +
     // Basic account: new signups only see the essentials. Everything
@@ -4111,6 +4121,7 @@ function profileFormHTML(p) {
     '<textarea id="dwc-generated-css" rows="6" readonly></textarea></details>' +
     '<p style="margin:10px 0 0">Bio colour: <input type="color" id="dwc-bio-color-src" value="' + (th.bio_color || "#f2f2f8") + '" style="width:44px;height:44px;padding:2px;border-radius:50%" oninput="DWC.bioColorFooter(this)"></p>' +
     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Pasted a MySpace layout? Its rules aimed at the whole page now target <code>.dwc-myprofile</code>, so they stay on your page. On phones, anything you position by hand needs <code>@media (max-width:640px)</code> — without it a positioned thing can cover the page.</p>') +'</div>' +
+    (isTeamProfile(state.profile) ? '' : '</div>') +
     '<details class="dwc-edit-group dwc-edit-cat"><summary>🎨 Name &amp; display</summary>' +
     (isNew ? "" :
     '<h3 class="dwc-edit-group-h" id="dwc-sec-name">🎨 Name &amp; display — your name’s color, font, and glow</h3>' +
@@ -4607,7 +4618,7 @@ function signupStep2HTML(p) {
     '<h3 style="margin-top:0">Your look \u2014 your page already looks good</h3>' +
     '<h3 class="dwc-edit-group-h" style="margin-top:14px">\uD83D\uDC40 Your page, live \u2014 changes show here as you make them</h3>' +
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">This is what visitors see.</p>' +
-    '<div id="dwc-layout-preview">' + layoutPreviewInnerHTML(p) + "</div>" +
+    '<div id="dwc-layout-preview"><div class="dwc-truth-note" style="padding:14px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px">\uD83D\uDC40 This preview is your <strong>real page</strong> — it refreshes with the full-page Preview button once your profile exists.</div></div>' +
     '<form onsubmit="DWC.saveProfile(this); return false;" oninput="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()" onchange="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()">' +
     '<p style="margin:12px 0 0"><strong>Pick a look \u2014 you can change all of this later.</strong></p>' +
     '<div class="dwc-look-picks">' +
@@ -7089,123 +7100,75 @@ function syncSectionOrderValue() {
   hidden.value = keys.join(",");
 }
 
-// The layout preview in Edit Profile — shows the member's REAL page
-// (their bio, their Top Friends, their links), never fake demo content.
-// Empty sections are left out entirely so the preview is honest.
-function layoutPreviewInnerHTML(p) {
-  var friends = p && p.top_friend_ids ? p.top_friend_ids : [];
-  var th = parseThemeClient(p && p.profile_theme);
-  var hidden = function (k) { return (th.hide_sections || []).indexOf(k) >= 0; };
-  var top8 = "";
-  if (friends.length && !hidden("top8")) {
-    // Identities when the editor hands them over (the picker labels);
-    // otherwise the honest count-only fallback (e.g. Taffy's builder
-    // preview, which only knows the ids).
-    var tfShown = (p && p.top_friends && p.top_friends.length) ? p.top_friends.slice(0, th.topfriends_count || 8) : null;
-    top8 = tfShown
-      ? '<div class="card"><h3>🌟 Top Friends</h3>' + topFriendsRowHTML(tfShown) + '</div>'
-      : '<div class="card"><h3>🌟 Top Friends</h3><p style="color:var(--muted)">Your ' + friends.length + ' Top Friend' + (friends.length === 1 ? "" : "s") + ' show here.</p></div>';
-  }
-  // v3.10 — the preview shows the buttons/video side row too, so the
-  // member (and Taffy's builder) can see the layout. pointer-events
-  // off: it's a preview, the buttons can't be clicked here.
-  // v3.21 — same Connect card as the live page, so the preview matches.
-  var sideRow = profileSideRowHTML(p, th);
-  if (sideRow) sideRow = '<section class="card dwc-connect-card"><h3 style="margin-top:0">💬 Connect</h3>' + sideRow + "</section>";
-  // Website look ON: the real page shows the website-mode actions
-  // (Message button + video, no 2×2 block) — the preview must match
-  // what visitors actually see, so render those instead of the row.
-  var actionsBlock = (p && p.website_mode) ? profileActionsHTML(p, true, th) : sideRow;
-  // Website look — the five fields as website sections, plus an honest
-  // note for anything filled in but not switched on (so a filled-in
-  // field that doesn't show is never a mystery). Professional mode
-  // (2026-11-21) hides them all on the live page, whatever the Show
-  // boxes say — the preview dims them with that note instead.
-  var website = "";
-  var show = (p && p.website_show) || {};
-  if (p) {
-    website = websiteSectionsHTML(p, th, true);
-    var offBits = [];
-    if (p.hobbies && !show.hobbies) offBits.push("Hobbies");
-    if (p.workplace && !show.workplace) offBits.push("Where I work");
-    if (p.relationship_status && !show.relationship) offBits.push("Relationship status");
-    if (p.birthsign && !show.sign) offBits.push("Sign");
-    if (p.accomplishments && !show.accomplishments) offBits.push("Recent accomplishments");
-    if (offBits.length) website += '<p style="color:var(--muted);font-size:13px;margin:0 0 8px">👁️ Hidden — tick Show to publish: ' + esc(offBits.join(", ")) + '.</p>';
-    if (p.website_mode && (p.hobbies || p.workplace || p.relationship_status || p.birthsign || p.accomplishments)) website += '<p style="color:var(--muted);font-size:13px;margin:0 0 8px">👁️ Website look is on — the bits above stay hidden on your page until you turn it off.</p>';
-  }
-  // Hidden sections — one line so the member sees the hide worked.
-  var hiddenLabels = (th.hide_sections || []).map(function (k) { return SECTION_HIDE_LABELS[k] || k; });
-  var hiddenNote = hiddenLabels.length ? '<p style="color:var(--muted);font-size:13px;margin:0 0 8px">🙈 Hidden on your page: ' + esc(hiddenLabels.join(", ")) + '.</p>' : "";
-  // v3.21 — the bio lives inside the grouped About card now
-  // (websiteSectionsHTML above), so there is no separate About card.
-  // Button size — the member's pick, so the preview shows it too.
-  var btnSizeCls = th.button_size ? " dwc-btn-" + th.button_size : "";
-  // Custom page (v3.20) — website mode + the member's own HTML: their
-  // code IS the page, so the preview shows it (sanitized) instead of
-  // the MySpace columns. The actions row (message link) still shows
-  // below it, like on the real page.
-  if (p && p.website_mode && th.custom_page_html) {
-    return '<div class="dwc-myprofile dwc-onebox dwc-previewbox' + btnSizeCls + '">' +
-      tickerHTML(p, th) + (th.ticker_source !== "btc" ? vibeTickerHTML(p, th) : "") +
-      '<div class="dwc-custom-page">' + sanitizeCustomPageHtml(th.custom_page_html) + "</div>" +
-      '<div style="pointer-events:none">' + actionsBlock + "</div>" +
-      audioSectionHTML(p, th, { noAutoplay: true }) + tourDatesSectionHTML(th) +
-      '<p style="color:var(--muted);font-size:13px">Your listings still show below this on your page.</p>' +
-      "</div>";
-  }
-  // (2026-12-01, preview fix) drag-and-drop blocks ARE the page when
-  // present — the live page renders the blocks canvas and drops the
-  // legacy info column (About / What I sell / seller rows). The preview
-  // must do the same, or it shows a different page than visitors see
-  // (and "What I sell" never appears in it at all).
-  var hasBlocks = !!(p && th.page_blocks && th.page_blocks.length);
-  var blocksCanvas = hasBlocks ? pageBlocksHTML(th.page_blocks, p, th) : "";
-  var blocksHasSocial = hasBlocks && (th.page_blocks || []).some(function (bb) { return bb && bb.type === "social"; });
-  // GIF block (2026-11-22) — the live preview is a single column, so
-  // the anchors collapse to the nearest slot: top after the ticker,
-  // video above/below the actions row, sell after the website bits,
-  // Top Friends above/below the Top Friends box, comments after the
-  // Top Friends box (the preview has no comments section), and
-  // below-comments at the very end. The real page renders the exact
-  // anchor (see viewMember); the preview shows the GIF in the right
-  // neighborhood.
-  var gifBlock = gifBlockHTML(th);
-  var gpos = gifBlockPosition(th);
-  var gifTop = gpos === "top" ? gifBlock : "";
-  var gifAboveSell = gpos === "above-sell" ? gifBlock : "";
-  var gifBelowSell = gpos === "below-sell" ? gifBlock : "";
-  var gifAboveVideo = gpos === "above-video" ? gifBlock : "";
-  var gifBelowVideo = gpos === "below-video" ? gifBlock : "";
-  var gifAboveTop = gpos === "above-topfriends" ? gifBlock : "";
-  var gifBelowTop = gpos === "below-topfriends" ? gifBlock : "";
-  var gifAboveComments = gpos === "above-comments" ? gifBlock : "";
-  var gifBelowComments = gpos === "below-comments" ? gifBlock : "";
-  // Page format (2026-11-23) — the Musician format puts the player
-  // first in the preview, like on the live page.
-  var fmtPrev = pageFormatFor(th, p);
-  // (2026-12-01, preview fix) a social block already renders Connect
-  // on the canvas — don't render the separate actions row too, or the
-  // buttons show twice (same dedup the live page does).
-  var actionsDiv = blocksHasSocial ? "" : '<div style="pointer-events:none">' + actionsBlock + "</div>";
-  var audioDiv = audioSectionHTML(p, th, { noAutoplay: true }) + tourDatesSectionHTML(th);
-  return '<div class="dwc-myprofile dwc-onebox dwc-previewbox' + btnSizeCls + '">' +
-    ((p && p.website_mode) ? "" : pageOverlayHTML(th, p)) +
-    tickerHTML(p, th) + (p && th.ticker_source !== "btc" ? vibeTickerHTML(p, th) : "") + gifTop +
-    '<div class="dwc-mypage-head">' + (th.hide_avatar ? "" : (p && p.avatar_url ? '<img class="dwc-avatar' + avatarFitCls(th) + '" src="' + esc(p.avatar_url) + '" alt="" style="width:64px;height:64px">' : rcrAvatarHTML("", "width:64px;height:64px"))) + '<div><h3 style="margin:0">@' + esc(p ? (p.username || "yourname") : "yourname") + (p ? " " + badgeHTML(p) + achBadgeIconsHTML((th.display_badges || []).map(function (k) { return { key: k }; })) : "") + '</h3><p class="dwc-meta">' + esc(!hidden("occupation") && p && p.occupation ? p.occupation : "your vibe here") + "</p></div></div>" +
-    gifAboveVideo +
-    (fmtPrev === "musician" ? audioDiv + actionsDiv + gifBelowVideo : actionsDiv + gifBelowVideo + audioDiv) +
-    ((fmtPrev === "website" && p && p.my_links && p.my_links.length && (th.hide_sections || []).indexOf("links") < 0) ? '<div class="dwc-links-row dwc-header-links">' + myLinksButtonsHTML(p.my_links) + "</div>" : "") +
-    // (2026-12-01, preview fix) the blocks canvas goes here, exactly
-    // where the live page puts it; the legacy website sections are
-    // skipped when it renders, because the live page drops the info
-    // column for block pages too.
-    (blocksCanvas ? '<div class="dwc-blocks-wrap">' + blocksCanvas + '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div></div>' : "") +
-    (blocksCanvas ? "" : website) + gifAboveSell +
-    gifAboveTop + top8 + gifBelowTop + gifAboveComments + gifBelowSell +
-    hiddenNote + gifBelowComments +
-    "</div>";
+// Preview truthfulness (Dec 19, 2026 — Chris: "when you click
+// Preview my profile it should literally show them exactly what
+// others see"). This used to be a SECOND, hand-maintained renderer
+// (layoutPreviewInnerHTML) that approximated the member page in a
+// single column: fixed 64px avatar, "your vibe here" placeholder,
+// count-only Top Friends fallback, GIF positions collapsed to the
+// "nearest slot", no columns, no posts, no listings, no comments.
+// It drifted from the real page every time the live renderer moved —
+// that drift is how members broke their pages without knowing why.
+// It is GONE. Every preview surface now renders through
+// renderMemberPage — the one live renderer — into the full-page
+// preview overlay, so a preview IS the live page with the draft data:
+// same columns, same blocks, same everything. Callers build the
+// draft profile (draftProfile / storeMergedTheme / the Taffy
+// builder's merged theme) and hand it to DWC.showTruthPreview.
+function truthPreviewHost() {
+  var ov = document.getElementById("dwc-fullpreview");
+  var page = document.getElementById("dwc-fullpreview-page");
+  return (ov && page) ? { ov: ov, page: page } : null;
 }
+
+// Open the full-page preview with an arbitrary profile object,
+// rendered by the live renderer. Shared by every preview surface
+// (Edit Profile, signup, Layout Store, Taffy builder) so they all
+// show the identical page. The overlay's own dismiss handlers
+// (DWC.closePagePreview) tear it down; surfaces that rendered into
+// it get their slot back empty, which is the honest state — the
+// button that opened the preview re-opens it with fresh data.
+// Preview bounds (Dec 19, 2026 — Chris): a preview is a look-only
+// copy of the page. (a) The feed shows the FIRST page of posts only —
+// the "Load more" host is emptied and the scroll loader disarmed, so
+// the preview ends where the page ends instead of scrolling forever.
+// (b) Every control inside is disabled (buttons, links, inputs) —
+// the overlay already swallows clicks; this also kills keyboard
+// focus, media controls and form submits, so nothing in a preview
+// can be acted on. Applied by every full-page preview opener. The
+// live page is untouched.
+function boundTruthPreview(pageEl) {
+  if (!pageEl) return;
+  var moreHost = pageEl.querySelector("#dwc-member-feed-more");
+  if (moreHost) moreHost.innerHTML = "";
+  state.feedLoader = null;
+  pageEl.querySelectorAll("button, input, select, textarea, a, audio, video").forEach(function (n) {
+    n.setAttribute("tabindex", "-1");
+    if (n.tagName === "A") { n.removeAttribute("href"); }
+    else if (n.tagName === "AUDIO" || n.tagName === "VIDEO") { n.removeAttribute("controls"); try { n.pause(); } catch (e) {} }
+    else { n.disabled = true; }
+  });
+}
+
+function showTruthPreview(profile) {
+  var host = truthPreviewHost();
+  if (!host || !profile) return false;
+  state._fpScrollY = window.scrollY;
+  state._fpViewingMember = state.viewingMember || null;
+  state._fpDownPos = null;
+  host.ov.hidden = false;
+  document.body.classList.add("dwc-fullpreview-open");
+  document.body.style.overflow = "hidden";
+  host.ov.addEventListener("pointerdown", DWC._fpTrackDown, true);
+  host.ov.addEventListener("click", DWC._fpDismissClick, true);
+  document.addEventListener("keydown", DWC._fpDismissKey);
+  renderMemberPage(host.page, profile, { draft: true });
+  boundTruthPreview(host.page);
+  var pvBody = document.getElementById("dwc-fullpreview-body");
+  if (pvBody) pvBody.scrollTop = 0;
+  return true;
+}
+
 function applyPreviewCSS(css) {
   var clean = scopeProfileCss(sanitizeLayoutCssClient(css || ""));
   var st = document.getElementById("dwc-layout-preview-style");
@@ -10519,7 +10482,10 @@ function renderMemberPage(el, m, opts) {
   var oldTheme = document.getElementById("dwc-member-theme");
   if (oldTheme) oldTheme.remove();
   // Their layout, scoped to this page only (removed on navigation).
-  if (m.layout_css) {
+  // Dec 19, 2026 — member layout CSS is operator-only while the editor
+  // is simplified: saved CSS stays saved; pages render the clean
+  // default look until it's switched back on.
+  if (m.layout_css && isTeamProfile(state.profile)) {
     var st = document.createElement("style");
     st.id = "dwc-member-layout";
     st.textContent = scopeProfileCss(m.layout_css);
@@ -10528,7 +10494,13 @@ function renderMemberPage(el, m, opts) {
   // Their theme pickers (v3.2) — injected AFTER the layout CSS, so the
   // pickers win over a preset for the properties they set; custom CSS
   // can still override them with !important.
-  var memberThemeCss = themeCSS(m.profile_theme, true);
+  // Dec 19, 2026 — same operator-only gate for custom button CSS:
+  // render the page theme without it for everyone but the operator.
+  var pageTheme = m.profile_theme;
+  if (!isTeamProfile(state.profile)) {
+    try { var pt = typeof pageTheme === "string" ? JSON.parse(pageTheme) : pageTheme; if (pt && pt.button_css) { pt = Object.assign({}, pt, { button_css: "" }); pageTheme = pt; } } catch (e) {}
+  }
+  var memberThemeCss = themeCSS(pageTheme, true);
   if (memberThemeCss) {
     var tst = document.createElement("style");
     tst.id = "dwc-member-theme";
@@ -10682,6 +10654,10 @@ function renderMemberPage(el, m, opts) {
   // code IS the page. It replaces the banner header and the three
   // columns (but not the listings, the message link, or the way back).
   var hasCustomPage = !!(isWebsite && mth.custom_page_html);
+  // Dec 19, 2026 — custom page code is operator-only while the editor
+  // is simplified (Chris's call): everyone else's saved code stays
+  // saved but their page renders the normal layout.
+  if (hasCustomPage && !isTeamProfile(state.profile)) hasCustomPage = false;
   // Professional mode (v3.20) — the member's listings on their page,
   // so the page works as their personal website/shop. Full width below
   // the columns (or below the custom page); hidden when they have no
@@ -15985,6 +15961,7 @@ window.DWC = {
     ov.addEventListener("click", DWC._fpDismissClick, true);
     document.addEventListener("keydown", DWC._fpDismissKey);
     renderMemberPage(page, draft.profile, { draft: true });
+    boundTruthPreview(page);
     // Dec 5 fix #3b: the Dank Meme Drawer is static shell HTML, not
     // part of renderMemberPage, so the preview never showed it while
     // the live page does. Clone the live drawer into the preview
@@ -15992,6 +15969,8 @@ window.DWC = {
     // live. The preview page is inert, so the clone is visual only;
     // closePagePreview wipes the page, which takes the clone down.
     var stash = document.getElementById("meme-stash");
+    var staleClone = document.getElementById("dwc-preview-meme-stash");
+    if (staleClone) staleClone.remove();
     if (stash) {
       var clone = stash.cloneNode(true);
       clone.id = "dwc-preview-meme-stash";
@@ -16072,6 +16051,7 @@ window.DWC = {
     ov.addEventListener("click", DWC._fpDismissClick, true);
     document.addEventListener("keydown", DWC._fpDismissKey);
     renderMemberPage(page, fake, { draft: true });
+    boundTruthPreview(page);
     var pvBody = document.getElementById("dwc-fullpreview-body");
     if (pvBody) pvBody.scrollTop = 0;
   },
@@ -16138,6 +16118,9 @@ window.DWC = {
     var page = $("dwc-style-preview-page");
     if (page) renderMemberPage(page, fake, { draft: true });
     if (host.scrollIntoView) host.scrollIntoView({ behavior: "auto", block: "start" });
+  },
+  showBuilderTruthPreview: function () {
+    if (state._builderFake) showTruthPreview(state._builderFake);
   },
   closeStylePreview: function () {
     var host = $("dwc-style-preview-host");
@@ -17723,7 +17706,8 @@ window.DWC = {
       var merged = Object.assign({}, curTh, changes);
       var fake = Object.assign({}, cur, { is_mine: true, profile_theme: JSON.stringify(merged) });
       if (formTh) fake.ticker_enabled = formTh.ticker_enabled;
-      html += '<h4 style="margin:10px 0 6px">Preview — your page with these settings</h4><div class="dwc-builder-preview">' + layoutPreviewInnerHTML(fake) + "</div>";
+      state._builderFake = fake;
+      html += '<h4 style="margin:10px 0 6px">Preview — your page with these settings</h4><div class="dwc-builder-preview"><p style="margin:0 0 6px;color:var(--muted);font-size:13px">This preview is your <strong>real page</strong> with these settings on it:</p><p style="margin:0"><button type="button" class="btn" onclick="DWC.showBuilderTruthPreview()">\uD83D\uDC40 See my page with these settings</button></p></div>';
     }
     host.innerHTML = html;
     if (applyRow) applyRow.hidden = !understood.length;
@@ -17960,10 +17944,9 @@ window.DWC = {
   },
   // The draft profile — the member's page with the CURRENT (unsaved)
   // form values applied, built the same way saveProfile reads the
-  // form, so preview and save can never drift. refreshLayoutPreview
-  // and the full-page preview both use this: the inline preview
-  // renders it through layoutPreviewInnerHTML, the full-page preview
-  // renders it through renderMemberPage (the live page renderer).
+  // form, so preview and save can never drift. Every preview
+  // surface renders this draft through renderMemberPage (the live
+  // page renderer) — see the truthfulness note at showTruthPreview.
   // Returns { profile, theme } or null when there is no form/profile.
   // Public birthday (Dec 5 fix #1): only the month and day are ever
   // shown publicly, never the year. The own-profile shape carries the
@@ -18170,13 +18153,16 @@ window.DWC = {
     if (!draft) return;
     var th = draft.theme;
     var fake = draft.profile;
-    var pvHTML = layoutPreviewInnerHTML(fake);
-    if (host) host.innerHTML = pvHTML;
-    if (drawerHost) drawerHost.innerHTML = pvHTML;
-    // Rain drops on the live preview too (the CSS rain alone reads as
-    // streaks — see rainLayerHTML).
-    if (host) applyRainLayer(host, th.effects);
-    if (drawerHost) applyRainLayer(drawerHost, th.effects);
+    // Preview truthfulness (Dec 19, 2026): the inline/drawer slots
+    // no longer paint the old single-column approximation. They carry
+    // a truthful pointer to the one real preview — the full-page
+    // overlay rendered by renderMemberPage — refreshed on open, so
+    // what the member sees is byte-for-byte the visitor's page. The
+    // side-effect syncs below (theme CSS, fonts, header source,
+    // summaries, samples) still run on every keystroke as before.
+    var truthNote = '<div class="dwc-truth-note" style="padding:14px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px">👀 Your preview is the <strong>real page</strong> now — tap <strong>👀 Preview</strong> (top of this form) and you will see exactly what visitors see, with the changes you are making right now. Nothing here is a mockup.</div>';
+    if (host) host.innerHTML = truthNote;
+    if (drawerHost) drawerHost.innerHTML = truthNote;
     // Layout CSS first, then the theme — same order as the profile page.
     applyPreviewCSS(fake.layout_css);
     var tst = document.getElementById("dwc-layout-preview-theme");
@@ -18194,7 +18180,7 @@ window.DWC = {
     // Overlay edit markers (§8): dashed outline on the preview layer.
     // The drawer preview is the visible one in the editor; the inline
     // host covers signup step 2, where there is no drawer.
-    var _ovl = (drawerHost || host).querySelector(".dwc-page-overlay");
+    var _ovl = document.querySelector("#dwc-fullpreview-page .dwc-page-overlay") || (drawerHost || host).querySelector(".dwc-page-overlay");
     if (_ovl) { _ovl.classList.add("dwc-ov-edit"); if (state._ovSelected != null) { var _ovItems = _ovl.querySelectorAll(".dwc-ov-item"); var _ovRows = document.querySelectorAll("#dwc-account .dwc-ov-row"); if (_ovItems[state._ovSelected]) _ovItems[state._ovSelected].classList.add("dwc-ov-selected"); } }
     // Header source box (§5.3): keep the generated source in step with
     // the pickers — unless the member is typing in it right now.
@@ -18985,6 +18971,22 @@ window.DWC = {
   storePreview: function (id) {
     state.storePreview = id || null;
     renderPhone();
+  },
+  showStoreTruthPreview: function (id) {
+    var item = storeItemById(id);
+    if (!item) return;
+    var merged = Object.assign({}, item.theme || {});
+    if (item.website) {
+      merged.custom_page_html = String(merged.custom_page_html || "").split("{{name}}").join(STORE_DEMO_PROFILE.username);
+    }
+    var mine = state.profile;
+    var fake = mine
+      ? Object.assign({}, mine, { is_mine: true, website_mode: !!item.website, profile_theme: JSON.stringify(storeMergedTheme(item)) })
+      : Object.assign({}, STORE_DEMO_PROFILE, { is_mine: false, website_mode: !!item.website, profile_theme: JSON.stringify(merged) });
+    if (item.css) fake.layout_css = item.css;
+    state.storePreview = null;
+    if (typeof renderPhone === "function") renderPhone();
+    showTruthPreview(fake);
   },
   // Apply a store layout to YOUR profile page. Free layouts apply
   // straight away; priced ones are bought first (server price, never

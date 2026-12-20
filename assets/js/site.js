@@ -1773,6 +1773,11 @@ function musicTrackPlay(id){
 
 function musicPlatformHTML(c){
   if(!/a steady heart/i.test((c.name || "") + " " + (c.tag || ""))) return "";
+  // Dec 19, 2026 — grid cards stay clean: no platform picker on the
+  // card itself. It renders on the album's own page (detail view),
+  // detected by the detail view being open for this item.
+  var det = document.getElementById("detailView");
+  if(!(det && det.style.display !== "none" && det.innerHTML.indexOf(c.name) >= 0)) return "";
   const apple = MUSIC_APPLE_RELEASES[c.id] || MUSIC_LINKS.apple;
   const isEnd = /end of the year/i.test(c.name || "");
   return `<div style="margin-top:8px;text-align:left">
@@ -1838,7 +1843,6 @@ function catalogCard(c){
     <h3><a href="shop.html?item=${c.id}" style="color:var(--ink);text-decoration:none">${c.name}</a></h3>
     ${priceLine}
     ${musicPlatformHTML(c)}
-    ${musicTracksHTML(c)}
     <div class="card-foot">
     ${shopDrawerHasContent(c) ? `<button type="button" class="card-drawer-btn" onclick="toggleShopDrawer(event,'${c.id}')" aria-expanded="false" aria-controls="drawer-${c.id}">More info ▾</button>` : ""}
     <p class="card-actions">${buyBtn}${!(c.outOfStock||c.draft||c.comingSoon) ? `<button class="btn ghost" onclick="buyWithPayPal('${c.id}')">Buy with PayPal →</button><button class="btn ghost" onclick="payWithCashApp('${c.id}')">${CASH_APP_ICON} Pay with Cash App</button>` : ""}${ebayLink}</p>

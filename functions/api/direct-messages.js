@@ -17,7 +17,7 @@
 // ONLY — the public live chat and group chats keep their messages.
 // NO CHAT ARCHIVING, for privacy: no archive table, no export of old
 // chats, no "archived chats" view — expired DMs are deleted, not kept.
-import { json, noDb, getDb, readJson, profileByDevice, imageUrl, iso, nowMs, createNotification, putFileAttachment, deleteBlob } from "./_lib.js";
+import { json, noDb, getDb, readJson, profileByDevice, imageUrl, iso, nowMs, createNotification, putFileAttachment, deleteBlob, parseTheme } from "./_lib.js";
 import { SELF_DESTRUCT_MS, detectOffsiteSale, offsiteBlock, OFFSITE_WARNING, raiseAdminFlag } from "./_moderation.js";
 import { squareConfigured, squareCreatePayment } from "./_square.js";
 import { viewerAdultVerified } from "./profile.js";
@@ -326,7 +326,7 @@ export async function onRequestPost({ env, request }) {
   // A message is text, a file, or both — but never neither.
   if ((!body || body.length > 500) && !a.attachment) return json({ ok: false, error: "Write a message (up to 500 characters) or attach a file." });
   if (body.length > 500) return json({ ok: false, error: "Write a message (up to 500 characters)." });
-  const other = await db.prepare("SELECT id, username FROM profiles WHERE id = ? LIMIT 1").bind(toId).first();
+  const other = await db.prepare("SELECT id, username, profile_theme FROM profiles WHERE id = ? LIMIT 1").bind(toId).first();
   if (!other) return json({ ok: false, error: "That member doesn't exist." });
   // OFF-SITE BLOCK (Dec 19, 2026): a strong move-off-platform signal
   // stops the send BEFORE anything is stored or uploaded, the sender
@@ -348,6 +348,28 @@ export async function onRequestPost({ env, request }) {
   const bk = await blockKinds(db, me.id, toId);
   if (bk.iBlocked) return json({ ok: false, error: "You blocked @" + other.username + " — unblock them in your Inbox to message them." });
   if (bk.theyBlocked) return json({ ok: false, error: "This member isn't accepting messages from you." });
+  // WHO CAN MESSAGE ME (Dec 20, 2026 — Chris): the page owner picks
+  // who may DM them — everyone (the default, nothing changes), their
+  // friends + subscribers (their circles), or friends only. People
+  // outside the chosen circles get a plain refusal, never a silent
+  // drop. Stored as the dm_who theme field on the recipient.
+  const dmWho = parseTheme(other.profile_theme).dm_who || "everyone";
+  if (dmWho === "friends" || dmWho === "circles") {
+    let inCircles = false;
+    try {
+      const fr = await db.prepare("SELECT 1 FROM friends WHERE profile_id = ? AND friend_id = ? LIMIT 1").bind(me.id, toId).first();
+      inCircles = !!fr;
+      if (!inCircles && dmWho === "circles") {
+        const fol = await db.prepare("SELECT 1 FROM member_follows WHERE profile_id = ? AND follow_id = ? LIMIT 1").bind(me.id, toId).first();
+        inCircles = !!fol;
+      }
+    } catch { inCircles = false; }
+    if (!inCircles) {
+      return json({ ok: false, error: dmWho === "friends"
+        ? "@" + other.username + " only accepts messages from friends — add them first."
+        : "@" + other.username + " only accepts messages from friends and subscribers — add or subscribe to them first." });
+    }
+  }
   // Locked-media price (Dec 13 2026): $1–$500, attachment required,
   // seller must be ID age-verified (content-sale rule), recipient too
   // (they can never unlock otherwise — don't take their thread hostage).

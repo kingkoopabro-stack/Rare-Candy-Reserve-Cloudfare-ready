@@ -97,3 +97,136 @@
 - Chris: review https://staging.rarecandyreserve.pages.dev, then tap to
   merge the same verified files to `main` (with live md5 verify after),
   or hold. Optional: tap to retry `pnpm install` in `tests/`.
+
+---
+
+## Dec 20, 2026 — daily always-improving (Slabb, staging tree only, NOT pushed)
+
+- **Agent Role:** Slabb (scheduled daily run)
+- **Branch:** staging tree (local) — production untouched, nothing pushed
+- **Files Touched:** `music.html` only (backup: `hidden_files/daily-2026-12-20/backups/music.html.bak`)
+- **Fix:** the "End of the year" album button linked to `shop.html?item=album-end-of-the-year`, but that catalog entry is `draft:true` and `showDetail()` refuses drafts — visitors landed on the generic shop grid (dead end, 11 days before the Dec 31 release). Button now goes to the Spotify pre-save (`tiny.cc/asteadyheart`, the link already used on the same card) labelled "Pre-save on Spotify — free / Auto-adds to your library on December 31, 2026"; the duplicate pre-save line under it now honestly notes direct download opens when Chris sets the price + iTunes pre-sale is live. Same dead-end pattern removed from all 20 "Direct single — price soon" links in the singles grid (now plain text: "Direct single — opens when Chris sets the price" — matches the section's own header text). No prices, no other copy changed.
+- **Contract Changes:** none (links/text only).
+- **Bot Test Results:** diff vs backup = 44 lines (22 out / 22 in, exactly the intended changes); HTML parses clean; local no-store serve of the staging tree returned music.html HTTP 200 with the new CTA present exactly once; zero remaining `shop.html?item=album-end-of-the-year` or `shop.html?item=single-` links in music.html. Remote preview: REMOTE_UNVERIFIED (not run — local tree only).
+- **Open Bugs:** direct-download delivery for albums still email-manual (copy already says so); End of the Year direct price still Chris's call.
+- **Next Action:** Chris tap to push `music.html` to the staging branch → gate check + preview → separate tap for main.
+
+---
+
+## Dec 20, 2026 — Layout Library page + apply never forces a save (Slabb, staging tree only, NOT pushed)
+
+- **Agent Role:** Slabb (main chat, at Chris's direction)
+- **Branch:** staging tree (local) — production untouched, nothing pushed
+- **Files Touched:** `assets/js/community.js`, `community.html` (cache-bust `community.js?v=codehide1` → `?v=layoutlib1`), NEW `layouts.html`, NEW `tests/layout-hub.check.mjs`. Backup: `hidden_files/backups-dec20/community.js.pre-layout-hub-fix`.
+- **What changed (Chris's asks, in order):**
+  1. The layout picker no longer sits on top of the signed-in hub/editor. The old "Style ideas" strip is deleted from the top of Edit Profile.
+  2. Premade layouts now live on a dedicated page — the **Layout Library** (route `#/layouts`, doorway page `layouts.html`, 🎨 Layouts pill in the hub's More row). Wix-style per Chris's reference screenshots: the visual IS the card (tall 300px desktop / 230px mobile live renders in each layout's own colors/fonts — not the old 160px minis), name + price UNDER the card, Preview/Apply under that. Grouped by kind (⚡ Quick looks / Free / Lucre / 🎵 Soundscape / Website templates / Your published) with a search box and kind chips on top — members pick what their page is for and the library sorts to it. One big card per row on mobile, several across on desktop.
+  3. Edit Profile keeps one expandable — "🎨 Open to look at premade layouts" — holding a short note + the Library button. Nothing else about layouts crowds the editor.
+  4. **Applying a layout never forces a save or a purchase.** `useStyleIdea` no longer saves the form first; `storeApply` no longer buys + POSTs `/profile` on the spot. Both stage the look in the editor (same path as Try): the member hits Save profile only if they want to keep it, and a priced layout is bought at that save via saveProfile's existing staged-purchase route. Store card button now reads "Apply · N ◈ on save". Copy fixed to match (Taffy help text, mixer note — saving keeps a look on YOUR page only, never publishes for everyone; publishing stays the separate 📣 button).
+  5. Preview = your own page wearing the look, scroll-only — verified there is no Save button inside the preview.
+- **Contract Changes:** none (no API/D1 changes). New client route `layouts` + NAV entry.
+- **Bot Test Results:** `tests/layout-hub.check.mjs` (local no-store server, fake signed-in member, POST-counting stubs): **45/45 PASS** across desktop 1440×900 + mobile 390×844 + editor flow + layouts.html doorway. Includes: 56 library cards, grouped, search filter, Lucre chip filter, tall previews (300px/230px), mobile single-column no-overlap, zero POSTs to /profile and /lucre on Apply (free and priced), try banner + unsaved note shown, hub Layouts pill present, no console/page errors. Screenshots in `tests/screenshots/` (layout-library-desktop/mobile, layout-preview-desktop/mobile). Found + fixed during testing: viewLayouts re-render loop when /api/layouts returns nothing usable (loadUserLayouts resolves with userLayouts still null) — now loads once and re-renders only on success. Remote preview: **REMOTE_UNVERIFIED** (not pushed yet; local tree only).
+- **Open Bugs:** none new. The drag-and-drop design editor's own template gallery (Wix-editor-style) is NOT part of this change — Chris is testing the app's drag-and-drop himself first.
+- **Next Action:** Chris tap to push the 5 files above to the staging branch → gate check → he reviews the preview → separate tap for main.
+
+---
+
+## Dec 20, 2026 (later) — pick→editor flow, REAL templates, soundscape bundles (Slabb, staging tree only, NOT pushed)
+
+- **Agent Role:** Slabb (main chat, at Chris's direction)
+- **Branch:** staging tree (local) — production untouched, nothing pushed
+- **Files Touched:** `assets/js/community.js`, `tests/layout-hub.check.mjs` (same push set as the Layout Library entry above: community.js, community.html, layouts.html, HANDOFF.md, tests/layout-hub.check.mjs)
+- **What changed:**
+  1. **Pick → editor flow (Wix-style, Chris's ask):** the Library card button is now "Use this layout →". It applies the layout and drops the member straight into Edit Profile with it staged (existing `storeTry` path) — rearrange, rename, change any field, then Save or walk away. Library header copy and the try banner say exactly that ("You're in the editor with 'X' applied — rearrange it, rename things, change any field…"). The Wix reference pass (Chris's browser, read-only) confirmed this is Wix's own flow: card → Edit → editor.
+  2. **Templates are templates now, not color schemes (Chris's note):** the 10 elegant/sleek layouts from the earlier entry were reworked so each changes the page SCENE (composed background), the CONTAINERS (shape/border/shadow), the BUTTONS (shape/fill/lettering) and the avatar frame — e.g. Ivory & Gold has a gold page frame + outline serif buttons + square avatar; Noir Glass has frosted 18px-radius glass cards + pill glass buttons; Golden Hour has an actual sun disc in its sky.
+  3. **8 more templates:** Gothic Rose (goth), Celtic Mist (Celtic hills landscape), Respawn (gamer, RGB gradient-border containers), Neon Grid '84 (neon retro), Vapor Mall (vaporwave), Mountain Dawn (landscape), plus two **landscape + soundscape bundles**: Rainy Forest (animated rain + `soundscape:"rain"`) and Firefly Meadow (drifting fireflies + `soundscape:"night"`). All pure CSS, zero credits, no external files. Library now holds **74 cards**.
+  4. **Soundscape choice is the member's (Chris's ask):** bundles stage their sound into the editor's existing "What plays on my page" select (verified value = rain), which already offers every soundscape, the radio, Spotify/SoundCloud, and "Nothing — no sound on my page". The try banner now says when a sound comes with a layout and where to change/turn it off.
+  5. **Background pictures:** layouts already support full picture backgrounds (`bg_image_url` — Kitsune Shrine ships one) and Edit Profile already has a background-picture link field. If Chris supplies background images, new layouts can be built on them directly.
+- **Contract Changes:** none (no API/D1 changes).
+- **Bot Test Results:** `tests/layout-hub.check.mjs` — **ALL CHECKS PASSED** (59 checks: desktop 1440×900 + mobile 390×844 + editor flow + doorway). New coverage: themed set 2 all present (74 cards), bundles sit in the 🎵 Soundscape group, Rainy Forest stages `theme_soundscape=rain`, the "Nothing" off option exists, banner carries the sound-choice note, zero POSTs to /profile and /lucre across every apply path. Found+fixed during the first run of the Library build: viewLayouts re-render loop on empty /api/layouts (see earlier entry). Screenshots: `tests/screenshots/` (layout-library-*, layout-elegant-*, tpl-rainy-forest, tpl-celtic-mist, tpl-gothic-rose, tpl-respawn). Remote preview: **REMOTE_UNVERIFIED** (not pushed yet).
+- **Open Bugs:** none new.
+- **Next Action:** Chris tap to push the 5 files to staging → gate check → he reviews the preview → separate tap for main.
+
+---
+
+## Dec 20, 2026 (follow-up) — Library cards now hold the ENTIRE template (Slabb, staging tree only, NOT pushed)
+
+- **Chris's note:** the mini cards "are not helpful for choosing a layout — you cannot get enough information about what you are choosing." Correct: the old mini was a 4-section stub (banner/head/about/post) clipped at 300px.
+- **Fix:** Library cards rebuilt. Name on top, then the ENTIRE template in a scrollable frame inside the card (440px desktop / 400px mobile, `overflow-y:auto`) — banner, page head, About, What I sell, links, Now playing (soundscape bundles name their sound), posts, Top Friends, guestbook, "— end of the template —". New builder `layoutFullDemoHTML` reuses the mini's scoped-CSS method; `hide_sections` is honored (Rainy Night's card shows no Top Friends, because the layout hides them). Website templates show their actual custom page HTML. Description + price under the frame, then Preview / Use this layout. Phone-store minis unchanged (compact surface, different job).
+- **Bot Test Results:** suite re-run — **ALL CHECKS PASSED**. New checks: frame content 1,848px tall inside the 440px frame (desktop), full section stack present in the card, hidden sections stay hidden. Screenshots: `tests/screenshots/card-rainyforest-top.png` / `card-rainyforest-bottom.png` (same card, frame scrolled to the bottom — Guestbook + end mark visible).
+- **Next Action:** unchanged — Chris tap to push the 5 files to staging.
+
+---
+
+## Dec 20, 2026 (follow-up 2) — the SIMPLE editor: designer hidden from members (Slabb, staging tree only, NOT pushed)
+
+- **Chris's call:** after weeks of the "Wix-akin" designer not converging and members quitting over complexity, member editing becomes the simple path only. Editor effort stops here.
+- **What changed (community.js only):** (1) Edit Profile's "🎨 Design my page (drag & drop)" button renders ONLY for team profiles (`isTeamProfile`); members see a one-line pointer to the Layouts group instead. (2) The same gate on the member-page action row (profileNavRowHTML). (3) Route guard at the top of `viewDesignEditor`: non-team members get a plain card explaining the designer is switched off + buttons to Edit Profile and the Layout Library; the Puck bundle never loads for them. Hide-not-delete: bundle, route, and all saved member blocks untouched; the operator's designer works exactly as before.
+- **Bot Test Results:** full suite re-run — **ALL CHECKS PASSED**, including 5 new gate checks: member form has no designer button, member sees the simple-path pointer, member at #/design gets the switched-off card, `window.PuckEditor` stays undefined for members, operator is NOT shown the gate card. Screenshot: `tests/screenshots/designer-gate-member.png`.
+- **Next Action:** Chris tap to push the same 5 files to staging.
+
+---
+
+## Dec 20, 2026 (follow-up 3) — the four standard buttons, the follow switch, who-can-message-me (Slabb, staging tree only, NOT pushed)
+
+- **Chris's spec:** every member page starts with Add me · Subscribe · Message · Block (Block carries a report option), MySpace four-button format; Subscribe = follow (Facebook model — separate from friendship, free by default, paid only when the page's owner set a fee); every page type has the same inbox, and the owner picks who can message them.
+- **Files Touched:** `assets/js/community.js`, `functions/api/follows.js` (NEW), `functions/api/members/[id].js`, `functions/api/direct-messages.js`, `tests/layout-hub.check.mjs`.
+- **What changed:**
+  1. **Four standard buttons:** ACTION_BUTTON_DEFS gains `subscribe` and `block`; default order is add, subscribe, message, block, favorite, group; with no saved `buttons_visible`, exactly the core four show (ACTION_BUTTON_CORE). Favorite/Group remain opt-in via Edit Profile > Buttons. All key lists updated to match (theme sanitizers ×2, save filter, overlay targets, Layout Bot, per-button label/colour editor, visibility checkboxes + intro copy).
+  2. **Subscribe = follow:** NEW `functions/api/follows.js` (member_follows table, CREATE IF NOT EXISTS on first use — the member_blocks self-healing pattern; notification on subscribe). Free toggle via POST /api/follows; members payload gains `is_following` + `is_blocked` (members/[id].js, defaults-false try/catch pattern). Paid pages (owner-set fee + link) keep the creator path in the button itself — price shown, never this endpoint.
+  3. **Block:** button opens a panel (Block / Block and report / Cancel, or Unblock) riding the inbox's existing block + report actions in direct-messages.js — the same block that stops DMs, reports land in the operator queue.
+  4. **Who can message me:** new theme field `dm_who` (everyone default / circles = friends+subscribers / friends), full field trail (form select beside feed privacy, save, draft gather, apply-to-form, structural capture/restore, sanitizer). Enforced server-side in the DM send path after the block checks, with a plain-language refusal.
+- **Bot Test Results:** full suite re-run — **ALL CHECKS PASSED**, including 7 new button checks against a stubbed member page: the four render in order, Favorite/Group absent by default, Subscribe fires exactly one /api/follows POST and re-renders "✓ Subscribed", the Block panel offers Block and report, and Block fires the inbox endpoint with the right target. Backend files parse-checked (esbuild). The DM gate itself is server code — not exercised by the local harness (no D1 here); marked **SERVER_UNVERIFIED** until staging.
+- **Next Action:** Chris tap to push the staging batch (now 8 files: the 5 + follows.js, members/[id].js, direct-messages.js, and community.js carries everything client-side). Signup page-type flow is the next batch.
+
+---
+
+## Dec 20, 2026 (follow-up 4) — page types at signup + the server whitelist catch (Slabb, staging tree only, NOT pushed)
+
+- **Chris's spec:** signup opens with "What type of page do you want to build?"; the type applies its preset; type changes allowed only once every few months (anti-abuse). Subscribe never forces payment — the owner sets the terms; only creator pages may charge.
+- **Files Touched:** `assets/js/community.js`, `functions/api/_lib.js`, `functions/api/profile.js`, `tests/layout-hub.check.mjs`, `tests/lib-theme.check.mjs` (NEW).
+- **⚠️ THE CATCH (would have silently killed follow-up 3):** the server's `parseTheme`/`cleanTheme` in `_lib.js` rebuild every theme from a field whitelist — `dm_who` was NOT in it, so the who-can-message-me setting would have been dropped on every profile save and the DM gate would have read "everyone" forever. Same for the Subscribe/Block button customisations (`PROFILE_BUTTON_IDS` had only the old four — the Subscribe → "Follow" rename would not have saved). All fixed in `_lib.js` (defaults + assignments + cleanTheme all-default guard + button ids), and pinned by the new `tests/lib-theme.check.mjs` — **ALL LIB CHECKS PASSED**. Any future theme field MUST be added to `_lib.js` too, or it does not exist.
+- **Page types:** client registry `PAGE_TYPES` (social / creator / shop) + cooldown helper. Signup Step 1 opens with the type question (three pills, plain-language descriptions, pick rides the form as `page_type_pick`); a returning member sees their type read-only. Edit Profile gains a Page type control beside Page format: current type, the lock date when in cooldown, other types disabled while locked. `profile.js` enforces it server-side twice: stamped onto the new profile at creation (with the matching page format — shop → seller — as the starter), and guarded on later saves (a change inside 90 days is refused by keeping the stored type). The Subscribe button now honours a fee only on creator pages (or legacy pages with no type picked yet).
+- **Bot Test Results:** full browser suite re-run — **ALL CHECKS PASSED**, including 9 new page-type checks (guest sees the question first, picking Creator sets the form pick + description; a just-typed member's editor shows "locked until" with the other types disabled). Server logic verified by `tests/lib-theme.check.mjs` (7/7). The profile.js create/guard paths themselves run only against real D1 — marked **SERVER_UNVERIFIED** until staging, same as the DM gate.
+- **Next Action:** Chris tap to push the staging batch — now **11 files** (follow-up 3's 8 + `_lib.js`, `profile.js`, `tests/lib-theme.check.mjs`). Then the template brush-up + royalty-free backgrounds batch.
+
+---
+
+## Dec 20, 2026 (follow-up 5) — hang-in-there placeholder avatar (Slabb, staging tree only, NOT pushed)
+
+- **Chris's call:** the balloon placeholder is out. A member with no photo gets the "Hang in there, baby!" work-poster kitten (his upload) as their base profile picture — the stereotypical motivational poster reads as "page under construction," which is the joke he wants. On their own page the slot note now says "This could be you — upload your picture." The starter banner needed no change: new pages already open with the Rare Candy Reserve header (`images/rcr-header-default.jpg`).
+- **Files Touched:** `assets/js/community.js` (RCR_AVATAR_SRC + comment, alt text, owner note), `images/hang-in-there.jpg` (NEW — Chris's upload, metadata stripped and verified: 0 EXIF tags), `tests/layout-hub.check.mjs` (one new check).
+- **Bot Test Results:** full suite — **ALL CHECKS PASSED**, incl. "no-photo members wear the hang-in-there poster."
+- **Push note:** `images/hang-in-there.jpg` is binary — it rides the GitHub web-upload route (like the podcast audio), not the text snapshot push. Batch is now 11 text files + this image.
+
+---
+
+## Dec 20, 2026 (follow-up 6) — real royalty-free photo backgrounds for 9 templates (Slabb, staging tree only, NOT pushed)
+
+- **Chris's spec:** templates ship complete with real backgrounds pulled from free-to-use libraries, so tech-naive members never have to supply their own.
+- **Files Touched:** `assets/js/community.js` (9 store items), `images/backgrounds/` (NEW: 9 photos + CREDITS.md).
+- **What changed:** sourced 9 photographs from Wikimedia Commons (Openverse's anonymous API is throttled/registration-gated — not used; no accounts created). Licenses: CC0 ×4, Public domain ×3, CC BY 4.0 ×1 (Tokyo Tower), CC BY 2.0 ×1 (Connemara) — every file's title, license, artist, and source page are recorded in `images/backgrounds/CREDITS.md`. Each photo: resized to 1600px wide, recompressed (53–353 KB), **metadata stripped and verified (0 EXIF)**. Wired as `theme.bg_image_url` (absolute production URL, the Kitsune Shrine precedent) into: Rainy Forest (misty forest, CC0), Deep Ocean (Laguna surf, PD), Mountain Dawn (Hallstatt lake, CC0), Starfield Drift (Milky Way, PD), Firefly Meadow (night sky, CC0 — fireflies still animate on top), Golden Hour (sky/sea sunset, CC0), Vapor Mall (Tokyo night, CC BY 4.0), Gothic Rose (roses on black, CC0), Celtic Mist (Connemara, CC BY 2.0). Each item's painted page-background scene was removed (it overrode the photo via the background shorthand) — containers/buttons/avatar styling and the animated overlays (rain, fireflies, stars) are untouched, and the misleading descriptions were rewritten to match the real photos.
+- **Bot Test Results:** full suite — **ALL CHECKS PASSED (99)**. Visually verified on the full-page preview: Rainy Forest wearing the real misty-forest photograph (screenshot `tests/screenshots/fullpage-rainy-forest-photo-stripped.png`). Known presentation note: inside the small library cards the photo shows mainly in the gaps between demo sections (the demo cards are near-opaque) — the full effect is in Preview, which is one tap from every card.
+- **Push note:** the 9 background photos are binary — web-upload route, like the kitten and the podcast audio. Batch is now 11 text files + `images/hang-in-there.jpg` + `images/backgrounds/` (9 photos + CREDITS.md).
+
+---
+
+## Dec 20, 2026 (follow-up 7) — personal photo OUT of the default header + photo templates show their photo in cards (Slabb, staging tree only, NOT pushed)
+
+- **Chris's catch:** the default member header showed a personal photo (him + friends, St. Augustine) stretched across the banner. **Root cause (hunted down and proven by isolation tests):** `images/vita-nova-scarab-still.png` is mislabeled — the file actually contains the lantern-restaurant photo (320×180), and the default header's corner-mark `<img class="dwc-header-vnr">` renders at the FULL banner size (measured 1378×200, object-fit cover), painting that photo over the candy banner on every page using the default header. The site default banner file itself (`rcr-header-default.jpg`, crystal candy) verified byte-identical local vs live; Chris's own live profile banner is his clean RCR logo (verified via the public API) — the photo was never his banner; it was baked into the header code.
+- **Files Touched:** `assets/js/community.js` only — removed the vnr `<img>` from `defaultHeaderHTML` and from the `headerSourceHTML` template, updated the stale comments. The scarab GIF features (Gilded Scarab layout, GIF picker) use a different file and are untouched.
+- **Also:** photo-template library cards now fit the whole photograph into the demo's first screenful (demo-only `background-size:auto 500px` override in `layoutFullDemoHTML`) — the Rainy Forest card now visibly shows the misty forest instead of reading as a colour swatch.
+- **Bot Test Results:** full suite — **ALL CHECKS PASSED**. After screenshot: `tests/screenshots/header-fixed-stripped.png` (banner = candy/vaporwave gradient + RARE CANDY RESERVE, no photo).
+
+---
+
+## Dec 20, 2026 (follow-up 8) — simple vaporwave header + glass photo templates + the REAL header root cause (Slabb, staging tree only, NOT pushed)
+
+- **Chris's asks:** (1) the header should be a simple vaporwave background that just says RARE CANDY RESERVE — no busy picture, no username inside the banner confusing it with the member's name; (2) the Rainy Forest card showed "no forest at all."
+- **REAL root cause of the whole header saga (found by computed-style + stylesheet-rule interrogation):** blanket rules `.dwc-banner-default img{width:100%;height:240px}` and `.dwc-banner-wide img{...}` (specificity 0,1,1) beat `.dwc-header-logo`/`.dwc-header-vnr` (0,1,0), so EVERY img inside the banner — the corner marks included — was stretched to full banner size with object-fit:cover. That one bug explains the personal photo stretched across the header (follow-up 7) AND the diagonal candy-SVG stripes that kept painting over both banner images after it.
+- **Fixes:**
+  - `assets/css/style.css`: all 7 blanket banner-img rules scoped to the direct child (`>img`): lines 1271, 1358, 1365, 1479, 1658, 2081, 2082. `style.css?v=` bumped to `headerfix1` in all 39 HTML pages (cache-bust rule).
+  - NEW `images/rcr-header-vapor.jpg` (1600×500 PIL vaporwave gradient, metadata stripped + verified NONE) is the default header background; `defaultHeaderHTML` drops the in-banner @username span (brand only: logo + name + tagline); `headerSourceHTML` default src updated.
+  - Photo templates went glass: card alpha lowered on all 9 photo templates (FORESTSOUND .82→.55, FIREFLY .85→.58, OCEAN .75→.5, STARFIELD .86→.6, GOTHIC solid→.72, VAPOR .82→.68, DAWN .93→.8, GOLDHOUR/CELTICMIST .94→.82) — the photograph now reads through the sections in the card AND on the real page (demo = real).
+- **Bot Test Results:** full suite — **ALL CHECKS PASSED**. Screenshots: `tests/screenshots/header-vapor2-stripped.png` (simple vapor gradient, 48px logo, brand-only text), `tests/screenshots/tpl-rainy-forest-glass2-stripped.png` (forest visible through the demo panels).
+- **Push scope grows:** + `assets/css/style.css`, + 39 HTML files (version-string only), + `images/rcr-header-vapor.jpg` (binary, web upload).

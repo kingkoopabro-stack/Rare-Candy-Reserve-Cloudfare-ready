@@ -1,0 +1,32 @@
+// Server theme-whitelist checks (Dec 20, 2026). The server's
+// parseTheme/cleanTheme in functions/api/_lib.js rebuild every theme
+// from known fields only — a field missing there is silently dropped
+// on every profile save. These checks pin the fields the member
+// experience depends on: dm_who (who-can-message-me), page_type +
+// page_type_set_at (signup page types), and the subscribe/block
+// button customisations (the Subscribe → "Follow" rename).
+// Run: node tests/lib-theme.check.mjs
+import { parseTheme, cleanTheme, cleanProfileButtons } from "../functions/api/_lib.js";
+
+let fails = 0;
+function check(name, ok, detail) {
+  console.log((ok ? "PASS " : "FAIL ") + name + (detail ? " — " + detail : ""));
+  if (!ok) fails++;
+}
+
+const t = parseTheme(JSON.stringify({ dm_who: "circles", page_type: "creator", page_type_set_at: 1234567890, subscribe_fee: 5 }));
+check("parseTheme keeps dm_who", t.dm_who === "circles", t.dm_who);
+check("parseTheme keeps page_type + set_at", t.page_type === "creator" && t.page_type_set_at === 1234567890, t.page_type + "@" + t.page_type_set_at);
+check("parseTheme defaults dm_who to everyone", parseTheme("{}").dm_who === "everyone", parseTheme("{}").dm_who);
+check("parseTheme rejects a bogus page_type", parseTheme(JSON.stringify({ page_type: "admin" })).page_type === "", "admin → ''");
+
+const only = cleanTheme({ page_type: "shop", page_type_set_at: 99 });
+check("cleanTheme keeps a type-only theme", typeof only === "string" && only.includes('"page_type":"shop"'), String(only).slice(0, 60));
+const dmOnly = cleanTheme({ dm_who: "friends" });
+check("cleanTheme keeps a dm_who-only theme", typeof dmOnly === "string" && dmOnly.includes('"dm_who":"friends"'), String(dmOnly).slice(0, 60));
+
+const pb = cleanProfileButtons(JSON.stringify({ mode: "buttons", buttons: { subscribe: { label: "Follow" }, block: { label: "Block" } } }));
+check("cleanProfileButtons keeps subscribe + block", pb.includes('"subscribe"') && pb.includes('"Follow"') && pb.includes('"block"'), pb.slice(0, 80));
+
+console.log(fails ? fails + " CHECK(S) FAILED" : "ALL LIB CHECKS PASSED");
+process.exit(fails ? 1 : 0);

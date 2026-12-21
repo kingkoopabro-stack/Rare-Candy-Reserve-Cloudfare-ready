@@ -1301,10 +1301,17 @@ function render() {
     // operator/admin/mod. Everyone else never sees the pills.
     if (item[0] === "admin") return !!(state.profile && (state.profile.role === "operator" || state.profile.role === "admin" || state.profile.is_operator));
     if (item[0] === "team") return !!(state.profile && (state.profile.role === "operator" || state.profile.role === "admin" || state.profile.role === "mod" || state.profile.is_operator));
+    // 18+ signed-in only (Chris, 2026-12-21): the After Dark pill
+    // renders for signed-in members only — guests never see it, so
+    // nobody can think the 18+ area is public-facing.
+    if (item[0] === "adult") return !!state.profile;
     return true;
   });
   var pillFor = function (item) {
     var label = item[1];
+    // Guests get the plain "Rules" label — the After Dark half of the
+    // name is signed-in-only too (Chris, 2026-12-21).
+    if (item[0] === "rules" && !state.profile) label = "Rules";
     // Members pill: a regular member opens their friends list, not the
     // directory — so the button says what it actually opens for them.
     if (item[0] === "members" && state.profile && !isTeamProfile(state.profile)) label = "👥 My Friends";
@@ -8785,7 +8792,10 @@ async function viewListing(el, listingId) {
 
 // ---------- Tag page ----------
 async function viewTag(el, tag, adult) {
-  if (adult && (!state.profile || !state.profile.age_verified)) {
+  // 18+ signed-in only (Chris, 2026-12-21): a guest following an adult
+  // tag link gets the sign-in prompt, not the 18+ gate note.
+  if (adult && !state.profile) { el.innerHTML = needProfileHTML(); return; }
+  if (adult && !state.profile.age_verified) {
     el.innerHTML = '<div class="note">That tag lives in the 18+ area — verify your age with a photo ID first (Rules &amp; After Dark).</div><p><button type="button" class="btn ghost" onclick="DWC.go(\'rules\')">Rules &amp; After Dark →</button></p>';
     return;
   }
@@ -9806,6 +9816,13 @@ function badgeByKeyClient(key) {
 // head). badges is the author's DISPLAY badges from the API (1–2 max).
 function achBadgeIconsHTML(badges) {
   if (!badges || !badges.length) return "";
+  // 18+ signed-in only (Chris, 2026-12-21): the 🔞 Adult Approved
+  // badge never renders for guests — signed-in members see it exactly
+  // as before. (The server sends the same display badges to everyone;
+  // this is the guest-side filter, same state.profile pattern as the
+  // nav gating.)
+  if (!state.profile) badges = badges.filter(function (b) { return b.key !== "badge:adult-approved"; });
+  if (!badges.length) return "";
   return " " + badges.slice(0, 2).map(function (b) {
     var full = badgeByKeyClient(b.key) || b;
     return '<span class="dwc-ach-badge" title="' + esc(full.label || b.key) + '">' + esc(full.icon || "🏅") + "</span>";
@@ -10954,6 +10971,14 @@ async function viewMember(el, memberId, previewOp) {
   // Age gate (v3.9): an adult creator's page is 18+ only. Unverified
   // viewers get the gate, not the profile — no details leak through.
   if (data && data.gated) {
+    // 18+ signed-in only (Chris, 2026-12-21): guests get the plain
+    // sign-in prompt, never the 18+ gate card. Signed-in members who
+    // aren't age-verified keep the gate below, unchanged.
+    if (!state.profile) {
+      el.innerHTML = needProfileHTML();
+      if (window.RCRloader) window.RCRloader.hide();
+      return;
+    }
     el.innerHTML = '<div class="card"><h2 style="margin-top:0">🔞 This page is 18+</h2>' +
       '<p>@' + esc(data.username || "This member") + ' posts adult content, so this page is only for members who have verified their age with a photo ID.</p>' +
       '<p>🔒 <strong>Your ID is safe here.</strong> It goes into a private vault for Chris to check, and it is permanently deleted the moment he approves or rejects it. Nothing is stored — no photo, no ID number, no birthdate.</p>' +
@@ -12604,7 +12629,7 @@ function viewRules(el) {
     '<section class="card"><h2 style="margin-top:0">The deal — in plain language</h2><p style="text-align:center;font-weight:900;color:var(--green);letter-spacing:.14em">LIST IT FREE, SELL IT FAIR</p><ul class="dwc-rules-list">' +
     "<li><strong>This is a general marketplace and community — not just cards.</strong> Buy and sell anything legal: cards and collectibles, plants, video games, tech, figures, custom work, and more. One free account is your buyer <em>and</em> seller account in one.</li>" +
     "<li><strong>Listing is always free.</strong> When something sells, a fair 6% cut goes to Rare Candy Reserve to keep the street running — every listing shows the exact split before you post. Payments go directly between buyer and seller; the app never holds your money.</li>" +
-    "<li><strong>You can sell any content — adult content included — IF you prove your age first.</strong> Regular stuff never needs age proof: join, post, buy, and sell with just the signup checks. Adult content and the 18+ area are the only places age verification is asked — and there it takes a <strong>real photo ID check</strong> (see the Age Verification Notice in the After Dark panel below). <strong>A typed birthday alone is never enough.</strong></li>" +
+    "<li><strong>You can sell any content — adult content included — IF you prove your age first.</strong> Regular stuff never needs age proof: join, post, buy, and sell with just the signup checks. Adult content and the 18+ area are the only places age verification is asked — and there it takes a <strong>real photo ID check</strong>" + (state.profile ? " (see the Age Verification Notice in the After Dark panel below)" : "") + ". <strong>A typed birthday alone is never enough.</strong></li>" +
     "<li><strong>Two forums, both with tags.</strong> The general forum is for any topic — gaming, music, plants, tech, life — and every post gets tags; each tag has its own page collecting its posts. The 18+ forum is its twin for adult topics, verified members only, with its own tags and tag pages. Adult content never shows up in the general forum, its tag pages, or the front page.</li>" +
     "<li><strong>Hearts only.</strong> The only reaction anywhere here is a heart — on posts and on comments. There is no downvote, no thumbs-down, no dislike. Heart it or don’t.</li>" +
     "<li><strong>Your post, your call on comments.</strong> Whoever wrote a post can turn its comments off (and back on) any time from the post itself. Existing comments stay visible; new ones pause.</li>" +
@@ -12623,12 +12648,17 @@ function viewRules(el) {
     "<li><strong>Chat:</strong> guests are auto-censored, always. Members chat under their own name uncensored — and own what they say.</li>" +
     "<li><strong>Payments &amp; shipping:</strong> card sales are collected through Square (minus the 6% street cut) and paid out to sellers manually; PayPal / Cash App in private chat also work. Every purchase lands in the buyer’s <strong>My Orders</strong> with the order status; when the seller ships, they add the carrier + tracking number there and the buyer can follow the whole timeline from My Orders (plus a link to the carrier’s tracking page). Sellers: your payout history lives under <strong>Payouts</strong>, and you can download it as a CSV. The wallet balance there is for older/manual sales only — card sales never touch it. Shipping-label creation through Shippo or a similar service is planned and will be labeled clearly when it actually works — it is not live yet.</li></ul>" +
     OFFSITE_ADVISORY_HTML + THEFT_NOTICE_HTML + "</section>" +
+    // 18+ signed-in only (Chris, 2026-12-21): the whole After Dark
+    // panel — heading, Age Verification Notice, and the age block —
+    // renders ONLY for signed-in members. Guests see the street rules
+    // and nothing of the 18+ area.
+    (state.profile ?
     '<section class="card"><h2 style="margin-top:0">🌙 Adult content &amp; the 18+ area — how age verification works</h2>' +
     "<p>The deal is simple: <strong>you can sell any content, adult or otherwise, if you prove your age.</strong> Adult discussion lives in the <strong>🌙 After Dark 18+</strong> forum inside this app, and adult selling lives in the After Dark market — entering any 18+ area asks for age verification first. Everything else on the street never asks.</p>" +
     "<p><strong>How the check works:</strong> you upload a clear photo of your government-issued photo ID (driver’s license, state ID, or passport). Chris — the operator — reviews it himself: that it’s a genuine-looking government ID, that the date of birth on it shows 18 or older, and that it matches the name and date of birth on your account. <strong>A typed birthday or an “I’m 18” checkbox alone never verifies anyone.</strong> Until the check passes, there is no adult access — no entering the 18+ forum, no adult selling. Your ID photo is permanently deleted the moment Chris approves or rejects it — nothing is stored.</p>" +
     AGE_NOTICE_HTML + AGE_REVIEW_NOTE +
-    '<div id="dwc-age-block"></div></section>';
-  renderAgeBlock();
+    '<div id="dwc-age-block"></div></section>' : "");
+  if (state.profile) renderAgeBlock();
 }
 
 // ---------- Age verification block (used in Rules + Adult) ----------

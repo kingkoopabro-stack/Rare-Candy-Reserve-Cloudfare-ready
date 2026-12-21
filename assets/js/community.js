@@ -1178,7 +1178,7 @@ var NAV = [
   // ["trade", "⇄ Up for Trade"], // HIDDEN 2026-11-21 — trade system not built yet; re-add this line to bring the button back.
   ["flea", "🔨 Auction House"], ["cardcheck", "🔍 Card Check"],
   ["adult", "🌙 After Dark 18+"], ["find", "✨ Find Seller / Buyer"], ["headlines", "🔥 Headlines"], ["receipts", "🧾 My receipts"], ["orders", "📦 My Orders"], ["payouts", "💰 Payouts"],
-  ["members", "Members"], ["reports", "🚩 Reports"], ["rules", "Rules & After Dark"],
+  ["members", "Members"], ["layouts", "🎨 Layouts"], ["reports", "🚩 Reports"], ["rules", "Rules & After Dark"],
   ["projects", "📁 Project Repo"], // Project Repo (Dec 18 2026) — was planned as "Projects"; ships as Project Repo per Chris's spec.
   ["admin", "🛡️ Admin"], ["team", "👥 Team"],
 ];
@@ -1301,10 +1301,17 @@ function render() {
     // operator/admin/mod. Everyone else never sees the pills.
     if (item[0] === "admin") return !!(state.profile && (state.profile.role === "operator" || state.profile.role === "admin" || state.profile.is_operator));
     if (item[0] === "team") return !!(state.profile && (state.profile.role === "operator" || state.profile.role === "admin" || state.profile.role === "mod" || state.profile.is_operator));
+    // 18+ signed-in only (Chris, 2026-12-21): the After Dark pill
+    // renders for signed-in members only — guests never see it, so
+    // nobody can think the 18+ area is public-facing.
+    if (item[0] === "adult") return !!state.profile;
     return true;
   });
   var pillFor = function (item) {
     var label = item[1];
+    // Guests get the plain "Rules" label — the After Dark half of the
+    // name is signed-in-only too (Chris, 2026-12-21).
+    if (item[0] === "rules" && !state.profile) label = "Rules";
     // Members pill: a regular member opens their friends list, not the
     // directory — so the button says what it actually opens for them.
     if (item[0] === "members" && state.profile && !isTeamProfile(state.profile)) label = "👥 My Friends";
@@ -1313,7 +1320,7 @@ function render() {
     return '<button type="button" class="dwc-pill' + (active === item[0] ? " active" : "") + (item[0] === "find" ? " dwc-pill-find" : "") + '" onclick="DWC.go(\'' + item[0] + '\')">' + esc(label) + "</button>";
   };
   var moreItems = gatedNav.filter(function (item) {
-    return ["inbox", "chat", "flea", "cardcheck", "find", "orders", "payouts", "members", "reports", "rules", "admin", "team", "projects"].indexOf(item[0]) >= 0;
+    return ["inbox", "chat", "flea", "cardcheck", "find", "orders", "payouts", "members", "layouts", "reports", "rules", "admin", "team", "projects"].indexOf(item[0]) >= 0;
   });
   html += '<div class="dwc-big-nav" role="navigation" aria-label="Main sections">' +
     '<button type="button" class="btn' + (active === "street" ? " active" : "") + '" onclick="DWC.go(\'street\')">🏠 Feed</button>' +
@@ -1662,7 +1669,7 @@ var LAYOUT_STORE = [
       ".dwc-myprofile .dwc-topfriend{border:2px solid #00e5ff;}" +
       ".dwc-myprofile .card{background:rgba(10,14,26,.85);border:1px solid #2a3a5f;border-radius:8px;}"},
   {
-    id: "store:clean-professional", code: "CLEAN", name: "Clean Professional", tag: "Tidy · business", price: 0,
+    id: "store:clean-professional", code: "CLEAN", name: "Clean Professional", tag: "Tidy · business · sleek", price: 0,
     desc: "Crisp white page, serif text, a thin navy rule — for selling like a pro.",
     conflict: "",
     theme: { vibe: "classic", bg_color: "", bg_image_url: "", text_color: "", accent_color: "#00e5ff", font: "serif", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", hide_sections: [] },
@@ -2120,7 +2127,7 @@ var LAYOUT_STORE = [
       ".dwc-myprofile a{color:#39ff88;text-shadow:none;}" +
       ".dwc-myprofile .dwc-topfriend{border:2px solid #39ff88;}"},
   {
-    id: "store:celtic-ledger", code: "CELTIC", name: "Celtic Ledger", tag: "Celtic · gold · professional", price: 0,
+    id: "store:celtic-ledger", code: "CELTIC", name: "Celtic Ledger", tag: "Celtic · gold · professional · elegant", price: 0,
     desc: "Navy, gold, and a knotted rule — a clean professional page with a celtic thread running through it.",
     conflict: "",
     theme: { vibe: "", bg_color: "#0e1a2b", bg_image_url: "", text_color: "#e8eef5", accent_color: "#d4af37", font: "serif", name_font: "cinzel", glow: false, glow_color: "", outline_color: "", button_style: "gold", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", blood_color: "", hide_sections: [] },
@@ -2300,6 +2307,245 @@ var LAYOUT_STORE = [
       ".dwc-myprofile .dwc-avatar{border:3px solid #b388ff;box-shadow:0 0 16px rgba(179,136,255,.5);}" +
       ".dwc-myprofile .dwc-topfriend{border:2px solid #b388ff;}" +
       ".dwc-myprofile a{color:#b388ff;text-shadow:none;}"},
+  // ---------- Elegant, sleek & cool-background set (Dec 20, 2026 — Chris) ----------
+  // Hand-built, pure CSS — no stock photos, no generated images, no
+  // external files, so they cost nothing to run and can never break.
+  // These are TEMPLATES, not color schemes (Chris's note): each one
+  // changes the page scene (a composed background), the containers
+  // (shape/border/shadow), the buttons (shape/fill/lettering) and
+  // the avatar frame. All free: the point is a deep bench of
+  // genuinely polished looks, easy to find (the Library has an
+  // ✨ Elegant & sleek chip, and search matches these tags).
+  {
+    id: "store:ivory-gold", code: "IVORY", name: "Ivory & Gold", tag: "Elegant · gold · luxury", price: 0,
+    desc: "Warm ivory page, hairline gold rules, letterspaced serif headings — quiet luxury for a page that sells trust.",
+    conflict: "",
+    theme: { vibe: "classic", bg_color: "#faf5ea", bg_image_url: "", text_color: "#3a3125", accent_color: "#b08d2f", font: "cormorant", name_font: "cinzel", glow: false, glow_color: "", outline_color: "", button_style: "gold", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{position:relative;background:linear-gradient(180deg,#fdfaf2,#f4ead3);}" +
+      ".dwc-myprofile::before{content:\"\";position:absolute;inset:10px;pointer-events:none;border:1px solid rgba(176,141,47,.55);outline:1px solid rgba(176,141,47,.30);outline-offset:4px;}" +
+      ".dwc-myprofile .card{background:#fffdf8;border:1px solid #d9c48f;border-radius:2px;box-shadow:0 2px 10px rgba(120,90,20,.10);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid #d9c48f;padding-bottom:6px;}" +
+      ".dwc-myprofile .btn{background:transparent;color:#96742a;box-shadow:none;border:1px solid #b08d2f;border-radius:2px;letter-spacing:.10em;text-transform:uppercase;}" +
+      ".dwc-myprofile a{color:#96742a;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #b08d2f;border-radius:2px;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #b08d2f;border-radius:2px;}"},
+  {
+    id: "store:noir-glass", code: "NOIR", name: "Noir Glass", tag: "Sleek · glass · modern", price: 0,
+    desc: "Near-black page, frosted glass cards, silver type — the sleek modern look, like a flagship phone ad.",
+    conflict: "",
+    theme: { vibe: "midnight", bg_color: "#0a0b0f", bg_image_url: "", text_color: "#e8eaed", accent_color: "#c9d1d9", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "ghost", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{background:radial-gradient(1200px 600px at 50% -10%,#232830,#0a0b0f 70%);}" +
+      ".dwc-myprofile .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-top:1px solid rgba(255,255,255,.30);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.5);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.05em;font-weight:600;}" +
+      ".dwc-myprofile .btn{background:rgba(255,255,255,.10);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.30);border-radius:999px;}" +
+      ".dwc-myprofile a{color:#c9d1d9;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid rgba(255,255,255,.55);border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid rgba(255,255,255,.35);border-radius:12px;}"},
+  {
+    id: "store:pearl-minimal", code: "PEARL", name: "Pearl Minimal", tag: "Elegant · minimal · clean", price: 0,
+    desc: "Soft pearl-white gradient, hairline borders, room to breathe — minimal and expensive-looking.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#f4f6f8", bg_image_url: "", text_color: "#2b2f36", accent_color: "#5b6b7c", font: "", name_font: "cinzel", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{background:linear-gradient(180deg,#ffffff,#edf0f3);}" +
+      ".dwc-myprofile .card{background:#fff;border:none;border-radius:20px;box-shadow:0 10px 34px rgba(60,75,95,.10);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.12em;font-weight:500;}" +
+      ".dwc-myprofile .btn{background:#2b2f36;color:#fff;box-shadow:none;border-radius:999px;padding-left:18px;padding-right:18px;}" +
+      ".dwc-myprofile a{color:#5b6b7c;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #d5dce4;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #d5dce4;border-radius:14px;}"},
+  {
+    id: "store:midnight-executive", code: "EXEC", name: "Midnight Executive", tag: "Sleek · business · navy", price: 0,
+    desc: "Deep navy, brushed-steel cards, a single gold pinstripe — boardroom serious, built for business pages.",
+    conflict: "",
+    theme: { vibe: "midnight", bg_color: "#081a2e", bg_image_url: "", text_color: "#e9eef5", accent_color: "#c9a227", font: "", name_font: "playfair", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{background:linear-gradient(160deg,#0e2745 0%,#081a2e 45%,#050d18 100%);}" +
+      ".dwc-myprofile .card{background:#10253d;border:1px solid #2c537f;border-top:3px solid #c9a227;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.4);}" +
+      ".dwc-myprofile h2{border-bottom:1px solid #2c537f;padding-bottom:6px;letter-spacing:.06em;}" +
+      ".dwc-myprofile .btn{background:#c9a227;color:#141005;box-shadow:none;border-radius:3px;letter-spacing:.05em;text-transform:uppercase;}" +
+      ".dwc-myprofile a{color:#c9a227;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #c9a227;border-radius:3px;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #2c537f;border-radius:3px;}"},
+  {
+    id: "store:aurora-veil", code: "AURORA", name: "Aurora Veil", tag: "Animated · aurora · dreamy", price: 0,
+    desc: "Ribbons of green and violet light drift over a deep-space sky — a cool animated background that moves like the northern lights.",
+    conflict: "",
+    theme: { vibe: "midnight", bg_color: "#06121f", bg_image_url: "", text_color: "#e6fffa", accent_color: "#5eead4", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "neon", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{position:relative;overflow:hidden;background:#06121f;}" +
+      ".dwc-myprofile::after{content:\"\";position:absolute;inset:-20% -10%;pointer-events:none;background:radial-gradient(45% 32% at 22% 12%,rgba(46,255,190,.34),transparent 70%),radial-gradient(40% 30% at 68% 6%,rgba(140,110,255,.30),transparent 70%),radial-gradient(34% 26% at 88% 22%,rgba(64,200,255,.24),transparent 70%);animation:dwcAurora 14s ease-in-out infinite alternate;}" +
+      "@keyframes dwcAurora{from{transform:translateX(-2.5%) skewX(-4deg);}to{transform:translateX(2.5%) skewX(4deg);}}" +
+      ".dwc-myprofile .card{background:rgba(8,22,34,.72);border:1px solid rgba(94,234,212,.35);border-radius:16px;box-shadow:0 0 22px rgba(94,234,212,.10);}" +
+      ".dwc-myprofile .btn{background:transparent;color:#a7f3ea;box-shadow:none;border:1px solid #5eead4;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#5eead4;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #5eead4;border-radius:50%;box-shadow:0 0 14px rgba(94,234,212,.5);}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #5eead4;border-radius:12px;}"},
+  {
+    id: "store:deep-ocean", code: "OCEAN", name: "Deep Ocean", tag: "Ocean · calm · blue", price: 0,
+    desc: "Real surf under the page — layered blue depths, calm, cool, and easy to read.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#062a47", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-ocean.jpg", text_color: "#eaf6ff", accent_color: "#7fd4ff", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{position:relative;overflow:hidden;}" +
+      ".dwc-myprofile::before{content:\"\";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(104deg,transparent 0 90px,rgba(160,220,255,.06) 90px 130px,transparent 130px 240px);}" +
+      ".dwc-myprofile::after{content:\"\";position:absolute;left:0;right:0;top:0;height:54px;pointer-events:none;background:linear-gradient(180deg,rgba(190,235,255,.35),transparent);}" +
+      ".dwc-myprofile .card{background:rgba(9,44,72,.5);border:1px solid rgba(127,212,255,.35);border-radius:14px;}" +
+      ".dwc-myprofile .btn{background:linear-gradient(180deg,#1280c4,#0a5c8f);color:#eaf6ff;box-shadow:none;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#7fd4ff;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #7fd4ff;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #7fd4ff;border-radius:10px;}"},
+  {
+    id: "store:golden-hour", code: "GOLDHOUR", name: "Golden Hour", tag: "Warm · sunset · glow", price: 0,
+    desc: "Peach, rose and gold melt together like the last hour of sunlight — warm and welcoming, still polished.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#fff3e2", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-sunset.jpg", text_color: "#4a2c14", accent_color: "#c2571b", font: "cormorant", name_font: "playfair", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{}" +
+      ".dwc-myprofile .card{background:rgba(255,253,248,.82);border:1px solid #eec27f;border-radius:14px;box-shadow:0 8px 22px rgba(170,85,20,.18);}" +
+      ".dwc-myprofile .btn{background:#c2571b;color:#fff;box-shadow:none;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#b34a12;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #e8a25e;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #e8a25e;border-radius:10px;}"},
+  {
+    id: "store:starfield-drift", code: "STARFIELD", name: "Starfield Drift", tag: "Space · stars · night", price: 0,
+    desc: "The real Milky Way over near-black indigo, with two layers of tiny stars drifting slowly — a cool, quiet night sky.",
+    conflict: "",
+    theme: { vibe: "midnight", bg_color: "#05060f", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-stars.jpg", text_color: "#e8eaf6", accent_color: "#a5b4fc", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "ghost", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{position:relative;overflow:hidden;}" +
+      ".dwc-myprofile::after{content:\"\";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 22px 34px,#fff,transparent),radial-gradient(1px 1px at 78px 96px,#cdd7ff,transparent),radial-gradient(1.5px 1.5px at 140px 52px,#fff,transparent),radial-gradient(1px 1px at 190px 130px,#ffe9a8,transparent);background-size:220px 160px;animation:dwcStars 70s linear infinite;}" +
+      "@keyframes dwcStars{from{background-position:0 0;}to{background-position:-220px 160px;}}" +
+      ".dwc-myprofile .card{background:rgba(10,12,26,.6);border:1px solid #2c2f55;border-radius:4px;}" +
+      ".dwc-myprofile .btn{background:transparent;color:#dfe4ff;box-shadow:none;border:1px solid rgba(165,180,252,.6);border-radius:2px;letter-spacing:.08em;}" +
+      ".dwc-myprofile a{color:#a5b4fc;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #a5b4fc;border-radius:50%;box-shadow:0 0 12px rgba(165,180,252,.45);}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #a5b4fc;border-radius:4px;}"},
+  {
+    id: "store:rose-quartz", code: "QUARTZ", name: "Rose Quartz", tag: "Elegant · rose · soft", price: 0,
+    desc: "Blush pink fading to rose, white glass cards, a touch of ceremony — soft, elegant, romantic without being loud.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#fbe9ef", bg_image_url: "", text_color: "#4a2432", accent_color: "#b04a6a", font: "cormorant", name_font: "playfair", glow: false, glow_color: "", outline_color: "", button_style: "rounded", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{background:radial-gradient(300px 300px at 12% 20%,rgba(255,255,255,.75),transparent 70%),radial-gradient(260px 260px at 88% 64%,rgba(240,171,196,.55),transparent 70%),linear-gradient(180deg,#fff7f9,#f9dbe5);}" +
+      ".dwc-myprofile .card{background:rgba(255,255,255,.85);border:1px solid #ecc9d6;border-radius:22px;box-shadow:0 6px 18px rgba(176,74,106,.12);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.06em;}" +
+      ".dwc-myprofile .btn{background:#b04a6a;color:#fff;box-shadow:none;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#b04a6a;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #d98aa5;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #d98aa5;border-radius:16px;}"},
+  {
+    id: "store:emerald-velvet", code: "VELVET", name: "Emerald Velvet", tag: "Elegant · emerald · rich", price: 0,
+    desc: "Deep emerald with a soft velvet sheen and gold trim — rich and elegant, like a private club in the best way.",
+    conflict: "",
+    theme: { vibe: "gold", bg_color: "#07271d", bg_image_url: "", text_color: "#f2ead8", accent_color: "#d4af37", font: "cormorant", name_font: "cinzel", glow: false, glow_color: "", outline_color: "", button_style: "gold", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{position:relative;background:radial-gradient(900px 500px at 50% -5%,#0e4d38,#06231b 75%);}" +
+      ".dwc-myprofile::before{content:\"\";position:absolute;inset:10px;pointer-events:none;border:1px solid rgba(212,175,55,.45);}" +
+      ".dwc-myprofile .card{background:rgba(7,35,26,.90);border:1px solid rgba(212,175,55,.55);outline:1px solid rgba(212,175,55,.25);outline-offset:3px;border-radius:2px;box-shadow:0 4px 18px rgba(0,0,0,.4);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.10em;border-bottom:1px solid rgba(212,175,55,.5);padding-bottom:5px;}" +
+      ".dwc-myprofile .btn{background:#d4af37;color:#14230c;box-shadow:none;border-radius:2px;letter-spacing:.08em;text-transform:uppercase;}" +
+      ".dwc-myprofile a{color:#d4af37;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #d4af37;border-radius:2px;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #d4af37;border-radius:2px;}"},
+  // ---------- Themed set 2: goth, celtic, gamer, neon retro, vaporwave,
+  // landscapes — and landscape + soundscape bundles (Dec 20, 2026 — Chris).
+  // Same deal: real templates, not color swaps. Each one changes the
+  // page scene (composed background), the containers (shape, border,
+  // shadow), the buttons (shape, fill, lettering) and the avatar frame.
+  // Bundles carry a soundscape in their theme; the member keeps full
+  // control — "What plays on my page" in the editor can change it or
+  // switch it off, and the try banner says so when one is staged.
+  {
+    id: "store:gothic-rose", code: "GOTHIC", name: "Gothic Rose", tag: "Goth · black · rose", price: 0,
+    desc: "Roses on black — a real photograph behind sharp double-ruled containers and cathedral lettering. Full goth, done with taste.",
+    conflict: "",
+    theme: { vibe: "dark", bg_color: "#070507", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-gothic.jpg", text_color: "#e9e2e4", accent_color: "#c22744", font: "cormorant", name_font: "cinzel", glow: false, glow_color: "", outline_color: "", button_style: "ghost", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{}" +
+      ".dwc-myprofile .card{background:rgba(14,10,12,.72);border:1px solid #6e1423;outline:1px solid rgba(194,39,68,.35);outline-offset:3px;border-radius:0;box-shadow:0 6px 22px rgba(0,0,0,.6);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid #6e1423;padding-bottom:5px;}" +
+      ".dwc-myprofile .btn{background:#0a0608;color:#e9b7c0;box-shadow:none;border:1px solid #c22744;border-radius:0;letter-spacing:.12em;text-transform:uppercase;}" +
+      ".dwc-myprofile a{color:#c22744;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #6e1423;border-radius:0;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #6e1423;border-radius:0;}"},
+  {
+    id: "store:celtic-mist", code: "CELTICMIST", name: "Celtic Mist", tag: "Celtic · hills · mist · elegant", price: 0,
+    desc: "A real misty Connemara hillside behind parchment containers, gold-and-green trim — a calm Celtic landscape.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#cfdcc9", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-celtic.jpg", text_color: "#24351f", accent_color: "#8a6d1f", font: "cormorant", name_font: "cinzel", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{}" +
+      ".dwc-myprofile .card{background:rgba(253,250,238,.82);border:1px solid #8a6d1f;border-radius:4px;box-shadow:0 4px 14px rgba(30,60,40,.18);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.12em;border-bottom:2px solid #2a5a3e;padding-bottom:5px;}" +
+      ".dwc-myprofile .btn{background:#2a5a3e;color:#f5efdc;box-shadow:none;border:1px solid #8a6d1f;border-radius:3px;letter-spacing:.06em;}" +
+      ".dwc-myprofile a{color:#8a6d1f;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #8a6d1f;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #2a5a3e;border-radius:4px;}"},
+  {
+    id: "store:respawn", code: "RESPAWN", name: "Respawn", tag: "Gamer · RGB · dark", price: 0,
+    desc: "A dark gaming-den page with an RGB light strip up top, rainbow-edged containers and chunky uppercase buttons. GG.",
+    conflict: "",
+    theme: { vibe: "neon", bg_color: "#0b0b10", bg_image_url: "", text_color: "#eceef4", accent_color: "#8b5cf6", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{background:linear-gradient(90deg,#ff004c,#ff8a00,#ffee00,#00c853,#00b0ff,#8b5cf6) top/100% 5px no-repeat,radial-gradient(600px 300px at 8% 0%,rgba(255,0,76,.16),transparent 60%),radial-gradient(600px 300px at 92% 0%,rgba(0,176,255,.16),transparent 60%),#0b0b10;}" +
+      ".dwc-myprofile .card{background:#12121c;border:2px solid transparent;border-radius:10px;background-image:linear-gradient(#12121c,#12121c),linear-gradient(90deg,#ff004c,#ff8a00,#00c853,#00b0ff,#8b5cf6);background-origin:border-box;background-clip:padding-box,border-box;}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{text-transform:uppercase;letter-spacing:.08em;}" +
+      ".dwc-myprofile .btn{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;box-shadow:0 4px 14px rgba(124,58,237,.45);border:none;border-radius:6px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;}" +
+      ".dwc-myprofile a{color:#a78bfa;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #8b5cf6;border-radius:10px;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #8b5cf6;border-radius:8px;}"},
+  {
+    id: "store:neon-grid-84", code: "GRID84", name: "Neon Grid '84", tag: "Neon · retro · grid", price: 0,
+    desc: "A glowing horizon grid under a magenta sunset — pure 1984. Containers like arcade glass, buttons like neon signs.",
+    conflict: "",
+    theme: { vibe: "neon", bg_color: "#12002b", bg_image_url: "", text_color: "#f4eaff", accent_color: "#ff2ea6", font: "typewriter", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "neon", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{background:radial-gradient(420px 200px at 50% 30px,rgba(255,110,64,.5),transparent 70%),repeating-linear-gradient(90deg,rgba(0,229,255,.14) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,rgba(255,46,166,.13) 0 2px,transparent 2px 46px),linear-gradient(180deg,#2b0066,#12002b 60%);}" +
+      ".dwc-myprofile .card{background:rgba(24,2,48,.88);border:1px solid #00e5ff;outline:1px solid rgba(255,46,166,.5);outline-offset:2px;border-radius:4px;box-shadow:0 0 18px rgba(0,229,255,.18);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{text-transform:uppercase;letter-spacing:.14em;}" +
+      ".dwc-myprofile .btn{background:transparent;color:#7ff3ff;box-shadow:0 0 10px rgba(0,229,255,.35),inset 0 0 8px rgba(0,229,255,.25);border:1px solid #00e5ff;border-radius:4px;text-transform:uppercase;letter-spacing:.1em;}" +
+      ".dwc-myprofile a{color:#ff2ea6;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #ff2ea6;border-radius:4px;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #00e5ff;border-radius:4px;}"},
+  {
+    id: "store:vapor-mall", code: "VAPOR", name: "Vapor Mall", tag: "Vaporwave · pastel · chrome", price: 0,
+    desc: "A real Tokyo night behind pastel-and-chrome containers — the mall that only exists in 1996 forever, after dark.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#ffd6f5", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-neon.jpg", text_color: "#3a2b4d", accent_color: "#ff71ce", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "rounded", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{}" +
+      ".dwc-myprofile .card{background:rgba(255,255,255,.68);border:2px solid #fff;border-radius:16px;box-shadow:0 8px 24px rgba(185,103,255,.25);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.06em;}" +
+      ".dwc-myprofile .btn{background:linear-gradient(90deg,#ff71ce,#01cdfe);color:#fff;box-shadow:none;border:none;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#b967ff;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #01cdfe;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #ff71ce;border-radius:12px;}"},
+  {
+    id: "store:rainy-forest", code: "FORESTSOUND", name: "Rainy Forest", tag: "🎵 Soundscape · forest · rain", price: 0,
+    desc: "A misty forest canopy with real animated rain — and it brings the sound of rain with it. Keep the sound, swap it, or switch it off: your page, your call.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#0d2018", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-forest.jpg", text_color: "#e6f2e4", accent_color: "#7fc97f", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [], soundscape: "rain", player_skin: "" },
+    css: ".dwc-myprofile{position:relative;overflow:hidden;}" +
+      ".dwc-myprofile::after{content:\"\";position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(105deg,transparent 0 10px,rgba(190,225,255,.20) 10px 11px,transparent 11px 46px);background-size:72px 72px;animation:dwcForestRain 1.2s linear infinite;}" +
+      "@keyframes dwcForestRain{from{background-position:0 -72px;}to{background-position:12px 72px;}}" +
+      ".dwc-myprofile .card{background:rgba(10,28,20,.55);border:1px solid rgba(127,201,127,.4);border-radius:12px;}" +
+      ".dwc-myprofile .btn{background:#2c5a3c;color:#eaffea;box-shadow:none;border:1px solid #7fc97f;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#7fc97f;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #7fc97f;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #7fc97f;border-radius:10px;}"},
+  {
+    id: "store:firefly-meadow", code: "FIREFLY", name: "Firefly Meadow", tag: "🎵 Soundscape · meadow · night", price: 0,
+    desc: "A dark meadow under a night sky, fireflies drifting — with the sound of night built in. Change it or silence it any time in the editor.",
+    conflict: "",
+    theme: { vibe: "midnight", bg_color: "#08130d", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-night.jpg", text_color: "#eef5e2", accent_color: "#d8e86a", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", button_style: "ghost", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [], soundscape: "night", player_skin: "" },
+    css: ".dwc-myprofile{position:relative;overflow:hidden;}" +
+      ".dwc-myprofile::after{content:\"\";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(3px 3px at 30px 60px,rgba(230,255,150,.95),transparent),radial-gradient(2px 2px at 120px 150px,rgba(230,255,150,.7),transparent),radial-gradient(3px 3px at 210px 90px,rgba(255,240,170,.9),transparent),radial-gradient(2px 2px at 300px 190px,rgba(230,255,150,.65),transparent);background-size:340px 240px;animation:dwcFireflies 9s ease-in-out infinite alternate;}" +
+      "@keyframes dwcFireflies{from{background-position:0 0;}to{background-position:26px -18px;}}" +
+      ".dwc-myprofile .card{background:rgba(8,24,16,.58);border:1px solid rgba(216,232,106,.35);border-radius:12px;}" +
+      ".dwc-myprofile .btn{background:transparent;color:#eef5c8;box-shadow:none;border:1px solid #d8e86a;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#d8e86a;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #d8e86a;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #d8e86a;border-radius:10px;}"},
+  {
+    id: "store:mountain-dawn", code: "DAWN", name: "Mountain Dawn", tag: "Landscape · mountains · dawn", price: 0,
+    desc: "An alpine lake under real peaks — a photograph behind clean alpine containers.",
+    conflict: "",
+    theme: { vibe: "", bg_color: "#b8c9dd", bg_image_url: "https://rarecandyreserve.org/images/backgrounds/bg-mountain.jpg", text_color: "#22303f", accent_color: "#47617f", font: "", name_font: "cinzel", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "", blood_color: "", hide_sections: [] },
+    css: ".dwc-myprofile{}" +
+      ".dwc-myprofile .card{background:rgba(255,255,255,.8);border:1px solid #8ea4bb;border-radius:8px;box-shadow:0 5px 16px rgba(40,60,85,.16);}" +
+      ".dwc-myprofile h2,.dwc-myprofile h3{letter-spacing:.08em;}" +
+      ".dwc-myprofile .btn{background:#47617f;color:#fff;box-shadow:none;border-radius:999px;}" +
+      ".dwc-myprofile a{color:#47617f;text-shadow:none;}" +
+      ".dwc-myprofile .dwc-avatar{border:3px solid #47617f;border-radius:50%;}" +
+      ".dwc-myprofile .dwc-topfriend{border:2px solid #47617f;border-radius:8px;}"},
 ];
 
 function storeItemById(id) {
@@ -2339,7 +2585,7 @@ function storeLayoutName(id) {
 // layout and stay exactly as the member set them: Top Friends, feed
 // privacy, divider, buttons, video, ticker. The item's custom page
 // wins when it has one; otherwise the member's own page stays.
-var LAYOUT_STRUCTURAL_FIELDS = ["topfriends_count", "topfriends_side", "feed_privacy", "divider", "divider_color", "divider_unlocks", "website_buttons", "video_url", "video_file_url", "music_file_url", "tour_dates", "subscribe_fee", "subscribe_paypal_url", "subscribe_stripe_url", "blue_pics_visibility", "video_size", "video_align", "gif_block_url", "gif_block_position", "gif_block_size", "gif_block_align", "cover_size", "cover_name", "ticker_source", "buttons_side", "buttons_show", "button_size", "buttons_visible", "pro_button_side", "pro_button_color", "display_badges", "soundscape", "player_skin", "player_image_url", "spotify_url", "soundcloud_url", "page_opacity", "font_fx", "overlay_items", "pad_page", "pad_cards", "pad_header", "bio_size", "bio_color", "bio_underline", "header_fit", "header_ratio", "header_use_default", "page_image_fit", "page_format", "header_border_width", "header_radius", "header_border_color", "header_crop", "hide_avatar", "header_links_pos", "links_side", "links_stack", "links_top", "header_side", "buttons_order", "reveal_sections",
+var LAYOUT_STRUCTURAL_FIELDS = ["topfriends_count", "topfriends_side", "feed_privacy", "dm_who", "divider", "divider_color", "divider_unlocks", "website_buttons", "video_url", "video_file_url", "music_file_url", "tour_dates", "subscribe_fee", "subscribe_paypal_url", "subscribe_stripe_url", "blue_pics_visibility", "video_size", "video_align", "gif_block_url", "gif_block_position", "gif_block_size", "gif_block_align", "cover_size", "cover_name", "ticker_source", "buttons_side", "buttons_show", "button_size", "buttons_visible", "pro_button_side", "pro_button_color", "display_badges", "soundscape", "player_skin", "player_image_url", "spotify_url", "soundcloud_url", "page_opacity", "font_fx", "overlay_items", "pad_page", "pad_cards", "pad_header", "bio_size", "bio_color", "bio_underline", "header_fit", "header_ratio", "header_use_default", "page_image_fit", "page_format", "page_type", "page_type_set_at", "header_border_width", "header_radius", "header_border_color", "header_crop", "hide_avatar", "header_links_pos", "links_side", "links_stack", "links_top", "header_side", "buttons_order", "reveal_sections",
   // Dec 5 — the block layout itself. A store look is a LOOK (colours,
   // fonts, background), not a page rebuild: without these, storeApply
   // saved a theme with no puck/page_blocks and the server replaced
@@ -2445,7 +2691,7 @@ function mixerHTML(p, th) {
     '<p style="margin:10px 0 0"><button type="button" class="btn" onclick="DWC.mixerTry()">Try it on my page →</button> <button type="button" class="btn ghost" onclick="DWC.mixerSave()">Save it as my preset</button></p>' +
     '<p id="dwc-mixer-note" style="margin:6px 0 0;color:var(--muted);font-size:13px"></p>' +
     '<div id="dwc-mixer-mine" style="margin-top:10px">' + DWC.mixerMineHTML() + "</div>" +
-    "<p style=\"margin:10px 0 0;color:var(--muted);font-size:13px\">Want it in the Layout Store for everyone? Hit Save profile first, then publish it from the My Code box below with a name — it shows up free, with your name on it. Saved presets above live in this browser only — they stay here until you clear this site's data.</p>" +
+    "<p style=\"margin:10px 0 0;color:var(--muted);font-size:13px\">Saving your profile keeps a look on YOUR page only — it never publishes anything for everyone. Publishing is a separate choice, only if you want it: the 📣 Publish button in the My Code box below, and only when you tap it. Saved presets above live in this browser only — they stay here until you clear this site's data.</p>" +
     "<p style=\"margin:8px 0 0;color:var(--muted);font-size:13px\">How does a preset work? It's just a list of picks — rain, a sound file, a player look, fonts, where your picture sits — saved as one, so one tap puts the whole page on. Want to learn how it works? The <a href=\"create.html\">Create page's Code development tab</a> has a code editor where you can change one pick at a time and watch it run, and the <a href=\"create.html\">Web Design tab</a> walks through how pages get their look. Taffy can't write code for you — but the editor and the lessons can teach you to do it yourself.</p>" +
     "</div>";
 }
@@ -2733,7 +2979,7 @@ function phoneStoreHTML() {
           '<p class="dwc-store-btns"><button type="button" class="btn ghost small" onclick="DWC.storePreview(\'' + x.id + '\')">Full preview</button> ' +
           '<button type="button" class="btn ghost small" onclick="DWC.storeTry(\'' + x.id + '\')">Try it on my page →</button> ' +
           (isCurrent ? '<span class="dwc-store-wearing">✓ Wearing it</span>'
-            : '<button type="button" class="btn small" ' + (state.storeApplying === x.id ? "disabled" : "") + ' onclick="DWC.storeApply(\'' + x.id + '\')">' + (isOwned ? "Apply" : "Buy · " + x.price + " " + LUCRE_SYMBOL) + '</button>') +
+            : '<button type="button" class="btn small" ' + (state.storeApplying === x.id ? "disabled" : "") + ' onclick="DWC.storeApply(\'' + x.id + '\')">' + (isOwned ? "Apply" : "Apply · " + x.price + " " + LUCRE_SYMBOL + " on save") + '</button>') +
           '</p></div>';
       }).join("") + '</div>' +
       '<p class="tp-note">Taffy doesn’t write code — these layouts are pre-made by the shop, or published by members from their own hand-written CSS. Priced ones are yours forever once bought. Future layouts and frames cost about 20 ' + LUCRE_SYMBOL + ' each.</p>';
@@ -2885,7 +3131,7 @@ function taffyReply(raw) {
   if (has(/\blucre\b/) || has(/\b(site )?currenc(y|ies)\b/) || has(/\bhow (do|can) i (earn|get|make).*lucre\b/) || has(/\bwhat is lucre\b/))
     return { text: "Lucre ◈ is the site's own play money — not real money, not crypto, and you can't cash it out. You earn it by being here: 10 for a post, 10 for a comment, 5 for a heart, 10 for a listing, and a daily check-in on your home page. Spend it in my Layout Store on Taffy's phone — layouts and frames, about 20 ◈ each. Your wallet lives on your home page.", emoji: "◈", working: false };
   if (has(/\blayout store\b/) || has(/\bbuy (a )?layout\b/) || has(/\bpre.?made layouts?\b/))
-    return { text: "The Layout Store lives on my phone — tap the 🛍️ Layout Store app. Fourteen pre-made layouts are free (rainy night, professional, Facebook-style, Instagram-style, 80s arcade, kitsune shrine, horror, vaporwave sunset, retro terminal, candy pop, midnight garden, and a few surprises), and two fancy ones cost 20 ◈ each. You earn Lucre just by logging in and checking in every day — 1 ◈ a day, with a 5 ◈ bonus every 7th day in a row. Every layout has a short code you can copy — paste a code in the store's code box to use it. Members can publish their own layouts there too, free, with their name on them. Tap Preview to see one on your page first, then Apply — one tap and it's live.", emoji: "🛍️", working: false };
+    return { text: "The Layout Store lives on my phone — tap the 🛍️ Layout Store app. Fourteen pre-made layouts are free (rainy night, professional, Facebook-style, Instagram-style, 80s arcade, kitsune shrine, horror, vaporwave sunset, retro terminal, candy pop, midnight garden, and a few surprises), and two fancy ones cost 20 ◈ each. You earn Lucre just by logging in and checking in every day — 1 ◈ a day, with a 5 ◈ bonus every 7th day in a row. Every layout has a short code you can copy — paste a code in the store's code box to use it. Members can publish their own layouts there too, free, with their name on them. Tap Preview to see one on your page first, then Apply to stage it in your editor — it only goes live when you hit Save profile, so trying a look never forces a save.", emoji: "🛍️", working: false };
   if (has(/\bcheck ?in\b/) || has(/\bweekly check/) || has(/\bdaily check/) || has(/\bstreak\b/))
     return { text: "Daily check-in: once a day, on your home page near the Edit Profile buttons — 1 ◈ each time, and every 7th day in a row pays a 5 ◈ bonus. Go more than 2 days without checking in and the streak starts over.", emoji: "🔥", working: false };
   if (has(/\bachievements?\b/) || has(/\bunlockables?\b/) || has(/\bwhat.*(unlocked|earned)\b/) || has(/\bmy badges\b/))
@@ -3513,9 +3759,9 @@ function profileButtonsRowsHTML(p) {
     if (pb && pb.buttons && pb.buttons[key]) return pb.buttons[key];
     return { label: "", bg: "", color: "" };
   };
-  var labels = { add: "Add me", message: "Message me", favorite: "Add to Favorites", group: "Add to group" };
+  var labels = { add: "Add me", subscribe: "Subscribe", message: "Message me", block: "Block", favorite: "Add to Favorites", group: "Add to group" };
   var rows = "";
-  ["add", "message", "favorite", "group"].forEach(function (key) {
+  ["add", "subscribe", "message", "block", "favorite", "group"].forEach(function (key) {
     var b = get(key);
     rows += '<div class="dwc-pb-row"><span class="dwc-pb-key">' + esc(labels[key]) + '</span>' +
       '<label>What the button says: <input name="pb_label_' + key + '" maxlength="30" value="' + esc(b.label || "") + '" placeholder="' + esc(labels[key]) + '"></label>' +
@@ -3533,11 +3779,11 @@ function profileButtonsSectionHTML(p) {
   // v3.21 — Buttons group: size, which show, professional-mode button.
   var btnSize = th.button_size || "";
   var visSet = th.buttons_visible;
-  var visOn = function (k) { return !visSet || visSet.indexOf(k) >= 0; };
+  var visOn = function (k) { return visSet ? visSet.indexOf(k) >= 0 : ACTION_BUTTON_CORE.indexOf(k) >= 0; };
   var proSide = th.pro_button_side || "";
   var proCol = th.pro_button_color || "";
   return '<div class="dwc-layoutbox" id="dwc-sec-buttons"><h4 style="margin:0 0 6px">🔘 Profile buttons — your action buttons</h4>' +
-    "<p style=\"margin:0 0 8px\">These are the buttons visitors see on YOUR page — just four: Add me, Message me, Add to Favorites, Add to group. They sit in a 2×2 block on one side of your page, with your video on the other side. (Only on the standard look — with Website look on, your page shows just a Message button + your video, unless you tick “Show the buttons too” in the Website look box.) Change each one's wording and colors, or put one solid image behind the whole block instead. Reporting lives on posts, comments, and listings now — that's where the 🚩 Report button is.</p>" +
+    "<p style=\"margin:0 0 8px\">These are the buttons visitors see on YOUR page. Every page starts with the standard four — Add me, Subscribe, Message, Block (the Block button carries a report option inside it) — in a block on one side of your page, with your video on the other side. Add to Favorites and Add to group are here too if you want them. (Only on the standard look — with Website look on, your page shows just a Message button + your video, unless you tick “Show the buttons too” in the Website look box.) Change each one's wording and colors, or put one solid image behind the whole block instead.</p>" +
     ((th.overlay_items && th.overlay_items.length) ? '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">You’re using the one-picture layout — your buttons live on the picture above. Tick “Show the buttons” to also show the normal button block.</p>' : "") +
     '<label><input type="checkbox" name="theme_buttons_show" style="width:auto"' + (th.buttons_show !== false ? " checked" : "") + '> Show the buttons on my page</label>' +
     '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: visitors see your Add me / Message me / Favorites / group buttons. Off: the whole button block is hidden — your video (if you have one) takes the whole row. (In Website look, the Message button still shows — see below.)</p>' +
@@ -3564,7 +3810,7 @@ function profileButtonsSectionHTML(p) {
     '<h4 style="margin:16px 0 6px">✅ Which buttons show</h4>' +
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">On: each ticked button shows in your button block. Off: that button does not show. Unticking every box hides the whole block (your video and links still show). The Message button on the Website look always shows — it’s how people reach you.</p>' +
     '<div class="dwc-checkgrid">' +
-    [["add", "Add me"], ["message", "Message me — hides in MySpace look only; in Website look the Message button always shows"], ["favorite", "Add to Favorites"], ["group", "Add to group"], ["subscribe", "Subscribe (on my shop card only — not in the button block above)"]].map(function (kv) {
+    [["add", "Add me"], ["subscribe", "Subscribe — the follow button; free unless you set a fee in your Catalogue"], ["message", "Message me — hides in MySpace look only; in Website look the Message button always shows"], ["block", "Block — with a report option inside it"], ["favorite", "Add to Favorites"], ["group", "Add to group"]].map(function (kv) {
       return '<label><input type="checkbox" name="theme_buttons_visible" value="' + kv[0] + '" style="width:auto"' + (visOn(kv[0]) ? " checked" : "") + "> " + kv[1] + "</label>";
     }).join("") + "</div>" +
     '<div class="dwc-myspace-only"><label style="margin-top:10px">Subscribe button text — what the Subscribe button on your page says (up to 40 characters)</label>' +
@@ -3688,6 +3934,9 @@ function profileHideSectionsHTML(p, th) {
     '<label style="margin-top:10px">Who can see my posts on my page</label><select name="theme_feed_privacy">' +
     [["public", "🌍 Public — everyone can see my post feed"], ["friends", "👥 Friends only — only my friends (and me) see it"], ["private", "🔒 Private — only I see my post feed"]].map(function (o) { return '<option value="' + o[0] + '"' + ((th.feed_privacy || "public") === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>" +
     "<p style=\"margin:4px 0 0;color:var(--muted);font-size:13px\">Private means only you see your post feed here. Friends-only means only your friends (and you) see it. Public means everyone — friends-only posts still only show to your friends.</p>" +
+    '<label style="margin-top:10px">Who can message me</label><select name="theme_dm_who">' +
+    [["everyone", "💬 Everyone — any member can message me"], ["circles", "⭕ Friends and subscribers — only my friends and the people subscribed to my page"], ["friends", "👥 Friends only — only my friends can message me"]].map(function (o) { return '<option value="' + o[0] + '"' + ((th.dm_who || "everyone") === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>" +
+    "<p style=\"margin:4px 0 0;color:var(--muted);font-size:13px\">Your inbox is yours to guard. Everyone is the open-door default; the other two keep strangers out — they have to add you or subscribe to your page first.</p>" +
     '<p style="margin:8px 0 0;color:var(--muted);font-size:13px">Your picture, name, and bio always show. Top Friends only show when you have Top Friends picked; My links only shows when you have links. Hiding Relationship status here hides it even if its Show box is ticked above.</p></div>';
 }
 // v3.6 — the My page URL section for Edit Profile. Shows the current
@@ -3971,29 +4220,157 @@ var MYCODE_TEMPLATE = "/* ===== 1. HEADER — the top picture + your name ===== 
   "/* Start every rule with .dwc-myprofile and it stays on your page. */";
 // Editor dividers (§10) — fixed chrome, never the member's theme.divider.
 function editorDividerHTML() { return dividerHTML("dots", "#9a9ab0"); }
-// Style ideas (Dec 5, Chris's showcase idea) — four real, free Layout
-// Store looks, all price 0, each one visually different. Tapping one
-// renders the member's own page wearing it through renderMemberPage
-// (DWC.previewStyleIdea) — the same renderer as the live page, never a
-// mockup, and never a look the editor can't produce. Nothing changes
-// until "Use this look". More looks (including paid ones) live in the
-// Layout Store on the Taffy Phone.
-// Style ideas refresh (Dec 19, 2026 — Chris): the rainy preset is
-// OUT of the strip, and the strip shows four FRESH looks in the
-// site's current brand (RGB gradient / neon / vaporwave) instead of
-// the oldest catalog entries. The Layout Store catalog itself is
-// untouched — members who already wear Rainy Night keep it; it just
-// isn't showcased anymore.
-var STYLE_IDEA_IDS = ["store:candy-pop", "store:cyber-street", "store:vaporwave-sunset", "store:sakura-drift"];
-function styleIdeasStripHTML() {
-  var items = STYLE_IDEA_IDS.map(function (id) { return storeItemById(id); }).filter(Boolean);
-  if (!items.length) return "";
-  return '<section class="card" aria-label="Style ideas" style="margin:0 0 12px"><h3 style="margin-top:0">🎨 Style ideas — see what your page could look like</h3>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Four fresh looks from the Layout Store, all free. Tap one to see <strong>your</strong> page wearing it — the same live page visitors see, not a mockup. Nothing changes until you hit “Use this look”. After that, fine-tune what shows in “What shows” — every section and button on your page can be switched on or off there.</p>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + items.map(function (x) {
-      return '<button type="button" class="btn ghost small" onclick="DWC.previewStyleIdea(\'' + x.id + '\')"><strong>' + esc(x.name) + '</strong> — ' + esc(x.tag || "") + '</button>';
-    }).join("") + '</div>' +
-    '<p style="margin:8px 0 0;color:var(--muted);font-size:13px">More looks live in the Layout Store — Taffy Phone › Store.</p></section>';
+// ---------- Layout Library — its OWN page (Dec 20, 2026 — Chris) ----------
+// Chris's call: premade layouts get a dedicated, professionally made
+// page of their own (route #/layouts, also linked as layouts.html) —
+// members go there separately to look through the whole library,
+// instead of a picker crammed into the top of the hub or the editor.
+// Wix-style, from his reference screenshot: the visual IS the card —
+// one big live render on top (layoutMiniHTML in a tall frame, the
+// layout's own colors/fonts/CSS on a sample page), the name and price
+// UNDER it, buttons under that. Grouped by kind, with a search box
+// and kind chips on top. One big card per row on a phone, several
+// across on a monitor. Preview renders the member's own page wearing
+// the look (DWC.previewStyleIdea — same renderer as the live page,
+// scroll-only, no Save in it). Apply only stages the look in Edit
+// Profile (DWC.storeTry): nothing saves, buys, or publishes until
+// the member hits Save profile, and only if they choose to.
+var LIB_FILTER_KEY = "all";
+function layoutGroups() {
+  var groups = [];
+  var byKey = {};
+  var add = function (key, name, item) {
+    if (!byKey[key]) { byKey[key] = { key: key, name: name, items: [] }; groups.push(byKey[key]); }
+    byKey[key].items.push(item);
+  };
+  if (typeof LAYOUT_PRESETS !== "undefined") {
+    LAYOUT_PRESETS.forEach(function (pr) {
+      add("quick", "⚡ Quick looks — one-tap presets", { id: "preset:" + pr.id, name: pr.name, tag: "Quick look", price: 0, desc: "", css: pr.css || "", theme: pr.theme || {} });
+    });
+  }
+  LAYOUT_STORE.forEach(function (it) {
+    var g = storeLayoutGroup(it);
+    var key = /Website/.test(g) ? "website" : /Soundscape/.test(g) ? "soundscape" : /Lucre/.test(g) ? "lucre" : "free";
+    add(key, g, it);
+  });
+  (state.userLayouts || []).forEach(function (it) { add("mine", "Your published layouts", it); });
+  return groups;
+}
+// The ENTIRE template, inside the card (Dec 20, 2026 — Chris, plainly:
+// the old minis were not enough to choose by — a name and a color
+// slice tell you nothing). Each Library card now carries the full
+// demo page wearing the layout — banner, page head, About, What I
+// sell, links, player, posts, Top Friends, guestbook — in a frame
+// the member scrolls INSIDE the card, top to bottom, before they
+// decide. Same scoped-CSS trick as the minis (themeCSS + the
+// layout's own CSS renamed onto a per-card class), so what they
+// scroll through is the layout's real styling on every section —
+// including sections the layout hides (hide_sections is honored:
+// a layout that hides Top Friends shows no Top Friends here).
+// Website templates show their actual custom page HTML instead.
+function layoutFullDemoHTML(item) {
+  var uid = "L" + String(item.id || "x").replace(/[^a-z0-9]+/gi, "-");
+  var th = parseThemeClient(item.theme || {});
+  var css = themeCSS(th) + scopeProfileCss(item.css || "");
+  css = css.split(".dwc-myprofile").join(".dwc-full-" + uid);
+  // Photo templates (Dec 20, 2026): in the card, fit the whole
+  // photograph into the first screenful of the demo — top-anchored,
+  // frame-height — so the card SHOWS the picture the template
+  // carries instead of reading as a colour swatch with the photo
+  // buried under the demo sections. Demo-only: the real page keeps
+  // the full cover treatment.
+  if (th.bg_image_url) css += ".dwc-full-" + uid + "{background-size:auto 500px;background-position:center top;}";
+  ensureProfileFonts(th);
+  var hidden = (item.theme && item.theme.hide_sections) || [];
+  var hide = function (k) { return hidden.indexOf(k) >= 0; };
+  var accent = th.accent_color || "#00e5ff";
+  var out = '<div class="dwc-lib-frame"><style>' + css + '</style><div class="dwc-full-' + uid + ' dwc-onebox dwc-previewbox">';
+  if (item.website && th.custom_page_html) {
+    out += String(th.custom_page_html).split("{{name}}").join("Sample Member");
+  } else {
+    out += '<div class="dwc-mini-banner" style="background:linear-gradient(90deg,' + accent + ',' + (th.bg_color || "#223") + ')"></div>' +
+      '<section class="card dwc-mypage-head"><div class="dwc-avatar dwc-mini-avatar">S</div><h3>Sample Member</h3><p class="dwc-meta">@sample · your page, this layout</p><p><button type="button" class="btn">Message</button> <button type="button" class="btn ghost">Add me</button></p></section>';
+    if (!hide("about")) out += '<section class="card"><h4>About me</h4><p>Collector, maker, DJ — this is how your whole page looks with this layout on it. Every section below is part of the template.</p></section>';
+    if (!hide("sell")) out += '<section class="card"><h4>What I sell</h4><p>⭐ Featured item · Graded card — $25</p><p>🎴 Featured item · Sealed booster — $12</p></section>';
+    if (!hide("links")) out += '<section class="card"><h4>My links</h4><p>🔗 My shop · 🎵 My music · 📺 My channel</p></section>';
+    if (!hide("music")) {
+      var sc = th.soundscape ? soundscapeById(th.soundscape) : null;
+      out += '<section class="card"><h4>Now playing</h4><p>' + (sc ? "🔊 Comes with: " + esc(sc.name) + " — yours to keep, change, or switch off" : "🎵 A Steady Heart — blooming season") + '</p></section>';
+    }
+    out += '<section class="card"><h4>My latest posts</h4><p>🎴 New pulls from this week — posted in the feed.</p><p>🛠️ Workbench update: three prints finished.</p></section>';
+    if (!hide("top8")) out += '<section class="card"><h4>Top Friends</h4><p><span class="dwc-topfriend">A</span> <span class="dwc-topfriend">B</span> <span class="dwc-topfriend">C</span> <span class="dwc-topfriend">D</span></p></section>';
+    if (!hide("guestbook")) out += '<section class="card"><h4>Guestbook</h4><p><strong>@friend</strong> — love the new look! ✨</p><p><strong>@collector</strong> — trade was perfect, thank you.</p></section>';
+    out += '<p style="color:var(--muted);font-size:12px;text-align:center">— end of the template —</p>';
+  }
+  out += '</div></div>';
+  return out;
+}
+function layoutCardHTML(it, key) {
+  var owned = storeOwnedIds();
+  var isPreset = it.id.indexOf("preset:") === 0;
+  var price = it.price > 0 ? (owned.indexOf(it.id) >= 0 ? "Owned ✓" : it.price + " " + LUCRE_SYMBOL + " — only if you save it") : "Free";
+  return '<section class="card dwc-lib-card" style="margin:0;padding:10px" data-lib-group="' + key + '" data-lib-name="' + esc((it.name + " " + (it.tag || "")).toLowerCase()) + '">' +
+    '<p style="margin:0 0 8px"><strong>' + esc(it.name) + '</strong>' + (it.tag ? ' <span style="color:var(--muted);font-size:12px">· ' + esc(it.tag) + '</span>' : '') + '</p>' +
+    layoutFullDemoHTML(it) +
+    '<p style="margin:6px 0 0;color:var(--muted);font-size:12px">↕ Scroll inside the card to see the whole template, top to bottom.</p>' +
+    '<p style="margin:4px 0 6px;color:var(--muted);font-size:12px">' + esc(price) + (it.desc ? ' · ' + esc(it.desc) : '') + '</p>' +
+    '<p style="margin:0">' +
+    ((isPreset || !state.profile) ? "" : '<button type="button" class="btn ghost small" onclick="DWC.previewStyleIdea(\'' + it.id + '\')">👀 Preview on my page</button> ') +
+    '<button type="button" class="btn small" onclick="DWC.storeTry(\'' + it.id + '\')">Use this layout →</button></p></section>';
+}
+function layoutsPageHTML() {
+  var chips = [["all", "All templates"], ["elegant", "✨ Elegant & sleek"], ["quick", "⚡ Quick looks"], ["free", "Free layouts"], ["lucre", "Lucre layouts"], ["soundscape", "🎵 Soundscape"], ["website", "Website templates"]];
+  var out = '<div class="dwc-lib">' +
+    '<style>.dwc-lib-frame{height:440px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:10px;background:var(--surface)}@media (max-width:600px){.dwc-lib-frame{height:400px}}.dwc-lib-frame .dwc-mypage-head{display:block}.dwc-lib-chips .btn.active{outline:2px solid #00e5ff;outline-offset:1px}</style>' +
+    '<section class="card"><h2 style="margin-top:0">🎨 Layout Library</h2>' +
+    '<p style="margin:0 0 8px;color:var(--muted)">Every card holds the <strong>whole template</strong> — scroll inside the card to see the full page, top to bottom, before you pick. Preview puts the look on <strong>your</strong> page (scroll through it — there is no Save in there). Pick one with <strong>Use this layout</strong> and it applies and drops you straight into the editor — rearrange it, rename things, change any field, make it yours. Nothing saves, buys, or publishes until you hit Save profile in the editor, and only if you choose to.</p>' +
+    (state.profile ? "" : '<p style="margin:0 0 8px"><strong>Browsing is free.</strong> <button type="button" class="btn small" onclick="DWC.openSignup()">Create an account</button> to put a layout on your own page.</p>') +
+    '<p style="margin:0 0 8px"><input id="dwc-lib-search" type="search" placeholder="Search layouts… (e.g. arcade, rain, shop)" style="width:100%;max-width:420px" oninput="DWC.layoutsSearch()"></p>' +
+    '<p class="dwc-lib-chips" style="margin:0;display:flex;gap:6px;flex-wrap:wrap">' + chips.map(function (c) { return '<button type="button" class="btn ghost small' + (LIB_FILTER_KEY === c[0] ? " active" : "") + '" data-libchip="' + c[0] + '" onclick="DWC.layoutsSetFilter(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join("") + '</p></section>';
+  layoutGroups().forEach(function (g) {
+    out += '<section class="dwc-lib-group" data-lib-group="' + g.key + '"><h3 style="margin:16px 0 8px">' + esc(g.name) + '</h3>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">' +
+      g.items.map(function (it) { return layoutCardHTML(it, g.key); }).join("") + '</div></section>';
+  });
+  out += '</div>';
+  return out;
+}
+function layoutsApplyFilter() {
+  var inp = document.getElementById("dwc-lib-search");
+  var q = inp ? String(inp.value || "").toLowerCase() : "";
+  document.querySelectorAll(".dwc-lib-card").forEach(function (c) {
+    // The ✨ Elegant & sleek chip is a style filter, not a group: it
+    // matches the words in a card's name + tag (data-lib-name).
+    var okKey = LIB_FILTER_KEY === "all" || c.getAttribute("data-lib-group") === LIB_FILTER_KEY ||
+      (LIB_FILTER_KEY === "elegant" && /elegant|sleek/.test(c.getAttribute("data-lib-name") || ""));
+    var okQ = !q || (c.getAttribute("data-lib-name") || "").indexOf(q) >= 0;
+    c.style.display = okKey && okQ ? "" : "none";
+  });
+  document.querySelectorAll(".dwc-lib-group").forEach(function (g) {
+    var any = false;
+    g.querySelectorAll(".dwc-lib-card").forEach(function (c) { if (c.style.display !== "none") any = true; });
+    g.style.display = any ? "" : "none";
+  });
+  document.querySelectorAll("[data-libchip]").forEach(function (b) {
+    b.classList.toggle("active", b.getAttribute("data-libchip") === LIB_FILTER_KEY);
+  });
+  if (typeof fitLayoutMinis === "function") fitLayoutMinis();
+}
+async function viewLayouts(el) {
+  if (!state.userLayouts && !state.userLayoutsLoading && !state._layoutsLoadTried) {
+    state.userLayoutsLoading = true;
+    state._layoutsLoadTried = true;
+    loadUserLayouts().then(function () {
+      state.userLayoutsLoading = false;
+      // Re-render ONLY if the layouts actually arrived. loadUserLayouts
+      // resolves even when the API returns nothing usable (leaving
+      // userLayouts null) — re-rendering then would re-enter this
+      // function, see userLayouts still null, and load again forever.
+      if (state.userLayouts && state.route && state.route.name === "layouts") renderView();
+    });
+  }
+  el.innerHTML = layoutsPageHTML();
+  if (typeof fitLayoutMinis === "function") { fitLayoutMinis(); setTimeout(fitLayoutMinis, 150); }
 }
 function profileFormHTML(p) {
   var isNew = !p;
@@ -4051,14 +4428,26 @@ function profileFormHTML(p) {
     // name what never changes from here (the server enforces it too).
     (state.adminEditingMemberId ? '<p class="note" style="margin:0 0 12px;border:2px solid var(--amber,#ffb020)">🛡️ <strong>Editing @' + esc(p ? (p.username || "") : "") + '’s page as the operator.</strong> Saving here changes THEIR page, not yours. Their page URL, password, recovery email, and payouts are never changed from here. <button type="button" class="dwc-linklike" onclick="DWC.adminStopEditing()">Stop editing this member →</button></p>' : "") +
     '<div class="dwc-setting-search" id="dwc-setting-search"><button type="button" class="dwc-setting-search-btn" onclick="DWC.editorSearchFocus()" aria-label="Search settings">🔍</button><input id="dwc-setting-search-input" type="search" placeholder="Find a setting… (e.g. name color, buttons, ticker)" aria-label="Search settings" oninput="DWC.editorSearch(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();DWC.editorSearchNext();}else if(event.key===\'Escape\'){DWC.editorSearchClear();}"><button type="button" class="btn ghost small" onclick="DWC.editorSearchNext()">Next ↓</button><span id="dwc-setting-search-count" style="color:var(--muted);font-size:12px"></span></div>') +
-    '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page (drag &amp; drop)</button> <span style="color:var(--muted);font-size:13px">Move things around on a live preview of your page — no code needed.</span></p>' +
+    // (Dec 20, 2026 — Chris) The drag-and-drop designer is
+    // operator-only now — weeks of it confused members instead of
+    // helping them. Members get the simple path: pick a layout,
+    // choose a look, write your words, Save. The designer button
+    // below only renders for the team; members see the pointer to
+    // the Layouts group instead. Hidden, not deleted.
+    (isTeamProfile(p)
+      ? '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page (drag &amp; drop)</button> <span style="color:var(--muted);font-size:13px">Move things around on a live preview of your page — no code needed.</span></p>'
+      : '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">🎨 Want a new look? Pick one in the <strong>Layouts</strong> group below — it applies right here in this editor, and you just hit Save. No dragging, no code.</p>') +
     '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my current page</button>' +
     '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same layout, same look, full screen. Scroll to look around; tap or click anything else to come back. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
-    styleIdeasStripHTML() +
+    // (Dec 20, 2026 — Chris) The premade-layout picker NO LONGER sits
+    // on top of the editor/hub. It lives inside the Layouts group
+    // below, in its own expandable "Open to look at premade layouts"
+    // section — the hub stays clean and easy to find things in.
     '<div id="dwc-try-banner" class="note" style="margin:0 0 12px" hidden><span id="dwc-try-banner-text"></span> <button type="button" class="btn ghost small" onclick="DWC.storeTryBack()">Back to my look</button></div>' +
     (isNew ? "" :
     '<div class="note" style="margin:0 0 12px"><strong>🔑 Password &amp; recovery</strong>' +
     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Your password is how you sign in anywhere — change it and verify your email in the “Account &amp; payouts” section further down this page. Your password is stored scrambled — nobody at the shop, not even Chris, can see it.</p></div>') +
+    pageTypePickerHTML(p, th) +
     pageFormatPickerHTML(p, th) +
     '<div class="dwc-edit-cols">' +'<div class="dwc-edit-sec dwc-edit-about">' +'<h3 class="dwc-edit-group-h" id="dwc-sec-about" style="margin-top:14px">👤 About Me</h3>' +
     // Dec 19, 2026 — the code surfaces in this section (the <style>
@@ -4309,7 +4698,11 @@ function profileFormHTML(p) {
 
     '</details>' +
     '<details class="dwc-edit-group dwc-edit-cat"><summary data-sum="layouts">🎨 Layouts — ' + (th.vibe || "no layout") + '</summary>' +
-    '<div class="dwc-layoutbox dwc-bot dwc-scrollbox" id="dwc-sec-taffy"><div class="taffy-row"><div id="dwc-taffy">' + taffySVG("taffy", "bot") + '</div><div><h3 style="margin:0 0 6px">🎨 Taffy’s layout scroll — pick your look</h3>' +
+    '<div class="dwc-layoutbox dwc-bot dwc-scrollbox" id="dwc-sec-taffy">' +
+    // (Dec 20, 2026 — Chris) Premade layouts live HERE only: one
+    // expandable, clearly labeled section inside Edit Profile.
+    '<details class="dwc-edit-group"><summary>🎨 Open to look at premade layouts</summary>' + '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Premade layouts live in the Layout Library — a page of their own, every layout shown big so you can actually see it before you pick. Pick one there and it stages here in your editor; saving stays your choice.</p>' + '<p style="margin:0"><button type="button" class="btn" onclick="DWC.go(\'layouts\')">🎨 Open the Layout Library →</button></p></details>' +
+    '<div class="taffy-row"><div id="dwc-taffy">' + taffySVG("taffy", "bot") + '</div><div><h3 style="margin:0 0 6px">🎨 Taffy’s layout scroll — pick your look</h3>' +
     "<p style=\"margin:0\">Hi, I'm Taffy! I hold the scroll — pick a layout and I'll show you what it looks like. Some layouts are free, and some cost Lucre — you earn Lucre just by logging in and checking in every day: 1 Lucre a day, with a 5 Lucre bonus every 7th day in a row. Posting, listing, and commenting earn Lucre too.</p></div></div>" +
     '<input type="hidden" name="theme_vibe" value="' + esc(th.vibe || "") + '">' +
     '<label>📜 The scroll — pick a layout (your Lucre: <strong id="dwc-scroll-lucre">' + (state.lucre && typeof state.lucre.balance === "number" ? state.lucre.balance + " " + LUCRE_SYMBOL : "…") + '</strong>)</label>' +
@@ -4565,6 +4958,7 @@ function signupStep1HTML(p) {
     signupStepsHeadHTML(1) +
     '<h3 style="margin-top:0">Create your account \u2014 it\u2019s free</h3>' +
     '<form onsubmit="DWC.saveProfile(this); return false;" oninput="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()" onchange="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()">' +
+    pageTypeSignupHTML(p) +
     '<label>Username (2\u201324 letters, numbers, _ . -)</label>' +
     '<input name="username" required minlength="2" maxlength="24" value="' + esc(p ? (p.username || "") : "") + '" placeholder="Your shop name / username">' +
     '<label>Full name \u2014 only you and Chris see this. Never shown on your page.</label>' +
@@ -5401,6 +5795,7 @@ function parseThemeClient(stored) {
   out.topfriends_count = [3, 4, 5, 8, 10].indexOf(tfc) >= 0 ? tfc : 8;
   out.topfriends_side = (String(obj.topfriends_side || "") === "left") ? "left" : "";
   out.feed_privacy = ["public", "friends", "private"].indexOf(obj.feed_privacy) >= 0 ? obj.feed_privacy : "public";
+  out.dm_who = ["circles", "friends"].indexOf(obj.dm_who) >= 0 ? obj.dm_who : "everyone";
   // Website look (v3.20) — the Add me / Favorite / Add to group
   // buttons on a professional page are the member's choice: off by
   // default (contact is just the message link), on when they tick
@@ -5414,6 +5809,9 @@ function parseThemeClient(stored) {
   out.custom_page_html = sanitizeCustomPageHtml(obj.custom_page_html);
   // Page format (2026-11-23) — one of the five kinds, "" = never picked.
   out.page_format = PAGE_FORMAT_IDS.indexOf(String(obj.page_format || "")) >= 0 ? String(obj.page_format) : "";
+  out.page_type = ["social", "creator", "shop"].indexOf(String(obj.page_type || "")) >= 0 ? String(obj.page_type) : "";
+  var ptsC = Number(obj.page_type_set_at);
+  out.page_type_set_at = (isFinite(ptsC) && ptsC > 0) ? Math.floor(ptsC) : 0;
   // Website-format header (2026-11-23) — border, corners, crop, and
   // whether the profile picture shows at all. All ride in the theme
   // JSON, so no migration.
@@ -5433,7 +5831,7 @@ function parseThemeClient(stored) {
   out.links_top = (!isNaN(lt2) && lt2 >= 0 && lt2 <= 120) ? String(lt2) : "";
   out.header_side = ["left", "right"].indexOf(String(obj.header_side || "")) >= 0 ? String(obj.header_side) : "";
   var bo2 = Array.isArray(obj.buttons_order) ? obj.buttons_order : [];
-  out.buttons_order = bo2.map(function (k) { return String(k || ""); }).filter(function (k, i, a) { return ["add", "message", "favorite", "group"].indexOf(k) >= 0 && a.indexOf(k) === i; }).slice(0, 4);
+  out.buttons_order = bo2.map(function (k) { return String(k || ""); }).filter(function (k, i, a) { return ["add", "subscribe", "message", "block", "favorite", "group"].indexOf(k) >= 0 && a.indexOf(k) === i; }).slice(0, 6);
   var REVEAL_SECTIONS = ["products", "about", "seller", "radio", "top8", "posts"];
   var rv2 = Array.isArray(obj.reveal_sections) ? obj.reveal_sections : [];
   out.reveal_sections = rv2.filter(function (r) { return r && typeof r === "object"; }).map(function (r) {
@@ -5496,7 +5894,7 @@ function parseThemeClient(stored) {
   // mode. pro_button_color any #rrggbb, "" = default.
   out.button_size = ["s", "l", "xl"].indexOf(String(obj.button_size || "")) >= 0 ? String(obj.button_size) : "";
   var bv = Array.isArray(obj.buttons_visible) ? obj.buttons_visible : null;
-  out.buttons_visible = bv === null ? null : bv.map(function (k) { return String(k || ""); }).filter(function (k) { return ["add", "message", "favorite", "group", "subscribe"].indexOf(k) >= 0; });
+  out.buttons_visible = bv === null ? null : bv.map(function (k) { return String(k || ""); }).filter(function (k) { return ["add", "subscribe", "message", "block", "favorite", "group"].indexOf(k) >= 0; });
   out.pro_button_side = (String(obj.pro_button_side || "") === "center" || String(obj.pro_button_side || "") === "right") ? String(obj.pro_button_side) : "";
   out.pro_button_color = hex(obj.pro_button_color);
   // One video per profile (v3.10) — a YouTube link (must carry a real
@@ -5578,7 +5976,7 @@ function parseThemeClient(stored) {
     var kind = ["action", "link", "text"].indexOf(String(it.kind || "")) >= 0 ? String(it.kind) : "text";
     var label = String(it.label || "").replace(/[<>\n\r]/g, "").slice(0, 30);
     var target = "";
-    if (kind === "action") target = ["add", "message", "favorite", "group", "subscribe"].indexOf(String(it.target || "")) >= 0 ? String(it.target) : "";
+    if (kind === "action") target = ["add", "subscribe", "message", "block", "favorite", "group"].indexOf(String(it.target || "")) >= 0 ? String(it.target) : "";
     else if (kind === "link") { var u = String(it.target || "").trim().slice(0, 500); target = (/^https:\/\//i.test(u) || u.indexOf("#/") === 0 || u.charAt(0) === "/") ? u : ""; }
     var x = Math.max(0, Math.min(100, parseInt(it.x, 10) || 0));
     var y = Math.max(0, Math.min(100, parseInt(it.y, 10) || 0));
@@ -5831,7 +6229,7 @@ function readOverlaysFromForm(form) {
     var kind = ["action", "link", "text"].indexOf(g("ov_kind_")) >= 0 ? g("ov_kind_") : "text";
     var label = g("ov_label_").replace(/[<>\n\r]/g, "").slice(0, 30);
     var target = g("ov_target_").trim().slice(0, 500);
-    if (kind === "action" && ["add", "message", "favorite", "group", "subscribe"].indexOf(target) < 0) target = "";
+    if (kind === "action" && ["add", "subscribe", "message", "block", "favorite", "group"].indexOf(target) < 0) target = "";
     if (kind === "link" && !(/^https:\/\//i.test(target) || target.indexOf("#/") === 0 || target.charAt(0) === "/")) target = "";
     if (kind === "text") target = "";
     var x = Math.max(0, Math.min(100, parseInt(g("ov_x_"), 10) || 0));
@@ -5883,7 +6281,7 @@ function readTwoBoxThemeFromForm(get, hexOk) {
   out.buttons_order = [];
   try {
     var bo3 = JSON.parse(String(get("theme_buttons_order") || "[]"));
-    if (Array.isArray(bo3)) out.buttons_order = bo3.map(function (k) { return String(k || ""); }).filter(function (k, i, a) { return ["add", "message", "favorite", "group"].indexOf(k) >= 0 && a.indexOf(k) === i; }).slice(0, 4);
+    if (Array.isArray(bo3)) out.buttons_order = bo3.map(function (k) { return String(k || ""); }).filter(function (k, i, a) { return ["add", "subscribe", "message", "block", "favorite", "group"].indexOf(k) >= 0 && a.indexOf(k) === i; }).slice(0, 6);
   } catch (e) { out.buttons_order = []; }
   out.reveal_sections = [];
   try {
@@ -6563,6 +6961,28 @@ var PAGE_FORMATS = [
   { id: "streamer", name: "Streamer", icon: "🎮", desc: "Your page as a streamer — your live stream first, chat right under it, follow buttons ready." }
 ];
 var PAGE_FORMAT_IDS = ["social", "seller", "website", "blog", "musician", "merchant", "creator", "streamer"];
+// Page types (Dec 20, 2026 — Chris): the FIRST question at signup —
+// "What type of page do you want to build?" The type is the page's
+// terms, not just its look: only creator pages may charge to
+// subscribe, and the type can only change once every few months
+// (cooldown enforced server-side in profile.js). Picking a type at
+// signup also drops in the matching page format as the starter
+// arrangement (shop → seller format, creator → creator, social →
+// social). Every type gets the same inbox and the standard four
+// buttons; the type never takes features away from the basics.
+var PAGE_TYPES = [
+  { id: "social", name: "Social page", icon: "👥", desc: "Here to hang out — shop, read the news, chat with friends, and follow people. The friendly default." },
+  { id: "creator", name: "Creator page", icon: "🎬", desc: "You post content and take subscribers. Subscribing is free unless YOU set a fee — your page, your terms." },
+  { id: "shop", name: "Shop page", icon: "🛒", desc: "Here to sell — your listings up front, and customers can always reach your inbox." },
+];
+var PAGE_TYPE_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
+function pageTypeOf(th) { var t = th && th.page_type; return PAGE_TYPES.some(function (x) { return x.id === t; }) ? t : ""; }
+function pageTypeLock(th) {
+  var setAt = (th && Number(th.page_type_set_at)) || 0;
+  if (!pageTypeOf(th) || !setAt) return { locked: false, until: 0 };
+  var until = setAt + PAGE_TYPE_COOLDOWN_MS;
+  return Date.now() < until ? { locked: true, until: until } : { locked: false, until: 0 };
+}
 function pageFormatFor(th, p) {
   var f = th && th.page_format;
   if (PAGE_FORMAT_IDS.indexOf(f) >= 0) return f;
@@ -6647,6 +7067,52 @@ function headerLayoutHTML(th) {
     '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">Where your picture and name sit at the top of your page. Your name font, colour, and glow live in “Name &amp; display”.</p>';
 }
 
+
+// ---------- Page type (Dec 20, 2026 — Chris) ----------
+// The signup front door: "What type of page do you want to build?"
+// The pick rides the form as page_type_pick; the server stamps it
+// into the theme and enforces the once-every-few-months change
+// cooldown (profile.js). The editor control below is the same pick
+// with the cooldown shown honestly.
+function pageTypePillsHTML(cur, locked) {
+  return PAGE_TYPES.map(function (t) {
+    var isCur = cur === t.id;
+    var dis = locked && !isCur;
+    return '<button type="button" class="dwc-pill dwc-pagetype-pill' + (isCur ? " active" : "") + '" data-pagetype="' + t.id + '"' + (dis ? " disabled" : "") + ' onclick="DWC.pickPageType(this)">' + t.icon + " " + t.name + (dis ? " 🔒" : "") + "</button>";
+  }).join("");
+}
+function pageTypeSignupHTML(p) {
+  var th = p ? parseThemeClient(p.profile_theme) : {};
+  var cur = pageTypeOf(th);
+  if (p && cur) {
+    // Went Back after the account saved: the type is shown, not
+    // picked — changes live in Edit Profile, under the same rule.
+    var lock = pageTypeLock(th);
+    var def = PAGE_TYPES.filter(function (t) { return t.id === cur; })[0];
+    return '<div class="dwc-pagetype-pick"><h4 style="margin:0 0 6px">🏠 Your page type</h4>' +
+      '<p style="margin:0 0 4px"><strong>' + def.icon + " " + esc(def.name) + '</strong></p>' +
+      '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">' + (lock.locked ? "Page type can be changed again after " + new Date(lock.until).toLocaleDateString() + " — in Edit Profile." : "You can change it in Edit Profile.") + '</p>' +
+      '<input type="hidden" name="page_type_pick" value="' + cur + '"></div>';
+  }
+  var pick = cur || "social";
+  var curDef = PAGE_TYPES.filter(function (t) { return t.id === pick; })[0];
+  return '<div class="dwc-pagetype-pick"><h4 style="margin:0 0 6px">🏠 What type of page do you want to build?</h4>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Pick one to start — your page is set up with the right pieces for it. You can change type later, but only once every few months, so nobody can flip types to dodge the rules.</p>' +
+    '<div class="dwc-presets" role="group" aria-label="Page type">' + pageTypePillsHTML(pick, false) + "</div>" +
+    '<p id="dwc-pagetype-desc" style="margin:6px 0 12px;color:var(--muted);font-size:13px">' + esc(curDef.desc) + "</p>" +
+    '<input type="hidden" name="page_type_pick" value="' + pick + '"></div>';
+}
+function pageTypePickerHTML(p, th) {
+  var cur = pageTypeOf(th) || "social";
+  var lock = pageTypeLock(th);
+  var def = PAGE_TYPES.filter(function (t) { return t.id === cur; })[0];
+  return '<div class="dwc-format-picker" id="dwc-pagetype-picker"><h4 style="margin:0 0 6px">🏠 Page type — what is this page for?</h4>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">The type is your page\'s terms, not just its look: only creator pages may charge to subscribe. Every type gets the same inbox and the standard four buttons.' +
+    (lock.locked ? ' <strong>Your type is locked until ' + new Date(lock.until).toLocaleDateString() + '</strong> — types can only change once every few months, so nobody can flip to dodge terms or confuse subscribers.' : ' Changing type starts a few-months lock before it can change again.') + '</p>' +
+    '<div class="dwc-presets" role="group" aria-label="Page type">' + pageTypePillsHTML(cur, lock.locked) + "</div>" +
+    '<p id="dwc-pagetype-desc" style="margin:6px 0 0;color:var(--muted);font-size:13px">' + esc(def.desc) + "</p>" +
+    '<input type="hidden" name="page_type_pick" value="' + cur + '"></div>';
+}
 
 // ---------- Page format picker (2026-11-23) ----------
 // One click picks what kind of page this is. The hidden input carries
@@ -6801,7 +7267,7 @@ function layoutBotAnswer(text) {
         else missed.push("“" + name + "” — I couldn’t find a link or button with that name");
       });
       if (btnOrder.length) {
-        var allBtns = ["add", "message", "favorite", "group"];
+        var allBtns = ["add", "subscribe", "message", "block", "favorite", "group"];
         var full = btnOrder.concat(allBtns.filter(function (k) { return btnOrder.indexOf(k) < 0; }));
         var hidden = document.getElementById("dwc-buttons-order-value");
         if (!hidden && form) {
@@ -7691,6 +8157,7 @@ function renderView() {
   if (r.name === "orders") return viewOrders(el);
   if (r.name === "payouts") return viewPayouts(el);
   if (r.name === "members") return viewMembers(el);
+  if (r.name === "layouts") return viewLayouts(el);
   if (r.name === "design") return viewDesignEditor(el);
   if (r.name === "member") {
     // #/member/me — the dashboard "My page" button. Resolves to the
@@ -8325,7 +8792,10 @@ async function viewListing(el, listingId) {
 
 // ---------- Tag page ----------
 async function viewTag(el, tag, adult) {
-  if (adult && (!state.profile || !state.profile.age_verified)) {
+  // 18+ signed-in only (Chris, 2026-12-21): a guest following an adult
+  // tag link gets the sign-in prompt, not the 18+ gate note.
+  if (adult && !state.profile) { el.innerHTML = needProfileHTML(); return; }
+  if (adult && !state.profile.age_verified) {
     el.innerHTML = '<div class="note">That tag lives in the 18+ area — verify your age with a photo ID first (Rules &amp; After Dark).</div><p><button type="button" class="btn ghost" onclick="DWC.go(\'rules\')">Rules &amp; After Dark →</button></p>';
     return;
   }
@@ -8776,6 +9246,17 @@ function puckPresetTheme(preset) {
 }
 async function viewDesignEditor(el) {
   if (!state.profile) { el.innerHTML = needProfileHTML(); return; }
+  // (Dec 20, 2026 — Chris) Designer is operator-only. A member who
+  // follows an old link here gets the simple path explained, and the
+  // Puck bundle never even loads for them. Hidden, not deleted —
+  // their saved blocks are untouched.
+  if (!isTeamProfile(state.profile)) {
+    el.innerHTML = '<section class="card"><h2 style="margin-top:0">🎨 Designing your page</h2>' +
+      '<p>The drag-and-drop designer is switched off — it was making things complicated. Your page is edited the simple way instead:</p>' +
+      '<p>Pick a layout, choose your look, write your words, and hit Save — all in Edit Profile.</p>' +
+      '<p><button type="button" class="btn" onclick="DWC.editProfile()">✏️ Edit profile</button> <button type="button" class="btn ghost" onclick="DWC.go(\'layouts\')">🎨 Layout Library</button></p></section>';
+    return;
+  }
   // The Edit Profile form must not render above the editor.
   state.editingProfile = false;
   // Re-fetch the profile first (v3.20 pattern, same as editProfile) —
@@ -9335,6 +9816,13 @@ function badgeByKeyClient(key) {
 // head). badges is the author's DISPLAY badges from the API (1–2 max).
 function achBadgeIconsHTML(badges) {
   if (!badges || !badges.length) return "";
+  // 18+ signed-in only (Chris, 2026-12-21): the 🔞 Adult Approved
+  // badge never renders for guests — signed-in members see it exactly
+  // as before. (The server sends the same display badges to everyone;
+  // this is the guest-side filter, same state.profile pattern as the
+  // nav gating.)
+  if (!state.profile) badges = badges.filter(function (b) { return b.key !== "badge:adult-approved"; });
+  if (!badges.length) return "";
   return " " + badges.slice(0, 2).map(function (b) {
     var full = badgeByKeyClient(b.key) || b;
     return '<span class="dwc-ach-badge" title="' + esc(full.label || b.key) + '">' + esc(full.icon || "🏅") + "</span>";
@@ -9511,27 +9999,32 @@ function dividerHTML(id, color) {
 // Default header (two-box editor §5, 2026-11-23) — the Rare Candy Reserve
 // header every profile gets until the member uploads a banner. The banner
 // image is a wide crop of the candy print (no baked-in text — the name is
-// real HTML text over it). The scarab uses the optimized still (92 KB),
-// never the 2.2 MB GIF, as a decorative mark.
+// real HTML text over it). Dec 20, 2026 (Chris): the old corner-mark
+// picture (images/vita-nova-scarab-still.png) is OUT of the header — the
+// file actually contains a personal lantern photo, and the header was
+// stretching it across the whole banner. Chris then asked for the header
+// itself to be simpler: a plain vaporwave background (images/rcr-header-
+// vapor.jpg) that just says RARE CANDY RESERVE — site branding only, no
+// username inside the banner (the member's name lives in the page head
+// under it), nothing personal, nothing busy.
 function defaultHeaderHTML(m, th) {
   var big = th && th.cover_size === "big";
   return '<div class="dwc-banner dwc-banner-default' + (big ? " dwc-banner-cover" : "") + '">' +
-    '<img src="images/rcr-header-default.jpg" alt="Rare Candy Reserve" style="object-position:center 38%" onload="DWC.bannerFit(this)">' +
+    '<img src="images/rcr-header-vapor.jpg" alt="Rare Candy Reserve" style="object-position:center 38%" onload="DWC.bannerFit(this)">' +
     '<div class="dwc-header-overlay"><img class="dwc-header-logo" src="images/crystal-candy.svg" alt="Rare Candy Reserve">' +
     '<span class="dwc-header-name">RARE CANDY RESERVE</span>' +
     '<span class="dwc-header-tag">A place to grow, learn, build, bank, chill, and all in between.</span>' +
-    '<span class="dwc-header-user">@' + esc(m ? m.username : "") + '</span>' +
-    '<img class="dwc-header-vnr" src="images/vita-nova-scarab-still.png" alt="Vita Nova" loading="lazy"></div></div>';
+    '</div></div>';
 }
 // Header source text (two-box editor §5.3) — the exact header HTML the
 // site will render, generated from the stored fields. The member edits it;
 // on blur the first <img src> is parsed back into the banner flow.
 function headerSourceHTML(p, th) {
-  var src = (p && p.banner_url) ? p.banner_url : ((th && th.header_use_default === false) ? "Insert image url here" : "/images/rcr-header-default.jpg");
+  var src = (p && p.banner_url) ? p.banner_url : ((th && th.header_use_default === false) ? "Insert image url here" : "/images/rcr-header-vapor.jpg");
   return "<!-- HEADER — this is the top of your page. Change the picture by\n" +
     "     replacing the link inside src=\u201c…\u201d below, or use the Upload / URL\n" +
-    "     boxes underneath. The logo (top-left), your name, the tagline and\n" +
-    "     the little scarab stay where they are unless you move them. -->\n" +
+    "     boxes underneath. The logo (top-left), your name and the tagline\n" +
+    "     stay where they are unless you move them. -->\n" +
     '<header class="dwc-page-header">\n' +
     '  <img src="' + src + '" alt="Cover photo">\n' +
     "  <!-- ^^^ Replace \u201cInsert image url here\u201d with your picture link,\n" +
@@ -9539,7 +10032,6 @@ function headerSourceHTML(p, th) {
     '  <img class="dwc-header-logo" src="images/crystal-candy.svg" alt="Rare Candy Reserve">\n' +
     "  <h2>RARE CANDY RESERVE</h2>\n" +
     "  <p>A place to grow, learn, build, bank, chill, and all in between.</p>\n" +
-    '  <img class="dwc-header-vnr" src="images/vita-nova-scarab-still.png" alt="Vita Nova">\n' +
     "</header>";
 }
 function websiteBannerHTML(m, mth) {
@@ -9713,10 +10205,18 @@ async function viewMemberBySlug(el, slug) {
 // these four and was not moved.
 var ACTION_BUTTON_DEFS = [
   { key: "add", icon: "➕", label: "Add me", friendIcon: "💔", friendLabel: "Unfriend" },
+  { key: "subscribe", icon: "🔔", label: "Subscribe", onIcon: "✓", onLabel: "Subscribed" },
   { key: "message", icon: "💬", label: "Message me" },
+  { key: "block", icon: "🚫", label: "Block", onLabel: "Blocked" },
   { key: "favorite", icon: "☆", label: "Add to Favorites", favIcon: "★", favLabel: "Favorited" },
   { key: "group", icon: "👥", label: "Add to group" },
 ];
+// The standard four (Dec 20, 2026 — Chris): every page starts with
+// Add me · Subscribe · Message · Block in the MySpace four-button
+// format. Favorite and Add to group stay available — a member can
+// add them in Edit Profile > Buttons — but they are not in the
+// standard set a page opens with.
+var ACTION_BUTTON_CORE = ["add", "subscribe", "message", "block"];
 function actionButtonStyle(pb, key) {
   if (!pb || !pb.buttons || !pb.buttons[key]) return "";
   var b = pb.buttons[key];
@@ -9767,6 +10267,30 @@ function actionButtonHTML(m, preview, th, key, ctx) {
     return '<button type="button" class="btn small" data-action-btn="message"' + ctx.dis + ' onclick="DWC.imMember(' + m.id + ", '" + ctx.uname + "')\"" + actionButtonStyle(ctx.pb, "message") + ">" +
       def.icon + " " + esc(actionButtonLabel(ctx.pb, "message", def.label)) + "</button>";
   }
+  if (key === "subscribe") {
+    // (Dec 20, 2026 — Chris) Subscribe is the follow switch — free by
+    // default, always. If the page's owner set a subscription fee +
+    // link on their own page, the button carries the price and takes
+    // the creator path (same as the shop-card Subscribe); the terms
+    // are the owner's, set on their page, never forced by the site.
+    // Only creator pages may charge to subscribe (Dec 20, 2026);
+    // a page with no type picked yet keeps the legacy behaviour.
+    var feeType = pageTypeOf(th);
+    var fee = (feeType === "" || feeType === "creator") ? (parseFloat((th && th.subscribe_fee) || 0) || 0) : 0;
+    var payLink = (th && (th.subscribe_paypal_url || th.subscribe_stripe_url)) || "";
+    if (fee > 0 && payLink) {
+      return '<a class="btn small" data-action-btn="subscribe" href="' + esc(payLink) + '" target="_blank" rel="noopener">' + def.icon + " " + esc(actionButtonLabel(ctx.pb, "subscribe", def.label)) + " — $" + fee + "/month ↗</a>";
+    }
+    if (fee > 0) {
+      return '<button type="button" class="btn small" data-action-btn="subscribe"' + ctx.dis + ' onclick="DWC.messageSeller(' + m.id + ", '" + ctx.uname + "', null)\"" + actionButtonStyle(ctx.pb, "subscribe") + ">" + def.icon + " " + esc(actionButtonLabel(ctx.pb, "subscribe", def.label)) + " — $" + fee + "/month</button>";
+    }
+    return '<button type="button" class="btn small" data-action-btn="subscribe"' + ctx.dis + ' onclick="DWC.toggleFollow(' + m.id + ')"' + actionButtonStyle(ctx.pb, "subscribe") + ">" +
+      (ctx.isFollowing ? def.onIcon : def.icon) + " " + esc(actionButtonLabel(ctx.pb, "subscribe", ctx.isFollowing ? def.onLabel : def.label)) + "</button>";
+  }
+  if (key === "block") {
+    return '<button type="button" class="btn small" data-action-btn="block"' + ctx.dis + ' onclick="DWC.toggleBlockPanel(' + m.id + ')"' + actionButtonStyle(ctx.pb, "block") + ">" +
+      def.icon + " " + esc(actionButtonLabel(ctx.pb, "block", ctx.isBlocked ? def.onLabel : def.label)) + "</button>";
+  }
   if (key === "favorite") {
     return '<button type="button" class="btn small' + (ctx.isFav ? " dwc-fav-on" : "") + '" data-action-btn="favorite"' + ctx.dis + ' onclick="DWC.toggleFavorite(' + m.id + ')"' + actionButtonStyle(ctx.pb, "favorite") + ">" +
       '<span class="dwc-fav-star' + (ctx.isFav ? " on" : "") + '">' + (ctx.isFav ? def.favIcon : def.icon) + "</span> " +
@@ -9795,19 +10319,21 @@ function actionButtonsHTML(m, preview, th) {
   // professional-mode Message button is separate and always shows.
   var th2 = th || parseThemeClient(m.profile_theme);
   var visSet = th2.buttons_visible;
-  var showBtn = function (k) { return !visSet || visSet.indexOf(k) >= 0; };
+  // No saved pick = the standard four (Dec 20, 2026). A member who
+  // saved their own set in Edit Profile > Buttons keeps exactly it.
+  var showBtn = function (k) { return visSet ? visSet.indexOf(k) >= 0 : ACTION_BUTTON_CORE.indexOf(k) >= 0; };
   // Preview mode (your own page): buttons are disabled so you can't
   // friend/message yourself — they only show how visitors see them.
   var dis = preview ? " disabled" : "";
   var html = (preview ? '<p style="color:var(--muted);font-size:13px;margin:0 0 8px">👀 Preview — this is what visitors see on your page.</p>' : "");
   var body = '<div id="dwc-action-buttons" class="' + blockClass + '"' + blockStyle + ">";
-  var order = ["add", "message", "favorite", "group"];
+  var order = ["add", "subscribe", "message", "block", "favorite", "group"];
   var saved = th2.buttons_order;
   if (Array.isArray(saved) && saved.length) {
     var known = saved.filter(function (k) { return order.indexOf(k) >= 0; });
     if (known.length) order = known.concat(order.filter(function (k) { return known.indexOf(k) < 0; }));
   }
-  var ctx = { isFriend: isFriend, isFav: isFav, uname: uname, dis: dis, pb: pb, showBtn: showBtn };
+  var ctx = { isFriend: isFriend, isFav: isFav, isFollowing: !!m.is_following, isBlocked: !!m.is_blocked, uname: uname, dis: dis, pb: pb, showBtn: showBtn };
   var anyBtn = false;
   order.forEach(function (key) {
     var h = actionButtonHTML(m, preview, th2, key, ctx);
@@ -9925,17 +10451,17 @@ function gbFrameColors(th) {
 // comments + heart). GB/GBA frames render a handheld around the
 // picture instead of a round ring.
 // No profile picture (never set, or the pfp photo was deleted): the
-// Vicinova placeholder avatar (2026-11-23) — the ONE fallback
-// everywhere a member has no photo: the Vicinova symbol itself
-// (images/heart-rise-official.webp), just the image. Chris's call:
-// the RCR mark placeholder is out; the Vicinova symbol is the
-// default picture now. It replaces the Vita Nova logo in the big
-// picture slot and the 🍬 emoji span in lists, and fills the spots
-// that used to render nothing at all. .dwc-avatar-none /
+// Placeholder avatar — the ONE fallback everywhere a member has
+// no photo yet. Dec 20, 2026 (Chris): the "Hang in there, baby!"
+// work-poster kitten — a stereotypical motivational poster as the
+// base profile picture, because a page wearing it is visibly a
+// work in progress, and that's the joke. It replaces the balloon
+// placeholder in the big picture slot and in lists, and fills the
+// spots that used to render nothing at all. .dwc-avatar-none /
 // .dwc-avatar-logo CSS stays as a safety net. cls is the extra size
 // class ("" / " dwc-avatar-sm" / " dwc-avatar-big"); style is an
 // optional inline style (the 36px lists).
-var RCR_AVATAR_SRC = "images/heart-rise-balloon.webp";
+var RCR_AVATAR_SRC = "images/hang-in-there.jpg";
 // Avatar fit/shape (Dec 18) — the base .dwc-avatar CSS shows the WHOLE
 // picture (contain, no cropping). A member can opt back into fill-crop
 // (avatar_fit "cover") and/or a square frame for logos (avatar_shape
@@ -9949,14 +10475,14 @@ function avatarFitCls(th) {
   return c;
 }
 function rcrAvatarHTML(cls, style) {
-  return '<img class="dwc-avatar' + (cls || "") + '" src="' + RCR_AVATAR_SRC + '" alt="Rare Candy Reserve — upload a new profile picture"' + (style ? ' style="' + style + '"' : "") + ">";
+  return '<img class="dwc-avatar' + (cls || "") + '" src="' + RCR_AVATAR_SRC + '" alt="Hang in there — this could be you. Upload your own profile picture"' + (style ? ' style="' + style + '"' : "") + ">";
 }
 // The RCR placeholder fills the avatar slot, and the owner sees "Upload
 // a new pfp" under it. No photo is ever auto-promoted to pfp — the member
 // picks another uploaded picture and sets it as their pfp.
 function avatarSlotHTML(inner, m) {
   if (!m || m.avatar_url || !m.is_mine) return inner;
-  return '<span class="dwc-avatar-slot">' + inner + '<span class="dwc-avatar-placeholder-note">Upload a new pfp</span></span>';
+  return '<span class="dwc-avatar-slot">' + inner + '<span class="dwc-avatar-placeholder-note">This could be you — upload your picture</span></span>';
 }
 function picAvatarHTML(m, th) {
   var frame = (th && th.pic_frame) || "none";
@@ -10008,7 +10534,7 @@ function profileHeadInnerHTML(m, th) {
 function profileNavRowHTML(m) {
   return '<div class="dwc-actions" style="margin-top:14px">' +
     (m.is_mine
-      ? '<button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="designOpenEditor()">🎨 Design my page</button> <button type="button" class="btn ghost small" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
+      ? '<button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button>' + (isTeamProfile(m) ? ' <button type="button" class="btn ghost small" onclick="designOpenEditor()">🎨 Design my page</button>' : "") + ' <button type="button" class="btn ghost small" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
       : "") +
     '<button type="button" class="btn ghost small" onclick="DWC.go(\'members\')">← All members</button>' +
     "</div>";
@@ -10445,6 +10971,14 @@ async function viewMember(el, memberId, previewOp) {
   // Age gate (v3.9): an adult creator's page is 18+ only. Unverified
   // viewers get the gate, not the profile — no details leak through.
   if (data && data.gated) {
+    // 18+ signed-in only (Chris, 2026-12-21): guests get the plain
+    // sign-in prompt, never the 18+ gate card. Signed-in members who
+    // aren't age-verified keep the gate below, unchanged.
+    if (!state.profile) {
+      el.innerHTML = needProfileHTML();
+      if (window.RCRloader) window.RCRloader.hide();
+      return;
+    }
     el.innerHTML = '<div class="card"><h2 style="margin-top:0">🔞 This page is 18+</h2>' +
       '<p>@' + esc(data.username || "This member") + ' posts adult content, so this page is only for members who have verified their age with a photo ID.</p>' +
       '<p>🔒 <strong>Your ID is safe here.</strong> It goes into a private vault for Chris to check, and it is permanently deleted the moment he approves or rejects it. Nothing is stored — no photo, no ID number, no birthdate.</p>' +
@@ -12095,7 +12629,7 @@ function viewRules(el) {
     '<section class="card"><h2 style="margin-top:0">The deal — in plain language</h2><p style="text-align:center;font-weight:900;color:var(--green);letter-spacing:.14em">LIST IT FREE, SELL IT FAIR</p><ul class="dwc-rules-list">' +
     "<li><strong>This is a general marketplace and community — not just cards.</strong> Buy and sell anything legal: cards and collectibles, plants, video games, tech, figures, custom work, and more. One free account is your buyer <em>and</em> seller account in one.</li>" +
     "<li><strong>Listing is always free.</strong> When something sells, a fair 6% cut goes to Rare Candy Reserve to keep the street running — every listing shows the exact split before you post. Payments go directly between buyer and seller; the app never holds your money.</li>" +
-    "<li><strong>You can sell any content — adult content included — IF you prove your age first.</strong> Regular stuff never needs age proof: join, post, buy, and sell with just the signup checks. Adult content and the 18+ area are the only places age verification is asked — and there it takes a <strong>real photo ID check</strong> (see the Age Verification Notice in the After Dark panel below). <strong>A typed birthday alone is never enough.</strong></li>" +
+    "<li><strong>You can sell any content — adult content included — IF you prove your age first.</strong> Regular stuff never needs age proof: join, post, buy, and sell with just the signup checks. Adult content and the 18+ area are the only places age verification is asked — and there it takes a <strong>real photo ID check</strong>" + (state.profile ? " (see the Age Verification Notice in the After Dark panel below)" : "") + ". <strong>A typed birthday alone is never enough.</strong></li>" +
     "<li><strong>Two forums, both with tags.</strong> The general forum is for any topic — gaming, music, plants, tech, life — and every post gets tags; each tag has its own page collecting its posts. The 18+ forum is its twin for adult topics, verified members only, with its own tags and tag pages. Adult content never shows up in the general forum, its tag pages, or the front page.</li>" +
     "<li><strong>Hearts only.</strong> The only reaction anywhere here is a heart — on posts and on comments. There is no downvote, no thumbs-down, no dislike. Heart it or don’t.</li>" +
     "<li><strong>Your post, your call on comments.</strong> Whoever wrote a post can turn its comments off (and back on) any time from the post itself. Existing comments stay visible; new ones pause.</li>" +
@@ -12114,12 +12648,17 @@ function viewRules(el) {
     "<li><strong>Chat:</strong> guests are auto-censored, always. Members chat under their own name uncensored — and own what they say.</li>" +
     "<li><strong>Payments &amp; shipping:</strong> card sales are collected through Square (minus the 6% street cut) and paid out to sellers manually; PayPal / Cash App in private chat also work. Every purchase lands in the buyer’s <strong>My Orders</strong> with the order status; when the seller ships, they add the carrier + tracking number there and the buyer can follow the whole timeline from My Orders (plus a link to the carrier’s tracking page). Sellers: your payout history lives under <strong>Payouts</strong>, and you can download it as a CSV. The wallet balance there is for older/manual sales only — card sales never touch it. Shipping-label creation through Shippo or a similar service is planned and will be labeled clearly when it actually works — it is not live yet.</li></ul>" +
     OFFSITE_ADVISORY_HTML + THEFT_NOTICE_HTML + "</section>" +
+    // 18+ signed-in only (Chris, 2026-12-21): the whole After Dark
+    // panel — heading, Age Verification Notice, and the age block —
+    // renders ONLY for signed-in members. Guests see the street rules
+    // and nothing of the 18+ area.
+    (state.profile ?
     '<section class="card"><h2 style="margin-top:0">🌙 Adult content &amp; the 18+ area — how age verification works</h2>' +
     "<p>The deal is simple: <strong>you can sell any content, adult or otherwise, if you prove your age.</strong> Adult discussion lives in the <strong>🌙 After Dark 18+</strong> forum inside this app, and adult selling lives in the After Dark market — entering any 18+ area asks for age verification first. Everything else on the street never asks.</p>" +
     "<p><strong>How the check works:</strong> you upload a clear photo of your government-issued photo ID (driver’s license, state ID, or passport). Chris — the operator — reviews it himself: that it’s a genuine-looking government ID, that the date of birth on it shows 18 or older, and that it matches the name and date of birth on your account. <strong>A typed birthday or an “I’m 18” checkbox alone never verifies anyone.</strong> Until the check passes, there is no adult access — no entering the 18+ forum, no adult selling. Your ID photo is permanently deleted the moment Chris approves or rejects it — nothing is stored.</p>" +
     AGE_NOTICE_HTML + AGE_REVIEW_NOTE +
-    '<div id="dwc-age-block"></div></section>';
-  renderAgeBlock();
+    '<div id="dwc-age-block"></div></section>' : "");
+  if (state.profile) renderAgeBlock();
 }
 
 // ---------- Age verification block (used in Rules + Adult) ----------
@@ -13710,6 +14249,8 @@ window.DWC = {
       if (String(fd.get("theme_topfriends_side") || "") === "left") theme.topfriends_side = "left";
       var feedPriv = String(fd.get("theme_feed_privacy") || "");
       if (["friends", "private"].indexOf(feedPriv) >= 0) theme.feed_privacy = feedPriv;
+      var dmWho = String(fd.get("theme_dm_who") || "");
+      if (["circles", "friends"].indexOf(dmWho) >= 0) theme.dm_who = dmWho; else delete theme.dm_who;
       var divId = String(fd.get("theme_divider") || "");
       if (DIVIDERS[divId]) theme.divider = divId;
       var divCol = hexOk(fd.get("theme_divider_color"));
@@ -13794,7 +14335,7 @@ window.DWC = {
       // a signup form has no such boxes and must not set it at all.
       var visBoxes = form.querySelectorAll('input[name="theme_buttons_visible"]');
       var visChecked = fd.getAll ? fd.getAll("theme_buttons_visible") : [];
-      if (visBoxes.length) theme.buttons_visible = visChecked.map(function (k) { return String(k || ""); }).filter(function (k) { return ["add", "message", "favorite", "group", "subscribe"].indexOf(k) >= 0; });
+      if (visBoxes.length) theme.buttons_visible = visChecked.map(function (k) { return String(k || ""); }).filter(function (k) { return ["add", "subscribe", "message", "block", "favorite", "group"].indexOf(k) >= 0; });
       var proSide = String(fd.get("theme_pro_button_side") || "");
       if (proSide === "center" || proSide === "right") theme.pro_button_side = proSide;
       var proCol = String(fd.get("theme_pro_button_color") || "").trim();
@@ -13958,7 +14499,7 @@ window.DWC = {
       var modeEl = form.querySelector('input[name="pb_mode"]:checked');
       if (modeEl && modeEl.value === "image") pb.mode = "image";
       pb.image_url = String(fd.get("pb_image_url") || "").trim().slice(0, 500);
-      ["add", "message", "favorite", "group"].forEach(function (key) {
+      ["add", "subscribe", "message", "block", "favorite", "group"].forEach(function (key) {
         var label = String(fd.get("pb_label_" + key) || "").trim().slice(0, 30);
         // Plain colours (two-box editor §14): picking a colour applies
         // it — no "use" checkbox. A swatch left at its default does not
@@ -13973,6 +14514,11 @@ window.DWC = {
       });
       body.profile_buttons = JSON.stringify(pb);
     }
+    // Page type pick (Dec 20, 2026) — carried as its own field; the
+    // server stamps it into the theme and enforces the change
+    // cooldown there (see profile.js).
+    var ptPick = String(fd.get("page_type_pick") || "");
+    if (["social", "creator", "shop"].indexOf(ptPick) >= 0) body.page_type = ptPick;
     var slugEl = form.querySelector('input[name="page_slug"]');
     if (slugEl && !slugEl.disabled) {
       body.page_slug = String(fd.get("page_slug") || "").trim();
@@ -15910,6 +16456,19 @@ window.DWC = {
   // stays fixed on purpose: re-rendering or moving form sections on
   // click would lose unsaved edits, and every section is already one
   // tap away on its accordion header.
+  pickPageType: function (btn) {
+    var id = btn.getAttribute("data-pagetype");
+    var form = btn.closest("form");
+    if (!form || !id) return;
+    form.querySelectorAll(".dwc-pagetype-pill").forEach(function (b) { b.classList.toggle("active", b === btn); });
+    var hidden = form.querySelector('[name="page_type_pick"]');
+    if (hidden) hidden.value = id;
+    var def = PAGE_TYPES.filter(function (t) { return t.id === id; })[0];
+    var desc = form.querySelector("#dwc-pagetype-desc");
+    if (desc && def) desc.textContent = def.desc;
+    DWC.profileFormDirty();
+    DWC.refreshLayoutPreviewSoon();
+  },
   applyPageFormat: function (id) {
     if (PAGE_FORMAT_IDS.indexOf(id) < 0) return;
     var form = document.querySelector("#dwc-account form");
@@ -16087,8 +16646,8 @@ window.DWC = {
   // Style ideas (Dec 5, Chris's showcase idea): show the member's
   // page wearing a real Layout Store look, rendered through
   // renderMemberPage — the same renderer as the live page, never a
-  // mockup. The preview is exactly what storeApply would save (same
-  // merged theme, same CSS, same preset id), merged over the LIVE
+  // mockup. The preview is exactly what applying the look stages
+  // (same merged theme, same CSS, same preset id), merged over the LIVE
   // draft theme so unsaved edits show too. The host lives outside the
   // profile <form> (a render() sibling) because the rendered page
   // carries its own forms. Cleanup mirrors closePagePreview: the
@@ -16112,7 +16671,7 @@ window.DWC = {
     host.innerHTML =
       '<section class="card" style="border:2px solid var(--cyan,#00e5ff)">' +
       '<h3 style="margin-top:0">👀 Your page wearing “' + esc(item.name) + '”</h3>' +
-      '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">' + esc(item.desc || "") + (item.conflict ? ' <strong>Heads up:</strong> ' + esc(item.conflict) : "") + ' This preview includes any unsaved edits in the form above. Free — no Lucre.</p>' +
+      '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">' + esc(item.desc || "") + (item.conflict ? ' <strong>Heads up:</strong> ' + esc(item.conflict) : "") + ' This preview includes any unsaved edits in the form above.' + (item.price > 0 ? ' Costs ' + item.price + ' Lucre — charged only if you save it.' : ' Free — no Lucre.') + '</p>' +
       '<p style="margin:0 0 10px"><button type="button" class="btn" onclick="DWC.useStyleIdea(\'' + item.id + '\')">✓ Use this look</button> <button type="button" class="btn ghost" onclick="DWC.closeStylePreview()">Close preview</button></p>' +
       '<div id="dwc-style-preview-page"></div></section>';
     var page = $("dwc-style-preview-page");
@@ -16136,24 +16695,14 @@ window.DWC = {
     if (state._styleViewingMember !== undefined) { state.viewingMember = state._styleViewingMember || null; state._styleViewingMember = undefined; }
   },
   useStyleIdea: function (id) {
-    var form = document.querySelector("#dwc-account form");
-    var note = $("dwc-unsaved-note");
-    var dirty = !!(note && !note.hidden);
-    if (dirty && form) {
-      // Unsaved edits would be lost: storeApply re-renders from the
-      // saved profile. Save first; apply only if the save stuck (a
-      // good save hides the unsaved note via profileFormClean, and a
-      // failed save already shows its error in the form).
-      DWC.saveProfile(form).then(function () {
-        var n = $("dwc-unsaved-note");
-        var stillDirty = !!(n && !n.hidden);
-        if (!stillDirty) { DWC.closeStylePreview(); DWC.storeApply(id); }
-        else setNotice("Your edits didn’t save — fix the error in the form, then try the look again.");
-      });
-      return;
-    }
+    // (Dec 20, 2026 — Chris) Applying a look must NEVER force a save.
+    // It stages the look in this form exactly like Try does; the
+    // member hits Save profile only if they want to keep it, and a
+    // priced look is bought at that save, not before. The old flow
+    // saved the whole form first and then saved again through
+    // storeApply — both forced saves are gone.
     DWC.closeStylePreview();
-    DWC.storeApply(id);
+    DWC.storeTry(id);
   },
   // (Dec 5 fix #7) the preview is read-only on purpose: the only way
   // out is Back to editing (or tap anywhere else). A Save button sat
@@ -16795,6 +17344,7 @@ window.DWC = {
     setVal("theme_topfriends_count", th.topfriends_count);
     setVal("theme_topfriends_side", th.topfriends_side || "");
     setVal("theme_feed_privacy", th.feed_privacy || "public");
+    setVal("theme_dm_who", th.dm_who || "everyone");
     setVal("theme_divider", th.divider || "");
     setVal("theme_divider_color", th.divider_color || "#9a9ab0");
     setVal("theme_video_url", th.video_url || "");
@@ -16836,7 +17386,7 @@ window.DWC = {
     var ga = function (n) { return fd.getAll ? fd.getAll(n) : []; };
     return {
       topfriends_count: g("theme_topfriends_count"), topfriends_side: g("theme_topfriends_side"),
-      feed_privacy: g("theme_feed_privacy"), divider: g("theme_divider"), divider_color: g("theme_divider_color"),
+      feed_privacy: g("theme_feed_privacy"), dm_who: g("theme_dm_who"), divider: g("theme_divider"), divider_color: g("theme_divider_color"),
       video_url: g("theme_video_url"), video_file_url: g("theme_video_file_url"), video_size: g("theme_video_size"),
       video_align: g("theme_video_align"), gif_block_url: g("theme_gif_block_url"),
       gif_block_position: g("theme_gif_block_position"), gif_block_size: g("theme_gif_block_size"),
@@ -16858,6 +17408,7 @@ window.DWC = {
     setVal("theme_topfriends_count", keep.topfriends_count);
     setVal("theme_topfriends_side", keep.topfriends_side);
     setVal("theme_feed_privacy", keep.feed_privacy);
+    setVal("theme_dm_who", keep.dm_who);
     setVal("theme_divider", keep.divider);
     setVal("theme_divider_color", keep.divider_color);
     setVal("theme_video_url", keep.video_url);
@@ -17801,6 +18352,8 @@ window.DWC = {
     th.topfriends_side = (get("theme_topfriends_side") === "left") ? "left" : "";
     var feedPriv2 = get("theme_feed_privacy");
     th.feed_privacy = ["public", "friends", "private"].indexOf(feedPriv2) >= 0 ? feedPriv2 : "public";
+    var dmWho2 = get("theme_dm_who");
+    th.dm_who = ["circles", "friends"].indexOf(dmWho2) >= 0 ? dmWho2 : "everyone";
     var divId2 = get("theme_divider");
     th.divider = DIVIDERS[divId2] ? divId2 : "";
     th.divider_color = hexOk(get("theme_divider_color"));
@@ -18051,7 +18604,7 @@ window.DWC = {
     var pbModeEl = form.querySelector('input[name="pb_mode"]:checked');
     if (pbModeEl && pbModeEl.value === "image") pbPrev.mode = "image";
     pbPrev.image_url = get("pb_image_url").trim().slice(0, 500);
-    ["add", "message", "favorite", "group"].forEach(function (key) {
+    ["add", "subscribe", "message", "block", "favorite", "group"].forEach(function (key) {
       var pbLabel = get("pb_label_" + key).trim().slice(0, 30);
       var pbBgRaw = get("pb_bg_" + key).trim();
       var pbBg = /^#[0-9a-fA-F]{6}$/.test(pbBgRaw) && pbBgRaw.toLowerCase() !== "#141424" ? pbBgRaw : "";
@@ -18530,6 +19083,22 @@ window.DWC = {
     if (!data || !data.ok) { setNotice((data && data.error) || "Couldn't update that favorite."); return; }
     m.is_favorite = !!data.is_favorite;
     setNotice(data.is_favorite ? "⭐ Favorited — they're starred now." : "Star removed.");
+    await refreshActionButtons(id);
+  },
+  // Subscribe — the follow switch (Dec 20, 2026, the Facebook
+  // model): separate from friendship. Friends are a connection;
+  // subscribing is how their posts and updates reach you. Free —
+  // paid pages take the creator path in the button itself, never
+  // this toggle.
+  toggleFollow: async function (id) {
+    if (!state.profile) { setNotice("Create your account first — subscribing is for members."); DWC.openSignup(); return; }
+    var m = state.viewingMember;
+    if (!m || m.id !== id) return;
+    var action = m.is_following ? "remove" : "add";
+    var data = await apiPost("/follows", { device_id: deviceId(), follow_id: id, action: action });
+    if (!data || !data.ok) { setNotice((data && data.error) || "Couldn't update that subscription."); return; }
+    m.is_following = !!data.is_following;
+    setNotice(data.is_following ? "Subscribed — their posts and updates will reach you now." : "Unsubscribed — their updates won't reach you anymore.");
     await refreshActionButtons(id);
   },
   // Add to group — an inline picker under the buttons listing MY groups
@@ -19041,7 +19610,12 @@ window.DWC = {
     var bannerText = document.getElementById("dwc-try-banner-text");
     if (banner && bannerText) {
       var bgWin = DWC.tryBgWinner(item);
-      bannerText.textContent = "Trying '" + item.name + "' — hit Save to keep it (" + (item.price || 0) + " Lucre) or pick another." + (bgWin ? " Background: " + bgWin + "." : "");
+      var scNote = "";
+      if (item.theme && item.theme.soundscape) {
+        var sc = soundscapeById(item.theme.soundscape);
+        if (sc) scNote = " It comes with '" + sc.name + "' playing on your page — keep it, change it, or turn it off under 'What plays on my page' in this editor. Your choice.";
+      }
+      bannerText.textContent = "You're in the editor with '" + item.name + "' applied — rearrange it, rename things, change any field to make it yours, then hit Save to keep it (" + (item.price || 0) + " Lucre) or pick another." + (bgWin ? " Background: " + bgWin + "." : "") + scNote;
       banner.hidden = false;
     }
     DWC.profileFormDirty();
@@ -19088,50 +19662,27 @@ window.DWC = {
     var sel = document.getElementById("dwc-layout-scroll");
     if (sel && sel.value) DWC.storeTry(sel.value);
   },
+  // Layout Library page (Dec 20, 2026) — kind chips + search box.
+  layoutsSetFilter: function (key) {
+    LIB_FILTER_KEY = key || "all";
+    layoutsApplyFilter();
+  },
+  layoutsSearch: function () { layoutsApplyFilter(); },
   storeApply: async function (id) {
+    // (Dec 20, 2026 — Chris) Apply STAGES the look in Edit Profile —
+    // it does not save it, and it does not buy it. Saving is the
+    // member's choice: hit Save profile to keep the look (a priced,
+    // not-yet-owned look is bought at that save, through saveProfile's
+    // staged-purchase route), or walk away and nothing changes. The
+    // old Apply bought the layout and POSTed /profile on the spot,
+    // forcing the look live with no way to just try it — gone.
     var item = storeItemById(id);
     if (!item || !state.profile || state.storeApplying) return;
     state.storeApplying = id;
     renderPhone();
     try {
-      var owned = storeOwnedIds();
-      if (item.price > 0 && owned.indexOf(id) < 0) {
-        var buy = await apiPost("/lucre", { device_id: deviceId(), action: "purchase", item_id: id });
-        if (!buy || !buy.ok) {
-          setNotice(buy && buy.error ? buy.error : "That purchase didn't go through — try again.");
-          state.storeApplying = null; renderPhone(); return;
-        }
-        state.lucre = state.lucre || { balance: 0, ledger: [], checkin: null, owned: [] };
-        state.lucre.balance = buy.balance;
-        state.lucre.owned = buy.owned || owned.concat([id]);
-      }
-      // Re-fetch first (v3.20) — the merge must start from fresh
-      // saved settings, or a stale in-memory copy can resurrect a
-      // preset the member already turned off.
-      await refreshProfile();
-      var p = state.profile;
-      var merged = storeMergedTheme(item);
-      // A website template turns Website look ON and fills in the
-      // member's name where the template says {{name}}.
-      if (item.website) {
-        merged.custom_page_html = String(merged.custom_page_html || "").split("{{name}}").join(p.username || "Your name");
-      }
-      var data = await apiPost("/profile", {
-        device_id: deviceId(),
-        username: p.username, chat_name: p.chat_name || "", occupation: p.occupation || "",
-        bio: p.bio || "", payout_method: p.payout_method || "", payout_handle: p.payout_handle || "",
-        website_mode: item.website ? true : !!p.website_mode,
-        layout_preset: item.id, layout_css: item.css, profile_theme: JSON.stringify(merged),
-      });
-      if (!data || !data.ok) {
-        setNotice(data && data.error ? data.error : "That layout didn't apply — try again.");
-      } else {
-        await refreshProfile();
-        await loadLucre();
-        state.storePreview = null;
-        setNotice("“" + item.name + "” is live on your page! 🎨");
-        render();
-      }
+      state.storePreview = null;
+      await DWC.storeTry(id);
     } finally {
       state.storeApplying = null;
       if (state.phone.open && state.phone.app === "store") renderPhone();
@@ -19691,6 +20242,51 @@ window.DWC = {
     img.style.maxWidth = "100%";
     img.style.borderRadius = "8px";
     btn.parentNode.replaceChild(img, btn);
+  },
+
+  // Block (Dec 20, 2026) — the fourth standard button. Opens a
+  // small panel under the buttons: Block, Block and report, or
+  // Cancel (or Unblock when already blocked). Blocking rides the
+  // inbox's own block endpoint (member_blocks) — the same block
+  // that stops their DMs — and the report rides its report action,
+  // which lands in the operator's queue.
+  toggleBlockPanel: function (memberId) {
+    if (!state.profile) { setNotice("Create your account first — blocking is for members."); DWC.openSignup(); return; }
+    var panel = document.getElementById("dwc-group-picker");
+    if (!panel) return;
+    if (panel.innerHTML.trim() && panel.getAttribute("data-panel") === "block") { panel.innerHTML = ""; panel.removeAttribute("data-panel"); return; }
+    var m = state.viewingMember;
+    var name = m ? m.username : "them";
+    var blocked = !!(m && m.is_blocked);
+    panel.setAttribute("data-panel", "block");
+    panel.innerHTML = '<div class="dwc-group-picker"><h4 style="margin:0 0 8px">🚫 ' + (blocked ? "You've blocked @" + esc(name) : "Block @" + esc(name) + "?") + '</h4>' +
+      (blocked
+        ? '<p style="color:var(--muted);margin:0 0 8px">They can\'t message you. Unblock if that changes.</p><p style="margin:0"><button type="button" class="btn small" onclick="DWC.unblockMember(' + memberId + ')">Unblock</button> <button type="button" class="btn ghost small" onclick="DWC.toggleBlockPanel(' + memberId + ')">Cancel</button></p>'
+        : '<p style="color:var(--muted);margin:0 0 8px">They won\'t be able to message you. You can unblock them here any time.</p><p style="margin:0"><button type="button" class="btn small" onclick="DWC.blockMember(' + memberId + ', false)">🚫 Block</button> <button type="button" class="btn small" onclick="DWC.blockMember(' + memberId + ', true)">🚩 Block and report</button> <button type="button" class="btn ghost small" onclick="DWC.toggleBlockPanel(' + memberId + ')">Cancel</button></p>') +
+      "</div>";
+  },
+  blockMember: async function (id, withReport) {
+    var data = await apiPost("/direct-messages", { device_id: deviceId(), action: "block", to: id });
+    if (!data || !data.ok) { setNotice((data && data.error) || "Couldn't block them — try again."); return; }
+    if (state.viewingMember && state.viewingMember.id === id) state.viewingMember.is_blocked = true;
+    var reported = false;
+    if (withReport) {
+      var reason = prompt("What happened? One line is enough — it goes to the operator with your block.");
+      if (reason) { await apiPost("/direct-messages", { device_id: deviceId(), action: "report", to: id, reason: reason }); reported = true; }
+    }
+    var panel = document.getElementById("dwc-group-picker");
+    if (panel) { panel.innerHTML = ""; panel.removeAttribute("data-panel"); }
+    setNotice(reported ? "Blocked and reported — Chris reviews every report." : "Blocked — they can't message you now.");
+    await refreshActionButtons(id);
+  },
+  unblockMember: async function (id) {
+    var data = await apiPost("/direct-messages", { device_id: deviceId(), action: "unblock", to: id });
+    if (!data || !data.ok) { setNotice((data && data.error) || "Couldn't unblock them — try again."); return; }
+    if (state.viewingMember && state.viewingMember.id === id) state.viewingMember.is_blocked = false;
+    var panel = document.getElementById("dwc-group-picker");
+    if (panel) { panel.innerHTML = ""; panel.removeAttribute("data-panel"); }
+    setNotice("Unblocked.");
+    await refreshActionButtons(id);
   },
 
   report: async function (type, id) {

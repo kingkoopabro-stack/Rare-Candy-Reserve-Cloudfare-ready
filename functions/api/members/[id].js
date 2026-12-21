@@ -48,6 +48,8 @@ export async function onRequestGet({ env, request, params }) {
   // migration yet just returns the defaults instead of erroring.
   let isFriend = false;
   let isFavorite = false;
+  let isFollowing = false;
+  let isBlocked = false;
   let myGroups = [];
   if (me && me.id !== row.id) {
     try {
@@ -56,6 +58,17 @@ export async function onRequestGet({ env, request, params }) {
       const fav = await db.prepare("SELECT 1 FROM favorites WHERE profile_id = ? AND favorite_id = ? LIMIT 1").bind(me.id, row.id).first();
       isFavorite = !!fav;
     } catch { /* v3.6 tables not there yet — defaults stand */ }
+    // Subscribe (follow) + block state for the four-button row
+    // (Dec 20, 2026). Both tables self-create in their own
+    // endpoints; a missing table here just means "not yet".
+    try {
+      const fol = await db.prepare("SELECT 1 FROM member_follows WHERE profile_id = ? AND follow_id = ? LIMIT 1").bind(me.id, row.id).first();
+      isFollowing = !!fol;
+    } catch { /* follows table not there yet — default stands */ }
+    try {
+      const blk = await db.prepare("SELECT 1 FROM member_blocks WHERE profile_id = ? AND other_id = ? AND kind = 'block' LIMIT 1").bind(me.id, row.id).first();
+      isBlocked = !!blk;
+    } catch { /* blocks table not there yet — default stands */ }
   }
   if (me) {
     try {
@@ -80,6 +93,8 @@ export async function onRequestGet({ env, request, params }) {
       is_mine: !!me && me.id === row.id,
       is_friend: isFriend,
       is_favorite: isFavorite,
+      is_following: isFollowing,
+      is_blocked: isBlocked,
       my_groups: myGroups,
     },
   });

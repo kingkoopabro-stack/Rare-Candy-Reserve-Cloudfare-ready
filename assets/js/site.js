@@ -1094,7 +1094,7 @@ function injectChrome(){
         '<div class="body" id="cartBody"></div>' +
         '<div class="foot"><div id="cartFootTotal" style="font-weight:900;font-size:18px"></div>' +
         '<p style="margin:10px 0 0"><a class="btn" href="shop.html#checkout" onclick="goToCheckout(event)">Go to checkout →</a></p>' +
-        '<p style="margin:8px 0 0;font-size:.8rem">&#9632; Secure checkout by Square &middot; <button type="button" class="privacy-here" data-privacy-open aria-haspopup="dialog">Data collection policy</button></p></div>' +
+        '<p style="margin:8px 0 0;font-size:.8rem">&#9632; Secure checkout &middot; Square &middot; PayPal &middot; Cash App &middot; <button type="button" class="privacy-here" data-privacy-open aria-haspopup="dialog">Data collection policy</button></p></div>' +
       '</aside>' +
       '<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">' +
         '<div class="box"><div class="photo" id="lbPhoto" style="cursor:default"></div>' +
@@ -2996,8 +2996,63 @@ window.applyRadioLiveMode = function (mode) {
     root.classList.toggle("radio-live", !off);
   }
   try { localStorage.setItem("dwc-radio-mode", off ? "offline" : "live"); } catch (e) {}
+  __swAdminOff = off;
+  if (typeof renderSwStatus === "function") renderSwStatus();
   return off;
 };
+
+/* ---------- Steady Wave homepage status: ONE state, probe-driven ----------
+   (2026-12-19) The homepage tune-in line (#swStatusLive / #swStatusOff in
+   index.html) shows exactly ONE state at a time, switched with the
+   `hidden` property + aria-hidden — never both rendered side by side.
+   "Live now" shows only when BOTH hold: the admin live_mode is not
+   "offline", AND the stream itself answers. The probe fetches the
+   Icecast URL and counts LIVE only if response headers arrive before
+   the timeout — a hanging connection reads as OFF AIR, never as live
+   (the old Nerd Hub probe had that backwards, which is why it was
+   removed). Off air, unreachable, or timed out -> "Currently off air",
+   and the persistent player stays in playlist mode. */
+var SW_STREAM_URL = "https://radio.rarecandyreserve.org/vitanova";
+var __swAdminOff = false;   // from /api/radio-settings live_mode
+var __swProbeLive = false;  // nothing counts as live until the stream answers
+function renderSwStatus() {
+  var liveEl = document.getElementById("swStatusLive");
+  var offEl = document.getElementById("swStatusOff");
+  if (!liveEl || !offEl) return;
+  var live = !__swAdminOff && __swProbeLive;
+  liveEl.hidden = !live;
+  liveEl.setAttribute("aria-hidden", live ? "false" : "true");
+  offEl.hidden = live;
+  offEl.setAttribute("aria-hidden", live ? "true" : "false");
+}
+window.renderSwStatus = renderSwStatus;
+function probeSwStream() {
+  if (typeof fetch !== "function") { __swProbeLive = false; renderSwStatus(); return; }
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var settled = false;
+  var timer = setTimeout(function () {
+    if (settled) return; settled = true;
+    __swProbeLive = false; // hanging connection = NOT live
+    if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+    renderSwStatus();
+  }, 4500);
+  fetch(SW_STREAM_URL, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+    .then(function () {
+      if (settled) return; settled = true;
+      clearTimeout(timer);
+      __swProbeLive = true; // headers arrived = the stream is answering
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} } // never download the endless stream
+      renderSwStatus();
+    })
+    .catch(function () {
+      if (settled) return; settled = true;
+      clearTimeout(timer);
+      __swProbeLive = false;
+      renderSwStatus();
+    });
+}
+window.probeSwStream = probeSwStream;
+renderSwStatus();
 (function fetchRadioLiveMode() {
   // Cached mode first (no flash), then the live value every 60s.
   try {
@@ -3013,6 +3068,7 @@ window.applyRadioLiveMode = function (mode) {
         })
         .catch(function () { /* keep the current mode */ });
     } catch (e) { /* fetch unavailable — keep the current mode */ }
+    probeSwStream();
   }
   poll();
   setInterval(poll, 60000);

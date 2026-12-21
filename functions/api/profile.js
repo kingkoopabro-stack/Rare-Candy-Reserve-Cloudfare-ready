@@ -531,6 +531,27 @@ export async function onRequestPost({ env, request }) {
         themeIn = incoming;
       }
     }
+    // Page type (Dec 20, 2026 — Chris): picked at signup ("What type
+    // of page do you want to build?") and changeable only once every
+    // few months. The pick arrives as a top-level page_type; the
+    // cooldown is enforced HERE so no client can flip types to dodge
+    // terms or confuse subscribers. A first pick also drops in the
+    // matching page format as the starter arrangement.
+    if (typeof a.page_type === "string" && ["social", "creator", "shop"].includes(a.page_type)) {
+      const curType = existing ? parseTheme(existing.profile_theme) : parseTheme("");
+      const nowTs = Date.now();
+      const TYPE_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
+      const typeLocked = !!(curType.page_type && curType.page_type_set_at && (nowTs - curType.page_type_set_at) < TYPE_COOLDOWN_MS);
+      if (!typeLocked && a.page_type !== curType.page_type) {
+        const t2 = parseTheme(themeIn);
+        t2.page_type = a.page_type;
+        t2.page_type_set_at = nowTs;
+        if (!curType.page_format && !t2.page_format) {
+          t2.page_format = a.page_type === "shop" ? "seller" : a.page_type;
+        }
+        themeIn = t2;
+      }
+    }
     v3Sets.push("profile_theme = ?");
     v3Vals.push(cleanTheme(themeIn));
   }
@@ -805,6 +826,22 @@ export async function onRequestPost({ env, request }) {
       // MySpace-Tom style — already added, they can remove him if they want.
       "1", now, now).run();
     row = await db.prepare("SELECT * FROM profiles WHERE id = ? LIMIT 1").bind(r.meta.last_row_id).first();
+    // Page type (Dec 20, 2026 — Chris): the signup pick ("What type
+    // of page do you want to build?") is stamped onto the brand-new
+    // profile's theme, with the matching page format as the starter
+    // arrangement. Best-effort like the password below — a failure
+    // here never kills the account creation; the member can pick
+    // again in Edit Profile.
+    if (row && typeof a.page_type === "string" && ["social", "creator", "shop"].includes(a.page_type)) {
+      try {
+        const t3 = parseTheme(row.profile_theme);
+        t3.page_type = a.page_type;
+        t3.page_type_set_at = now;
+        if (!t3.page_format) t3.page_format = a.page_type === "shop" ? "seller" : a.page_type;
+        await db.prepare("UPDATE profiles SET profile_theme = ? WHERE id = ?").bind(cleanTheme(t3), row.id).run();
+        row.profile_theme = cleanTheme(t3);
+      } catch { /* theme column/write unavailable — pick again later */ }
+    }
     // Password auth — hash + store best-effort. If the migration
     // hasn't run yet the UPDATE throws "no such column" and the account
     // still gets created; the client is told via password_pending so

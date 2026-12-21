@@ -32,6 +32,15 @@ function cashAppUrl(amount){ return "https://cash.app/$" + CASH_APP_CASHTAG + "/
 })();
 // Square only for cards (Chris, 2026-12-13) — PayPal + Cash App stay.
 // No other card processor, no per-item payment links.
+// SQUARE_CARD_HIDDEN (Chris, 2026-12-21): PayPal is the MAIN checkout and
+// the Square card option is HIDDEN at checkout until Square clears Chris's
+// account (deactivation-review case filed with Square support Dec 21,
+// 2026). Hide-not-delete: every line of Square code below stays in place —
+// to bring card checkout back when Square answers, set
+// SQUARE_CARD_HIDDEN = false (production keys/env per
+// SQUARE-PRODUCTION-CHECKLIST.md). Cash App QR is unaffected and stays on
+// as the backup payment option.
+const SQUARE_CARD_HIDDEN = true;
 const ALLMYLINKS_URL = "https://allmylinks.com/Ashmusic";
 
 /* Verified music/social links (from Ash's AllMyLinks page, 2026-11-06).
@@ -1464,7 +1473,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
       if(pp){
         if(PAYPAL_EMAIL){
           const shipTotal = cart.reduce((t, i) => t + (((findItem(i.id) || {}).shipping_charge || 0) * (i.qty||0)), 0);
-          pp.innerHTML = `<form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
+          pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
             <input type="hidden" name="cmd" value="_xclick">
             <input type="hidden" name="business" value="${PAYPAL_EMAIL}">
             <input type="hidden" name="item_name" value="Rare Candy Reserve order">
@@ -3089,7 +3098,14 @@ function sqBuyer(){
 }
 function sqSaveBuyer(){ try{ window.__rcrBuyer=sqBuyer(); }catch(e){} }
 async function initSquareCheckout(){
-  const box=document.getElementById("squareCartBox"); if(!box || !cart.length) return;
+  const box=document.getElementById("squareCartBox");
+  // SQUARE_CARD_HIDDEN gate (Chris, 2026-12-21): while Square's account
+  // review is open, the card box renders nothing and takes no space —
+  // PayPal is the checkout, Cash App QR is the backup. The full Square
+  // checkout below is kept intact (hide-not-delete); it runs again the
+  // moment SQUARE_CARD_HIDDEN is set to false at the top of this file.
+  if(SQUARE_CARD_HIDDEN){ if(box){ box.innerHTML=""; box.style.display="none"; } return; }
+  if(!box || !cart.length) return;
   const prev=window.__rcrBuyer||{};
   const esc=(v)=>String(v||"").replace(/"/g,"&quot;").replace(/</g,"&lt;");
   box.innerHTML=`<div style="border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0">

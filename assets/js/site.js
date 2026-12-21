@@ -1109,26 +1109,15 @@ function injectChrome(){
   // (7 links: Home, Shop, About, Music, Create, Radio, Vicinova;
   // Merch / Podcast / Nerd Hub / Chart Prices live in the footer).
   // It is NOT rebuilt here — the per-page navs are the source of truth.
-  /* ---------- "18+ ZONE" big neon sign (Do Whatever Community) ----------
-     Chris's design (2026-11-14, sign redesign 2026-11-16): a standalone
-     big flickering neon sign in the FOOTER area — NOT in the main
-     navigation. Reads "18+ ZONE" in huge neon letters, with "After Dark
-     Reserve. Profit from your work." underneath. Clicking it takes the
-     member to the Community (community.html#/adult), which gates the 18+
-     area on age verification. */
-  if(!document.querySelector(".dwc-18-entry")){
-    var dwcFoot = document.querySelector("footer.site .wrap");
-    if(dwcFoot){
-      var dwcEntry = document.createElement("div");
-      dwcEntry.className = "dwc-18-entry";
-      dwcEntry.innerHTML =
-        '<a class="dwc-18-link" href="community.html#/adult" aria-label="18+ Zone — After Dark Reserve — enter the Community (age-verified adults only)">' +
-        '<span class="dwc-18-sign">18+ ZONE</span>' +
-        '<span class="dwc-18-sub">After Dark Reserve. Profit from your work.</span>' +
-        '</a>';
-      dwcFoot.appendChild(dwcEntry);
-    }
-  }
+  /* ---------- 18+ sign REMOVED from the footer (Chris, 2026-12-21) ----------
+     The big "18+ ZONE" neon sign used to be injected into the footer of
+     every page on the site. Chris's call: the 18+ acknowledgment belongs
+     at profile creation only (signup Step 1 — the TOS disclosure + the
+     required agreement box, recorded server-side as terms_agreed_at) —
+     then and only then. The sign no longer shows anywhere on the public
+     pages. The After Dark area itself is unchanged: it still lives in
+     the Community (community.html#/adult) behind the same age-verified
+     gate and the same ID-check rules as before. */
 
   /* Mailing list (2026-11-22) — footer signup, on every page (site.js
      loads everywhere). Double opt-in: the form only asks for the

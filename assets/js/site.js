@@ -169,14 +169,20 @@ const CATALOG = [
   {id:"album-end-of-the-year", slug:"end-of-the-year-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"End of the year — Digital Album (18 Songs)", price:null, img:"images/end-of-the-year-cover-web.svg", comingSoon:true, draft:true,
    imgs:["images/end-of-the-year-cover-web.svg"], ship:"Digital delivery — no shipping", shipping_charge:0,
    desc:"End of the year — 18 songs by a steady heart (Vita Nova Records). Pre-save on Spotify now — out worldwide December 31, 2026. Every song written, sang and produced by Chris himself. Direct download price to be set by Chris — download delivered by email after payment is confirmed, money to Chris not a distributor. Pre-save is free on Spotify (tiny.cc/asteadyheart) and auto-adds to your library on release day. One album buy is about 1,550 streams: this is how independent music actually survives. Pre-save meanwhile: tiny.cc/asteadyheart"},
-  {id:"album-blooming-season", slug:"blooming-season-album", ebay:null, icon:"🌸", tag:"Music · Digital Album · A Steady Heart", name:"blooming season — Digital Album", price:10.00, img:"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/48/8c/d1/488cd1e9-9511-db1d-f10a-2a18d21ab711/artwork.jpg/600x600bb.jpg",
+  /* Dec 21, 2026 — Chris: NO music sales or downloads on the site
+     anymore — his music lives on the site only as a stream (the Lounge,
+     music.html). Every Music catalog entry is draft:true (hidden from
+     the public shop, the house pattern) — hide-not-delete: entries,
+     prices and copy stay on file, nothing is buyable or downloadable.
+     Flip a draft flag off only on Chris's say-so. */
+  {id:"album-blooming-season", slug:"blooming-season-album", ebay:null, icon:"🌸", tag:"Music · Digital Album · A Steady Heart", name:"blooming season — Digital Album", price:10.00, draft:true, img:"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/48/8c/d1/488cd1e9-9511-db1d-f10a-2a18d21ab711/artwork.jpg/600x600bb.jpg",
    ship:"Digital delivery by email — no shipping", shipping_charge:0,
    desc:"blooming season — the first a steady heart album, streaming now on Spotify and everywhere. Growing through the damage: acoustic emo-pop / hopecore, every note by Chris. Buy the whole album direct from Rare Candy Reserve for $10.00 — digital delivery by email after payment is confirmed (download-link setup being finished; Cash App after Chris confirms payment), and the money goes to Chris, not a distributor cut. Prefer your platform? Checkout happens on Apple/iTunes or whichever platform you pick from the music page. One album buy is about 1,550 streams: this is how independent music actually survives."},
   /* Dec 9, 2026 — verified Apple/iTunes catalog (iTunes lookup artist
      1870402975): select which album / EP / single to buy on platform.
      Direct RCR price unset (comingSoon); Apple price in desc is
      Apple's, checkout happens on Apple. Artwork: Apple CDN. */
-  {id:"album-self-titled", slug:"self-titled-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"Self titled — Digital Album (14 Songs)", price:9.99, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/f8/00/a9f80063-5914-c2d2-70b1-433046779e04/artwork.jpg/600x600bb.jpg",  ship:"Digital delivery — no shipping", shipping_charge:0,
+  {id:"album-self-titled", slug:"self-titled-album", ebay:null, icon:"💿", tag:"Music · Digital Album · A Steady Heart", name:"Self titled — Digital Album (14 Songs)", price:9.99, draft:true, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/f8/00/a9f80063-5914-c2d2-70b1-433046779e04/artwork.jpg/600x600bb.jpg",  ship:"Digital delivery — no shipping", shipping_charge:0,
    desc:"Self titled — 14 songs by a steady heart. Buy the album on iTunes/Apple Music for $9.99 (checkout happens on Apple), preview any track right here, or pick another platform from the dropdown."},
   {id:"ep-blooming-season", slug:"blooming-season-ep", ebay:null, icon:"🌸", tag:"Music · Digital EP · A Steady Heart", name:"Blooming Season — EP (4 Songs)", price:null, img:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a6/d2/2e/a6d22e70-b8f5-5699-0d56-ef989078b5e5/artwork.jpg/600x600bb.jpg", comingSoon:true, draft:true, ship:"Digital delivery — no shipping", shipping_charge:0,
    desc:"Blooming Season EP — 4 songs by a steady heart. Buy on iTunes/Apple Music for $3.36 (checkout happens on Apple), pick another platform from the dropdown, or direct RCR price coming soon."},
@@ -364,8 +370,9 @@ const CATALOG = [
   {id:"cat-deadlands-lot", slug:"deadlands-lot-25", ebay:null, icon:"🃏", tag:"TCG Lot · Deadlands", name:"Deadlands TCG — Shrink-Wrapped Lot, 25 Cards", price:11.04, img:null,
    imgs:["images/placeholder.svg"],
    desc:"25 Deadlands cards, shrink-wrapped as a lot. Best quantity for a playable / collectible starter lot — 25 cards, mixed."},
+  /* (2026-12-21, Chris) custom-mini card showed the same Beholder photo as the Beholder card — now a real photo of an actual custom miniature print. */
   {id:"cat-custom-mini", slug:"custom-mini", ebay:null, icon:"♟", tag:"Custom Miniature", name:"Custom Tabletop Mini — Choose a Type or Design Your Own", price:12.00, img:null,
-   imgs:["images/mini-beholder-group.jpg"],
+   imgs:["images/horror-miniature-chained-figure-1.jpg"],
    variations:[{label:"Standard mini — from $12", price:12.00},{label:"Beholder — $20", price:20.00},{label:"Dragon — $25", price:25.00},{label:"Knight / Paladin — $18", price:18.00},{label:"Wizard — $18", price:18.00},{label:"Rogue — $18", price:18.00},{label:"Design your own — $25", price:25.00}],
    desc:"Order a custom tabletop mini: pick a type — Beholder, Dragon, Knight/Paladin, Wizard, Rogue — or design your own and describe it in the custom order form. Printed to order."},
   {id:"cat-trimui-smart-pro", slug:"trimui-smart-pro-modded", ebay:null, icon:"🎮", tag:"Handheld · Modded TSP", name:"TSP — Modded Trimui Smart Pro (CrossMix, 128GB Card)", price:101.20, img:null,
@@ -444,8 +451,9 @@ const CATALOG = [
    imgs:["images/pi-nes-shell.jpg","images/pi-gpio-diagram.jpg"],
    variations:[{label:"Raspberry Pi 3B+ — with printed NES shell + modding", price:59.80},{label:"Raspberry Pi 4B+ — with printed NES shell + modding", price:87.40}],
    desc:"Your first Raspberry Pi, in a 3D-printed NES-style shell, modded to work exactly how you need it. Custom firmware and a personalized OS with a boot splash screen of your design or mine. Heatsink(s) installed in the critical places. Power cord is optional — message the shop if you need one. Shell printed in PETG. Good for servers, app dev and developer tools, a mini PC, retro gaming, a relay, hosting your own website for free, or blocking ads on all devices on your network. The modding and the custom shell are what set it apart — you pay for the Pi and the work. Buyer pays shipping."},
+  /* (2026-12-21, Chris) whistle photo: the flimsy chain was replaced with the real braided rope cord (masked edit of the cord region only, metadata stripped); original photo file kept in place. */
   {id:"cat-death-whistle", slug:"aztec-death-whistle", ebay:null, icon:"💀", tag:"3D PRINT · Replica", name:"Aztec Death Whistle — 3D Printed Replica", price:8.00, img:null,
-   imgs:["images/death-whistle.jpg"],
+   imgs:["images/death-whistle-rope.jpg"],
    desc:"3D-printed replica of the actual Aztec death whistle. Comes with a braided rope authentic necklace. Available in aged or new bone feel and look. Terrifying sound when blown. Buyer pays shipping."},
   {id:"cat-octopus-holder", slug:"octopus-holder", ebay:null, icon:"🐙", tag:"3D PRINT · Mounted Holder", name:"3D Printed Octopus Holder — Screw / Bolt Mounted", price:15.00, img:null,
    imgs:["images/octopus-holder.jpg"],
@@ -709,8 +717,11 @@ const CATALOG = [
    desc:"Hideaway twist-top stash ornament, 3D printed in-house at Rare Candy Reserve. It looks like a Christmas ornament — but the lid twists off and there's a hidden stash compartment inside for small items. Hang it on the tree by the loop on the lid and nobody knows it's a stash box. These are BIG ornaments, printed with around 68 grams of filament each. Pick your quantity, then pick your filament color from the dropdown — the swatches show each filament's general color scheme, and every ornament in your set is printed in the color you choose. Made to order."},
   /* Dec 5, 2026 — foldable gift box priced per filename: any color, pack of 5
      $8.00, pack of 10 $15.00, pack of 20 $16.00. Original photos as-is
-     (dark-background batch not approved yet). */
-  {id:"cat-giftbox-gable", slug:"gable-gift-box-orange", ebay:null, icon:"🎁", tag:"3D Print · Gift Box", name:"Foldable Gift Box — Any Color Choice, 3D Printed", price:8.00, img:null,
+     (dark-background batch not approved yet).
+     Dec 21, 2026 — Chris: "$8.00 for a set of 5" is the headline offer —
+     the name now says Set of 5 so it reads that way on the card, not
+     only in the options dropdown. Prices unchanged (already $8.00/5). */
+  {id:"cat-giftbox-gable", slug:"gable-gift-box-orange", ebay:null, icon:"🎁", tag:"3D Print · Gift Box", name:"Foldable Gift Boxes — Set of 5, Any Color Choice, 3D Printed", price:8.00, img:null,
    variations:[{label:"Pack of 5", price:8.00},{label:"Pack of 10", price:15.00},{label:"Pack of 20", price:16.00}],
    imgs:["images/dec5-17-gift-box-flat.jpg","images/dec5-18-gift-box-assembled.jpg","images/dec5-19-gift-box-front.jpg"],
    desc:"Foldable gift box, 3D printed in-house at Rare Candy Reserve. Ships flat, folds up into a gable gift box — any color you choose, message the shop with your color. Shown flat, assembled, and from the front. Made to order."},
@@ -1680,16 +1691,16 @@ function productCard(p){
   let priceLine, buyBtn;
   if(p.options){
     const initTotal = optDefaultTotal(p);
-    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${p.id}">${money(initTotal)}</span> <span class="ship">${p.ship}</span></p>` + optGroupsHTML(p);
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-opt-price="${p.id}">${money(initTotal)}</span>${p.ship ? ` <span class="ship">${p.ship}</span>` : ""}</p>` + optGroupsHTML(p);
     buyBtn = `<button class="btn" onclick="addProductVarToCart('${p.id}')">Add to cart</button>`;
   } else if(p.variations){
     const opts = p.variations.map((v,i)=>`<option value="${i}" title="${v.label} — ${money(v.price)}">${v.label} — ${money(v.price)}</option>`).join("");
     const lo = Math.min(...p.variations.map(v=>v.price)), hi = Math.max(...p.variations.map(v=>v.price));
-    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${p.id}">${money(p.variations[0].price)}</span>${saleSpansHTML(p, p.variations[0])} <span class="ship">${p.ship}</span>${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
+    priceLine = `<p><span style="color:var(--muted);font-size:14px">Total: </span><span class="price" data-var-price="${p.id}">${money(p.variations[0].price)}</span>${saleSpansHTML(p, p.variations[0])}${p.ship ? ` <span class="ship">${p.ship}</span>` : ""}${lo!==hi ? ` <span style="color:var(--muted);font-size:13px">(${money(lo)} – ${money(hi)} depending on choice)</span>` : ""}</p>
       <label style="margin-top:2px">Choose:</label><select id="var-${p.id}" onchange="updateVarPrice('${p.id}')">${opts}</select>`;
     buyBtn = `<button class="btn" onclick="addProductVarToCart('${p.id}')">Add to cart</button>`;
   } else {
-    priceLine = `<p><span class="price">${money(p.price)}</span>${saleSpansHTML(p, null)} <span class="ship">${p.ship}</span></p>`;
+    priceLine = `<p><span class="price">${money(p.price)}</span>${saleSpansHTML(p, null)}${p.ship ? ` <span class="ship">${p.ship}</span>` : ""}</p>`;
     buyBtn = `<button class="btn" onclick="addToCart('${p.id}')">Add to cart</button>`;
   }
   return `<div class="card" data-shop-card="${p.id}">

@@ -56,6 +56,7 @@
   var SITE = "https://rarecandyreserve.org";
   var state = { bg: 0, preset: null, blocks: [], ageGate: false, cart: [], extCatalogue: "" };
   var server = { profile: null, theme: null, layoutCss: "", loaded: false, bgDirty: false, saveTimer: null };
+  var frontOpened = false; /* set when a member with a saved page taps Edit on the collapsed bar */
   try { var saved = JSON.parse(localStorage.getItem("hre-layout") || "null"); if (saved) state = Object.assign(state, saved); } catch (e) {}
   if (typeof state.bg === "string") { /* hre1 stored the gradient */ var bi = BGS.findIndex(function (b) { return b[1] === state.bg; }); state.bg = bi >= 0 ? bi : 0; }
 
@@ -289,7 +290,39 @@
     document.getElementById("hre-publish").addEventListener("click", publishLayout);
     document.getElementById("hre-age").addEventListener("change", function (e) { state.ageGate = e.target.checked; saveSoon(state.ageGate ? "age-restricted" : "age restriction off"); });
   }
-  function mountRefresh() { var old = document.getElementById("hre-front"); if (old) old.remove(); if (typeof hreFrontWanted !== "function" || hreFrontWanted()) mount(); }
+  /* (2026-12-21, Chris) A signed-in member who already has a saved page
+     lands on the community, NOT the first-timer template picker. For
+     them the front door collapses to a single Edit button; the full
+     picker still opens when they tap it, and still greets brand-new
+     members and signed-out visitors exactly as before. Placement and
+     gating only — no editor behaviour changes. */
+  function hasSavedPage() {
+    if (!server.loaded || !server.profile) return false;
+    var t = server.theme || {};
+    if (Array.isArray(t.page_blocks) && t.page_blocks.length) return true;
+    if (t.puck && Array.isArray(t.puck.content) && t.puck.content.length) return true;
+    if (Number.isInteger(server.profile.hre_preset)) return true;
+    return false;
+  }
+  function mountMini() {
+    var app = document.getElementById("dwc-app");
+    if (!app || document.getElementById("hre-front") || document.getElementById("hre-front-mini")) return;
+    var sec = document.createElement("section");
+    sec.className = "hre"; sec.id = "hre-front-mini";
+    sec.innerHTML =
+      '<button type="button" class="hre-dd" id="hre-open-panel">🎨 Edit my page — templates, background &amp; blocks</button>' +
+      '<p class="hre-note">Your saved page is on — the community is below. The page builder only opens when you tap Edit.</p>';
+    app.parentNode.insertBefore(sec, app);
+    sec.querySelector("#hre-open-panel").addEventListener("click", function () {
+      frontOpened = true; sec.remove(); mount();
+    });
+  }
+  function frontSync() {
+    if (typeof hreFrontWanted === "function" && !hreFrontWanted()) return;
+    if (hasSavedPage() && !frontOpened) { mountMini(); return; }
+    mount();
+  }
+  function mountRefresh() { var old = document.getElementById("hre-front"); if (old) old.remove(); var mini = document.getElementById("hre-front-mini"); if (mini) mini.remove(); frontSync(); }
   /* Templates: each preset is a real distinct page (bg + 4 styled blocks).
      The miniature previews render THESE blocks on THE bg, scaled down —
      what you see in the mini is what tapping it puts on your page. */
@@ -747,7 +780,7 @@
       var btn = this; btn.disabled = true; btn.textContent = "Saving…";
       saveServer("done").then(function () {
         if (document.body.hasAttribute("data-hre-editor-page")) { location.href = "community.html"; }
-        else { wrap.remove(); mountRefresh(); }
+        else { wrap.remove(); frontOpened = false; mountRefresh(); }
       });
     });
     function catalogue() {
@@ -784,10 +817,10 @@
     return h === "" || h === "#/" || h === "#/street" || h === "#/home";
   }
   function hreFrontSync() {
-    if (hreFrontWanted()) { mount(); }
-    else { var f = document.getElementById("hre-front"); if (f) f.remove(); }
+    if (hreFrontWanted()) { frontSync(); }
+    else { var f = document.getElementById("hre-front"); if (f) f.remove(); var m = document.getElementById("hre-front-mini"); if (m) m.remove(); }
   }
-  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { openCanvas(location.hash === "#catalogue"); loadServer().then(function (ok) { if (ok) { var w = document.getElementById("hre-canvas-wrap"); if (w) { w.remove(); openCanvas(location.hash === "#catalogue"); status("Loaded your saved page ✓ (@ " + ((server.profile && server.profile.username) || "member") + ")"); } } }); } else { hreFrontSync(); window.addEventListener("hashchange", hreFrontSync); loadServer(); } }
+  function boot() { if (document.body.hasAttribute("data-hre-editor-page")) { openCanvas(location.hash === "#catalogue"); loadServer().then(function (ok) { if (ok) { var w = document.getElementById("hre-canvas-wrap"); if (w) { w.remove(); openCanvas(location.hash === "#catalogue"); status("Loaded your saved page ✓ (@ " + ((server.profile && server.profile.username) || "member") + ")"); } } }); } else { window.addEventListener("hashchange", hreFrontSync); Promise.resolve(loadServer()).then(hreFrontSync, hreFrontSync); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   window.HeartRiseEditor = { mount: mount, openCanvas: openCanvas, renderInbox: renderInbox, saveServer: saveServer, backgrounds: BGS, presets: PRESETS };
 })();

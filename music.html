@@ -156,7 +156,11 @@
       <div class="live-video-frame" id="liveVideoFrame">
         <div class="live-video-inner">
           <div class="live-video-top">
-            <span class="live-video-badge on" id="liveVideoBadge"><span class="dot"></span><span id="liveVideoBadgeText">● LIVE</span></span>
+            <!-- (2026-12-21, Chris) Static "● LIVE" pill REMOVED from here — it was
+                 not wired to any real live state (a YouTube embed exposes no
+                 live-status signal to this page), and per Chris's ON AIR truth
+                 rule a badge that can't tell the truth comes off. The stage
+                 below simply plays the Featured Stream video. -->
             <span class="live-video-title" id="liveVideoTitle">Featured Stream</span>
             <button class="live-video-fs" type="button" id="liveVideoFsBtn" aria-label="Full screen">⛶ Full screen</button>
           </div>
@@ -265,8 +269,6 @@
    Community's rules); members post under their Community chat name. */
 (function(){
   var stage=document.getElementById("liveVideoStage");
-  var badge=document.getElementById("liveVideoBadge");
-  var badgeText=document.getElementById("liveVideoBadgeText");
   var titleEl=document.getElementById("liveVideoTitle");
   var shareInput=document.getElementById("liveVideoShare");
   var shareNote=document.getElementById("liveVideoShareNote");
@@ -344,8 +346,6 @@
     }
     stage.innerHTML="";
     var live=cfg&&cfg.type&&cfg.type!=="off";
-    badge.classList.toggle("on",!!live);
-    badgeText.textContent=live?"● LIVE":"OFFLINE";
     titleEl.textContent=(cfg&&cfg.title)||(live?"Live now":"No stream scheduled right now");
     shareInput.value=shareUrlFor(cfg||{type:"off"});
     shareNote.textContent=live?"Share this stream — it plays right here on the music page.":"Share the music page — the stream plays right here when it goes live.";

@@ -13063,15 +13063,13 @@ async function refreshProfile() {
 async function refreshStats() {
   var data = await apiGet("/stats");
   if (data && !data.error) {
-    // (2026-11-30, QA #3) the server counts only the Flea Market
-    // listings table, but the shop grid shows the static catalog too
-    // (featured PRODUCTS + deduped CATALOG) — add the live shop count
-    // so "listings" matches what a visitor actually sees for sale.
-    try {
-      if (typeof PRODUCTS !== "undefined" && typeof shopDedupedCatalog === "function") {
-        data.listings = (data.listings || 0) + PRODUCTS.length + shopDedupedCatalog().length;
-      }
-    } catch (e) {}
+    // (2026-12-21, cleanup batch — sweep P2-7) "listings" in this stats
+    // line is the server's member-listings count, full stop. The
+    // 2026-11-30 QA #3 code used to add the static shop catalog count
+    // (PRODUCTS + deduped CATALOG) on top, so the Community header
+    // claimed ~92 "listings" while /api/stats said 0 — the shop count
+    // was wearing the member stat's label. Removed; the number shown
+    // now is the real member-listings count from the server.
     state.stats = data;
   }
 }

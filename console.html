@@ -10,7 +10,7 @@
 </head>
 <body data-page="console">
 
-<div class="staging-banner"><span>⚠ STAGING PREVIEW — NOT LIVE · NOT A REAL STORE YET · DO NOT SHARE CHECKOUT LINKS ⚠</span></div>
+<div class="staging-banner" id="console-banner" hidden><span>⚠ STAGING PREVIEW — NOT LIVE · NOT A REAL STORE YET · DO NOT SHARE CHECKOUT LINKS ⚠</span></div>
 
 <header class="site">
   <div class="wrap navrow">
@@ -32,6 +32,17 @@
 </header>
 
 <main class="wrap">
+  <!-- Operator gate (2026-12-21, cleanup batch — sweep P2-3): mirrors
+       the listing editor's gate in admin-listings.html. The console
+       tools stay hidden (and their scripts unloaded) until
+       /api/profile confirms an operator session on this device. -->
+  <div id="console-gate" class="card" style="margin-top:22px">
+    <h2 style="margin-top:0">Operator only</h2>
+    <p id="console-gate-msg">Checking who you are…</p>
+    <p><a class="btn" href="community.html">Go to the Community to sign in →</a></p>
+  </div>
+
+  <div id="console-app" hidden>
   <div class="hero">
     <div class="kicker">🛠 Owner tools · Staging only</div>
     <h1>Developer <span class="grad-text">Console</span>.</h1>
@@ -135,9 +146,10 @@
       </table>
     </div>
   </section>
+  </div>
 </main>
 
-<footer class="site">
+<footer class="site" id="console-foot" hidden>
   <div class="wrap">
     <div class="follow-label">Listen &amp; follow — a steady heart</div>
     <div class="follow-row" id="followRow"></div>
@@ -149,8 +161,37 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=lounge1"></script>
-<script src="assets/js/vcr.js"></script>
-<script src="assets/js/console.js"></script>
+<script src="assets/js/site.js?v=cleanup1"></script>
+<script>
+/* Operator gate (2026-12-21, cleanup batch — sweep P2-3): same pattern
+   as admin-listings.html. Fail closed — no device id, a non-operator
+   profile, or a failed profile check all leave the gate card up and
+   the console scripts unloaded. Only an operator session reveals the
+   banner, tools and footer, then loads vcr.js + console.js (in their
+   original order) and runs consoleInit() directly, since
+   DOMContentLoaded has already fired by then. */
+(function(){
+  function gateMsg(msg){ var m = document.getElementById("console-gate-msg"); if(m) m.textContent = msg; }
+  function loadScript(src){ return new Promise(function(res, rej){ var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); }); }
+  async function consoleGateInit(){
+    var did = null;
+    try { did = localStorage.getItem("dwc-device-id"); } catch(e){}
+    if(!did) return gateMsg("Sign in to the Community first — the console needs your operator account on this device.");
+    var prof = null;
+    try { prof = await fetch("/api/profile?device_id=" + encodeURIComponent(did)).then(function(r){ return r.json(); }); } catch(e){}
+    if(!prof || !prof.profile || !(prof.profile.role === "operator" || prof.profile.is_operator)){
+      return gateMsg("Operator only — sign in as Chris to use the console.");
+    }
+    var gate = document.getElementById("console-gate"); if(gate) gate.hidden = true;
+    var app = document.getElementById("console-app"); if(app) app.hidden = false;
+    var banner = document.getElementById("console-banner"); if(banner) banner.hidden = false;
+    var foot = document.getElementById("console-foot"); if(foot) foot.hidden = false;
+    try { await loadScript("assets/js/vcr.js"); } catch(e){}
+    try { await loadScript("assets/js/console.js"); if(typeof consoleInit === "function") consoleInit(); } catch(e){}
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", consoleGateInit);
+  else consoleGateInit();
+})();
+</script>
 </body>
 </html>

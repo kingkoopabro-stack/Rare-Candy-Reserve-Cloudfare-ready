@@ -857,6 +857,17 @@ function loadShopOverrides(){
   })();
   return shopOverridesPromise;
 }
+// (2026-12-21, cleanup batch — sweep P2-4) Listing-editor photos live
+// in R2. Older override rows carry the bare R2 key form "images/<file>";
+// used as a relative URL that resolves to the Pages static fallback
+// (homepage HTML), not an image — the Hideaway Ornament card rendered
+// broken on the shop grid exactly this way. Rewrite that one form to
+// the /api/images route that serves the R2 copy. Full URLs and
+// /api/images URLs pass through untouched.
+function overridePhotoURL(u){
+  if(typeof u === "string" && /^images\//.test(u)) return "/api/images?key=" + encodeURIComponent(u);
+  return u;
+}
 function applyShopOverrides(){
   for(const ov of SHOP_OVERRIDES){
     if(!ov || !ov.id) continue;
@@ -865,7 +876,7 @@ function applyShopOverrides(){
       if(ov.name) target.name = ov.name;
       if(typeof ov.price === "number") target.price = ov.price;
       if(ov.description != null) target.desc = ov.description;
-      if(ov.photos && ov.photos.length) target.imgs = ov.photos.slice(0, 4);
+      if(ov.photos && ov.photos.length) target.imgs = ov.photos.slice(0, 4).map(overridePhotoURL);
       if(ov.options) target.options = ov.options;
       if(ov.video !== undefined) target.video = ov.video || null;
       if(typeof ov.shipping === "number") target.shipping_charge = ov.shipping;
@@ -879,7 +890,7 @@ function applyShopOverrides(){
         id: ov.id, slug: ov.id, icon: "🛍️", tag: "Shop listing",
         name: ov.name || ov.id, price: (typeof ov.price === "number" ? ov.price : 0),
         desc: ov.description || "",
-        imgs: (ov.photos && ov.photos.length ? ov.photos.slice(0, 4) : []),
+        imgs: (ov.photos && ov.photos.length ? ov.photos.slice(0, 4).map(overridePhotoURL) : []),
         options: ov.options || null, video: ov.video || null,
         ship: "+ shipping (by location)", shipping_charge: (typeof ov.shipping === "number" ? ov.shipping : null), ebay: null,
         outOfStock: (ov.out_of_stock === 1),
@@ -1483,6 +1494,12 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
       const pp = document.getElementById("paypalCartBox");
       if(pp){
         if(PAYPAL_EMAIL){
+          // Known shipping rides to PayPal in the form's `shipping`
+          // field (added below when shipTotal > 0), so PayPal charges
+          // amount + shipping — the same total Cash App quotes. The
+          // button label states that full total too (2026-12-21,
+          // cleanup batch — sweep P1-2: the label used to show the
+          // items-only subtotal while PayPal charged shipping on top).
           const shipTotal = cart.reduce((t, i) => t + (((findItem(i.id) || {}).shipping_charge || 0) * (i.qty||0)), 0);
           pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
             <input type="hidden" name="cmd" value="_xclick">
@@ -1494,12 +1511,12 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
             <input type="hidden" name="notify_url" value="https://rarecandyreserve.org/api/paypal-ipn">
             <input type="hidden" name="custom" value='${JSON.stringify({items:Object.fromEntries(cart.map(i=>[i.id,i.qty])),vars:cart.filter(i=>i.varLabel).map(i=>i.id+":"+i.varLabel+" x"+i.qty),coupon:couponDiscount()?COUPON.code:null,note:customerNote()}).slice(0,255).replace(/'/g,"")}'>
             ${shipTotal > 0 ? `<input type="hidden" name="shipping" value="${shipTotal.toFixed(2)}">` : ""}
-            <button class="btn" type="submit" onclick="redeemCoupon()">Pay $${payableTotal().toFixed(2)} with PayPal →</button>
+            <button class="btn" type="submit" onclick="redeemCoupon()">Pay $${(payableTotal() + shipTotal).toFixed(2)} with PayPal →</button>
           </form><p style="font-size:13px;color:var(--muted)">PayPal checkout is automated — PayPal takes the payment and notifies the shop. No invoice needed.</p>
           <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
             <p><b>${CASH_APP_ICON} Pay with Cash App — ${money(payableTotal() + shipTotal)}</b></p>
             <div class="cashapp-qr-cart" style="background:#fff;border-radius:12px;padding:10px;width:fit-content"></div>
-            <p style="font-size:13px;color:var(--muted)">Scan to pay ${money(payableTotal() + shipTotal)} to <b>$${CASH_APP_CASHTAG}</b> — the amount is already filled in.${shipTotal > 0 ? ` Items ${money(payableTotal())}${couponDiscount()?' (coupon applied)':''} + shipping ${money(shipTotal)}.` : ` Shipping is by location — Chris will confirm it with you before you send.`} Put <b>"RCR cart order"</b> in the note.</p>
+            <p style="font-size:13px;color:var(--muted)">Scan to pay ${money(payableTotal() + shipTotal)} to <b>$${CASH_APP_CASHTAG}</b> — the amount is already filled in.${shipTotal > 0 ? ` Items ${money(payableTotal())}${couponDiscount()?' (coupon applied)':''} + shipping ${money(shipTotal)}.` : ` For anything marked "shipping by location," Chris confirms that shipping amount with you before your order ships.`} Put <b>"RCR cart order"</b> in the note.</p>
             <p style="font-size:13px;color:var(--muted)">Cash App can't tell the site you paid — message Chris after you send it. Your order ships once the payment shows in his Cash App.</p>
           </div>`;
           drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), payableTotal() + shipTotal);

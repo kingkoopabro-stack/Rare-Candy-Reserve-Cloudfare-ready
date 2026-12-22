@@ -56,7 +56,7 @@
   var SITE = "https://rarecandyreserve.org";
   var state = { bg: 0, preset: null, blocks: [], ageGate: false, cart: [], extCatalogue: "" };
   var server = { profile: null, theme: null, layoutCss: "", loaded: false, bgDirty: false, saveTimer: null };
-  var frontOpened = false; /* set when a member with a saved page taps Edit on the collapsed bar */
+  var frontOpened = false; /* legacy (Dec 21 collapsed bar) — the Dec 22 dashboard cleanup replaced the bar with a plain link door; kept so the canvas close path below still resets cleanly */
   try { var saved = JSON.parse(localStorage.getItem("hre-layout") || "null"); if (saved) state = Object.assign(state, saved); } catch (e) {}
   if (typeof state.bg === "string") { /* hre1 stored the gradient */ var bi = BGS.findIndex(function (b) { return b[1] === state.bg; }); state.bg = bi >= 0 ? bi : 0; }
 
@@ -295,7 +295,9 @@
      them the front door collapses to a single Edit button; the full
      picker still opens when they tap it, and still greets brand-new
      members and signed-out visitors exactly as before. Placement and
-     gating only — no editor behaviour changes. */
+     gating only — no editor behaviour changes.
+     (2026-12-22, Chris) SUPERSEDED by the dashboard cleanup below: the
+     presets now come off the dashboard for EVERYONE — see mountDoor. */
   function hasSavedPage() {
     if (!server.loaded || !server.profile) return false;
     var t = server.theme || {};
@@ -304,23 +306,39 @@
     if (Number.isInteger(server.profile.hre_preset)) return true;
     return false;
   }
-  function mountMini() {
+  /* (2026-12-22, Chris) DASHBOARD CLEANUP — the dashboard goes back to
+     clean and simple, easy to find everything. The editing feature
+     presets (the "Make your page" template picker, the background
+     dropdown, the editor button row) NO LONGER live on the community
+     dashboard — for anyone: guests, brand-new members, and members
+     with a saved page all meet the community first. Editing is NOT
+     deleted: the full builder keeps its own home on
+     vicinova-editor.html (same canvas, templates inside), the Layout
+     Library keeps its own route (#/layouts), and the SPA's Edit
+     Profile view is untouched. All that remains on the dashboard is
+     ONE slim door for signed-in members — a plain navigation link to
+     the editor, not the editing features themselves. The full mount()
+     picker above stays in this file (hide-not-delete) but is no
+     longer mounted on the dashboard; mountRefresh/frontSync now only
+     ever mount this door. */
+  function mountDoor() {
     var app = document.getElementById("dwc-app");
-    if (!app || document.getElementById("hre-front") || document.getElementById("hre-front-mini")) return;
+    if (!app || document.getElementById("hre-front-mini")) return;
     var sec = document.createElement("section");
     sec.className = "hre"; sec.id = "hre-front-mini";
     sec.innerHTML =
-      '<button type="button" class="hre-dd" id="hre-open-panel">🎨 Edit my page — templates, background &amp; blocks</button>' +
-      '<p class="hre-note">Your saved page is on — the community is below. The page builder only opens when you tap Edit.</p>';
+      '<a class="hre-dd" id="hre-edit-door" href="vicinova-editor.html" style="display:block;text-align:center;text-decoration:none">🎨 Edit my page</a>' +
+      '<p class="hre-note">' + (hasSavedPage()
+        ? "Your page, your look — the builder (templates, background &amp; blocks) lives on its own page now. The community is below."
+        : "New here? When you&rsquo;re ready to build your page — templates, background &amp; blocks — the builder lives on its own page. The community is below.") + "</p>";
     app.parentNode.insertBefore(sec, app);
-    sec.querySelector("#hre-open-panel").addEventListener("click", function () {
-      frontOpened = true; sec.remove(); mount();
-    });
   }
   function frontSync() {
     if (typeof hreFrontWanted === "function" && !hreFrontWanted()) return;
-    if (hasSavedPage() && !frontOpened) { mountMini(); return; }
-    mount();
+    /* Signed-in members only: one slim Edit-my-page door. Guests and
+       anyone whose profile did not load meet the community itself —
+       no picker, no preset cards, no editor panels on the dashboard. */
+    if (server.profile) mountDoor();
   }
   function mountRefresh() { var old = document.getElementById("hre-front"); if (old) old.remove(); var mini = document.getElementById("hre-front-mini"); if (mini) mini.remove(); frontSync(); }
   /* Templates: each preset is a real distinct page (bg + 4 styled blocks).

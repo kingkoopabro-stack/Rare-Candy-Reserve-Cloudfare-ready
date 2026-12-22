@@ -220,3 +220,16 @@
  .hre-mini .hre-mini-bar{font-size:8px}
  .hre-move{min-height:48px}
 }
+
+/* Dec 22 door-size fix (Chris: "there is still a giant 'edit my page'
+   banner"): the dashboard door was built from .hre (the gradient
+   banner panel: 20px padding, border, radius, 18px margins) + .hre-dd
+   (the giant rainbow CTA: 20px weight-900 type, 13px 30px padding,
+   gradient, shadow) and rendered 168px tall on desktop / 190px on
+   phones. The door now has its own compact classes — a plain text
+   link and one small note line. No panel, no gradient, no hero
+   padding. The .hre / .hre-dd editor styles are untouched. */
+.hre-door{margin:4px 0 10px;padding:2px 4px;text-align:center;background:none;border:0;border-radius:0;box-shadow:none}
+.hre-door-link{display:inline-block;padding:2px 6px;font-size:16px;font-weight:700;line-height:1.25;color:var(--cyan,#8ef1ff);background:none;border:0;box-shadow:none;animation:none;cursor:pointer}
+.hre-door-note{margin:2px 0 0;font-size:12.5px;line-height:1.35;opacity:.8;text-align:center}
+@media(max-width:760px){.hre-door-link{font-size:15px}.hre-door-note{font-size:12px}}

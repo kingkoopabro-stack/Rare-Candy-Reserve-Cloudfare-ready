@@ -6313,7 +6313,12 @@ function themeCSS(theme, pageFill) {
       ".dwc-myprofile .btn{background:linear-gradient(90deg," + acc + "," + v.accent2 + ");}" +
       ".dwc-myprofile .dwc-topfriend{border-color:" + acc + ";}";
   }
-  if (t.bg_color) css += ".dwc-myprofile{background-color:" + t.bg_color + ";}";
+  // Member's own background colour must beat the vibe gradient above:
+  // background-color alone paints UNDER a background-image, so without
+  // clearing the image the vibe (e.g. classic's white gradient) buried
+  // the member's colour entirely (Chris's page, Dec 22, 2026). A
+  // bg_image_url / bg_preset emitted below still wins over the colour.
+  if (t.bg_color) css += ".dwc-myprofile{background-image:none;background-color:" + t.bg_color + ";}";
   if (t.bg_image_url) { var bgFit = t.page_image_fit === "stretch" ? "100% 100%" : (t.page_image_fit === "contain" ? "contain" : (t.page_image_fit === "tile" ? "auto" : "cover")); var bgRep = t.page_image_fit === "tile" ? "repeat" : "no-repeat"; css += '.dwc-myprofile{background-image:url("' + t.bg_image_url.replace(/"/g, "") + '");background-size:' + bgFit + ';background-position:center;background-repeat:' + bgRep + ';}'; }
   // Moving GIF background — NOT a container background any more
   // (2026-11-22): painting it on .dwc-myprofile at "center top" put
@@ -6338,16 +6343,16 @@ function themeCSS(theme, pageFill) {
   // the class down on every navigation, and the dwc-member-theme
   // <style> carrying these rules is removed on navigation too — so
   // the fill lives only while this member's page is showing. Same
-  // precedence as the box: preset wins, then picture, then vibe,
-  // then color (one background at a time).
+  // precedence as the box: preset wins, then picture, then the
+  // member's own color, then vibe (one background at a time).
   if (pageFill) {
     var fillPreset = null;
     if (t.bg_preset) PRESET_BACKGROUNDS.forEach(function (p) { if (p.id === t.bg_preset) fillPreset = p; });
     var fillVibe = (t.vibe && LAYOUT_VIBES[t.vibe]) ? LAYOUT_VIBES[t.vibe] : null;
     if (fillPreset && fillPreset.css) css += fillPreset.css.replace(/\.dwc-myprofile/g, "body.dwc-profile-bg");
     else if (t.bg_image_url) css += 'body.dwc-profile-bg{background-image:url("' + t.bg_image_url.replace(/"/g, "") + '");background-size:' + (t.page_image_fit === "tile" ? "auto" : "cover") + ';background-position:center;background-repeat:' + (t.page_image_fit === "tile" ? "repeat" : "no-repeat") + ';}';
+    else if (t.bg_color) css += "body.dwc-profile-bg{background-image:none;background-color:" + t.bg_color + ";}";
     else if (fillVibe) css += "body.dwc-profile-bg{background:linear-gradient(160deg," + fillVibe.bg + " 0%," + fillVibe.bg2 + " 100%);}";
-    else if (t.bg_color) css += "body.dwc-profile-bg{background-color:" + t.bg_color + ";}";
   }
   // Page opacity (2026-11-22) — the whole page box goes more or less
   // see-through over the background behind it. Text fades with it, so
@@ -8211,13 +8216,10 @@ function renderView() {
 // by). Articles have no API type anywhere — see the build log.
 async function viewStreet(el) {
   el.innerHTML =
-    '<section class="dwc-feed-intro" aria-label="Your feed">' +
-      '<h2 class="dwc-feed-title" style="margin:0">📰 Your feed</h2>' +
-      '<p class="dwc-feed-hint">This is where everyone’s posts live — newest first. Write in the box below and your post shows up right here, at the top of the feed. Tap a tag to see more like it, tap 🔖 to save a post for later.</p>' +
-      '<p class="dwc-feed-hint"><strong>A non-politically-affiliated platform that protects your amendments and your rights.</strong></p>' +
-    "</section>" +
-    '<div id="dwc-bulletin"></div>' +
-    '<div id="dwc-headlines-strip"></div>' +
+    // (2026-12-22, Chris) Composer + filters FIRST in the Street view, so
+    // the block sits directly under the account card / Lucre wallet
+    // ("Spend it in the Layout Store") container zone, bigger — see the
+    // .dwc-composer / .dwc-filters scale-up block in style.css.
     '<div id="dwc-composer"></div>' +
     '<div class="dwc-filters"><div role="group" aria-label="Filter by corner"><span class="dwc-filter-label">Show posts about:</span>' +
     '<button type="button" class="dwc-pill' + (state.category === null ? " active" : "") + '" onclick="DWC.setCategory(null)">All corners</button>' +
@@ -8231,6 +8233,13 @@ async function viewStreet(el) {
     (state.profile ? '<button type="button" class="dwc-pill' + (state.friendsOnly ? " active" : "") + '" onclick="DWC.setFriendsOnly(' + (!state.friendsOnly) + ')">👥 Friends</button>' : "") +
     '<button type="button" class="dwc-pill' + (state.savedOnly ? " active" : "") + '" onclick="DWC.setSavedOnly(' + (!state.savedOnly) + ')">🔖 Saved' + (savedCount() ? " (" + savedCount() + ")" : "") + "</button>" +
     "</div></div>" +
+    '<section class="dwc-feed-intro" aria-label="Your feed">' +
+      '<h2 class="dwc-feed-title" style="margin:0">📰 Your feed</h2>' +
+      '<p class="dwc-feed-hint">This is where everyone’s posts live — newest first. Write in the box above and your post shows up right here, at the top of the feed. Tap a tag to see more like it, tap 🔖 to save a post for later.</p>' +
+      '<p class="dwc-feed-hint"><strong>A non-politically-affiliated platform that protects your amendments and your rights.</strong></p>' +
+    "</section>" +
+    '<div id="dwc-bulletin"></div>' +
+    '<div id="dwc-headlines-strip"></div>' +
     '<div id="dwc-feed"><p style="color:var(--muted)">Loading posts…</p></div>' +
     '<div id="dwc-tags"><p style="color:var(--muted)">Loading tags…</p></div>' +
     '<details class="card dwc-how"><summary><strong>How Vicinova works — read this first</strong></summary><p style="margin:8px 0 0">Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances.</p><ul class="dwc-rules-list">' +

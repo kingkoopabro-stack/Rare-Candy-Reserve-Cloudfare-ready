@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Steady Wave · Rare Candy Reserve">
 <meta name="twitter:description" content="Steady Wave — the station from Vita Nova Records. A steady heart on rotation, podcasts to listen to and make, a chill area to submit music, and a place to host and be heard, learn and teach.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=headerfix1">
+<link rel="stylesheet" href="assets/css/style.css?v=onair1">
 <style>
 /* Live visualizer — listeners see visuals, not just a play bar */
 .live-viz{max-width:760px;margin:0 auto;border-radius:16px;padding:4px;background:var(--grad);box-shadow:0 0 24px rgba(255,45,149,.5),0 0 44px rgba(0,229,255,.3)}
@@ -97,9 +97,16 @@
        history if it is ever wanted back. -->
   <section>
     <figure class="steady-banner">
-      <img src="images/steady-wave-banner-bottom.jpg" alt="Steady Wave — city at sunset">
+      <img src="images/steady-wave-banner-city.jpg" alt="Steady Wave — city at sunset">
       <figcaption><b>Steady Wave</b> · Podcasts — listen &amp; make your own</figcaption>
     </figure>
+    <!-- (2026-12-21, Chris) The old banner image had a static "ON AIR..."
+         band baked into its bottom — cropped out (the city cut above).
+         In its place, a real indicator: it reads the actual stream
+         state via site.js (admin live_mode + stream probe) and flips
+         by itself when the station goes on or off air. Display only —
+         visitors cannot click it to change anything. -->
+    <div class="sw-air-wrap"><span class="sw-air-badge" data-sw-air role="status" aria-live="polite" aria-label="Steady Wave is off air">OFF AIR</span></div>
     <div class="kicker">🎙 Podcasts — listen &amp; make</div>
     <h2>Listen to the show. <span class="grad-text">Then make your own.</span></h2>
     <p style="color:var(--muted)">“What’s the alternative?” lives here too — all four episodes are below, and if you’ve got a show in you, pitch it below. The station is a place to host and be heard.</p>
@@ -258,7 +265,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=lounge1"></script>
+<script src="assets/js/site.js?v=onair1"></script>
 <script>
 /* Radio page — DJ greeting by local time + live stream hookup */
 (function(){

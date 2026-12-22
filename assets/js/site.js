@@ -2997,8 +2997,11 @@ window.RCRloader = (function () {
    in /api/radio-settings (D1). When offline, anything marked
    data-radio-live-only is hidden site-wide — the ad booking, tune-in
    links, live players. The sample player and the off-air wording are
-   NOT marked, so they stay visible. A missing live_mode key means
-   "live" (current behaviour). radio.html calls applyRadioLiveMode()
+   NOT marked, so they stay visible. (2026-12-21, site sweep P1-6) A
+   missing live_mode key now means OFF AIR — it used to default to
+   "live", which announced a station that was on a break as live.
+   Only an explicit live_mode:"live" from the owner-gated radio
+   settings counts as live. radio.html calls applyRadioLiveMode()
    from its own 30-second settings poll too, so the radio page updates
    without a reload when the toggle flips.
    (2026-11-30, QA #14) the last-known mode is cached in localStorage
@@ -3009,7 +3012,8 @@ window.RCRloader = (function () {
    is gone — a hanging connection used to read as "live", which was
    backwards; the badge now follows live_mode. */
 window.applyRadioLiveMode = function (mode) {
-  var off = String(mode || "live").toLowerCase() === "offline";
+  /* Only an explicit "live" is live; missing/unknown = off air. */
+  var off = String(mode || "").toLowerCase() !== "live";
   var root = document.documentElement;
   if (root) {
     root.classList.toggle("radio-offline", off);
@@ -3025,51 +3029,74 @@ window.applyRadioLiveMode = function (mode) {
    (2026-12-19) The homepage tune-in line (#swStatusLive / #swStatusOff in
    index.html) shows exactly ONE state at a time, switched with the
    `hidden` property + aria-hidden — never both rendered side by side.
-   "Live now" shows only when BOTH hold: the admin live_mode is not
-   "offline", AND the stream itself answers. The probe fetches the
-   Icecast URL and counts LIVE only if response headers arrive before
-   the timeout — a hanging connection reads as OFF AIR, never as live
-   (the old Nerd Hub probe had that backwards, which is why it was
-   removed). Off air, unreachable, or timed out -> "Currently off air",
+   "Live now" shows only when BOTH hold: the admin live_mode is
+   explicitly "live", AND the stream itself is genuinely playable.
+   (2026-12-21, site sweep P1-6) The old probe fetched the Icecast URL
+   with no-cors and counted ANY response headers as live — including
+   an HTTP 502 from the down stream endpoint, which is exactly what
+   the endpoint returns today. The probe is now a hidden audio
+   element (the same method radio.html's badge already uses): only a
+   stream the browser can actually play (canplay / data arriving)
+   counts as live; an error, a 502, a hang, or a timeout all read as
+   OFF AIR. Off air, unreachable, or timed out -> "Currently off air",
    and the persistent player stays in playlist mode. */
 var SW_STREAM_URL = "https://radio.rarecandyreserve.org/vitanova";
 var __swAdminOff = false;   // from /api/radio-settings live_mode
 var __swProbeLive = false;  // nothing counts as live until the stream answers
 function renderSwStatus() {
+  var live = !__swAdminOff && __swProbeLive;
+  /* (2026-12-21, Chris) Automatic ON/OFF AIR indicator — replaces the
+     static "ON AIR..." band that was baked into the old
+     steady-wave-banner-bottom.jpg image. Any [data-sw-air] badge is a
+     DISPLAY ONLY: it flips on its own when the stream state flips
+     (admin live_mode + the stream probe above, re-checked every 60s
+     by fetchRadioLiveMode), and a visitor clicking it changes nothing
+     — it is a <span>, not a button. Manual override lives only in the
+     owner-gated radio settings (live_mode), never on the public bar. */
+  document.querySelectorAll("[data-sw-air]").forEach(function (el) {
+    el.textContent = live ? "ON AIR" : "OFF AIR";
+    el.classList.toggle("on", live);
+    el.setAttribute("aria-label", live ? "Steady Wave is on air" : "Steady Wave is off air");
+  });
   var liveEl = document.getElementById("swStatusLive");
   var offEl = document.getElementById("swStatusOff");
   if (!liveEl || !offEl) return;
-  var live = !__swAdminOff && __swProbeLive;
   liveEl.hidden = !live;
   liveEl.setAttribute("aria-hidden", live ? "false" : "true");
   offEl.hidden = live;
   offEl.setAttribute("aria-hidden", live ? "true" : "false");
 }
 window.renderSwStatus = renderSwStatus;
+var __swProbeAudio = null;
 function probeSwStream() {
-  if (typeof fetch !== "function") { __swProbeLive = false; renderSwStatus(); return; }
-  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  /* Hidden audio-element probe: a 502 / error / hang can never fire
+     canplay, so only a genuinely playable stream counts as live. */
+  if (__swProbeAudio) {
+    try { __swProbeAudio.pause(); __swProbeAudio.removeAttribute("src"); __swProbeAudio.load(); } catch (e) {}
+    __swProbeAudio = null;
+  }
   var settled = false;
-  var timer = setTimeout(function () {
+  var a = null;
+  function cleanup() {
+    if (a) { try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {} }
+    if (__swProbeAudio === a) __swProbeAudio = null;
+  }
+  function done(live) {
     if (settled) return; settled = true;
-    __swProbeLive = false; // hanging connection = NOT live
-    if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+    __swProbeLive = !!live;
     renderSwStatus();
-  }, 4500);
-  fetch(SW_STREAM_URL, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
-    .then(function () {
-      if (settled) return; settled = true;
-      clearTimeout(timer);
-      __swProbeLive = true; // headers arrived = the stream is answering
-      if (ctrl) { try { ctrl.abort(); } catch (e) {} } // never download the endless stream
-      renderSwStatus();
-    })
-    .catch(function () {
-      if (settled) return; settled = true;
-      clearTimeout(timer);
-      __swProbeLive = false;
-      renderSwStatus();
-    });
+    cleanup();
+  }
+  try { a = new Audio(); } catch (e) { __swProbeLive = false; renderSwStatus(); return; }
+  __swProbeAudio = a;
+  a.preload = "auto";
+  a.addEventListener("canplay", function () { done(true); });
+  a.addEventListener("progress", function () { if (a.readyState > 1) done(true); });
+  a.addEventListener("error", function () { done(false); });
+  a.src = SW_STREAM_URL;
+  try { a.load(); } catch (e) { done(false); }
+  /* If nothing settles in 8s, only data actually arriving counts. */
+  setTimeout(function () { if (!settled) done(a.readyState > 0); }, 8000);
 }
 window.probeSwStream = probeSwStream;
 renderSwStatus();

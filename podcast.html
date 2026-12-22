@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Podcast — What's the alternative? · Rare Candy Reserve">
 <meta name="twitter:description" content="What's the alternative? — the podcast from a steady heart. Music, growing as a person, healing, collecting, and what AI should and should not be used for. New episodes land here first.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=headerfix1">
+<link rel="stylesheet" href="assets/css/style.css?v=onair1">
 <style>
 /* (2026-12-02) past-videos easter egg: tiny candy in the footer opens the hidden video list. */
 .dwc-egg-link{opacity:.45;text-decoration:none;font-size:12px;margin-left:4px;vertical-align:middle}
@@ -56,8 +56,13 @@
 <main class="wrap">
   <div class="hero">
     <figure class="steady-banner">
-      <img src="images/steady-wave-banner-bottom.jpg" alt="What's the alternative? — city at sunset, ON AIR">
+      <img src="images/steady-wave-banner-city.jpg" alt="What's the alternative? — city at sunset">
     </figure>
+    <!-- (2026-12-21, Chris) Static "ON AIR..." band cropped out of the
+         banner image; this indicator shows the station's real state
+         (site.js: admin live_mode + stream probe) and flips by itself.
+         Display only — not clickable, changes nothing for visitors. -->
+    <div class="sw-air-wrap"><span class="sw-air-badge" data-sw-air role="status" aria-live="polite" aria-label="Steady Wave is off air">OFF AIR</span></div>
     <div class="kicker">🎙 Podcast · a steady heart</div>
     <style>
       .neon-sign .sign-text{margin:0}
@@ -295,7 +300,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=lounge1"></script>
+<script src="assets/js/site.js?v=onair1"></script>
 
 <script>
 (function(){

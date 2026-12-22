@@ -320,15 +320,24 @@
      the editor, not the editing features themselves. The full mount()
      picker above stays in this file (hide-not-delete) but is no
      longer mounted on the dashboard; mountRefresh/frontSync now only
-     ever mount this door. */
+     ever mount this door.
+     (2026-12-22, Chris: "there is still a giant 'edit my page'
+     banner") SIZE FIX: the door was slim in the DOM but NOT on
+     screen — it was built from .hre (the gradient banner panel) and
+     .hre-dd (the giant rainbow CTA button), so it rendered 168px
+     tall on desktop / 190px on phones. It now uses its own compact
+     classes (.hre-door / .hre-door-link / .hre-door-note in
+     heart-rise-editor.css): a plain text link + one small note line,
+     no panel, no gradient, no hero padding. Same mount conditions,
+     same target (vicinova-editor.html), same note wording. */
   function mountDoor() {
     var app = document.getElementById("dwc-app");
     if (!app || document.getElementById("hre-front-mini")) return;
     var sec = document.createElement("section");
-    sec.className = "hre"; sec.id = "hre-front-mini";
+    sec.className = "hre-door"; sec.id = "hre-front-mini";
     sec.innerHTML =
-      '<a class="hre-dd" id="hre-edit-door" href="vicinova-editor.html" style="display:block;text-align:center;text-decoration:none">🎨 Edit my page</a>' +
-      '<p class="hre-note">' + (hasSavedPage()
+      '<a class="hre-door-link" id="hre-edit-door" href="vicinova-editor.html">🎨 Edit my page</a>' +
+      '<p class="hre-door-note">' + (hasSavedPage()
         ? "Your page, your look — the builder (templates, background &amp; blocks) lives on its own page now. The community is below."
         : "New here? When you&rsquo;re ready to build your page — templates, background &amp; blocks — the builder lives on its own page. The community is below.") + "</p>";
     app.parentNode.insertBefore(sec, app);

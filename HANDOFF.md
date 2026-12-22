@@ -244,3 +244,21 @@
 - **Live verification (byte-level; rendering REMOTE_UNVERIFIED per the VM proxy limit):** `assets/js/site.js` md5 `de61f8b8…` = staging's, `dwc-18-entry` count 0, radio probe present. `assets/js/community.js` md5 `243a8a18…` = the gated copy, 5 "18+ signed-in only" markers. `assets/css/style.css` md5 `cd50860c…` = staging's. `index.html` / `shop.html` / `community.html` / `podcast.html` / `music.html` byte-identical to the merged copies after stripping Cloudflare's per-request challenge script (each live page exactly 1,114 B larger). podcast.html references both Ep3/Ep4 audio files; footer labels read "Square · PayPal · Cash App" on index/shop; community.html references `community.js?v=signonly1`.
 - **Standing note:** `functions/api/follows.js` D1 behavior is **SERVER_UNVERIFIED** — the code is now live, but its D1 table/notifications behavior has never been exercised against production D1; first real follow/subscribe actions should be watched.
 - **Next Action:** parent uploads the 13 binary files to main via GitHub web upload, then re-checks their live Content-Types (image/jpeg, audio/mpeg). After that, staging and main differ ONLY by `collection.html` (excluded on purpose).
+
+---
+
+## Dec 21, 2026 — ONE personal photo removal MERGED TO MAIN (live) at Chris's tap (Slabb subagent)
+
+- **Agent Role:** merge executor (subagent). **Branch:** `main`. **Chris's tap:** Dec 21, 2026, 19:37 EST — "Yes — merge the photo removal to live now." (The removal was staged on `staging` earlier the same evening: commits `efdfb58` about.html, `4047fd9` image delete, `ba1ae37` HANDOFF; staging head `ba1ae37be769ae8966626a40e7a9788982ae349c`.)
+- **Scope — ONLY the photo removal merged. The PayPal-main checkout batch staged on the same branch was NOT merged (Chris has not approved it for live).**
+- **Files Touched (main):**
+  - `about.html` — commit `422273d0725c4d3bb2a228b5fa880ad55d8c5936`: removed ONLY the one `<figure>` line for `images/dec5-40-flea-market-2.jpg` (line 85). Built from MAIN's own about.html, NOT staging's copy: staging's about.html also carries the PayPal batch's `site.js?v=paypalmain1` cache-bust, which was deliberately NOT imported — main's copy keeps `site.js?v=no18sign1`. Pre-push diff of main vs staging about.html was exactly 2 lines (the figure line + the version line); the merged file differs from old main by the figure line only. Fetch-back after push: byte-identical to the pushed file.
+  - `images/dec5-40-flea-market-2.jpg` — DELETED on main, commit `61b1927b2d153c5b84cd505639e74442d397f4cf`.
+  - `HANDOFF.md` — this entry.
+- **Contract Changes:** none. No API/D1/R2/env changes.
+- **Live verification (byte/content level; browser rendering REMOTE_UNVERIFIED per the VM proxy limit):**
+  - Production `about.html`: **0** references to `dec5-40`; all 6 neighbouring flea-market photos still present (dec5-38, dec5-51, dec5-57, dec5-42, dec5-44, dec5-47); script tag still `site.js?v=no18sign1`.
+  - `https://rarecandyreserve.org/images/dec5-40-flea-market-2.jpg`: no longer returns the JPEG — the body is the site's 31,631 B HTML fallback (`Content-Type: text/html`, starts `<!DOCTYPE html>`). Before the merge it served the 3,109,025 B `image/jpeg`.
+  - **PayPal batch did NOT leak:** live `assets/js/site.js` contains **0** `SQUARE_CARD_HIDDEN`; live `shop.html` contains **0** `paypalmain1` and **0** occurrences of the notice text "PayPal is our main checkout for now".
+- **Open Bugs:** none from this change. The two neighbouring shots flagged on staging (dec5-38, dec5-42 — parts of people, no faces) STAY, per Chris's Dec 21 word: "its okay to catch pieces of them no faces".
+- **Next Action:** none for this item — closed. The PayPal-main batch remains staged on `staging` only, awaiting Chris's separate merge tap.

@@ -18,11 +18,8 @@
 <meta name="twitter:title" content="Podcast — What's the alternative? · Rare Candy Reserve">
 <meta name="twitter:description" content="What's the alternative? — the podcast from a steady heart. Music, growing as a person, healing, collecting, and what AI should and should not be used for. New episodes land here first.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=headerfix1">
+<link rel="stylesheet" href="assets/css/style.css?v=onair1">
 <style>
-.countdown-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.count-card{border-radius:18px;padding:4px;background:linear-gradient(90deg,#ff004c,#ff8a00,#ffee00,#00e676,#00e5ff,#7c4dff,#ff00e5);box-shadow:0 0 24px rgba(255,0,229,.35)}
-.count-timer{font-size:28px;font-weight:900;letter-spacing:1px;margin:10px 0 4px}
 /* (2026-12-02) past-videos easter egg: tiny candy in the footer opens the hidden video list. */
 .dwc-egg-link{opacity:.45;text-decoration:none;font-size:12px;margin-left:4px;vertical-align:middle}
 .dwc-egg-link:hover,.dwc-egg-link:focus-visible{opacity:1}
@@ -42,7 +39,7 @@
       <a href="index.html" data-page="home">Home</a>
       <a href="shop.html" data-page="shop">Shop</a>
       <a href="about.html" data-page="about">About</a>
-      <a href="music.html" data-page="music">Music</a>
+      <a href="music.html" data-page="music">Lounge</a>
       <a href="create.html" data-page="create">Create</a>
       <a href="radio.html" data-page="radio">Radio</a>
       <a href="custom-prints.html" data-page="prints">Custom Prints</a>
@@ -59,8 +56,13 @@
 <main class="wrap">
   <div class="hero">
     <figure class="steady-banner">
-      <img src="images/steady-wave-banner-bottom.jpg" alt="What's the alternative? — city at sunset, ON AIR">
+      <img src="images/steady-wave-banner-city.jpg" alt="What's the alternative? — city at sunset">
     </figure>
+    <!-- (2026-12-21, Chris) Static "ON AIR..." band cropped out of the
+         banner image; this indicator shows the station's real state
+         (site.js: admin live_mode + stream probe) and flips by itself.
+         Display only — not clickable, changes nothing for visitors. -->
+    <div class="sw-air-wrap"><span class="sw-air-badge" data-sw-air role="status" aria-live="polite" aria-label="Steady Wave is off air">OFF AIR</span></div>
     <div class="kicker">🎙 Podcast · a steady heart</div>
     <style>
       .neon-sign .sign-text{margin:0}
@@ -75,27 +77,8 @@
     </div>
   </div>
 
-  <section>
-    <div class="kicker">⏳ Coming up</div>
-    <h2>Next episodes, <span class="grad-text">counted down.</span></h2>
-    <div class="countdown-grid">
-      <div class="count-card"><div class="card" style="margin:0">
-        <div class="tag">Website Updates · Weekly</div>
-        <h3 style="margin-top:10px">Pushed new features to the website UPDATES!</h3>
-        <p>Next episode: <b id="cd-updates-label" style="color:var(--ink)">Monday, November 23, 2026 · 4:20 PM ET</b></p>
-        <div class="count-timer" id="cd-updates">…</div>
-        <p style="color:var(--muted);font-size:13px">Every Monday — only what shipped that week.</p>
-      </div></div>
-      <div class="count-card"><div class="card" style="margin:0">
-        <div class="tag">What's the alternative? · New episode</div>
-        <h3 style="margin-top:10px">What's the alternative?</h3>
-        <p>Next episode: <b id="cd-wta-label" style="color:var(--ink)">Friday, November 20, 2026 · 4:20 PM ET</b></p>
-        <div class="count-timer" id="cd-wta">…</div>
-        <p style="color:var(--muted);font-size:13px">The regular show — always entertaining, never website updates.</p>
-      </div></div>
-    </div>
-  </section>
-
+  <!-- (2026-12-21, Chris) The stale "Coming up" countdown blocks came
+       off — they still pointed at November dates. -->
   <section>
     <div class="kicker">What we cover</div>
     <h2>Every episode, <span class="grad-text">a different corner of it.</span></h2>
@@ -120,22 +103,42 @@
     <h2>Listen <span class="grad-text">here first.</span></h2>
     <div class="grid">
       <div class="card ep-card">
-        <div class="tag">Episode 1 · Nov 10, 2026</div>
-        <h3 style="margin-top:10px">Episode 1: Drawing the line with AI</h3>
-        <p>Hosts Slab &amp; Jordan debate what AI should and should not be used for — learning, art, music, and the line between showing a product's potential and deceiving people. Brought to you by Vita Nova Records. 🎧 27:08</p>
+        <div class="tag">Website Updates · v4.4 · Dec 21, 2026</div>
+        <h3 style="margin-top:10px">Rarecandyreserve v4.4 updates hosted by Slab</h3>
+        <p>Slabb covers what shipped Dec 17-21 on Rare Candy Reserve: the fix-all, Top Friends and avatar fixes, honest pricing, the 56-placeholder shop cleanup, Custom Prints, locked-media vault, seller wallet, one listing per album, the Dec 21 member-system merge, follows, radio fix, and 18+ signed-in-only — plus what's still in progress with Square and Collection. 🎧 8:18</p>
         <div class="ep-player">
-          <audio controls preload="metadata" src="audio/wta-ep1-drawing-the-line.mp3" style="width:100%">
-            Your browser doesn't support the audio player — <a href="audio/wta-ep1-drawing-the-line.mp3">download Episode 1 (MP3, 27:08)</a>.
+          <audio controls preload="metadata" src="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-0ee0f506-af1e-4d80-9569-bc44787532b2.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-0ee0f506-af1e-4d80-9569-bc44787532b2.mp3">download v4.4 (MP3, 8:18)</a>.
           </audio>
         </div>
       </div>
       <div class="card ep-card">
-        <div class="tag">Episode 2 · Dec 1, 2026</div>
-        <h3 style="margin-top:10px">Episode 2: Christmas, the Sale, and What's Next</h3>
-        <p>Slab &amp; Jordan talk Christmas, the sale going live, what's new on the site, the video editing program Chris is building, and the week's news — the absurd and the good. Brought to you by Vita Nova Records. 🎧 17:21</p>
+        <div class="tag">Episode 4 · Dec 18, 2026</div>
+        <h3 style="margin-top:10px">Episode 4: Christmas, New Games, and Selling the Rainbow</h3>
+        <p>Christmas episode! Slab and Jordan run through the holiday game sales across Switch, Switch 2, PS4, PS5, and Xbox, a lightning round of stocking stuffers under $10, and the weird stuff going on in the world — a Moon Base blueprint and Florida flooding included. Brought to you by Vita Nova Records. 🎧 10:45</p>
         <div class="ep-player">
-          <audio controls preload="metadata" src="audio/wta-ep2-christmas-sale.mp3" style="width:100%">
-            Your browser doesn't support the audio player — <a href="audio/wta-ep2-christmas-sale.mp3">download Episode 2 (MP3, 17:21)</a>.
+          <audio controls preload="metadata" src="audio/wta-ep4-selling-the-rainbow.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep4-selling-the-rainbow.mp3">download Episode 4 (MP3, 10:45)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Website Updates · v4.3 · Dec 14, 2026</div>
+        <h3 style="margin-top:10px">Rarecandyreserve v4.3 updates hosted by Slab</h3>
+        <p>Slabb runs through the v4.3 Rare Candy Reserve rollout: Heart Rise becomes Vicinova, the mobile Wix-style editor and Profile Studio, Square-only checkout with honest sandbox labels, category banners, inbox block and silence, the Alerts app, the Breachlings Mutation Lab, and the 2027 charity vote. 🎧 8:10</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-3d779563-1e47-4ae6-a0cd-172fa557d19c.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-3d779563-1e47-4ae6-a0cd-172fa557d19c.mp3">download v4.3 (MP3, 8:10)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Website Updates · v4.2 · Dec 7, 2026</div>
+        <h3 style="margin-top:10px">Rarecandyreserve v4.2 updates hosted by Slab</h3>
+        <p>Slabb runs through the v4.2 Rare Candy Reserve rollout: Breachlings and the Aeons go live, Snap &amp; Grade, Filter Mode and Card Generator, the Christmas sale with snow, Cash App checkout, and the Android app. 🎧 10:49</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-6f7be99e-698b-4a1e-8983-a65a469e4cb2.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-6f7be99e-698b-4a1e-8983-a65a469e4cb2.mp3">download v4.2 (MP3, 10:49)</a>.
           </audio>
         </div>
       </div>
@@ -150,28 +153,12 @@
         </div>
       </div>
       <div class="card ep-card">
-        <div class="tag">Episode 4 · Dec 18, 2026</div>
-        <h3 style="margin-top:10px">Episode 4: Christmas, New Games, and Selling the Rainbow</h3>
-        <p>Christmas episode! Slab and Jordan run through the holiday game sales across Switch, Switch 2, PS4, PS5, and Xbox, a lightning round of stocking stuffers under $10, and the weird stuff going on in the world — a Moon Base blueprint and Florida flooding included. Brought to you by Vita Nova Records. 🎧 10:45</p>
+        <div class="tag">Episode 2 · Dec 1, 2026</div>
+        <h3 style="margin-top:10px">Episode 2: Christmas, the Sale, and What's Next</h3>
+        <p>Slab &amp; Jordan talk Christmas, the sale going live, what's new on the site, the video editing program Chris is building, and the week's news — the absurd and the good. Brought to you by Vita Nova Records. 🎧 17:21</p>
         <div class="ep-player">
-          <audio controls preload="metadata" src="audio/wta-ep4-selling-the-rainbow.mp3" style="width:100%">
-            Your browser doesn't support the audio player — <a href="audio/wta-ep4-selling-the-rainbow.mp3">download Episode 4 (MP3, 10:45)</a>.
-          </audio>
-        </div>
-      </div>
-      <div class="card">
-        <div class="tag">More coming</div>
-        <h3 style="margin-top:10px">Future episodes</h3>
-        <p>New episodes land on this page as they're recorded — music, growth, healing, collecting, and the AI question, one episode at a time. Always a new topic.</p>
-        <p style="margin-top:14px"><a class="btn ghost" href="music.html">Hear the music while you wait →</a></p>
-      </div>
-      <div class="card ep-card">
-        <div class="tag">Website Updates · Episode 1 · Nov 18, 2026</div>
-        <h3 style="margin-top:10px">Rarecandyreserve v3.7 updates hosted by Slab</h3>
-        <p>Slabb runs through the newest rollout: RCR card grading, free business-ready profiles, the digital file marketplace, the coming DAW and Learn a Skill section, and more. 🎧 7:14</p>
-        <div class="ep-player">
-          <audio controls preload="metadata" src="audio/website-updates-ep1.mp3" style="width:100%">
-            Your browser doesn't support the audio player — <a href="audio/website-updates-ep1.mp3">download Episode 1 (MP3, 7:14)</a>.
+          <audio controls preload="metadata" src="audio/wta-ep2-christmas-sale.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep2-christmas-sale.mp3">download Episode 2 (MP3, 17:21)</a>.
           </audio>
         </div>
       </div>
@@ -184,6 +171,52 @@
             Your browser doesn't support the audio player — <a href="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-79eb2bec-9238-4c8b-9949-c1ce2dc5c2ab.mp3">download v4.1 (MP3, 6:09)</a>.
           </audio>
         </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Website Updates · v4.0 · Nov 30, 2026</div>
+        <h3 style="margin-top:10px">Rarecandyreserve v4.0 updates hosted by Slab</h3>
+        <p>Slabb runs through the newest Rare Candy Reserve rollout: the Puck profile editor replacement, Mind Tools, the Scratch block, the Baba Yaga merch saga, and Monday's thirty-nine-file fix avalanche. 🎧 8:21</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-85f480db-ff7c-4ecc-9be0-37940b56f1a2.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-85f480db-ff7c-4ecc-9be0-37940b56f1a2.mp3">download v4.0 (MP3, 8:21)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Website Updates · v3.9 · Nov 23, 2026</div>
+        <h3 style="margin-top:10px">Rarecandyreserve v3.9 updates hosted by Slab</h3>
+        <p>Slabb runs through the newest Rare Candy Reserve rollout: the Heart Rise rename, the five-format profile editor redo, Band of the Week, soundscape presets, the twenty-five-dollar tee shop, and more. 🎧 8:02</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-380e91ab-dc15-4713-9bff-f7fa7df980de.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="https://muse.ai/podcasts/media/1427903217062830/00aaff68-62c5-4ca6-a362-f50cb0efc0f4/ep-380e91ab-dc15-4713-9bff-f7fa7df980de.mp3">download v3.9 (MP3, 8:02)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Website Updates · Episode 1 · Nov 18, 2026</div>
+        <h3 style="margin-top:10px">Rarecandyreserve v3.7 updates hosted by Slab</h3>
+        <p>Slabb runs through the newest rollout: RCR card grading, free business-ready profiles, the digital file marketplace, the coming DAW and Learn a Skill section, and more. 🎧 7:14</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="audio/website-updates-ep1.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/website-updates-ep1.mp3">download Episode 1 (MP3, 7:14)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Episode 1 · Nov 10, 2026</div>
+        <h3 style="margin-top:10px">Episode 1: Drawing the line with AI</h3>
+        <p>Hosts Slab &amp; Jordan debate what AI should and should not be used for — learning, art, music, and the line between showing a product's potential and deceiving people. Brought to you by Vita Nova Records. 🎧 27:08</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="audio/wta-ep1-drawing-the-line.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep1-drawing-the-line.mp3">download Episode 1 (MP3, 27:08)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tag">More coming</div>
+        <h3 style="margin-top:10px">Future episodes</h3>
+        <p>New episodes land on this page as they're recorded — music, growth, healing, collecting, and the AI question, one episode at a time. Always a new topic.</p>
+        <p style="margin-top:14px"><a class="btn ghost" href="music.html">Hang out in the Lounge while you wait →</a></p>
       </div>
     </div>
   </section>
@@ -267,63 +300,8 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=no18sign1"></script>
-<script>
-(function(){
-  function tzOffsetMinutes(date){
-    var dtf = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", hourCycle:"h23", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit"});
-    var parts = dtf.formatToParts(date);
-    var get = function(t){ var p = parts.find(function(x){ return x.type === t; }); return p ? parseInt(p.value, 10) : 0; };
-    var asUTC = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
-    return (asUTC - date.getTime()) / 60000;
-  }
-  // Next <weekday> (0=Sun..6=Sat) at 4:20 PM Eastern, as an absolute Date.
-  // (2026-11-30, QA #22) the countdowns used to be hardcoded dates —
-  // they went stale ("Drops today" 10 days later). Now they roll to the
-  // next Monday/Friday automatically, and the "Next episode:" labels
-  // above are rewritten to match, so they can never go stale again.
-  function nextAtET(weekday){
-    var now = new Date();
-    var dtf = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
-    var parts = dtf.formatToParts(now);
-    var get = function(t){ var p = parts.find(function(x){ return x.type === t; }); return p ? parseInt(p.value, 10) : 0; };
-    var y = get("year"), mo = get("month"), d = get("day"), h = get("hour"), mi = get("minute");
-    var todayWd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
-    var add = (weekday - todayWd + 7) % 7;
-    if(add === 0 && (h > 16 || (h === 16 && mi >= 20))) add = 7;
-    var day = new Date(Date.UTC(y, mo - 1, d + add));
-    var guess = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 16, 20));
-    var target = new Date(guess.getTime() - tzOffsetMinutes(guess) * 60000);
-    target = new Date(guess.getTime() - tzOffsetMinutes(target) * 60000);
-    return target;
-  }
-  function tick(id, target, doneText){
-    var el = document.getElementById(id);
-    if(!el) return;
-    var diff = target - new Date();
-    if(diff <= 0){ el.textContent = doneText; return; }
-    var s = Math.floor(diff/1000);
-    var d = Math.floor(s/86400); s -= d*86400;
-    var h = Math.floor(s/3600); s -= h*3600;
-    var m = Math.floor(s/60); s -= m*60;
-    el.textContent = d + 'd ' + h + 'h ' + m + 'm ' + s + 's';
-  }
-  var labelFmt = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", weekday:"long", month:"long", day:"numeric", year:"numeric"});
-  function setLabel(id, target){
-    var el = document.getElementById(id);
-    if(el) el.textContent = labelFmt.format(target) + " · 4:20 PM ET";
-  }
-  function all(){
-    var updates = nextAtET(1); // Mondays
-    var wta = nextAtET(5); // Fridays
-    setLabel("cd-updates-label", updates);
-    setLabel("cd-wta-label", wta);
-    tick('cd-updates', updates, 'New episode out — check the episodes below.');
-    tick('cd-wta', wta, 'Drops today — check the episodes below.');
-  }
-  all(); setInterval(all, 1000);
-})();
-</script>
+<script src="assets/js/site.js?v=cleanup1"></script>
+
 <script>
 (function(){
   // (2026-12-02) past-videos easter egg: the little candy in the footer opens the hidden video list.

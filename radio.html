@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Steady Wave · Rare Candy Reserve">
 <meta name="twitter:description" content="Steady Wave — the station from Vita Nova Records. A steady heart on rotation, podcasts to listen to and make, a chill area to submit music, and a place to host and be heard, learn and teach.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=headerfix1">
+<link rel="stylesheet" href="assets/css/style.css?v=onair1">
 <style>
 /* Live visualizer — listeners see visuals, not just a play bar */
 .live-viz{max-width:760px;margin:0 auto;border-radius:16px;padding:4px;background:var(--grad);box-shadow:0 0 24px rgba(255,45,149,.5),0 0 44px rgba(0,229,255,.3)}
@@ -46,7 +46,7 @@
       <a href="index.html" data-page="home">Home</a>
       <a href="shop.html" data-page="shop">Shop</a>
       <a href="about.html" data-page="about">About</a>
-      <a href="music.html" data-page="music">Music</a>
+      <a href="music.html" data-page="music">Lounge</a>
       <a href="create.html" data-page="create">Create</a>
       <a href="radio.html" data-page="radio">Radio</a>
       <a href="custom-prints.html" data-page="prints">Custom Prints</a>
@@ -64,8 +64,7 @@
   <div class="hero">
     <div class="kicker">📻 Vita Nova Records · Currently off air</div>
     <h1>STEADY <span class="grad-text">WAVE</span></h1>
-    <p class="lede">The station from Vita Nova Records, hosted by Rare Candy Reserve. We're on a break from live broadcasting right now — the stream is off air. Have a listen to the sample below, and make up your own mind.</p>
-    <p class="hero-cta" style="margin-top:18px"><a class="tunein-8bit" href="#vnrRadio">▶ Hear a taste of the station</a></p>
+    <p class="lede">The station from Vita Nova Records, hosted by Rare Candy Reserve. We're on a break from live broadcasting right now — the stream is off air.</p>
     <figure class="steady-banner">
       <img src="images/vnr-steady-wave-logo.jpg" alt="Steady Wave — Vita Nova Records logo">
       <figcaption><b>Steady Wave</b> · A steady heart on rotation</figcaption>
@@ -76,7 +75,7 @@
   <section>
     <div class="kicker">📡 Steady Wave — currently off air</div>
     <h2>The live stream, <span class="grad-text">right here.</span></h2>
-    <p style="color:var(--muted)">The live broadcast from the shop — Vita Nova Records, hosted by Rare Candy Reserve. The station is on a break right now, so the stream is off air — the badge below shows the live status. The sample player further down still plays.</p>
+    <p style="color:var(--muted)">The live broadcast from the shop — Vita Nova Records, hosted by Rare Candy Reserve. The station is on a break right now, so the stream is off air — the badge below shows the live status.</p>
     <div class="live-viz">
       <div class="live-viz-inner">
         <canvas id="liveViz" width="720" height="120" aria-label="Live audio visualizer"></canvas>
@@ -85,64 +84,72 @@
         <div class="live-djmsg" id="liveDjMsg">The station is on a break right now — check back for the next broadcast. Requests are still open — send yours in.</div>
         <div class="live-ticker"><span>thank you for listening to Steady Wave! 🎙️ STEADY WAVE — currently off air · 🍬 Rare Candy Reserve · 🎧 “What’s the Alternative?” — new episodes weekly · 👕 ASH SUPPLY CO. — first drop coming · 💿 “End of the year” — 21 tracks · 📻 Requests open — send yours in ·</span></div>
         <audio id="liveAudio" data-radio-live-only controls preload="none" src="https://radio.rarecandyreserve.org/vitanova" style="width:100%;margin-top:14px"></audio>
-        <p id="liveMsg" data-radio-live-only style="color:var(--muted);font-size:13px;text-align:center">Live stream: https://radio.rarecandyreserve.org/vitanova — the station is on a break right now, so the stream is off air. The sample player below still plays.</p>
+        <p id="liveMsg" data-radio-live-only style="color:var(--muted);font-size:13px;text-align:center">Live stream: https://radio.rarecandyreserve.org/vitanova — the station is on a break right now, so the stream is off air.</p>
       </div>
     </div>
   </section>
 
-  <section>
-    <div class="kicker">A taste of the station</div>
-    <h2>Press play — <span class="grad-text">a taste of the station.</span></h2>
-    <p style="color:var(--muted)">DJ Slabb introduces the songs, reads the sponsor spots, and keeps it like a talk show mixed with radio. This is a short loop — a taste. The live broadcast is on a break right now, and the full album “End of the year” (21 tracks) is on the music page.</p>
-    <div class="vnr-brand">Steady Wave</div>
-    <div class="vnr-brand-sub">Steady Wave · A taste of the station</div>
-    <div class="vnr-radio" id="vnrRadio">
-      <div class="vnr-dial">
-        <div class="vnr-dial-scale"><span>88</span><span>92</span><span>98</span><span>104</span><span>108</span></div>
-        <div class="vnr-needle" id="vnrNeedle"></div>
-        <div class="vnr-dial-label">Steady Wave · FM</div>
-      </div>
-      <div class="vnr-toprow">
-        <span class="vnr-station">📻 Steady Wave — a taste</span>
-        <span class="vnr-onair" id="vnrOnAir">● SAMPLE</span>
-      </div>
-      <div class="vnr-mid">
-        <div class="vnr-grille" aria-hidden="true"></div>
-        <div class="vnr-display">
-          <div class="vnr-now" id="vnrNow">Press play for a taste of the station</div>
-          <div class="vnr-sub" id="vnrSub">DJ Slabb · A Steady Heart · Vita Nova Records</div>
-        </div>
-      </div>
-      <div class="vnr-controls">
-        <button class="vnr-play" type="button" id="vnrPlayBtn" onclick="vnrToggle()" aria-label="Play or pause">▶</button>
-        <input type="range" class="vnr-seek" id="vnrSeek" min="0" max="674" value="0" step="1" aria-label="Seek">
-        <div class="vnr-time"><span id="vnrCur">0:00</span> / <span id="vnrTot">11:14</span></div>
-      </div>
-      <p class="vnr-note">A taste of the station — DJ intros, songs, a sponsor spot, and a thank-you, on repeat. The live stream is currently off air — we're on a break.</p>
-      <p id="vnrMsg" style="color:var(--amber);font-weight:700;text-align:center"></p>
-    </div>
-    <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:12px">The full album — all 21 tracks from “End of the year” — is on the <a href="music.html">music page</a>.</p>
-  </section>
-
+  <!-- (2026-12-21, Chris) The "Press play — a taste of the station"
+       Steady Wave SAMPLE player (retro radio UI, 11:14 loop, ● SAMPLE
+       badge) was removed, with the "full album is on the music page"
+       line under it. The live stream section above stays — it is wired
+       into the site-wide radio settings. Sampler markup is in git
+       history if it is ever wanted back. -->
   <section>
     <figure class="steady-banner">
-      <img src="images/steady-wave-banner-bottom.jpg" alt="Steady Wave — city at sunset">
+      <img src="images/steady-wave-banner-city.jpg" alt="Steady Wave — city at sunset">
       <figcaption><b>Steady Wave</b> · Podcasts — listen &amp; make your own</figcaption>
     </figure>
+    <!-- (2026-12-21, Chris) The old banner image had a static "ON AIR..."
+         band baked into its bottom — cropped out (the city cut above).
+         In its place, a real indicator: it reads the actual stream
+         state via site.js (admin live_mode + stream probe) and flips
+         by itself when the station goes on or off air. Display only —
+         visitors cannot click it to change anything. -->
+    <div class="sw-air-wrap"><span class="sw-air-badge" data-sw-air role="status" aria-live="polite" aria-label="Steady Wave is off air">OFF AIR</span></div>
     <div class="kicker">🎙 Podcasts — listen &amp; make</div>
     <h2>Listen to the show. <span class="grad-text">Then make your own.</span></h2>
-    <p style="color:var(--muted)">“What’s the alternative?” lives here too — listen to the latest episode, and if you’ve got a show in you, pitch it below. The station is a place to host and be heard.</p>
+    <p style="color:var(--muted)">“What’s the alternative?” lives here too — all four episodes are below, and if you’ve got a show in you, pitch it below. The station is a place to host and be heard.</p>
     <div class="grid">
       <div class="card ep-card">
-        <div class="tag">Episode 1 · Nov 10, 2026</div>
-        <h3 style="margin-top:10px">Episode 1: What AI Should and Should Not Do</h3>
-        <p>Hosts Slab &amp; Jordan debate what AI should and should not be used for — learning, art, music, and the line between showing a product’s potential and deceiving people. Brought to you by Vita Nova Records. 🎧 12:41</p>
+        <div class="tag">Episode 4 · Dec 18, 2026</div>
+        <h3 style="margin-top:10px">Episode 4: Christmas, New Games, and Selling the Rainbow</h3>
+        <p>Christmas episode! Slab and Jordan run through the holiday game sales across Switch, Switch 2, PS4, PS5, and Xbox, a lightning round of stocking stuffers under $10, and the weird stuff going on in the world — a Moon Base blueprint and Florida flooding included. Brought to you by Vita Nova Records. 🎧 10:45</p>
         <div class="ep-player">
-          <audio controls preload="metadata" src="audio/episode-01-v4.mp3" style="width:100%">
-            Your browser doesn’t support the audio player — <a href="audio/episode-01-v4.mp3">download Episode 1 (MP3, 12:41)</a>.
+          <audio controls preload="metadata" src="audio/wta-ep4-selling-the-rainbow.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep4-selling-the-rainbow.mp3">download Episode 4 (MP3, 10:45)</a>.
           </audio>
         </div>
-        <p style="margin-top:14px"><a class="btn ghost" href="podcast.html">All episodes →</a></p>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Episode 3 · Dec 3, 2026</div>
+        <h3 style="margin-top:10px">Episode 3: Learn, Grow, Create</h3>
+        <p>Slab &amp; Jordan talk about everything Chris is building — the shop, the site, the nursery, the music and the games — his views on AI, and how the knowledge at our fingertips can help anyone learn, grow, and create. Brought to you by Vita Nova Records. 🎧 16:48</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="audio/wta-ep3-learn-grow-create.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep3-learn-grow-create.mp3">download Episode 3 (MP3, 16:48)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Episode 2 · Dec 1, 2026</div>
+        <h3 style="margin-top:10px">Episode 2: Christmas, the Sale, and What's Next</h3>
+        <p>Slab &amp; Jordan talk Christmas, the sale going live, what's new on the site, the video editing program Chris is building, and the week's news — the absurd and the good. Brought to you by Vita Nova Records. 🎧 17:21</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="audio/wta-ep2-christmas-sale.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep2-christmas-sale.mp3">download Episode 2 (MP3, 17:21)</a>.
+          </audio>
+        </div>
+      </div>
+      <div class="card ep-card">
+        <div class="tag">Episode 1 · Nov 10, 2026</div>
+        <h3 style="margin-top:10px">Episode 1: Drawing the line with AI</h3>
+        <p>Hosts Slab &amp; Jordan debate what AI should and should not be used for — learning, art, music, and the line between showing a product's potential and deceiving people. Brought to you by Vita Nova Records. 🎧 27:08</p>
+        <div class="ep-player">
+          <audio controls preload="metadata" src="audio/wta-ep1-drawing-the-line.mp3" style="width:100%">
+            Your browser doesn't support the audio player — <a href="audio/wta-ep1-drawing-the-line.mp3">download Episode 1 (MP3, 27:08)</a>.
+          </audio>
+        </div>
       </div>
       <div class="card">
         <div class="tag">Make your own</div>
@@ -160,6 +167,7 @@
         </form>
       </div>
     </div>
+    <p style="margin-top:14px"><a class="btn ghost" href="podcast.html">All episodes →</a></p>
   </section>
 
   <section>
@@ -257,8 +265,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=no18sign1"></script>
-<script src="assets/js/vnr-radio.js"></script>
+<script src="assets/js/site.js?v=cleanup1"></script>
 <script>
 /* Radio page — DJ greeting by local time + live stream hookup */
 (function(){

@@ -28,5 +28,13 @@ check("cleanTheme keeps a dm_who-only theme", typeof dmOnly === "string" && dmOn
 const pb = cleanProfileButtons(JSON.stringify({ mode: "buttons", buttons: { subscribe: { label: "Follow" }, block: { label: "Block" } } }));
 check("cleanProfileButtons keeps subscribe + block", pb.includes('"subscribe"') && pb.includes('"Follow"') && pb.includes('"block"'), pb.slice(0, 80));
 
+// Background presets (Dec 23, 2026): the Layout Generator's "Original
+// Rare Candy" look rides on bg_preset "rcr-blue" — it must survive a
+// save, and a bogus preset id must still be dropped.
+check("parseTheme keeps bg_preset rcr-blue", parseTheme(JSON.stringify({ bg_preset: "rcr-blue" })).bg_preset === "rcr-blue", parseTheme(JSON.stringify({ bg_preset: "rcr-blue" })).bg_preset);
+check("parseTheme drops a bogus bg_preset", parseTheme(JSON.stringify({ bg_preset: "bogus-preset" })).bg_preset === "", "bogus-preset → ''");
+const rcrOnly = cleanTheme({ bg_preset: "rcr-blue", vibe: "classic" });
+check("cleanTheme keeps an rcr-blue theme", typeof rcrOnly === "string" && rcrOnly.includes('"bg_preset":"rcr-blue"'), String(rcrOnly).slice(0, 60));
+
 console.log(fails ? fails + " CHECK(S) FAILED" : "ALL LIB CHECKS PASSED");
 process.exit(fails ? 1 : 0);

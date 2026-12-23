@@ -2943,3 +2943,25 @@ linear-gradient(150deg,#3b1170,#1d0b3d 60%,#0d2b4d)}
 .colx-lookup-row input{flex:1;min-width:200px}
 .colx-formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 #colxStatus{font-weight:700;min-height:1.2em}
+
+/* ============================================================
+   (2026-12-22, Chris) Street composer + filter block — bigger and
+   more noticeable. Scoped to the composer mini row and the feed
+   filter bar ONLY: global .btn / .dwc-pill styles are untouched, so
+   pills and buttons everywhere else on the site keep their size.
+   Before: prompt 16px font / 50px tall, Post 15px / ~43px tall,
+   filter pills 14px / 41px tall, filter label 12.5px.
+   ============================================================ */
+.dwc-composer-mini{gap:14px}
+.dwc-composer-mini .dwc-avatar-sm{width:44px;height:44px}
+.dwc-composer-prompt{font-size:19px;padding:17px 22px}
+.dwc-composer-mini .btn{font-size:18px;padding:14px 30px}
+.dwc-filters{gap:8px;margin:4px 0 16px}
+.dwc-filters>div{justify-content:center;gap:8px}
+.dwc-filters .dwc-pill{font-size:17px;padding:11px 20px}
+.dwc-filters .dwc-filter-label{font-size:14.5px;font-weight:700}
+@media(max-width:560px){
+  .dwc-composer-prompt{font-size:17px;padding:15px 18px}
+  .dwc-composer-mini .btn{font-size:16px;padding:12px 22px}
+  .dwc-filters .dwc-pill{font-size:15px;padding:9px 13px}
+}

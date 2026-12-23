@@ -4005,6 +4005,43 @@ function presetBackgroundsHTML(th) {
     return '<option value="' + pr.id + '"' + (current === pr.id ? " selected" : "") + ">" + esc(pr.name) + (pr.desc ? " — " + esc(pr.desc) : "") + "</option>";
   }).join("");
 }
+// Layout Generator (Dec 23, 2026 — Chris): the simple MySpace-style
+// front door for a page's whole look. Each recipe is a complete bundle
+// of EXISTING theme fields (vibe + background preset/colour + accent +
+// glow) — picking one fills in the ordinary Edit Profile controls
+// below, so the generator is a shortcut onto the same saved profile,
+// never a second system and never new saved data. "Original Rare
+// Candy" is first and is the original blueprint look: Classic MySpace
+// vibe over the deep-blue-into-cyan shop gradient, cyan accent, no
+// glow — how pages looked before the preset system buried it.
+var LAYOUT_RECIPES = [
+  { id: "original", name: "⭐ Original Rare Candy", desc: "The original shop look — deep blue into cyan, white cards, blue headings. How pages looked when the site started.", swatch: "linear-gradient(160deg,#003399 0%,#00e5ff 100%)", theme: { vibe: "classic", bg_preset: "rcr-blue", bg_color: "", accent_color: "#00e5ff", glow: false } },
+  { id: "classic", name: "Classic MySpace (2005)", desc: "White page, blue headings, plain Verdana — the 2005 original, no gradient.", swatch: "linear-gradient(160deg,#ffffff 0%,#e6f0ff 100%)", theme: { vibe: "classic", bg_preset: "", bg_color: "", accent_color: "#003399", glow: false } },
+  { id: "neon", name: "Neon Night", desc: "Dark purple page, neon pink and cyan — the full vaporwave glow.", swatch: "linear-gradient(135deg,#12002e 0%,#ff2d95 55%,#00e5ff 100%)", theme: { vibe: "neon", bg_preset: "", bg_color: "", accent_color: "#ff2d95", glow: true } },
+  { id: "midnight", name: "Midnight", desc: "Near-black page, cyan headings — calm and dark.", swatch: "linear-gradient(160deg,#05050a 0%,#0d0d1f 100%)", theme: { vibe: "midnight", bg_preset: "", bg_color: "", accent_color: "#00e5ff", glow: false } },
+  { id: "candy", name: "Candy Shop", desc: "Soft pink page, white cards, hot-pink headings.", swatch: "linear-gradient(160deg,#ffd7ef 0%,#e9d5ff 100%)", theme: { vibe: "candy", bg_preset: "", bg_color: "", accent_color: "#ff2d95", glow: false } },
+  { id: "vaporwave", name: "Vaporwave", desc: "The signature picture background — pink smoke, cyan smoke, neon grid floor.", swatch: "linear-gradient(135deg,#ff2d95 0%,#7c4dff 45%,#00e5ff 100%)", theme: { vibe: "neon", bg_preset: "vaporwave", bg_color: "", accent_color: "#00e5ff", glow: true } },
+  { id: "sunset", name: "Sunset Drive", desc: "Pink into purple into orange — driving into the sunset.", swatch: "linear-gradient(160deg,#ff2d95 0%,#7c4dff 45%,#ff9a00 100%)", theme: { vibe: "sunset", bg_preset: "sunset-drive", bg_color: "", accent_color: "#ff9a00", glow: false } },
+  { id: "cotton", name: "Cotton Candy", desc: "Soft pink and cyan pastels, bubblegum cards.", swatch: "linear-gradient(160deg,#ffd7ef 0%,#a8e6ff 100%)", theme: { vibe: "bubblegum", bg_preset: "cotton-candy", bg_color: "", accent_color: "#ff5cb8", glow: false } },
+  { id: "blackout", name: "Blackout", desc: "Pure dark — nothing but your words and pictures.", swatch: "linear-gradient(135deg,#0b0b14 0%,#0b0b14 100%)", theme: { vibe: "dark", bg_preset: "blackout", bg_color: "", accent_color: "#7c4dff", glow: false } }
+];
+function layoutRecipeCurrent(th) {
+  for (var i = 0; i < LAYOUT_RECIPES.length; i++) {
+    var t = LAYOUT_RECIPES[i].theme;
+    if ((th.vibe || "") === t.vibe && (th.bg_preset || "") === t.bg_preset && (th.bg_color || "") === t.bg_color) return LAYOUT_RECIPES[i].id;
+  }
+  return "";
+}
+function layoutGeneratorHTML(th) {
+  var cur = layoutRecipeCurrent(th);
+  return '<div class="dwc-layout-gen" style="border:2px solid var(--line,#5a369e);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--panel,rgba(38,20,72,.35))">' +
+    '<h3 style="margin:0 0 6px">🎨 Layout Generator — pick a look, it builds your page</h3>' +
+    '<p style="margin:0 0 10px;color:var(--muted);font-size:13px">Tap a look and it fills in the controls below for you — background, colours, the works. Then tap <strong>👀 Preview my page</strong> to see it exactly as visitors do. Nothing saves until you hit <strong>Save profile</strong>, and you can still fine-tune anything below afterwards.</p>' +
+    '<div class="dwc-look-picks">' + LAYOUT_RECIPES.map(function (r) {
+      return '<button type="button" class="dwc-look-pick' + (cur === r.id ? " active" : "") + '" data-recipe="' + r.id + '" onclick="DWC.layoutGeneratorPick(\'' + r.id + '\')" style="background:rgba(18,8,38,.78);color:#fdf6ff;border-radius:12px;padding:10px;cursor:pointer;flex:1 1 180px;min-width:180px;max-width:280px;text-align:left"><span style="display:block;height:44px;border-radius:8px;margin-bottom:6px;background:' + r.swatch + '"></span><strong>' + esc(r.name) + '</strong><br><span style="font-weight:400;font-size:13px">' + esc(r.desc) + '</span>' + (cur === r.id ? '<br><span style="font-size:12px">✓ Your look now</span>' : "") + '</button>';
+    }).join("") + '</div>' +
+    '<p id="dwc-layout-gen-note" style="margin:6px 0 0;color:var(--muted);font-size:13px">' + (cur ? "Your page is on the <strong>" + esc((LAYOUT_RECIPES.filter(function (r) { return r.id === cur; })[0] || {}).name || "") + "</strong> look right now." : "Your page is on a custom mix right now — pick a look to start from one, or just fine-tune below.") + '</p></div>';
+}
 // v3.9 — website-look fields: each of the five has its own show checkbox.
 function websiteFieldsHTML(p) {
   var dwcCodeOp = isTeamProfile(state.profile);
@@ -4437,8 +4474,9 @@ function profileFormHTML(p) {
     (isTeamProfile(p)
       ? '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page (drag &amp; drop)</button> <span style="color:var(--muted);font-size:13px">Move things around on a live preview of your page — no code needed.</span></p>'
       : '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">🎨 Want a new look? Pick one in the <strong>Layouts</strong> group below — it applies right here in this editor, and you just hit Save. No dragging, no code.</p>') +
-    '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my current page</button>' +
+    '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my page</button>' +
     '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same layout, same look, full screen. Scroll to look around; tap or click anything else to come back. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
+    (isNew ? "" : layoutGeneratorHTML(th)) +
     // (Dec 20, 2026 — Chris) The premade-layout picker NO LONGER sits
     // on top of the editor/hub. It lives inside the Layouts group
     // below, in its own expandable "Open to look at premade layouts"
@@ -6313,7 +6351,12 @@ function themeCSS(theme, pageFill) {
       ".dwc-myprofile .btn{background:linear-gradient(90deg," + acc + "," + v.accent2 + ");}" +
       ".dwc-myprofile .dwc-topfriend{border-color:" + acc + ";}";
   }
-  if (t.bg_color) css += ".dwc-myprofile{background-color:" + t.bg_color + ";}";
+  // Member's own background colour must beat the vibe gradient above:
+  // background-color alone paints UNDER a background-image, so without
+  // clearing the image the vibe (e.g. classic's white gradient) buried
+  // the member's colour entirely (Chris's page, Dec 22, 2026). A
+  // bg_image_url / bg_preset emitted below still wins over the colour.
+  if (t.bg_color) css += ".dwc-myprofile{background-image:none;background-color:" + t.bg_color + ";}";
   if (t.bg_image_url) { var bgFit = t.page_image_fit === "stretch" ? "100% 100%" : (t.page_image_fit === "contain" ? "contain" : (t.page_image_fit === "tile" ? "auto" : "cover")); var bgRep = t.page_image_fit === "tile" ? "repeat" : "no-repeat"; css += '.dwc-myprofile{background-image:url("' + t.bg_image_url.replace(/"/g, "") + '");background-size:' + bgFit + ';background-position:center;background-repeat:' + bgRep + ';}'; }
   // Moving GIF background — NOT a container background any more
   // (2026-11-22): painting it on .dwc-myprofile at "center top" put
@@ -6338,16 +6381,16 @@ function themeCSS(theme, pageFill) {
   // the class down on every navigation, and the dwc-member-theme
   // <style> carrying these rules is removed on navigation too — so
   // the fill lives only while this member's page is showing. Same
-  // precedence as the box: preset wins, then picture, then vibe,
-  // then color (one background at a time).
+  // precedence as the box: preset wins, then picture, then the
+  // member's own color, then vibe (one background at a time).
   if (pageFill) {
     var fillPreset = null;
     if (t.bg_preset) PRESET_BACKGROUNDS.forEach(function (p) { if (p.id === t.bg_preset) fillPreset = p; });
     var fillVibe = (t.vibe && LAYOUT_VIBES[t.vibe]) ? LAYOUT_VIBES[t.vibe] : null;
     if (fillPreset && fillPreset.css) css += fillPreset.css.replace(/\.dwc-myprofile/g, "body.dwc-profile-bg");
     else if (t.bg_image_url) css += 'body.dwc-profile-bg{background-image:url("' + t.bg_image_url.replace(/"/g, "") + '");background-size:' + (t.page_image_fit === "tile" ? "auto" : "cover") + ';background-position:center;background-repeat:' + (t.page_image_fit === "tile" ? "repeat" : "no-repeat") + ';}';
+    else if (t.bg_color) css += "body.dwc-profile-bg{background-image:none;background-color:" + t.bg_color + ";}";
     else if (fillVibe) css += "body.dwc-profile-bg{background:linear-gradient(160deg," + fillVibe.bg + " 0%," + fillVibe.bg2 + " 100%);}";
-    else if (t.bg_color) css += "body.dwc-profile-bg{background-color:" + t.bg_color + ";}";
   }
   // Page opacity (2026-11-22) — the whole page box goes more or less
   // see-through over the background behind it. Text fades with it, so
@@ -6564,7 +6607,8 @@ var PRESET_BACKGROUNDS = [
   { id: "midnight-neon", name: "Midnight Neon", desc: "Near-black with a neon glow edge.", css: ".dwc-myprofile{background:#05050a;box-shadow:inset 0 0 60px rgba(0,229,255,.25),inset 0 0 120px rgba(255,45,149,.15);}", swatch: "linear-gradient(135deg,#05050a,#0d0d1f 60%,#00e5ff)" },
   { id: "sunset-drive", name: "Sunset Drive", desc: "Pink, purple and orange — driving into the sunset.", css: ".dwc-myprofile{background:linear-gradient(160deg,#ff2d95 0%,#7c4dff 45%,#ff9a00 100%);}", swatch: "linear-gradient(160deg,#ff2d95,#7c4dff,#ff9a00)" },
   { id: "cotton-candy", name: "Cotton Candy", desc: "Soft pink and cyan pastels.", css: ".dwc-myprofile{background:linear-gradient(160deg,#ffd7ef 0%,#ffb3e6 40%,#a8e6ff 100%);}", swatch: "linear-gradient(160deg,#ffd7ef,#ffb3e6,#a8e6ff)" },
-  { id: "blackout", name: "Blackout", desc: "Pure dark — the site background, nothing else.", css: ".dwc-myprofile{background:#0b0b14;}", swatch: "linear-gradient(135deg,#0b0b14,#0b0b14)" }
+  { id: "blackout", name: "Blackout", desc: "Pure dark — the site background, nothing else.", css: ".dwc-myprofile{background:#0b0b14;}", swatch: "linear-gradient(135deg,#0b0b14,#0b0b14)" },
+  { id: "rcr-blue", name: "Rare Candy Blue", desc: "Deep shop blue into cyan — the original Rare Candy Reserve page background.", css: ".dwc-myprofile{background:linear-gradient(160deg,#003399 0%,#00e5ff 100%);}", swatch: "linear-gradient(160deg,#003399,#00e5ff)" }
 ];
 // Zodiac signs for the website-look "Sign" field — symbol + a short
 // blurb in Chris's voice (fun, not horoscope-woo).
@@ -8211,13 +8255,10 @@ function renderView() {
 // by). Articles have no API type anywhere — see the build log.
 async function viewStreet(el) {
   el.innerHTML =
-    '<section class="dwc-feed-intro" aria-label="Your feed">' +
-      '<h2 class="dwc-feed-title" style="margin:0">📰 Your feed</h2>' +
-      '<p class="dwc-feed-hint">This is where everyone’s posts live — newest first. Write in the box below and your post shows up right here, at the top of the feed. Tap a tag to see more like it, tap 🔖 to save a post for later.</p>' +
-      '<p class="dwc-feed-hint"><strong>A non-politically-affiliated platform that protects your amendments and your rights.</strong></p>' +
-    "</section>" +
-    '<div id="dwc-bulletin"></div>' +
-    '<div id="dwc-headlines-strip"></div>' +
+    // (2026-12-22, Chris) Composer + filters FIRST in the Street view, so
+    // the block sits directly under the account card / Lucre wallet
+    // ("Spend it in the Layout Store") container zone, bigger — see the
+    // .dwc-composer / .dwc-filters scale-up block in style.css.
     '<div id="dwc-composer"></div>' +
     '<div class="dwc-filters"><div role="group" aria-label="Filter by corner"><span class="dwc-filter-label">Show posts about:</span>' +
     '<button type="button" class="dwc-pill' + (state.category === null ? " active" : "") + '" onclick="DWC.setCategory(null)">All corners</button>' +
@@ -8231,6 +8272,13 @@ async function viewStreet(el) {
     (state.profile ? '<button type="button" class="dwc-pill' + (state.friendsOnly ? " active" : "") + '" onclick="DWC.setFriendsOnly(' + (!state.friendsOnly) + ')">👥 Friends</button>' : "") +
     '<button type="button" class="dwc-pill' + (state.savedOnly ? " active" : "") + '" onclick="DWC.setSavedOnly(' + (!state.savedOnly) + ')">🔖 Saved' + (savedCount() ? " (" + savedCount() + ")" : "") + "</button>" +
     "</div></div>" +
+    '<section class="dwc-feed-intro" aria-label="Your feed">' +
+      '<h2 class="dwc-feed-title" style="margin:0">📰 Your feed</h2>' +
+      '<p class="dwc-feed-hint">This is where everyone’s posts live — newest first. Write in the box above and your post shows up right here, at the top of the feed. Tap a tag to see more like it, tap 🔖 to save a post for later.</p>' +
+      '<p class="dwc-feed-hint"><strong>A non-politically-affiliated platform that protects your amendments and your rights.</strong></p>' +
+    "</section>" +
+    '<div id="dwc-bulletin"></div>' +
+    '<div id="dwc-headlines-strip"></div>' +
     '<div id="dwc-feed"><p style="color:var(--muted)">Loading posts…</p></div>' +
     '<div id="dwc-tags"><p style="color:var(--muted)">Loading tags…</p></div>' +
     '<details class="card dwc-how"><summary><strong>How Vicinova works — read this first</strong></summary><p style="margin:8px 0 0">Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances.</p><ul class="dwc-rules-list">' +
@@ -11019,7 +11067,14 @@ function renderMemberPage(el, m, opts) {
   // Dec 19, 2026 — member layout CSS is operator-only while the editor
   // is simplified: saved CSS stays saved; pages render the clean
   // default look until it's switched back on.
-  if (m.layout_css && isTeamProfile(state.profile)) {
+  // Dec 23, 2026 — the gate is the PAGE OWNER, not the viewer. It used
+  // to check the signed-in viewer, so the operator saw their saved CSS
+  // on their own page (and in Edit Profile's preview) while visitors
+  // never got it — the preview showed the operator a page nobody else
+  // sees. Owner-gated: an operator's own page renders their CSS for
+  // everyone, members' CSS stays paused for everyone, and the preview
+  // IS the visitor page for every member.
+  if (m.layout_css && isTeamProfile(m)) {
     var st = document.createElement("style");
     st.id = "dwc-member-layout";
     st.textContent = scopeProfileCss(m.layout_css);
@@ -11030,8 +11085,10 @@ function renderMemberPage(el, m, opts) {
   // can still override them with !important.
   // Dec 19, 2026 — same operator-only gate for custom button CSS:
   // render the page theme without it for everyone but the operator.
+  // Dec 23, 2026 — owner-gated like layout_css above, so the preview
+  // and the visitor page agree.
   var pageTheme = m.profile_theme;
-  if (!isTeamProfile(state.profile)) {
+  if (!isTeamProfile(m)) {
     try { var pt = typeof pageTheme === "string" ? JSON.parse(pageTheme) : pageTheme; if (pt && pt.button_css) { pt = Object.assign({}, pt, { button_css: "" }); pageTheme = pt; } } catch (e) {}
   }
   var memberThemeCss = themeCSS(pageTheme, true);
@@ -16138,6 +16195,47 @@ window.DWC = {
     var col = form.querySelector('input[name="theme_bg_color"]');
     if (col) col.value = "#12002e";
   },
+  // Layout Generator (Dec 23, 2026): one tap fills the ordinary form
+  // controls from a recipe — the same fields a member could set by
+  // hand, so saving, the whitelist, and the preview all treat it as a
+  // normal edit. Background follows the editor's either/or rules via
+  // the existing helpers (a preset turns the picture/colour off; no
+  // preset + no colour unticks the colour box).
+  layoutGeneratorPick: function (id) {
+    var r = null;
+    LAYOUT_RECIPES.forEach(function (x) { if (x.id === id) r = x; });
+    var form = document.querySelector("#dwc-account form");
+    if (!r || !form) return;
+    var t = r.theme;
+    var vibeEl = form.querySelector('[name="theme_vibe"]');
+    if (vibeEl) vibeEl.value = t.vibe || "";
+    var preset = form.querySelector('select[name="theme_bg_preset"]');
+    if (preset) { preset.value = t.bg_preset || ""; DWC.applyBgPreset(t.bg_preset || ""); }
+    var bgUse = form.querySelector('input[name="theme_bg_use"]');
+    var bgCol = form.querySelector('input[name="theme_bg_color"]');
+    if (t.bg_color) {
+      if (bgCol) bgCol.value = t.bg_color;
+      if (bgUse && !bgUse.checked) { bgUse.checked = true; DWC.bgColorUseChanged(bgUse); }
+    } else if (!t.bg_preset && bgUse && bgUse.checked) {
+      bgUse.checked = false; DWC.bgColorUseChanged(bgUse);
+    }
+    var accUse = form.querySelector('input[name="theme_accent_use"]');
+    var accCol = form.querySelector('input[name="theme_accent_color"]');
+    if (t.accent_color) {
+      if (accCol) accCol.value = t.accent_color;
+      if (accUse) accUse.checked = true;
+      DWC.setAccent(t.accent_color);
+    }
+    var glow = form.querySelector('input[name="theme_glow"]');
+    if (glow) glow.checked = !!t.glow;
+    form.querySelectorAll("[data-recipe]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-recipe") === id);
+    });
+    var note = document.getElementById("dwc-layout-gen-note");
+    if (note) note.innerHTML = "✓ <strong>" + esc(r.name) + "</strong> is filled in below — tap <strong>👀 Preview my page</strong> to see it as visitors do, then <strong>Save profile</strong> to keep it.";
+    DWC.profileFormDirty();
+    DWC.refreshLayoutPreviewSoon();
+  },
   applyBgPreset: function (id) {
     var form = document.querySelector("#dwc-account form");
     var hidden = form && form.querySelector('[name="theme_bg_preset"]');
@@ -16488,7 +16586,7 @@ window.DWC = {
     DWC.profileFormDirty();
     DWC.refreshLayoutPreviewSoon();
   },
-  // The sticky bar's Preview + the big "Preview my current page" button:
+  // The sticky bar's Preview + the big "Preview my page" button:
   // open the FULL-PAGE preview — the member's actual page, rendered by
   // the same renderMemberPage the live page uses, with the current
   // (unsaved) form values applied. The old drawer only showed the order
@@ -16611,6 +16709,19 @@ window.DWC = {
     boundTruthPreview(page);
     var pvBody = document.getElementById("dwc-fullpreview-body");
     if (pvBody) pvBody.scrollTop = 0;
+  },
+  // True preview of your OWN saved page, exactly as a visitor sees
+  // it (Dec 23, 2026). The canvas editor (vicinova-editor.html) used
+  // to have a "Preview" that only hid its drag handles; it now saves
+  // and lands here with a sessionStorage flag, and this renders the
+  // freshly loaded saved profile with is_mine off — no draft form
+  // state, no operator extras — through the same full-page preview
+  // overlay Edit Profile uses. Signed out there is no saved page to
+  // show, so say so instead of ever rendering starter blocks.
+  previewOwnPageAsVisitor: function () {
+    if (!state.profile) { setNotice("Sign in first — Preview shows your saved page exactly as visitors see it."); return; }
+    var fake = Object.assign({}, state.profile, { is_mine: false });
+    showTruthPreview(fake);
   },
   closePagePreview: function () {
     var ov = document.getElementById("dwc-fullpreview");
@@ -21833,6 +21944,15 @@ async function init() {
   // Landing fix, part 2: back to the top right after the first render,
   // before the async feed fills in below.
   window.scrollTo(0, 0);
+  // Canvas editor Preview (Dec 23, 2026): vicinova-editor.html saves,
+  // sets this flag, and lands here — open the member's saved page
+  // exactly as a visitor sees it, in the full-page preview overlay.
+  try {
+    if (sessionStorage.getItem("dwc-true-preview")) {
+      sessionStorage.removeItem("dwc-true-preview");
+      if (state.profile) setTimeout(function () { DWC.previewOwnPageAsVisitor(); }, 400);
+    }
+  } catch (e) {}
   // (2026-11-30, QA #1) a search URL (?q=…) — from a refresh, a shared
   // link, or a submit that predates the fix — re-runs the search and
   // restores the query in the box instead of landing on the feed.

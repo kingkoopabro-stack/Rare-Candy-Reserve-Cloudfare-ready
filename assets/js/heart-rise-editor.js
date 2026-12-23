@@ -553,7 +553,7 @@
       '<div class="hre-topbar"><b>🎨 Vicinova Editor</b>' +
       '<span id="hre-canvas-status" class="hre-note"></span><span class="hre-spacer"></span>' +
       '<span id="hre-cartview"></span>' +
-      '<button type="button" id="hre-preview">👁️ Preview</button>' +
+      '<button type="button" id="hre-preview">👁️ Preview my page</button>' +
       '<button type="button" id="hre-save">💾 Save</button>' +
       '<button type="button" id="hre-close">✓ Done</button></div>' +
       '<div class="hre-editor-main">' +
@@ -799,7 +799,20 @@
       if (selected != null) { state.blocks.splice(selected, 1); selected = null; draw(); saveSoon("block deleted"); }
     });
     wrap.querySelector("#hre-preview").addEventListener("click", function () {
-      preview = !preview; this.textContent = preview ? "✏️ Back to editing" : "👁️ Preview"; draw();
+      // True page preview (Dec 23, 2026): this button used to only
+      // hide the canvas drag handles, which read as "preview doesn't
+      // work" — it never showed the member's page at all. Now it
+      // saves, then opens the saved page in the community full-page
+      // preview, rendered exactly as a visitor sees it. Signed out
+      // there is no saved page to show, so say that plainly instead
+      // of previewing starter blocks.
+      if (!deviceId() || !server.profile) { status("Preview shows your saved page exactly as visitors see it — sign in on the community page first, then Preview can open it."); return; }
+      status("Saving, then opening your page as visitors see it…");
+      saveServer("preview").then(function (ok) {
+        if (!ok) { status("Couldn't save — Preview needs your saved page. Try Save first."); return; }
+        try { sessionStorage.setItem("dwc-true-preview", "1"); } catch (e) {}
+        location.href = "community.html";
+      });
     });
     wrap.querySelector("#hre-save").addEventListener("click", function () { saveServer("manual save"); });
     wrap.querySelector("#hre-full").addEventListener("click", function () { saveServer("before Puck").then(function () { wrap.remove(); location.href = "community.html#/design"; }); });

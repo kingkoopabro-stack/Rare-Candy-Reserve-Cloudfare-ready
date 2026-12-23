@@ -1812,7 +1812,7 @@ export const PLAYER_SKIN_IDS = ["cassette-pink", "cassette-cyan", "cassette-gold
 // Profile customization (v3.9) — preset backgrounds, picture size /
 // position / frame, comment-picture border color. All live in the theme
 // JSON (validated by parseTheme, same as the other theme fields).
-export const PRESET_BG_IDS = ["", "vaporwave", "rgb-gradient", "midnight-neon", "sunset-drive", "cotton-candy", "blackout"];
+export const PRESET_BG_IDS = ["", "vaporwave", "rgb-gradient", "midnight-neon", "sunset-drive", "cotton-candy", "blackout", "rcr-blue"];
 // GIF block (2026-11-22) — the real anchors a GIF block can sit at.
 // "top" is the default (centered top of profile) and parses to "".
 export const GIF_BLOCK_POSITION_IDS = ["top", "above-topfriends", "below-topfriends", "above-video", "below-video", "above-comments", "below-comments", "above-sell", "below-sell"];

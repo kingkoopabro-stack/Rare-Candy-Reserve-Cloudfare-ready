@@ -102,7 +102,22 @@
 .lv-vnr-label .grad-text{font-size:13px;font-weight:900;letter-spacing:.28em;text-transform:uppercase}
 .lv-vnr-mask{width:54px;height:auto;animation:lvMaskFloat 3.4s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,45,149,.45))}
 @keyframes lvMaskFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
-@media (prefers-reduced-motion:reduce){.live-video-frame{animation:none}.live-video-badge.on .dot{animation:none}.lv-chat{animation:none}.lv-vnr-mask{animation:none}}
+@media (prefers-reduced-motion:reduce){.live-video-frame{animation:none}.live-video-badge.on .dot{animation:none}.lv-chat{animation:none}.lv-vnr-mask{animation:none}.lv-lights{animation:none}}
+/* (2026-12-23) Lofi Christmas lounge feel — scoped to the Featured Stream
+   section (#live-video) only: a warm plum-to-amber room behind the stage,
+   a string-lights row, a warm amber halo on the player, cozy corners, and
+   gentle snow (a tiny JS canvas below; off under prefers-reduced-motion).
+   The site's neon brand accents stay — just warmed for this one room. */
+#live-video{position:relative;border-radius:24px;padding:26px 22px 30px;background:linear-gradient(165deg,#2a1030 0%,#3a1434 48%,#47230f 100%);box-shadow:inset 0 0 70px rgba(255,154,0,.13),inset 0 0 22px rgba(0,0,0,.45),0 0 44px rgba(255,120,40,.10);overflow:hidden}
+#live-video>*{position:relative;z-index:1}
+#live-video>.lv-snow{position:absolute;inset:0;z-index:0;pointer-events:none}
+.lv-lights{height:26px;margin:-8px 0 14px;background-image:radial-gradient(circle at 8px 9px,#ffd75e 0 4px,transparent 5.5px),radial-gradient(circle at 34px 15px,#ff2d95 0 4px,transparent 5.5px),radial-gradient(circle at 60px 9px,#00e5ff 0 4px,transparent 5.5px),radial-gradient(circle at 86px 15px,#39ff88 0 4px,transparent 5.5px);background-size:104px 26px;background-repeat:repeat-x;filter:drop-shadow(0 0 6px rgba(255,205,90,.75));animation:lvTwinkle 2.8s ease-in-out infinite alternate}
+@keyframes lvTwinkle{from{opacity:.72}to{opacity:1}}
+.live-video-frame{border-radius:26px;box-shadow:0 0 28px rgba(255,45,149,.55),0 0 48px rgba(0,229,255,.35),0 0 70px rgba(255,170,40,.38),0 0 120px rgba(255,120,30,.20)}
+.live-video-inner{background:linear-gradient(180deg,#181022,#110916);border-radius:22px}
+.lv-watch-card{max-width:860px;margin:16px auto 0;border:1px solid rgba(255,190,90,.35);border-radius:16px;padding:14px 18px;background:rgba(20,10,24,.72)}
+.lv-watch-card p{margin:0 0 10px;color:var(--muted)}
+.lv-watch-card p b{color:var(--ink)}
 </style>
 </head>
 <body data-page="music">
@@ -148,6 +163,7 @@
        platform" dropdowns) is in git history and on main if ever needed. -->
   <section>
     <div id="live-video">
+      <div class="lv-lights" aria-hidden="true"></div>
       <div class="kicker">🎥 Featured Stream</div>
       <h2>Featured <span class="grad-text">Stream</span></h2>
       <p style="color:var(--muted)">Gameplay streams, reviews, live streams — it all goes here. And it's not just mine: members who stream get featured here too.</p>
@@ -165,7 +181,14 @@
             <button class="live-video-fs" type="button" id="liveVideoFsBtn" aria-label="Full screen">⛶ Full screen</button>
           </div>
           <div class="live-video-stage" id="liveVideoStage">
-            <iframe src="https://www.youtube-nocookie.com/embed/HqdA0-FKmVs" title="Featured Stream" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <!-- (2026-12-23) The static youtube-nocookie embed of the Featured
+                 Stream that sat here is GONE: it was a second copy of the same
+                 1080p live stream decoding next to the player the script below
+                 builds, and the script wiped and replaced it on its first poll
+                 anyway. One player only now — the script fills this stage.
+                 If the script can't run, the card under the stage links out
+                 to the same stream on YouTube. -->
+            <div class="live-video-offair"><div class="live-video-offair-big">🎄 The Lounge</div><p>Loading the Featured Stream… it appears right here in a moment.</p></div>
           </div>
           <div class="live-video-share">
             <label for="liveVideoShare">Share this stream</label>
@@ -181,6 +204,10 @@
         <h3>📅 Stream schedule</h3>
         <div id="liveVideoScheduleList"><p class="lv-sched-empty">Loading schedule…</p></div>
       </aside>
+      </div>
+      <div class="lv-watch-card">
+        <p><b>🎧 The Featured Stream plays in the stage at the top of the Lounge</b> — press play up there and hang out. There's just one player on this page now, so the stream stays smooth.</p>
+        <p style="margin-bottom:0"><a class="btn" href="https://www.youtube.com/watch?v=HqdA0-FKmVs" target="_blank" rel="noopener">▶ Watch on YouTube</a></p>
       </div>
       <details class="live-video-preview">
         <summary>Stream setup preview (Chris only — tests a link in your browser only)</summary>
@@ -277,6 +304,11 @@
   var PAGE_URL="https://rarecandyreserve.org/music.html#live-video";
   var current={type:"off"};
   var preview=null;
+  /* (2026-12-23) Re-render guard: render() rebuilds the stage iframe from
+     scratch, so calling it on every 30s poll restarted the stream and made
+     it re-buffer forever. Remember the last rendered config (normalized
+     config + schedule) and skip the rebuild when nothing changed. */
+  var lastRenderedKey=null;
 
   function youTubeId(src){
     if(!src) return null;
@@ -391,6 +423,9 @@
       .then(function(cfg){
         cfg = cfg || {type:"off"};
         current = normalize(cfg);
+        var key = JSON.stringify({cfg:current,schedule:(cfg&&cfg.schedule)||[]});
+        if(key===lastRenderedKey) return; /* unchanged — keep the stream playing */
+        lastRenderedKey = key;
         render(current);
         renderSchedule((cfg&&cfg.schedule)||[]);
       })
@@ -656,6 +691,47 @@
   loadChat();
   setInterval(loadChat,15000);
   setInterval(loadPresence,30000);
+})();
+</script>
+<script>
+/* (2026-12-23) Lounge snow — gentle falling snow over the Featured Stream
+   section only. Tiny canvas, capped flake count, no libraries; skipped
+   entirely when the visitor prefers reduced motion. */
+(function(){
+  try{
+    if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var host=document.getElementById("live-video");
+    if(!host) return;
+    var cv=document.createElement("canvas");
+    cv.className="lv-snow";
+    cv.setAttribute("aria-hidden","true");
+    host.insertBefore(cv,host.firstChild);
+    var ctx=cv.getContext("2d");
+    if(!ctx) return;
+    var W=0,H=0,flakes=[],MAX=42;
+    function size(){
+      W=host.clientWidth; H=host.clientHeight;
+      cv.width=W; cv.height=H;
+    }
+    function make(top){
+      return {x:Math.random()*W,y:top?Math.random()*H:-4,r:0.8+Math.random()*1.9,s:0.25+Math.random()*0.55,ph:Math.random()*6.283};
+    }
+    size();
+    for(var i=0;i<MAX;i++) flakes.push(make(true));
+    var rt=null;
+    window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(size,200); });
+    (function tick(){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle="rgba(255,246,230,0.85)";
+      for(var i=0;i<flakes.length;i++){
+        var f=flakes[i];
+        f.y+=f.s; f.ph+=0.008; f.x+=Math.sin(f.ph)*0.3;
+        if(f.y>H+5){ flakes[i]=make(false); continue; }
+        ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,6.283); ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    })();
+  }catch(e){ /* snow is decoration — never break the page for it */ }
 })();
 </script>
 </body>

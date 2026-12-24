@@ -29,8 +29,10 @@
 .live-video-badge{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:13px;letter-spacing:.08em;border-radius:999px;padding:6px 14px;border:2px solid #fff2;color:var(--muted)}
 .live-video-badge .dot{width:11px;height:11px;border-radius:50%;background:#555}
 .live-video-badge.on{color:#ff2d55;border-color:#ff2d55}
-.live-video-badge.on .dot{background:#ff2d55;animation:liveVideoBlink 1.1s ease-in-out infinite}
-@keyframes liveVideoBlink{0%,100%{opacity:1;box-shadow:0 0 8px #ff2d55}50%{opacity:.35;box-shadow:0 0 2px #ff2d55}}
+.live-video-badge.on .dot{background:#ff2d55;box-shadow:0 0 8px #ff2d55;animation:liveVideoBlink 1.1s ease-in-out infinite}
+/* (2026-12-23) Blink is opacity-only now — animating box-shadow forced a
+   repaint of the glow every frame; the shadow itself is static above. */
+@keyframes liveVideoBlink{0%,100%{opacity:1}50%{opacity:.35}}
 .live-video-title{font-weight:900;font-size:16px;flex:1;min-width:160px}
 .live-video-fs{font-weight:800;border-radius:999px;padding:8px 14px;border:2px solid #fff2;background:#171728;color:var(--ink);cursor:pointer}
 .live-video-stage{position:relative;width:100%;aspect-ratio:16/9;background:#05050a;border-radius:12px;overflow:hidden}
@@ -109,8 +111,10 @@
    The site's neon brand accents stay — just warmed for this one room. */
 #live-video{position:relative;border-radius:24px;padding:26px 22px 30px;background:linear-gradient(165deg,#2a1030 0%,#3a1434 48%,#47230f 100%);box-shadow:inset 0 0 70px rgba(255,154,0,.13),inset 0 0 22px rgba(0,0,0,.45),0 0 44px rgba(255,120,40,.10);overflow:hidden}
 #live-video>*{position:relative;z-index:1}
-.lv-lights{height:26px;margin:-8px 0 14px;background-image:radial-gradient(circle at 8px 9px,#ffd75e 0 4px,transparent 5.5px),radial-gradient(circle at 34px 15px,#ff2d95 0 4px,transparent 5.5px),radial-gradient(circle at 60px 9px,#00e5ff 0 4px,transparent 5.5px),radial-gradient(circle at 86px 15px,#39ff88 0 4px,transparent 5.5px);background-size:104px 26px;background-repeat:repeat-x;filter:drop-shadow(0 0 6px rgba(255,205,90,.75));animation:lvTwinkle 2.8s ease-in-out infinite alternate}
-@keyframes lvTwinkle{from{opacity:.72}to{opacity:1}}
+.lv-lights{height:26px;margin:-8px 0 14px;background-image:radial-gradient(circle at 8px 9px,#ffd75e 0 4px,transparent 5.5px),radial-gradient(circle at 34px 15px,#ff2d95 0 4px,transparent 5.5px),radial-gradient(circle at 60px 9px,#00e5ff 0 4px,transparent 5.5px),radial-gradient(circle at 86px 15px,#39ff88 0 4px,transparent 5.5px);background-size:104px 26px;background-repeat:repeat-x;filter:drop-shadow(0 0 6px rgba(255,205,90,.75))}
+/* (2026-12-23) String lights are STATIC now — the twinkle animated opacity
+   on a drop-shadow-filtered strip, which repaints the whole row nonstop
+   while the stream plays. Lights stay, the repaint is gone. */
 .live-video-frame{border-radius:26px;box-shadow:0 0 28px rgba(255,45,149,.55),0 0 48px rgba(0,229,255,.35),0 0 70px rgba(255,170,40,.38),0 0 120px rgba(255,120,30,.20)}
 .live-video-inner{background:linear-gradient(180deg,#181022,#110916);border-radius:22px}
 .lv-watch-card{max-width:860px;margin:16px auto 0;border:1px solid rgba(255,190,90,.35);border-radius:16px;padding:14px 18px;background:rgba(20,10,24,.72)}
@@ -430,7 +434,8 @@
       .catch(function(){ /* keep whatever is showing */ });
   }
   fetchConfig();
-  setInterval(fetchConfig,30000);
+  /* (2026-12-23) Visibility pause: no config polls while the tab is hidden. */
+  setInterval(function(){ if(!document.hidden) fetchConfig(); },30000);
 
   var fsBtn=document.getElementById("liveVideoFsBtn");
   if(fsBtn&&frame){
@@ -516,6 +521,7 @@
   var chatNewBtn=document.getElementById("liveVideoChatNew");
   var chatProfile=null;
   var chatFirstLoad=true;
+  var chatLastKey=null;
   function chatTime(iso){
     var d=new Date(iso||"");
     if(isNaN(d.getTime())) return "";
@@ -527,6 +533,14 @@
   }
   function drawChat(msgs){
     if(!chatLog) return;
+    /* (2026-12-23) Skip the rebuild when nothing changed: drawChat used to
+       wipe and re-create every message node on every 15s poll, even with
+       zero new messages — a full DOM rebuild competing with the stream.
+       Cheap key: count + last message's timestamp and body. */
+    var lastMsg=msgs.length?msgs[msgs.length-1]:null;
+    var chatKey=msgs.length+"|"+(lastMsg?((lastMsg.created_at||"")+"|"+(lastMsg.body||"")):"");
+    if(chatKey===chatLastKey) return;
+    chatLastKey=chatKey;
     var stick=chatFirstLoad||nearBottom();
     chatLog.innerHTML="";
     if(!msgs.length){
@@ -613,7 +627,7 @@
           }
         }
         loadPresence();
-        if(chatProfile){ chatPresenceBeat(); setInterval(chatPresenceBeat,60000); }
+        if(chatProfile){ chatPresenceBeat(); setInterval(function(){ if(!document.hidden) chatPresenceBeat(); },60000); }
       })
       .catch(function(){
         if(chatWho) chatWho.innerHTML='Members only — <a href="community.html">sign up</a> to chat';
@@ -687,8 +701,11 @@
   }
   loadChatProfile();
   loadChat();
-  setInterval(loadChat,15000);
-  setInterval(loadPresence,30000);
+  /* (2026-12-23) Visibility pauses: while the tab is hidden, skip the chat
+     and presence fetches entirely — they resume on the next tick once the
+     page is visible again. Chat sending/receiving is unchanged. */
+  setInterval(function(){ if(!document.hidden) loadChat(); },15000);
+  setInterval(function(){ if(!document.hidden) loadPresence(); },30000);
 })();
 </script>
 </body>

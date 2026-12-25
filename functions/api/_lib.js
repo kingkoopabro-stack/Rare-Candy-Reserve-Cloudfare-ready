@@ -463,6 +463,16 @@ export async function createContentSale(db, o) {
 
 // --- Images (R2) ---------------------------------------------------------
 
+// Extra photos (Dec 25, 2026) — posts and listings can carry up to 10
+// photos: the first lives in the classic column, the rest as R2 keys in
+// a JSON array in extra_image_keys. parseExtraKeys tolerates the column
+// being absent (pre-migration rows shape as no extras).
+export function parseExtraKeys(row) {
+  try {
+    const arr = JSON.parse((row && row.extra_image_keys) || "[]");
+    return Array.isArray(arr) ? arr.filter((k) => typeof k === "string" && k) : [];
+  } catch { return []; }
+}
 export function imageUrl(blobKey) {
   if (!blobKey) return null;
   return `/api/images?key=${encodeURIComponent(blobKey)}`;
@@ -1641,6 +1651,13 @@ export function shapePostWithCounts(row, author, c, entitled) {
     preview_image_url: lockedMedia ? imageUrl(row.preview_blob_key ?? null) : null,
     media_locked: lockedMedia,
     media_url: lockedMedia && canSeeOriginal ? `/api/media?post=${row.id}` : null,
+    // Extra photos (Dec 25, 2026) — up to 9 beyond the main photo.
+    // Public extras ride direct URLs; vault extras (pay-locked posts)
+    // are only listed for viewers who may see the original, and load
+    // through the media door like the main photo does.
+    extra_image_urls: canSeeOriginal
+      ? parseExtraKeys(row).map((k, i) => (row.media_vault === 1 ? `/api/media?post=${row.id}&kind=extra&idx=${i}` : imageUrl(k)))
+      : [],
     gif_url: row.gif_url ?? null, gif_label: row.gif_label ?? "",
     verification_status: row.verification_status ?? "not_checked",
     verification_summary: row.verification_summary ?? "",
@@ -2811,6 +2828,10 @@ export async function shapeListing(db, row, seller) {
     package_id: row.package_id ?? null,
     image_url: imageUrl(row.image_blob_key), image2_url: imageUrl(row.image2_blob_key),
     image3_url: imageUrl(row.image3_blob_key), gif_url: row.gif_url ?? null,
+    // Extra photos 4-10 (Dec 25, 2026) + one combined list so the
+    // client renders every photo without knowing the column split.
+    extra_image_urls: parseExtraKeys(row).map((k) => imageUrl(k)),
+    image_urls: [row.image_blob_key, row.image2_blob_key, row.image3_blob_key, ...parseExtraKeys(row)].map((k) => imageUrl(k)).filter(Boolean),
     trade_wanted: row.trade_wanted ?? "", allow_comments: row.allow_comments === 1,
     verification_status: row.verification_status ?? "not_checked",
     verification_summary: row.verification_summary ?? "", status: row.status,

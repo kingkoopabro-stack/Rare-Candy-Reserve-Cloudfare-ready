@@ -49,7 +49,17 @@ export async function onRequestPost({ env, request }) {
   // Cart orders carry custom={"id":qty,...}; single buys carry
   // item_number + quantity.
   let items = {};
-  try { items = JSON.parse(p.get("custom") || "{}") || {}; } catch { items = {}; }
+  try {
+    const parsed = JSON.parse(p.get("custom") || "{}") || {};
+    // The cart form sends the nested shape {items:{id:qty}, vars,
+    // coupon, note} (see site.js renderCart); single-item buys send a
+    // flat {id:qty} map. Read the items map out of whichever shape
+    // arrived. (Bug fix, Dec 25, 2026: the flat-only parse treated the
+    // key "items" as a listing id holding an object, so cart orders
+    // would never have decremented stock once IPN is switched on.)
+    items = (parsed && typeof parsed === "object" && parsed.items && typeof parsed.items === "object")
+      ? parsed.items : parsed;
+  } catch { items = {}; }
   if (!Object.keys(items).length) {
     const id = String(p.get("item_number") || "").toLowerCase();
     if (ID_RE.test(id)) items[id] = parseInt(p.get("quantity") || "1", 10) || 1;

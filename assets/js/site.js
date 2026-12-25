@@ -6,6 +6,17 @@
 const SHOP_CONTACT_EMAIL = "asteadyheartmusic@gmail.com"; // shop contact email
 // PAYPAL: set this to the PayPal Business email once Ash gives it — then PayPal cart checkout is fully automated (buyer pays on PayPal, PayPal notifies the shop, no invoice from Ash). Do NOT put a password or secret here.
 const PAYPAL_EMAIL = "7acrewoodnursery@gmail.com"; // PayPal Business email, given by Chris 2026-11-10 — automated PayPal cart checkout
+// PAYPAL_CLIENT_ID (Dec 25, 2026) — the client-id of a PayPal REST app
+// powers the ON-SITE Smart Payment Buttons below (PayPal's own popup
+// on this page, buyer never leaves the shop). It is EMPTY on purpose:
+// no REST app exists yet. Chris creates one at developer.paypal.com
+// (steps in the Dec 25 report) and pastes the client-id between the
+// quotes — that single paste switches the smart buttons on. Until
+// then the classic PayPal form under them stays the checkout, exactly
+// as today. The matching SECRET never goes in this file — it belongs
+// in the Cloudflare env as PAYPAL_CLIENT_SECRET, where
+// /api/paypal-capture uses it to verify orders with PayPal directly.
+const PAYPAL_CLIENT_ID = "";
 // CASH APP (2026-12-04): manual payments to $Rarecandyreserve (Chris, 2026-12-04).
 // The buyer scans a QR (or taps the link) that opens cash.app/$Rarecandyreserve/<amount>
 // with the amount pre-filled — the payer can still edit it before confirming,
@@ -1501,7 +1512,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
           // cleanup batch — sweep P1-2: the label used to show the
           // items-only subtotal while PayPal charged shipping on top).
           const shipTotal = cart.reduce((t, i) => t + (((findItem(i.id) || {}).shipping_charge || 0) * (i.qty||0)), 0);
-          pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
+          pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><div id="paypalSmartButtons"></div><div id="paypalSmartMsg" style="font-size:13px;margin:6px 0"></div><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
             <input type="hidden" name="cmd" value="_xclick">
             <input type="hidden" name="business" value="${PAYPAL_EMAIL}">
             <input type="hidden" name="item_name" value="Rare Candy Reserve order">
@@ -1521,12 +1532,91 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
           </div>`;
           drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), payableTotal() + shipTotal);
           initSquareCheckout(shipTotal);
+          initPayPalSmartButtons(shipTotal);
         } else {
           pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Card checkout is switching to Square — PayPal and Cash App work now.</p>`;
         }
       }
     }
   }
+}
+/* ---------- PayPal Smart Payment Buttons (Dec 25, 2026) ----------
+   On-site checkout: PayPal's JS SDK renders its buttons into the cart
+   box; payment happens in PayPal's popup ON this page. After capture,
+   the browser reports the order to /api/paypal-capture, which does
+   the same stock + album-delivery bookkeeping as the IPN handler
+   (and verifies the order with PayPal when PAYPAL_CLIENT_SECRET is
+   set in the Cloudflare env). Inert until PAYPAL_CLIENT_ID is filled
+   in above — the classic form remains the checkout meanwhile and
+   stays as the fallback under the buttons afterwards. */
+var _paypalSdkPromise = null;
+function loadPayPalSdk(){
+  if(window.paypal && window.paypal.Buttons) return Promise.resolve();
+  if(_paypalSdkPromise) return _paypalSdkPromise;
+  _paypalSdkPromise = new Promise(function(resolve, reject){
+    var s = document.createElement("script");
+    s.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(PAYPAL_CLIENT_ID) + "&currency=USD&intent=capture";
+    s.onload = function(){ resolve(); };
+    s.onerror = function(){ reject(new Error("PayPal buttons couldn't load")); };
+    document.head.appendChild(s);
+  });
+  return _paypalSdkPromise;
+}
+function initPayPalSmartButtons(shipTotal){
+  var host = document.getElementById("paypalSmartButtons");
+  var msg = document.getElementById("paypalSmartMsg");
+  if(!host) return;
+  if(!PAYPAL_CLIENT_ID){ host.innerHTML = ""; return; }
+  var total = payableTotal() + shipTotal;
+  var itemsSnapshot = Object.fromEntries(cart.map(i => [i.id, i.qty]));
+  loadPayPalSdk().then(function(){
+    host.innerHTML = "";
+    window.paypal.Buttons({
+      style: { layout: "vertical", color: "gold", shape: "pill", label: "paypal" },
+      createOrder: function(data, actions){
+        return actions.order.create({
+          purchase_units: [{
+            description: "Rare Candy Reserve order",
+            amount: { currency_code: "USD", value: total.toFixed(2) }
+          }]
+        });
+      },
+      onApprove: function(data, actions){
+        if(msg) msg.textContent = "Finishing your payment…";
+        return actions.order.capture().then(function(details){
+          var payerEmail = (details && details.payer && details.payer.email_address) || "";
+          return fetch("/api/paypal-capture", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ order_id: data.orderID, items: itemsSnapshot, total: total, payer_email: payerEmail })
+          }).then(function(r){ return r.json().catch(function(){ return null; }); }).then(function(res){
+            if(res && res.ok){
+              try{ redeemCoupon(); }catch(e){}
+              cart = []; saveCart(); renderCart();
+              var pp = document.getElementById("paypalCartBox");
+              if(pp) pp.innerHTML = '<p style="margin:0 0 8px"><b>✅ Paid with PayPal — thank you!</b></p><p style="font-size:13px;color:var(--muted)">Your order is confirmed and Chris has it from here. Album and single downloads are emailed to your PayPal email automatically. Anything marked "shipping by location" — Chris confirms that shipping with you before it ships.</p>';
+            } else if(msg){
+              msg.innerHTML = "PayPal took the payment but the shop couldn't record it automatically — <b>don't pay again</b>. Message Chris with your PayPal receipt and he'll sort it right away.";
+            }
+          });
+        }).catch(function(){
+          if(msg) msg.textContent = "Something went wrong finishing the payment — if PayPal shows a charge, don't pay again; message Chris and he'll check. The classic PayPal button below still works.";
+        });
+      },
+      onCancel: function(){
+        if(msg) msg.textContent = "No charge was made — the cart is still here whenever you're ready. The classic PayPal button below works too.";
+      },
+      onError: function(){
+        if(msg) msg.textContent = "PayPal's buttons hit a snag — the classic PayPal button below still works.";
+      }
+    }).render(host);
+    var lbl = document.createElement("p");
+    lbl.style.cssText = "font-size:13px;color:var(--muted);margin:8px 0 4px";
+    lbl.textContent = "— or use the classic PayPal checkout —";
+    host.after(lbl);
+  }).catch(function(){
+    if(msg) msg.textContent = "PayPal's buttons couldn't load — the classic PayPal button below still works.";
+  });
 }
 function openCart(){
   renderCart();

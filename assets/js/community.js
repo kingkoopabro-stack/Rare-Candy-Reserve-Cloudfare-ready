@@ -1358,6 +1358,33 @@ function ensureMemberRouteCSS() {
   document.head.appendChild(st);
 }
 
+// Settings-by-category dropdown (Dec 25, 2026) — builds a select from
+// the Edit Profile form's own category accordions and wires it to
+// open exactly one at a time. Runs after every form render; if the
+// bar is already there it just refreshes the options.
+function enhanceEditCategories(root) {
+  var form = root ? root.querySelector("#dwc-profile-form") : null;
+  if (!form) return;
+  var cats = Array.prototype.slice.call(form.querySelectorAll("details.dwc-edit-cat"));
+  if (!cats.length) return;
+  var bar = form.querySelector(".dwc-catbar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "dwc-catbar";
+    bar.innerHTML = '<label for="dwc-cat-select">⚙️ Jump to a settings category</label>' +
+      '<select id="dwc-cat-select" onchange="DWC.pickEditCategory(this)"></select>' +
+      '<p class="dwc-catbar-hint">Pick a category — only that one opens, so the form stays short. Everything still saves with the one Save button, whichever category you are in.</p>';
+    form.insertBefore(bar, form.firstChild);
+  }
+  var sel = bar.querySelector("#dwc-cat-select");
+  var current = sel.value;
+  sel.innerHTML = cats.map(function (d, i) {
+    var sm = d.querySelector("summary");
+    var label = sm ? String(sm.textContent || "").trim() : ("Category " + (i + 1));
+    return '<option value="' + i + '">' + esc(label) + "</option>";
+  }).join("");
+  if (current && cats[Number(current)]) sel.value = current;
+}
 function renderAccount() {
   var el = $("dwc-account");
   if (!el) return;
@@ -1468,6 +1495,7 @@ function renderAccount() {
   if (state.editingProfile) { _tfPromise = loadTopFriendPicker(); _menuPromise = loadMenuEditor(); }
   initLayoutEditor();
   fitLayoutMinis();
+  enhanceEditCategories(el);
   if (state.editingProfile) {
     DWC.snapshotProfileForm();
     [_tfPromise, _menuPromise].forEach(function (p) {
@@ -5376,10 +5404,30 @@ function youtubeEmbedHTML(body) {
 // Events — no AI, no libraries.
 // Video: one short clip per post (MP4 / WebM / MOV, 15 MB, 60s). The
 // File stays in videoPick until submit, when it is read as base64.
-var cropPick = {}; // formKey -> { dataBase64, mimeType } (cropped JPEG)
+var cropPick = {};
+var extraPhotoPicks = {};
+function renderExtraThumbs(form, key) {
+  var box = form ? form.querySelector('[data-extrathumbs]') : document.querySelector('[data-extrathumbs="' + key + '"]');
+  if (!box) return;
+  var arr = extraPhotoPicks[key] || [];
+  box.innerHTML = arr.map(function (im, i) {
+    return '<span class="dwc-extrathumb"><img src="data:' + im.mimeType + ";base64," + im.dataBase64 + '" alt="Extra photo ' + (i + 2) + '"><button type="button" class="dwc-extrathumb-x" title="Remove this photo" onclick="DWC.removeExtraPhoto(this, \'' + key + "\', " + i + ')">✕</button></span>';
+  }).join("");
+} // formKey -> { dataBase64, mimeType } (cropped JPEG)
 var cropOrig = {}; // formKey -> object URL of the original photo (preview)
 var videoPick = {}; // formKey -> { file, name, url, duration }
-var listingPhotoFit = {}; // listing photo slot (1-3) -> { file, result } from the pick-time auto-fit, reused at submit so the photo is only resized once
+var listingPhotoFit = {}; // listing photo slot (1-10) -> { file, result } from the pick-time auto-fit, reused at submit so the photo is only resized once
+function renderListingThumbs(form) {
+  var box = form ? form.querySelector("[data-listingthumbs]") : null;
+  if (!box) return;
+  var html = "";
+  for (var i = 1; i <= 10; i++) {
+    var c = listingPhotoFit[i];
+    if (!c || !c.result) continue;
+    html += '<span class="dwc-extrathumb"><img src="data:' + c.result.mimeType + ";base64," + c.result.dataBase64 + '" alt="Listing photo ' + i + '">' + (i === 1 ? '<span class="dwc-cover-tag">Cover</span>' : "") + '<button type="button" class="dwc-extrathumb-x" title="Remove this photo" onclick="DWC.removeListingPhoto(this, ' + i + ')">✕</button></span>';
+  }
+  box.innerHTML = html;
+}
 var cropState = null; // open modal: { file, key, form, img, iw, ih, dw, dh, scale, rect, aspect, drag }
 var CROP_MAX_SIDE = 1600;
 var CROP_ASPECTS = { "free": null, "1:1": [1, 1], "4:3": [4, 3], "16:9": [16, 9] };
@@ -6482,6 +6530,18 @@ function themeCSS(theme, pageFill) {
   // Per-link button styles (button system v3.12) — ride with the
   // theme CSS so they apply on the real page and in every preview.
   Object.keys(LINK_BUTTON_STYLES).forEach(function (k) { css += LINK_BUTTON_STYLES[k].css; });
+  // Bare text directly on the page (Dec 25, 2026) — the seller-rating
+  // line and anything else not wrapped in a card inherits the page
+  // text color, which on the light vibes (classic / facebook /
+  // instagram) was the near-white site default and washed out to
+  // unreadable. Pin it to the vibe's own text color.
+  if (t.vibe && LAYOUT_VIBES[t.vibe]) {
+    css += ".dwc-myprofile{color:" + LAYOUT_VIBES[t.vibe].text + "}";
+    // Same fix for every var(--muted) span on the page (rating notes,
+    // dates, hints): inside a profile, --muted means the VIBE's muted,
+    // which was chosen to read on the vibe's background.
+    if (LAYOUT_VIBES[t.vibe].muted) css += ".dwc-myprofile{--muted:" + LAYOUT_VIBES[t.vibe].muted + "}";
+  }
   return css;
 }
 
@@ -7742,7 +7802,15 @@ function postPhotoHTML(p) {
       return '<div class="dwc-photowrap"><div class="dwc-photo-overlay"><span>🔒 Locked — Pay to unlock · ' + money(p.price_cents) + '</span></div></div>';
     }
   }
-  if (!p.image_url) return "";
+  if (!p.image_url) return (p.extra_image_urls && p.extra_image_urls.length)
+    ? '<div class="dwc-post-extras">' + p.extra_image_urls.map(function (u, i) { return '<img class="dwc-post-extra" src="' + esc(u) + '" alt="Post photo ' + (i + 2) + '" loading="lazy" onclick="DWC.openLightbox(\'' + esc(u) + '\')">'; }).join("") + "</div>"
+    : "";
+  // Extra photos (Dec 25, 2026) — a tappable strip under the cover
+  // photo. The server only fills extra_image_urls for viewers allowed
+  // to see the originals, so locked posts leak nothing here.
+  var extras = (p.extra_image_urls && p.extra_image_urls.length)
+    ? '<div class="dwc-post-extras">' + p.extra_image_urls.map(function (u, i) { return '<img class="dwc-post-extra" src="' + esc(u) + '" alt="Post photo ' + (i + 2) + '" loading="lazy" onclick="DWC.openLightbox(\'' + esc(u) + '\')">'; }).join("") + "</div>"
+    : "";
   var locked = !!p.pay_unlock && p.price_cents > 0 && !mine;
   var blurred = !!p.blur_photo && !mine;
   // Watermarked content: creator posts and pay-to-unlock posts carry the
@@ -7754,7 +7822,7 @@ function postPhotoHTML(p) {
   if (owned) {
     return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' +
       watermarkOverlayHTML(p, owned, false) +
-      '<div class="dwc-wm-tag">✓ Yours — CS#' + owned.cs_number + " · watermarked to @" + esc(state.profile.username) + "</div></div>";
+      '<div class="dwc-wm-tag">✓ Yours — CS#' + owned.cs_number + " · watermarked to @" + esc(state.profile.username) + "</div></div>" + extras;
   }
   if (locked) {
     return '<div class="dwc-photowrap"><img class="dwc-post-img dwc-img-locked" src="' + esc(p.image_url) + '" alt="Locked preview photo" loading="lazy">' +
@@ -7769,9 +7837,9 @@ function postPhotoHTML(p) {
   }
   // Free and visible creator content still carries the generic mark.
   if (wm) {
-    return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' + watermarkOverlayHTML(p, null, false) + "</div>";
+    return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' + watermarkOverlayHTML(p, null, false) + "</div>" + extras;
   }
-  return '<img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">';
+  return '<img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' + extras;
 }
 
 // ---------- Post videos (v3.5) ----------
@@ -8253,6 +8321,31 @@ function renderView() {
 // (squads) — each with a clear type label. Other tabs/filters stay
 // posts-only (listings and squads have no heart/comment counts to rank
 // by). Articles have no API type anywhere — see the build log.
+// Hub storage meter + one-time 10 GB notice (Dec 25, 2026). The hub
+// (the Street) is the one place the meter lives — not spammed across
+// pages. Reads /api/storage?action=usage; if the storage tables
+// aren't live yet the endpoint answers without a usage block and the
+// meter simply doesn't render (no fake numbers, ever).
+async function loadStorageMeter() {
+  var host = document.getElementById("dwc-storage");
+  if (!host || !state.profile) return;
+  var data = await apiGet("/storage?action=usage&device_id=" + encodeURIComponent(deviceId()));
+  var u = data && data.ok ? data.usage : null;
+  if (!u) { host.innerHTML = ""; return; }
+  var t = u.total || null;
+  var used = t ? t.used_bytes : (u.seller.used_bytes + u.buyer.used_bytes);
+  var quota = t ? t.quota_bytes : 10 * 1024 * 1024 * 1024;
+  var remaining = Math.max(0, quota - used);
+  var pct = quota ? Math.min(100, Math.round((used / quota) * 1000) / 10) : 0;
+  var fmtGB = function (b) { return b >= 1073741824 ? (Math.round(b / 107374182.4) / 10) + " GB" : b >= 1048576 ? Math.round(b / 1048576) + " MB" : b >= 1024 ? Math.round(b / 1024) + " KB" : b + " B"; };
+  var seen = false;
+  try { seen = localStorage.getItem("dwc-storage-notice-seen") === "1"; } catch (e) {}
+  host.innerHTML =
+    (seen ? "" : '<div class="dwc-storage-notice" id="dwc-storage-notice"><span>🎉 <strong>New: you have 10 GB of free storage</strong> — for listings, files, and anything you make or sell here. Yours on every account, no catch.</span><button type="button" class="btn small ghost" onclick="DWC.dismissStorageNotice()">Got it ✕</button></div>') +
+    '<section class="card dwc-storage-card"><div class="dwc-storage-head"><h3 style="margin:0">💾 Your storage</h3><span class="dwc-storage-free">' + fmtGB(remaining) + " free of 10 GB</span></div>" +
+    '<div class="dwc-storage-bar"><div class="dwc-storage-fill" style="width:' + pct + '%"></div></div>' +
+    '<p class="dwc-storage-note">' + fmtGB(used) + " used · selling packages " + fmtGB(u.seller.used_bytes) + " · kept purchases &amp; files " + fmtGB(u.buyer.used_bytes) + " — manage them in Create → your vault, or the My stuff app.</p></section>";
+}
 async function viewStreet(el) {
   el.innerHTML =
     // (2026-12-22, Chris) Composer + filters FIRST in the Street view, so
@@ -8260,6 +8353,7 @@ async function viewStreet(el) {
     // ("Spend it in the Layout Store") container zone, bigger — see the
     // .dwc-composer / .dwc-filters scale-up block in style.css.
     '<div id="dwc-composer"></div>' +
+    '<div id="dwc-storage"></div>' +
     '<div class="dwc-filters"><div role="group" aria-label="Filter by corner"><span class="dwc-filter-label">Show posts about:</span>' +
     '<button type="button" class="dwc-pill' + (state.category === null ? " active" : "") + '" onclick="DWC.setCategory(null)">All corners</button>' +
     CATEGORIES.map(function (c) {
@@ -8291,6 +8385,7 @@ async function viewStreet(el) {
     "<p style=\"margin:6px 0 0\">Hi, I'm Taffy! I build layouts, help with code, and answer questions about building your site. I can also help with support, reports, blocking, and FAQ — anything site-related.</p></div></div>" +
     taffyHelpHTML() + "</section>";
   renderComposer("street");
+  loadStorageMeter();
   loadBulletin();
   loadHeadlinesStrip();
   var savesP = loadSavedServer();
@@ -8492,6 +8587,9 @@ function renderComposer(context) {
     '<label>Photo (JPG, PNG, WebP, or GIF — resized automatically to fit; required for Card Check)</label>' +
     '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.photoPicked(this, \'composer-' + context + '\')">' +
     cropPreviewHTML("composer-" + context) +
+    '<label>More photos — up to 10 on the post in total (the photo above is the cover)</label>' +
+    '<input name="extra_photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="DWC.extraPhotosPicked(this, \'composer-' + context + '\')">' +
+    '<div class="dwc-extrathumbs" data-extrathumbs="composer-' + context + '"></div>' +
     '<label><input type="checkbox" name="blur_photo" style="width:auto"> 🙈 Blur this photo — viewers see a blurred preview (they can tap to reveal). Off by default; never on unless you tick it.</label>' +
     '<label>Short video clip (MP4, WebM, or MOV, under 15 MB and 60 seconds — optional)</label>' +
     '<input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="DWC.videoPicked(this, \'composer-' + context + '\')">' +
@@ -8639,13 +8737,10 @@ function renderListingForm(host, kind) {
     (kind === "trade" ? '<label>What you’re looking for in return</label><input name="trade_wanted" maxlength="500" placeholder="Card(s) you want in return">' : "") +
     '<label>Description &amp; condition (a little formatting is allowed: bold, italic, lists, links)</label>' +
     '<textarea name="description" required maxlength="6000" placeholder="Condition, set, what’s included…"></textarea>' +
-    '<label>Photos — up to 3 (JPG, PNG, or WebP — resized automatically to fit)' + (kind === "trade" ? " — a photo is required for trades" : "") + "</label>" +
-    '<input name="photo1" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.listingPhotoPicked(this, 1)">' +
+    '<label>Photos — up to 10 at once (JPG, PNG, or WebP — resized automatically to fit; the first one is the cover)' + (kind === "trade" ? " — a photo is required for trades" : "") + "</label>" +
+    '<input name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="DWC.listingPhotoPicked(this)">' +
+    '<div class="dwc-extrathumbs" data-listingthumbs></div>' +
     '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingphotonote="1"></p>' +
-    '<input name="photo2" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.listingPhotoPicked(this, 2)">' +
-    '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingphotonote="2"></p>' +
-    '<input name="photo3" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.listingPhotoPicked(this, 3)">' +
-    '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingphotonote="3"></p>' +
     '<label>Short video clip (optional — 30 seconds max, 15 MB max, keeps it light on data)</label>' +
     '<input name="video_clip" type="file" accept="video/mp4,video/webm" onchange="DWC.listingVideoPicked(this)">' +
     '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingvideonote></p>' +
@@ -8765,7 +8860,7 @@ async function viewListing(el, listingId) {
   var isAdmin = state.profile && state.profile.role === "admin";
   var canMod = isOperator || isAdmin;
   var price = l.kind === "flea" ? (l.current_bid_cents != null ? l.current_bid_cents : l.price_cents) : l.price_cents;
-  var imgs = [l.image_url, l.image2_url, l.image3_url].filter(Boolean);
+  var imgs = (l.image_urls && l.image_urls.length) ? l.image_urls : [l.image_url, l.image2_url, l.image3_url].filter(Boolean);
   // Digital listings: the photos ARE the product — blurred preview under
   // the watermark for non-owners (no lightbox on the locked preview,
   // or the blur would be one tap away from the raw file); the buyer sees
@@ -13275,12 +13370,24 @@ window.DWC = {
     if (!res) return false;
     if (!q) { res.innerHTML = '<p class="dwc-search-hint">Type to search posts, tags, and people.</p>'; res.hidden = false; return false; }
     res.innerHTML = '<p class="dwc-search-hint">Searching…</p>'; res.hidden = false;
-    if (!state.searchPosts || !state.searchMembers) {
+    // Dec 25, 2026 — the search index used to load ONCE per page view
+    // and never refresh, so new posts, members, and listings were
+    // invisible to search until a full reload; and listings were never
+    // searched at all. Now: 60-second freshness, and a "For sale"
+    // group alongside Posts and People.
+    if (!state.searchPosts || !state.searchMembers || !state.searchListings || !state.searchAt || Date.now() - state.searchAt > 60 * 1000) {
       var p = apiGet("/posts?sort=new&limit=50&device_id=" + encodeURIComponent(deviceId()));
       var m = apiGet("/members?limit=60&device_id=" + encodeURIComponent(deviceId()));
-      var both = await Promise.all([p, m]);
+      var lq = ["/listings?kind=market", "/listings?kind=trade", "/listings?kind=flea"].map(function (u) {
+        return apiGet(u + "&device_id=" + encodeURIComponent(deviceId()));
+      });
+      var both = await Promise.all([p, m].concat(lq));
       state.searchPosts = (both[0] && both[0].posts) || [];
       state.searchMembers = (both[1] && both[1].members) || [];
+      var allListings = [];
+      for (var li = 2; li < both.length; li++) allListings = allListings.concat((both[li] && both[li].listings) || []);
+      state.searchListings = allListings;
+      state.searchAt = Date.now();
     }
     var needle = q.toLowerCase();
     var posts = state.searchPosts.filter(function (p) {
@@ -13289,6 +13396,10 @@ window.DWC = {
     }).slice(0, 8);
     var members = state.searchMembers.filter(function (m) {
       var hay = ((m.username || "") + " " + (m.occupation || "") + " " + (m.bio || "")).toLowerCase();
+      return hay.indexOf(needle) >= 0;
+    }).slice(0, 8);
+    var listings = (state.searchListings || []).filter(function (l) {
+      var hay = ((l.title || "") + " " + (l.description || "") + " " + (l.seller_username || "")).toLowerCase();
       return hay.indexOf(needle) >= 0;
     }).slice(0, 8);
     var html = "";
@@ -13300,6 +13411,11 @@ window.DWC = {
     if (members.length) {
       html += '<p class="dwc-search-group">People</p><ul class="dwc-search-list">' + members.map(function (m) {
         return '<li><a href="#/member/' + m.id + '" onclick="DWC.closeSearch()">' + (m.avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(m.avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) + '<strong>@' + esc(m.username) + "</strong><span>" + esc(m.occupation || "") + "</span></a></li>";
+      }).join("") + "</ul>";
+    }
+    if (listings.length) {
+      html += '<p class="dwc-search-group">For sale / trade</p><ul class="dwc-search-list">' + listings.map(function (l) {
+        return '<li><a href="#/listing/' + l.id + '" onclick="DWC.closeSearch()">' + (l.image_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(l.image_url) + '" alt="">' : "") + '<strong>' + esc(l.title) + "</strong><span>" + money(l.price_cents) + " · @" + esc(l.seller_username) + "</span></a></li>";
       }).join("") + "</ul>";
     }
     res.innerHTML = html || '<p class="dwc-search-hint">Nothing found for “' + esc(q) + '” — try a different word.</p>';
@@ -13385,6 +13501,7 @@ window.DWC = {
       visibility: String(fd.get("visibility") || "public"),
     };
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
+    if (extraPhotoPicks[gk] && extraPhotoPicks[gk].length) body.extra_images = extraPhotoPicks[gk].slice(0, 9);
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
     // Locked posts (Dec 19, 2026): a replacement photo always carries a
     // fresh blurred preview. The server only uses it when the post is
@@ -13958,10 +14075,10 @@ window.DWC = {
     // is room for (the server refuses the 4th anyway; this just says so
     // before anyone waits on an upload).
     var stored = state.galleryStoredCount == null ? 0 : state.galleryStoredCount;
-    var room = 3 - stored;
+    var room = 10 - stored; // Dec 25, 2026 — profile gallery cap raised 3 -> 10 (matches gallery.js MAX_PHOTOS)
     var picked = input && input.files ? Array.prototype.slice.call(input.files) : [];
     if (room <= 0) {
-      setNotice("You already have 3 photos saved — delete one to add another.");
+      setNotice("You already have 10 photos saved — delete one to add another.");
       state.profilePhotoFiles = [];
       if (input) input.value = "";
       return;
@@ -14739,6 +14856,24 @@ window.DWC = {
     return false;
   },
 
+  // Settings-by-category: open only the picked category and scroll to
+  // it (Dec 25, 2026). See enhanceEditCategories.
+  pickEditCategory: function (sel) {
+    var form = document.getElementById("dwc-profile-form");
+    if (!form || !sel) return;
+    var cats = form.querySelectorAll("details.dwc-edit-cat");
+    var idx = Number(sel.value || 0);
+    cats.forEach(function (d, i) { d.open = i === idx; });
+    var target = cats[idx];
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  },
+  // Hub storage meter (Dec 25, 2026) — dismisses the one-time 10 GB
+  // notice for good on this device.
+  dismissStorageNotice: function () {
+    try { localStorage.setItem("dwc-storage-notice-seen", "1"); } catch (e) {}
+    var n = document.getElementById("dwc-storage-notice");
+    if (n) n.remove();
+  },
   claimOperator: async function () {
     var data = await apiPost("/owner/setup", { device_id: deviceId() });
     if (data && data.ok) { await refreshProfile(); setNotice(data.message || "Operator claimed."); render(); }
@@ -14785,15 +14920,18 @@ window.DWC = {
       body.event_place = String(fd.get("event_place") || "").trim().slice(0, 120);
     }
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
+    if (extraPhotoPicks[gk] && extraPhotoPicks[gk].length) body.extra_images = extraPhotoPicks[gk].slice(0, 9);
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
     var data = await apiPost("/posts", body);
     if (!data || !data.ok) return formErr(form, (data && data.error) || "Couldn't post that.");
     delete gifPick[gk];
     clearCropPick(gk);
     clearVideoPick(gk);
+    delete extraPhotoPicks[gk];
     state.checkResult = null;
     var postMsg = kind === "adult" ? "Posted to the 18+ forum." : kind === "announcement" ? "Announcement is live." : kind === "event" ? "Event posted." : "Posted.";
     if (data.video_skipped) postMsg += " The video didn't attach yet — the shop is still running a database update, so the post is live without it.";
+    if (data.extra_photos_skipped) postMsg += " The extra photos didn't attach yet — the shop is still running a database update, so the post is live with its cover photo.";
     if (data.event_skipped) postMsg += " The event date/time/place didn't save yet — the shop is still running a database update, so the post is live without them.";
     setNotice(postMsg);
     // Feed redesign (v3.14) — collapse the composer again so the new
@@ -14845,6 +14983,7 @@ window.DWC = {
       gif_url: gif ? gif.url : null, gif_label: gif ? gif.label : "",
     };
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
+    if (extraPhotoPicks[gk] && extraPhotoPicks[gk].length) body.extra_images = extraPhotoPicks[gk].slice(0, 9);
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
     if (printFile) body.print_file = { dataBase64: printFile.dataBase64, fileName: printFile.fileName };
     // Locked post (Dec 19, 2026): attach the browser-made blurred
@@ -14906,6 +15045,30 @@ window.DWC = {
     btn.textContent = hidden
       ? (isVideo ? "👁 Blurred video — tap to reveal" : "👁 Blurred photo — tap to reveal")
       : (isVideo ? "🙈 Blur this video again" : "🙈 Blur this photo again");
+  },
+  // Extra photos (Dec 25, 2026) — up to 9 more photos ride along with
+  // a post (10 total with the cover). They skip the cropper (auto-fit
+  // only) and submit as body.extra_images; the server stores them in
+  // posts.extra_image_keys. Kept per composer key, like cropPick.
+  extraPhotosPicked: async function (input, key) {
+    var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
+    if (!files.length) return;
+    extraPhotoPicks[key] = extraPhotoPicks[key] || [];
+    var cover = cropPick[key] ? 1 : 0;
+    var room = 10 - cover - extraPhotoPicks[key].length;
+    if (room <= 0) { setNotice("This post already has 10 photos — that's the max."); input.value = ""; return; }
+    if (files.length > room) setNotice("Only room for " + room + " more — the first " + room + " were kept (10 photos max per post).");
+    for (var i = 0; i < files.length && i < room; i++) {
+      var img = await fileToImage(files[i], 2500000, { maxDim: 1600 });
+      if (img && !img.error && img.dataBase64) extraPhotoPicks[key].push({ dataBase64: img.dataBase64, mimeType: img.mimeType });
+    }
+    input.value = "";
+    renderExtraThumbs(input.form, key);
+  },
+  removeExtraPhoto: function (btn, key, idx) {
+    if (extraPhotoPicks[key]) extraPhotoPicks[key].splice(idx, 1);
+    var form = btn.closest("form");
+    renderExtraThumbs(form, key);
   },
   // Photo cropper (v3.5) — a photo picked in any post composer opens the
   // crop modal. No size rejection here anymore: the crop export caps at
@@ -15157,7 +15320,7 @@ window.DWC = {
 
   runListingCheck: async function (form) {
     var slot = form.querySelector("[data-checkresult]");
-    var photoInput = form.querySelector('input[name="photo1"]');
+    var photoInput = form.querySelector('input[name="photos"]');
     var file = photoInput && photoInput.files ? photoInput.files[0] : null;
     if (!file) { if (slot) slot.textContent = "Pick the cover photo first."; return; }
     if (slot) slot.textContent = "Running AI check…";
@@ -15180,27 +15343,47 @@ window.DWC = {
   // a "too large" wall at submit. The fit is cached per slot and reused
   // at submit (same File object) so the photo is only resized once.
   // minQuality 0.75: listing photos are product photos — keep the detail.
-  listingPhotoPicked: async function (input, n) {
-    var file = input && input.files && input.files[0];
+  // Dec 25, 2026 — one multi-file picker: up to 10 photos in a single
+  // pick, fitted in order into slots 1..10 (slot 1 = the cover). The
+  // per-slot fit cache below is unchanged, so submit and the AI check
+  // keep reusing the pick-time resize exactly as before.
+  listingPhotoPicked: async function (input) {
+    var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
     var form = input && input.form;
-    var note = form && form.querySelector('[data-listingphotonote="' + n + '"]');
-    delete listingPhotoFit[n];
-    if (!file) { if (note) note.textContent = ""; return; }
-    if (note) { note.textContent = "Resizing “" + file.name + "” to fit…"; note.style.color = "var(--muted)"; }
-    var img = await fileToImage(file, 2500000, { maxDim: 1600, minQuality: 0.75 });
-    if (!img) { if (note) note.textContent = ""; return; }
-    if (img.error) {
-      if (note) { note.textContent = "“" + file.name + "” — " + img.error; note.style.color = "var(--amber)"; }
-      input.value = "";
-      return;
+    var note = form && form.querySelector('[data-listingphotonote="1"]');
+    listingPhotoFit = {};
+    if (!files.length) { if (note) note.textContent = ""; renderListingThumbs(form); return; }
+    if (files.length > 10) setNotice("Listings take up to 10 photos — the first 10 were kept.");
+    var kept = 0;
+    for (var i = 0; i < files.length && i < 10; i++) {
+      var file = files[i];
+      if (note) { note.textContent = "Resizing “" + file.name + "” to fit… (" + (i + 1) + " of " + Math.min(files.length, 10) + ")"; note.style.color = "var(--muted)"; }
+      var img = await fileToImage(file, 2500000, { maxDim: 1600, minQuality: 0.75 });
+      if (!img || img.error) {
+        if (note) { note.textContent = "“" + file.name + "” — " + ((img && img.error) || "couldn't be read, skipped."); note.style.color = "var(--amber)"; }
+        continue;
+      }
+      listingPhotoFit[kept + 1] = { file: file, result: img };
+      kept++;
     }
-    listingPhotoFit[n] = { file: file, result: img };
-    if (note) {
-      note.textContent = img.shrunk
-        ? "✓ “" + file.name + "” resized to fit — " + img.width + "×" + img.height + ", " + fmtKB(img.newKB) + " (was " + fmtKB(img.origKB) + ")"
-        : "✓ “" + file.name + "” good to go — " + img.width + "×" + img.height + ", " + fmtKB(img.newKB);
+    if (note && kept) {
+      note.textContent = "✓ " + kept + " photo" + (kept === 1 ? "" : "s") + " ready — the first one is the cover.";
       note.style.color = "var(--green)";
     }
+    renderListingThumbs(form);
+  },
+  removeListingPhoto: function (btn, slot) {
+    // Rebuild the slot map without the removed photo so the order
+    // (and the cover) stays exactly what the member sees.
+    var next = {};
+    var out = 1;
+    for (var i = 1; i <= 10; i++) {
+      if (i === slot) continue;
+      if (listingPhotoFit[i]) next[out++] = listingPhotoFit[i];
+    }
+    listingPhotoFit = next;
+    var form = btn.closest("form");
+    renderListingThumbs(form);
   },
 
   // Listing video clip — 30 seconds max, 15 MB max (listings are
@@ -15222,16 +15405,14 @@ window.DWC = {
     var fd = new FormData(form);
     var photos = [];
     var anyShrunk = false;
-    for (var i = 1; i <= 3; i++) {
-      var f = fd.get("photo" + i);
-      if (f && f.size) {
-        // Pick-time fit wins when the file hasn't changed since picking
-        // (same File object) — no double resize.
-        var cached = listingPhotoFit[i];
-        var img = (cached && cached.file === f) ? cached.result : await fileToImage(f, 2500000, { maxDim: 1600, minQuality: 0.75 });
-        if (img.error) return formErr(form, img.error);
-        if (img.shrunk) anyShrunk = true;
-        photos.push({ dataBase64: img.dataBase64, mimeType: img.mimeType });
+    // Photos come from the pick-time fit cache (slots 1..10, Dec 25,
+    // 2026) — listingPhotoPicked fills it from the one multi-file
+    // picker, so submit never re-reads or re-resizes the files.
+    for (var i = 1; i <= 10; i++) {
+      var cached = listingPhotoFit[i];
+      if (cached && cached.result) {
+        if (cached.result.shrunk) anyShrunk = true;
+        photos.push({ dataBase64: cached.result.dataBase64, mimeType: cached.result.mimeType });
       }
     }
     // Optional short video clip — 30s / 15 MB, checked at pick time
@@ -15279,7 +15460,7 @@ window.DWC = {
     }
     state.listingCheck = null;
     listingPhotoFit = {};
-    setNotice("Listed — it's live in the " + (kind === "sale" ? "Flea Market" : kind === "trade" ? "Up for Trade" : "Auction House") + "." + (anyShrunk ? " Photos were resized to fit." : ""));
+    setNotice("Listed — it's live in the " + (kind === "sale" ? "Flea Market" : kind === "trade" ? "Up for Trade" : "Auction House") + "." + (anyShrunk ? " Photos were resized to fit." : "") + (data.extra_photos_skipped ? " Photos past the first 3 didn't attach yet — the shop is still running a database update." : ""));
     go("listing/" + data.listing_id);
     await refreshStats();
     return false;

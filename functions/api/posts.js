@@ -213,6 +213,24 @@ export async function onRequestPost({ env, request }) {
       imageKey = up.key;
     }
   }
+  // Extra photos (Dec 25, 2026) — a post can carry up to 10 photos
+  // total: the main image above plus up to 9 extras in a.extra_images.
+  // Extras follow the main image's storage treatment (private vault
+  // when the post is pay-locked, public bucket otherwise) and their
+  // keys are saved as JSON in posts.extra_image_keys (migration file:
+  // dec25-multi-images-migration.sql — saved best-effort below, so a
+  // not-yet-migrated table just skips the extras and says so).
+  const extraKeys = [];
+  if (Array.isArray(a.extra_images)) {
+    for (const ex of a.extra_images.slice(0, 9)) {
+      if (!ex || !ex.dataBase64) continue;
+      const up = willLock
+        ? await putVaultImage(env, ex, 2500000)
+        : await putImage(env, "post-images", String(a.device_id), ex, 2500000);
+      if (!up.ok) return fail(up.error);
+      extraKeys.push(up.key);
+    }
+  }
   // Short video clip (v3.5) — MP4 / WebM / MOV, max 15 MB, max 60s
   // (the 60s limit is checked in the browser before upload).
   let videoKey = null;
@@ -257,6 +275,15 @@ export async function onRequestPost({ env, request }) {
   // hasn't run yet). Never silently dropped.
   const insertDone = async (res, hadEvent) => {
     const out = { ok: true, error: null, post_id: res.post_id };
+    // Extra photos (Dec 25, 2026) — best-effort save, same graceful
+    // pattern as video/event columns: if the extra_image_keys column
+    // isn't there yet (migration not run), the post still goes live
+    // and the response says the extras were skipped, never silent.
+    if (extraKeys.length) {
+      try {
+        await db.prepare("UPDATE posts SET extra_image_keys = ? WHERE id = ?").bind(JSON.stringify(extraKeys), res.post_id).run();
+      } catch { out.extra_photos_skipped = true; }
+    }
     if (res.videoSkipped && videoKey) out.video_skipped = true;
     if (hadEvent && res.dropped && res.dropped.indexOf("event_date") !== -1) out.event_skipped = true;
     // Lucre (v3.11) — 10 for posting, once per post. Best-effort: a

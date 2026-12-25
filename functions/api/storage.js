@@ -1,6 +1,12 @@
 // Storage quotas + inventory-helper role + phone transactions tab
 // (Chris spec Dec 13, 2026 — seller 10 GB / buyer 5 GB).
 //
+// UPDATED Dec 25, 2026 — Chris's new spec: ONE free 10 GB pool for
+// EVERY member, covering everything they store (seller packages,
+// kept purchases, storage files). usageFor now also returns a
+// `total` block and quotaCheck enforces the single pool. The
+// per-scope blocks remain as a display breakdown only.
+//
 // NEW FILE, staged only — nothing here is live until Chris taps a push,
 // runs storage-migration.sql on D1, and confirms the bindings below.
 //
@@ -133,20 +139,24 @@ async function usageFor(db, profileId) {
   return {
     seller: { ...block(sellerUsed, SELLER_QUOTA_BYTES), packages_bytes: pkg.bytes, files_bytes: sFiles.bytes, auto_delete: false },
     buyer: { ...block(buyerUsed, BUYER_QUOTA_BYTES), kept_bytes: kept.bytes, files_bytes: bFiles.bytes, auto_delete_unused_days: 30 },
+    // One pool (Dec 25, 2026): every member's total across all scopes
+    // counts against a single free 10 GB.
+    total: block(sellerUsed + buyerUsed, TOTAL_FREE_BYTES),
     tables: { creator_packages: pkg.table, my_stuff_kept: kept.table, storage_files: sFiles.table && bFiles.table },
   };
 }
+const TOTAL_FREE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB — one pool per member (Dec 25, 2026)
 function quotaCheck(usage, scope, incomingBytes) {
-  const u = scope === "buyer" ? usage.buyer : usage.seller;
+  // One pool (Dec 25, 2026): the check runs against the member's TOTAL
+  // usage, whichever scope the new bytes belong to.
+  const u = usage.total || usage.seller;
   const incoming = Math.max(0, Number(incomingBytes || 0));
   const allowed = u.used_bytes + incoming <= u.quota_bytes;
   return {
     ok: true, allowed, scope: scope === "buyer" ? "buyer" : "seller",
     used_bytes: u.used_bytes, quota_bytes: u.quota_bytes,
     incoming_bytes: incoming, remaining_bytes: u.remaining_bytes,
-    error: allowed ? null : (scope === "buyer"
-      ? "Your 'My stuff' is full (5 GB) — delete something to make room. Buying is never blocked, only keeping a stored copy."
-      : "Your seller storage is full (10 GB) — delete or unlist something to make room."),
+    error: allowed ? null : "Your free 10 GB of storage is full — delete something you're not using to make room. Everything you store shares the one 10 GB. (Buying is never blocked — only keeping a stored copy.)",
   };
 }
 

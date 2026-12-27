@@ -1425,7 +1425,7 @@ function renderAccount() {
       (p.payout_ready
         ? '<p style="margin:4px 0 0;color:var(--green)">✓ Payout ready — your bank is linked, you can list in the Flea Market and Auction House.</p>'
         : '<p style="margin:4px 0 0">Link your bank in the Payouts tab whenever you’re ready to sell — buying and posting never need it.</p>') +
-      '<p style="margin:8px 0 0"><button type="button" class="btn ghost small" onclick="DWC.go(\'member/' + p.id + '\')">View my page →</button>' +
+      '<p style="margin:8px 0 0">' +
       ((p.top_friend_ids && p.top_friend_ids.length) ? ' <span style="color:var(--muted);font-size:13px">🌟 Top Friends: ' + p.top_friend_ids.length + "/10 picked" + (function () { var _tf = parseThemeClient(p.profile_theme).topfriends_count || 8; return (_tf !== p.top_friend_ids.length) ? " · showing Top " + _tf : ""; })() + "</span>" : "") +
       (p.layout_preset ? ' <span style="color:var(--muted);font-size:13px">· 🎨 layout: ' + esc(storeLayoutName(p.layout_preset)) + "</span>" : "") + "</p>" +
       "</div>" +
@@ -4769,7 +4769,7 @@ function profileFormHTML(p) {
       '<div id="dwc-topfriends-picker"><p style="color:var(--muted)">Loading members…</p></div>' +
       '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">On (ticked): this friend shows in your Top Friends box on your page. Off (unticked): they do not show there. Unticking never unfriends anyone — it only takes them off the box.</p>' +
       '<p class="dwc-minihead" style="text-align:center">Picked: <span id="dwc-top8-count">' + ((p && p.top_friend_ids || []).length) + '</span>/10</p></div>') + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🎬 Video</summary>' +
-    (isNew ? "" : '<h3 class="dwc-edit-group-h" id="dwc-sec-pieces">🧩 Page pieces — video, GIF, what shows, and your page URL</h3>' + profileVideoSectionHTML(p, th)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🎞️ GIF block</summary>' +
+    (isNew ? "" : '<h3 class="dwc-edit-group-h" id="dwc-sec-pieces">🧩 Video — one video on your page</h3>' + profileVideoSectionHTML(p, th)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🎞️ GIF block</summary>' +
     (isNew ? "" : profileGifBlockSectionHTML(p, th)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary data-sum="bg">🖼️ Background — ' + (th.bg_image_url ? "your picture" : th.bg_preset ? "preset" : th.bg_color ? "your colour" : "layout default") + '</summary>' +
     '<h4 id="dwc-sec-bg" style="margin:14px 0 6px">🖼️ Page background — pick ONE: a preset, your own picture, or None</h4>' +
     "<p style=\"margin:0 0 8px\">Preset and picture are either/or — picking one turns the other off, so a preset can never sit on top of your picture again. Your background color below is either/or with both of them — pick a picture or a preset and the color turns off; tick the color and the picture and preset turn off.</p>" +
@@ -4908,7 +4908,7 @@ function profileFormHTML(p) {
     '<div id="dwc-divider-preview" style="margin-top:8px">' + dividerHTML(th.divider || "", dividerColorFor(th, th.divider || "")) + "</div>" +
     "</div>" +
     '</details>' +
-    '<details class="dwc-edit-group dwc-edit-cat" data-fmt="social seller blog musician merchant creator streamer"><summary data-sum="buttonsmenu">🔘 Buttons — ' + (th.buttons_visible ? th.buttons_visible.length : 4) + ' showing</summary>' +
+    '<details class="dwc-edit-group dwc-edit-cat" data-fmt="social seller blog musician merchant creator streamer"><summary data-sum="buttonsmenu">🔘 Menu button style — ' + (th.buttons_visible ? th.buttons_visible.length : 4) + ' buttons showing</summary>' +
     '<h4 style="margin:14px 0 6px">🔘 Menu buttons — make them yours</h4>' +
     "<p style=\"margin:0 0 8px\">Pick a button style for the buttons on YOUR page (Subscribe, message, links — all of them). Or leave it blank and write your own below. Presets are interchangeable — swap them anytime. A style here overrides your vibe's buttons.</p>" +
     '<label>Button style — one style for all the buttons on your page</label><select name="theme_button_style" onchange="DWC.applyButtonStyle(this.value, null)">' +
@@ -5052,7 +5052,7 @@ function signupStepsHeadHTML(step) {
     ? '<p style="margin:0 0 8px"><button type="button" class="btn ghost small" onclick="DWC.signupBack()">\u2190 Back</button></p>'
     : "";
   return back +
-    '<p class="dwc-signup-steps"><strong>Step ' + step + ' of 3 \u2014 ' + names[step - 1] + '</strong> \u00b7 Step 1 of 3 \u2014 Your account \u00b7 Step 2 of 3 \u2014 Your look \u00b7 Step 3 of 3 \u2014 You\u2019re in</p>' +
+    '<p class="dwc-signup-steps"><strong>Step ' + step + ' of 3 \u2014 ' + names[step - 1] + '</strong> \u00b7 Your account \u00b7 Your look \u00b7 You\u2019re in</p>' +
     '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">Takes about 2 minutes. You can skip Step 2 \u2014 your page already looks good.</p>';
 }
 
@@ -5404,6 +5404,84 @@ var MEME_CODES = {
   "wojak-feels-guy": { file: "wojak-feels-guy.gif", kind: "gif", label: "Wojak (Feels Guy)" },
   "woman-yelling-at-cat": { file: "woman-yelling-at-cat.gif", kind: "gif", label: "Woman Yelling at Cat" }
 };
+
+// ---------- Link previews (Dec 27, 2026) ----------
+// posts.js does NOT accept or store preview fields (checked Dec 27:
+// its INSERT column lists and shapePostWithCounts carry no preview
+// column), so previews are NOT sent on submit and NOT stored on the
+// post. Instead the feed/thread renderer drops a placeholder under any
+// post whose body contains a URL, and hydrateLinkPreviews() fills it
+// from GET /api/link-preview — once per URL per page load, cached in
+// memory below. A dismissed composer preview is per-URL and in-memory
+// only. The endpoint answers {ok:false} (HTTP 200) for anything it
+// can't preview, so a bad link simply renders no card — never an error.
+var linkPreviewCache = {};   // url -> preview object | null (null = no preview)
+var linkPreviewInFlight = {}; // url -> true while a fetch is running
+var linkPreviewDismissed = {}; // composer: url -> true when the member hit ✕
+function extractFirstUrl(text) {
+  var m = String(text || "").match(/https?:\/\/[^\s<>"')\]]+/);
+  if (!m) return "";
+  return m[0].replace(/[.,;:!?]+$/, "");
+}
+function ensureLinkPreviewCSS() {
+  if (typeof document === "undefined" || document.getElementById("dwc-linkpreview-css")) return;
+  var st = document.createElement("style");
+  st.id = "dwc-linkpreview-css";
+  st.textContent =
+    ".dwc-linkpreview{display:flex;gap:0;border:1px solid var(--border,#444);border-radius:10px;overflow:hidden;margin:10px 0;text-decoration:none;color:inherit;background:var(--card,#181828)}" +
+    ".dwc-linkpreview:hover{border-color:var(--pink,#ff2d95)}" +
+    ".dwc-linkpreview-img{flex:0 0 132px;max-width:132px;object-fit:cover;display:block}" +
+    ".dwc-linkpreview-body{padding:10px 12px;min-width:0}" +
+    ".dwc-linkpreview-title{font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+    ".dwc-linkpreview-desc{color:var(--muted,#aaa);font-size:13px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+    ".dwc-linkpreview-domain{color:var(--muted,#aaa);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}" +
+    ".dwc-linkpreview-x{margin-left:auto;flex:none;align-self:flex-start}";
+  document.head.appendChild(st);
+}
+function linkPreviewCardHTML(d, dismissible) {
+  if (!d || !d.ok) return "";
+  var host = "";
+  try { host = new URL(d.url).hostname.replace(/^www\./, ""); } catch (e) { host = d.site_name || ""; }
+  return '<a class="dwc-linkpreview" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer nofollow">' +
+    (d.image ? '<img class="dwc-linkpreview-img" src="' + esc(d.image) + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
+    '<span class="dwc-linkpreview-body"><span class="dwc-linkpreview-title">' + esc(d.title || d.url) + "</span>" +
+    (d.description ? '<span class="dwc-linkpreview-desc">' + esc(d.description) + "</span>" : "") +
+    '<span class="dwc-linkpreview-domain">' + esc(d.site_name || host) + "</span></span></a>" +
+    (dismissible ? '<button type="button" class="dwc-linklike dwc-linkpreview-x" onclick="DWC.dismissLinkPreview(this)" aria-label="Remove link preview">✕</button>' : "");
+}
+// Placeholder rendered with a post; hydrateLinkPreviews fills it in.
+function linkPreviewSlotHTML(post) {
+  var url = extractFirstUrl(post && post.body);
+  if (!url) return "";
+  return '<div class="dwc-linkpreview-slot" data-linkpreview-url="' + esc(url) + '"></div>';
+}
+function hydrateLinkPreviews() {
+  if (typeof document === "undefined" || !state.profile) return; // endpoint is members-only
+  ensureLinkPreviewCSS();
+  var slots = document.querySelectorAll("[data-linkpreview-url]:not([data-lp-done])");
+  slots.forEach(function (slot) {
+    slot.setAttribute("data-lp-done", "1");
+    var url = slot.getAttribute("data-linkpreview-url");
+    if (!url) return;
+    if (Object.prototype.hasOwnProperty.call(linkPreviewCache, url)) {
+      if (linkPreviewCache[url]) slot.innerHTML = linkPreviewCardHTML(linkPreviewCache[url], false);
+      return;
+    }
+    if (linkPreviewInFlight[url]) return;
+    linkPreviewInFlight[url] = true;
+    apiGet("/link-preview?url=" + encodeURIComponent(url) + "&device_id=" + encodeURIComponent(deviceId())).then(function (data) {
+      delete linkPreviewInFlight[url];
+      linkPreviewCache[url] = (data && data.ok) ? data : null;
+      document.querySelectorAll('[data-linkpreview-url="' + ((window.CSS && CSS.escape) ? CSS.escape(url) : url.replace(/"/g, '')) + '"]').forEach(function (s2) {
+        if (linkPreviewCache[url]) s2.innerHTML = linkPreviewCardHTML(linkPreviewCache[url], false);
+      });
+    }).catch(function () { delete linkPreviewInFlight[url]; linkPreviewCache[url] = null; });
+  });
+}
+// Schedule a hydrate pass once the current render has painted its HTML.
+function queueLinkPreviewHydrate() {
+  if (typeof setTimeout !== "undefined") setTimeout(hydrateLinkPreviews, 0);
+}
 function memeBodyHTML(body) {
   var out = esc(body);
   // (2026-11-30, QA #5) bare links in a post body (a news source URL
@@ -8160,6 +8238,7 @@ function postCardHTML(p) {
       (p.file_url ? ' <span class="dwc-3d-badge">🖨️ 3D print file</span>' : "") + "</p>" : "") +
     '<p class="dwc-feed-body' + (long ? " dwc-clamped" : "") + '" id="dwc-post-body-' + p.id + '">' + memeBodyHTML(p.body) + "</p>" +
     (long ? '<button type="button" class="dwc-readmore" onclick="DWC.togglePostBody(' + p.id + ', this)">Read more ↓</button>' : "") +
+    linkPreviewSlotHTML(p) +
     (p.kind === "card_auth" ? verificationBadge(p) : "") +
     (p.tags && p.tags.length ? '<p class="dwc-tags">' + p.tags.map(function (t) { return '<a class="dwc-tag-chip" href="#/tag/' + (p.kind === "adult" ? "adult/" : "") + encodeURIComponent(t) + '">#' + esc(t) + "</a>"; }).join(" ") + "</p>" : "") +
     '<div class="dwc-feed-actions">' +
@@ -8235,6 +8314,7 @@ function squadFeedCardHTML(s) {
     "</article>";
 }
 function feedListHTML(items) {
+  queueLinkPreviewHydrate();
   return '<div class="dwc-feed-list">' + items.join("") + "</div>";
 }
 function listingTypeTag(l) {
@@ -8412,7 +8492,9 @@ async function loadStorageMeter() {
     (seen ? "" : '<div class="dwc-storage-notice" id="dwc-storage-notice"><span>🎉 <strong>New: you have 10 GB of free storage</strong> — for listings, files, and anything you make or sell here. Yours on every account, no catch.</span><button type="button" class="btn small ghost" onclick="DWC.dismissStorageNotice()">Got it ✕</button></div>') +
     '<section class="card dwc-storage-card"><div class="dwc-storage-head"><h3 style="margin:0">💾 Your storage</h3><span class="dwc-storage-free">' + fmtGB(remaining) + " free of 10 GB</span></div>" +
     '<div class="dwc-storage-bar"><div class="dwc-storage-fill" style="width:' + pct + '%"></div></div>' +
-    '<p class="dwc-storage-note">' + fmtGB(used) + " used · selling packages " + fmtGB(u.seller.used_bytes) + " · kept purchases &amp; files " + fmtGB(u.buyer.used_bytes) + " — manage them in Create → your vault, or the My stuff app.</p></section>";
+    '<p class="dwc-storage-note">' + fmtGB(used) + " used · selling packages " + fmtGB(u.seller.used_bytes) + " · kept purchases &amp; files " + fmtGB(u.buyer.used_bytes) + " — manage them in Create → your vault, or the My stuff app.</p>" +
+    // Repo page (Dec 27, 2026): the one hub link into the members' file area.
+    '<p style="margin:8px 0 0"><a class="btn ghost small" href="repo.html">📁 Open my Repo</a></p></section>';
 }
 async function viewStreet(el) {
   el.innerHTML =
@@ -8644,7 +8726,8 @@ function renderComposer(context) {
     '<label>Title (3–120 characters)</label>' +
     '<input name="title" required minlength="3" maxlength="120" placeholder="What’s this about?">' +
     '<label>What’s on your mind? (up to 4000 characters)</label>' +
-    '<textarea name="body" required maxlength="4000" placeholder="Write it out…"></textarea>' +
+    '<textarea name="body" required maxlength="4000" placeholder="Write it out…" oninput="DWC.linkPreviewInput(this)"></textarea>' +
+    '<div data-linkpreview></div>' +
     '<label>Tags (up to 6, comma separated)</label>' +
     '<input name="tags" maxlength="240" placeholder="e.g. charizard, grading, psa">' +
     '<div data-eventfields hidden>' +
@@ -8863,6 +8946,7 @@ async function viewThread(el, postId) {
       (p.file_url ? ' <span class="dwc-3d-badge">🖨️ 3D print file — ' + esc(p.file_name || "download") + "</span>" : "") + "</p>" +
       '<p style="color:var(--muted);font-size:14px">' + (p.pay_unlock && p.price_cents > 0 ? 'This post is pay-to-unlock — hit “Pay to unlock” and sort out payment in a private chat. The receipt marked done in that chat is your proof of purchase — your sale is logged with a sale number (CS#) and your copy is watermarked with your username and sale number. Redistribution of this is punishable by law.' : 'Payment is arranged privately with the seller — hit “Buy / Message seller” and sort it out in a private chat.') + ' No money moves in this app.</p>' : "") +
     '<p style="white-space:pre-wrap">' + memeBodyHTML(p.body) + "</p>" +
+    linkPreviewSlotHTML(p) +
     youtubeEmbedHTML(p.body) +
     (p.kind === "card_auth" ? verificationBadge(p) : "") +
     '<p class="dwc-meta">' + (p.author_avatar_url ? '<a href="#/member/' + p.author_id + '"><img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt=""></a> ' : rcrAvatarHTML(" dwc-avatar-sm") + ' ') + 'by <a href="#/member/' + p.author_id + '" class="dwc-titlelink">@' + esc(p.author_username) + "</a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? " · " + esc(p.author_occupation) : "") + " · " + fmtDateTime(p.created_at) + "</p>" +
@@ -8909,6 +8993,7 @@ async function viewThread(el, postId) {
         '<p class="dwc-form-err" data-err hidden></p>' +
         '<p style="margin-top:14px"><button class="btn" type="submit">Comment →</button></p></form></section>'
       : state.profile ? "" : needProfileHTML());
+  queueLinkPreviewHydrate();
 }
 
 // ---------- Listing detail ----------
@@ -13406,6 +13491,39 @@ window.DWC = {
   setSavedOnly: function (on) { state.savedOnly = !!on; renderView(); },
   // Feed redesign (v3.14) — collapse/expand the composer. Toggling the
   // two halves directly keeps anything already typed in the form.
+  // Link previews (Dec 27, 2026) — debounce ~800ms after typing/pasting
+  // in the composer body, fetch the preview, render the card under the
+  // textarea. ✕ dismisses it for that URL. Nothing is sent on submit:
+  // posts.js stores no preview fields (see the helpers above), so the
+  // feed re-derives the card from the URL in the post body at render.
+  linkPreviewInput: function (ta) {
+    if (!ta) return;
+    if (ta._lpTimer) clearTimeout(ta._lpTimer);
+    ta._lpTimer = setTimeout(function () {
+      var form = ta.form;
+      var slot = form ? form.querySelector("[data-linkpreview]") : null;
+      if (!slot) return;
+      var url = extractFirstUrl(ta.value);
+      if (!url || linkPreviewDismissed[url]) { slot.innerHTML = ""; return; }
+      var render = function (d) { slot.innerHTML = d ? linkPreviewCardHTML(d, true) : ""; if (d) ensureLinkPreviewCSS(); };
+      if (Object.prototype.hasOwnProperty.call(linkPreviewCache, url)) { render(linkPreviewCache[url]); return; }
+      slot.innerHTML = '<p class="dwc-meta" style="margin:6px 0">Loading link preview…</p>';
+      apiGet("/link-preview?url=" + encodeURIComponent(url) + "&device_id=" + encodeURIComponent(deviceId())).then(function (data) {
+        linkPreviewCache[url] = (data && data.ok) ? data : null;
+        // Only paint if the textarea still holds this URL.
+        if (extractFirstUrl(ta.value) === url && !linkPreviewDismissed[url]) render(linkPreviewCache[url]);
+        else if (extractFirstUrl(ta.value) !== url) slot.innerHTML = "";
+      }).catch(function () { slot.innerHTML = ""; });
+    }, 800);
+  },
+  dismissLinkPreview: function (btn) {
+    var form = btn && btn.closest ? btn.closest("form") : null;
+    var ta = form ? form.querySelector('textarea[name="body"]') : null;
+    var url = ta ? extractFirstUrl(ta.value) : "";
+    if (url) linkPreviewDismissed[url] = true;
+    var slot = form ? form.querySelector("[data-linkpreview]") : null;
+    if (slot) slot.innerHTML = "";
+  },
   toggleComposer: function (open) {
     state.composerOpen = !!open;
     var mini = $("dwc-composer-mini"), full = $("dwc-composer-full");
@@ -19012,7 +19130,7 @@ window.DWC = {
       overlay: "🖼️ Make it one picture — " + (ov ? ov + (ov === 1 ? " item placed" : " items placed") : "no overlays yet"),
       bg: "🖼️ Background — " + (th.bg_image_url ? "your picture" : th.bg_preset ? "preset" : th.bg_color ? "your colour" : "layout default"),
       divider: "➗ Divider — " + (th.divider || "none"),
-      buttonsmenu: "🔘 Buttons — " + (th.buttons_visible ? th.buttons_visible.length : 4) + " showing",
+      buttonsmenu: "🔘 Menu button style — " + (th.buttons_visible ? th.buttons_visible.length : 4) + " buttons showing",
       music: "🎵 Music — " + audioPickLabel(th, p),
       effects: "✨ Effects — " + ((th.effects || []).length ? th.effects.length + " on" : "none yet"),
       layouts: "🎨 Layouts — " + (th.vibe || "no layout"),

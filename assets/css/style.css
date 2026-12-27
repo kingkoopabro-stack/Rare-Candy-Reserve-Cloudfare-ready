@@ -3007,3 +3007,43 @@ linear-gradient(150deg,#3b1170,#1d0b3d 60%,#0d2b4d)}
 .dwc-extrathumb img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
 .dwc-extrathumb-x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: none; background: #ff3860; color: #fff; font-size: 12px; line-height: 1; cursor: pointer; }
 .dwc-cover-tag { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,.75); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 999px; }
+
+/* ---------- My Repo (repo.html, Dec 27, 2026) ---------- */
+/* Scoped .repo-* — the members' file area. Centered layout, same
+   panels/buttons as the rest of the site; the storage meter reuses
+   the .dwc-storage-* classes from the hub card above. */
+.repo .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.repo .panel.lock{text-align:center;padding:28px 18px}
+.repo-lock .lock-ico{font-size:44px}
+.repo-lock .btn-row{margin-top:10px}
+.repo-meter{margin:0 0 14px}
+.repo-soft{margin:8px 0 0;font-size:13px}
+.repo-soft a{color:var(--muted);text-decoration:underline}
+.repo-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:0 0 14px}
+.repo-toolbar-label{font-weight:800;color:var(--muted);font-size:14px}
+.repo-sort-btn.on{background:var(--cyan);color:#0b0b14}
+.repo-count{margin-left:6px;color:var(--muted);font-size:13px}
+.repo-folders{margin:0 0 14px}
+.repo-folder-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0}
+.repo-folder-name{font-weight:700}
+.repo-files{margin:0 0 14px;padding:6px 14px}
+.repo-file{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.repo-file:last-child{border-bottom:0}
+.repo-dot{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);margin-top:3px}
+.repo-file-main{flex:1;min-width:0}
+.repo-file-name{display:block;font-weight:700;overflow-wrap:anywhere}
+.repo-file-meta{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.repo-folder-chip{white-space:nowrap}
+.repo-file-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.repo-delete:hover{background:#ff3860;border-color:#ff3860;color:#fff}
+.repo-swatches{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.repo-swatch{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
+.repo-swatch:hover{transform:scale(1.15)}
+.repo-swatch-none{background:transparent;color:var(--muted);font-size:12px;line-height:1}
+.repo-dups{margin:0 0 14px}
+.repo-dup-group{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+.repo-dup-title{font-weight:700;margin:4px 0}
+@media (max-width:640px){
+  .repo-file{flex-wrap:wrap}
+  .repo-file-actions{width:100%;justify-content:flex-start;padding-left:26px}
+}

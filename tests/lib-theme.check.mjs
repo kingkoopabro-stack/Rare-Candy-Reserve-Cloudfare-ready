@@ -36,5 +36,21 @@ check("parseTheme drops a bogus bg_preset", parseTheme(JSON.stringify({ bg_prese
 const rcrOnly = cleanTheme({ bg_preset: "rcr-blue", vibe: "classic" });
 check("cleanTheme keeps an rcr-blue theme", typeof rcrOnly === "string" && rcrOnly.includes('"bg_preset":"rcr-blue"'), String(rcrOnly).slice(0, 60));
 
+// Dedicated look controls (Dec 26, 2026): section-heading colour,
+// display-name colour, avatar ring style + ring colour. All four must
+// survive parseTheme/cleanTheme or the new Edit Profile controls would
+// silently drop on save.
+const look = parseTheme(JSON.stringify({ heading_color: "#00e5ff", name_color: "#00e5ff", avatar_ring: "rainbow", avatar_ring_color: "#ff2d95" }));
+check("parseTheme keeps heading_color", look.heading_color === "#00e5ff", look.heading_color);
+check("parseTheme keeps name_color", look.name_color === "#00e5ff", look.name_color);
+check("parseTheme keeps avatar_ring rainbow", look.avatar_ring === "rainbow", look.avatar_ring);
+check("parseTheme keeps avatar_ring_color", look.avatar_ring_color === "#ff2d95", look.avatar_ring_color);
+check("parseTheme drops a bogus avatar_ring", parseTheme(JSON.stringify({ avatar_ring: "sparkly" })).avatar_ring === "", "sparkly → ''");
+check("parseTheme drops a bad heading_color", parseTheme(JSON.stringify({ heading_color: "cyan" })).heading_color === "", "cyan → ''");
+const lookOnly = cleanTheme({ heading_color: "#00e5ff", avatar_ring: "rainbow" });
+check("cleanTheme keeps a heading/ring-only theme", typeof lookOnly === "string" && lookOnly.includes('"heading_color":"#00e5ff"') && lookOnly.includes('"avatar_ring":"rainbow"'), String(lookOnly).slice(0, 80));
+const ringOnly = cleanTheme({ avatar_ring: "none" });
+check("cleanTheme keeps a ring-only theme", typeof ringOnly === "string" && ringOnly.includes('"avatar_ring":"none"'), String(ringOnly).slice(0, 60));
+
 console.log(fails ? fails + " CHECK(S) FAILED" : "ALL LIB CHECKS PASSED");
 process.exit(fails ? 1 : 0);

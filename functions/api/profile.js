@@ -12,7 +12,7 @@ import {
   recordActivityDay, grantUnlocks, parseTheme, isFreeFrame, unlockForFrame,
   isFreeDivider, unlockForDivider,
   badgeListFor, cleanDisplayBadges, adultCreatorIds, awardLucre, LUCRE_AWARDS,
-  deliverOutbound, isOperator, recordAuditLog, topFriendCards,
+  deliverOutbound, isOperator, recordAuditLog, topFriendCards, snapshotProfileLook,
 } from "./_lib.js";
 
 // Top Friends, resolved server-side (2026-12-18, structural fix) —
@@ -730,6 +730,12 @@ export async function onRequestPost({ env, request }) {
     if (!operatorEdit && a.terms_agreed && !existing.terms_agreed_at) { sets.push("terms_agreed_at = ?"); vals.push(now); }
     if (avatarKey !== undefined) { sets.push("avatar_blob_key = ?"); vals.push(avatarKey); }
     vals.push(existing.id);
+    // Rollback (Dec 26, 2026) — when this save changes any look/layout
+    // field, snapshot the CURRENT saved look first so the member gets
+    // an "Undo last save". Best-effort: snapshotProfileLook returns
+    // false (never throws) when the history migration hasn't run.
+    const touchesLook = sets.some((s) => s.startsWith("profile_theme = ?") || s.startsWith("layout_css = ?") || s.startsWith("layout_preset = ?") || s.startsWith("profile_buttons = ?"));
+    if (touchesLook) await snapshotProfileLook(db, existing, "auto", "");
     // Surgical retry (2026-11-25, replaces the old tier-drop cascade):
     // a migration column that doesn't exist yet ("no such column: X")
     // drops ONLY that column's SET entries, then retries — one missing

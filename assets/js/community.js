@@ -1498,6 +1498,7 @@ function renderAccount() {
   enhanceEditCategories(el);
   if (state.editingProfile) {
     DWC.snapshotProfileForm();
+    DWC.loadLookHistory();
     [_tfPromise, _menuPromise].forEach(function (p) {
       Promise.resolve(p).catch(function () {}).then(function () { DWC.mergeProfileFormSnapshot(); });
     });
@@ -3781,6 +3782,17 @@ function ensurePhoneRoot() {
 // the 5 action buttons gets a label + a background color + a text color.
 // A color only counts when its checkbox is ticked (a color input always
 // has a value, so the checkbox is what makes "no custom color" possible).
+// Colour swatches (Dec 26, 2026) — a guaranteed-working colour picker
+// next to every native colour input: the OS colour dialog never
+// opened for some members (the Dec 26 editor test hit dead swatches),
+// so each colour control also gets tappable preset swatches that set
+// the input directly and fire the form's own change handlers.
+var COLOR_SWATCHES = ["#ff2d95", "#00e5ff", "#ffee00", "#39ff88", "#ff9a00", "#7c4dff", "#ffffff", "#141424"];
+function colorSwatchesHTML(inputName, useName) {
+  return ' <span class="dwc-swatches" style="display:inline-flex;gap:4px;vertical-align:middle">' + COLOR_SWATCHES.map(function (c) {
+    return '<button type="button" class="dwc-swatch" title="' + c + '" aria-label="Use colour ' + c + '" style="background:' + c + '" onclick="DWC.pickColorFor(\'' + inputName + '\',\'' + (useName || "") + '\',\'' + c + '\')"></button>';
+  }).join("") + "</span>";
+}
 function profileButtonsRowsHTML(p) {
   var pb = (p && p.profile_buttons) || null;
   var get = function (key) {
@@ -3793,8 +3805,8 @@ function profileButtonsRowsHTML(p) {
     var b = get(key);
     rows += '<div class="dwc-pb-row"><span class="dwc-pb-key">' + esc(labels[key]) + '</span>' +
       '<label>What the button says: <input name="pb_label_' + key + '" maxlength="30" value="' + esc(b.label || "") + '" placeholder="' + esc(labels[key]) + '"></label>' +
-      '<label>Button colour: <input type="color" name="pb_bg_' + key + '" value="' + (b.bg || "#141424") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_bg_' + key + '\', \'#141424\')">Reset</button></label>' +
-      '<label>Text colour: <input type="color" name="pb_color_' + key + '" value="' + (b.color || "#f2f2f8") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_color_' + key + '\', \'#f2f2f8\')">Reset</button></label></div>';
+      '<label>Button colour: <input type="color" name="pb_bg_' + key + '" value="' + (b.bg || "#141424") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_bg_' + key + '\', \'#141424\')">Reset</button>' + colorSwatchesHTML("pb_bg_" + key, "") + '</label>' +
+      '<label>Text colour: <input type="color" name="pb_color_' + key + '" value="' + (b.color || "#f2f2f8") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_color_' + key + '\', \'#f2f2f8\')">Reset</button>' + colorSwatchesHTML("pb_color_" + key, "") + '</label></div>';
   });
   return rows;
 }
@@ -4062,13 +4074,29 @@ function layoutRecipeCurrent(th) {
 }
 function layoutGeneratorHTML(th) {
   var cur = layoutRecipeCurrent(th);
-  return '<div class="dwc-layout-gen" style="border:2px solid var(--line,#5a369e);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--panel,rgba(38,20,72,.35))">' +
+  return '<div class="dwc-layout-gen" id="dwc-layout-generator" style="border:2px solid var(--line,#5a369e);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--panel,rgba(38,20,72,.35))">' +
     '<h3 style="margin:0 0 6px">🎨 Layout Generator — pick a look, it builds your page</h3>' +
     '<p style="margin:0 0 10px;color:var(--muted);font-size:13px">Tap a look and it fills in the controls below for you — background, colours, the works. Then tap <strong>👀 Preview my page</strong> to see it exactly as visitors do. Nothing saves until you hit <strong>Save profile</strong>, and you can still fine-tune anything below afterwards.</p>' +
     '<div class="dwc-look-picks">' + LAYOUT_RECIPES.map(function (r) {
       return '<button type="button" class="dwc-look-pick' + (cur === r.id ? " active" : "") + '" data-recipe="' + r.id + '" onclick="DWC.layoutGeneratorPick(\'' + r.id + '\')" style="background:rgba(18,8,38,.78);color:#fdf6ff;border-radius:12px;padding:10px;cursor:pointer;flex:1 1 180px;min-width:180px;max-width:280px;text-align:left"><span style="display:block;height:44px;border-radius:8px;margin-bottom:6px;background:' + r.swatch + '"></span><strong>' + esc(r.name) + '</strong><br><span style="font-weight:400;font-size:13px">' + esc(r.desc) + '</span>' + (cur === r.id ? '<br><span style="font-size:12px">✓ Your look now</span>' : "") + '</button>';
     }).join("") + '</div>' +
     '<p id="dwc-layout-gen-note" style="margin:6px 0 0;color:var(--muted);font-size:13px">' + (cur ? "Your page is on the <strong>" + esc((LAYOUT_RECIPES.filter(function (r) { return r.id === cur; })[0] || {}).name || "") + "</strong> look right now." : "Your page is on a custom mix right now — pick a look to start from one, or just fine-tune below.") + '</p></div>';
+}
+// Rollback section (Dec 26, 2026, Chris's requirement) — Undo last
+// save + a member-pinned rollback preset, backed by
+// /api/profile-history. Only ever the member's OWN look; hidden while
+// the operator is editing someone else's page (the endpoint is
+// own-profile only, so the buttons would act on the wrong page).
+function rollbackSectionHTML() {
+  if (state.adminEditingMemberId) return "";
+  return '<div class="dwc-layoutbox" id="dwc-sec-rollback" style="margin:0 0 14px">' +
+    '<h4 style="margin:0 0 6px">↩️ Rollback — undo a look you don’t like</h4>' +
+    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Every time you save, your previous look is kept. Saved a look you hate? Undo it. Love the look you have right now? Pin it as your rollback preset and you can always come back to it. Rollback only touches your look (theme, layout, buttons) — never your bio, posts, photos, or listings.</p>' +
+    '<p style="margin:0 0 8px"><button type="button" class="btn ghost small" onclick="DWC.undoLastLook()">↩️ Undo last save</button></p>' +
+    '<div class="dwc-rowform"><label style="flex:1">Name for your rollback preset<input id="dwc-pin-label" maxlength="40" placeholder="e.g. My Christmas look"></label>' +
+    '<button type="button" class="btn ghost small" onclick="DWC.pinCurrentLook()">📌 Save current look as my rollback preset</button></div>' +
+    '<div id="dwc-look-history"></div>' +
+    '<p id="dwc-look-note" style="margin:6px 0 0;color:var(--muted);font-size:13px"></p></div>';
 }
 // v3.9 — website-look fields: each of the five has its own show checkbox.
 function websiteFieldsHTML(p) {
@@ -4500,11 +4528,12 @@ function profileFormHTML(p) {
     // below only renders for the team; members see the pointer to
     // the Layouts group instead. Hidden, not deleted.
     (isTeamProfile(p)
-      ? '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page (drag &amp; drop)</button> <span style="color:var(--muted);font-size:13px">Move things around on a live preview of your page — no code needed.</span></p>'
+      ? '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page — layouts &amp; look</button> <span style="color:var(--muted);font-size:13px">Opens the Layout Generator in this editor — pick a look, fine-tune it, preview it live. No code needed.</span></p>'
       : '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">🎨 Want a new look? Pick one in the <strong>Layouts</strong> group below — it applies right here in this editor, and you just hit Save. No dragging, no code.</p>') +
     '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my page</button>' +
     '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same layout, same look, full screen. Scroll to look around; tap or click anything else to come back. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
     (isNew ? "" : layoutGeneratorHTML(th)) +
+    (isNew ? "" : rollbackSectionHTML()) +
     // (Dec 20, 2026 — Chris) The premade-layout picker NO LONGER sits
     // on top of the editor/hub. It lives inside the Layouts group
     // below, in its own expandable "Open to look at premade layouts"
@@ -4583,7 +4612,13 @@ function profileFormHTML(p) {
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">This is where your name lives. Color, font, glow — all in one place, so you never have to hunt for them.</p>' +
 '<label><input type="checkbox" name="theme_accent_use" style="width:auto"' + (th.accent_color ? " checked" : "") + '> Name colour — use my own colour for my display name</label>' +
 '<input type="color" name="theme_accent_color" value="' + (th.accent_color || "#ff2d95") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_accent_use]\').checked=true;DWC.setAccent(this.value)">' +
-'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: your display name, headings, and links use this colour. Off: they use your layout’s colour. Your name still shows either way — only the colour changes.</p>' +
+'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: your links use this colour, and it is the starting colour for your name and headings too — the two picks right below can override just the name or just the headings. Off: they use your layout’s colour. Your name still shows either way — only the colour changes.</p>' +
+'<label><input type="checkbox" name="theme_namecolor_use" style="width:auto"' + (th.name_color ? " checked" : "") + '> Display-name colour — just my name, its own colour</label>' +
+'<input type="color" name="theme_namecolor_color" value="' + (th.name_color || "#00e5ff") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_namecolor_use]\').checked=true">' + colorSwatchesHTML("theme_namecolor_color", "theme_namecolor_use") +
+'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: only your display name uses this colour — it wins over the colour above, just for your name. Tap a swatch or the colour box. Off: your name uses the colour above / your layout’s colour.</p>' +
+'<label><input type="checkbox" name="theme_heading_use" style="width:auto"' + (th.heading_color ? " checked" : "") + '> Heading colour — just my section headings (About, Connect, Top Friends…)</label>' +
+'<input type="color" name="theme_heading_color" value="' + (th.heading_color || "#00e5ff") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_heading_use]\').checked=true">' + colorSwatchesHTML("theme_heading_color", "theme_heading_use") +
+'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: the headings on your page use this colour and nothing else changes. Tap a swatch or the colour box. Off: headings use the colour above / your layout’s colour.</p>' +
 '<label><input type="checkbox" name="theme_text_use" style="width:auto"' + (th.text_color ? " checked" : "") + '> Text colour — use my own colour for the page text</label>' +
 '<input type="color" name="theme_text_color" value="' + (th.text_color || "#f2f2f8") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_text_use]\').checked=true">' +
 '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: all the writing on your page uses this colour. Off: your page text uses your layout’s colour. Your words still show either way — only the colour changes.</p>' +
@@ -4652,6 +4687,16 @@ function profileFormHTML(p) {
     '<option value=""' + (th.avatar_shape !== "square" ? " selected" : "") + '>Circle</option>' +
     '<option value="square"' + (th.avatar_shape === "square" ? " selected" : "") + '>Square — good for logos</option>' +
     "</select>" +
+    '<label>Picture ring — the ring around your picture</label>' +
+    '<select name="theme_avatar_ring">' +
+    '<option value=""' + (!th.avatar_ring ? " selected" : "") + '>From my layout (preset ring)</option>' +
+    '<option value="rainbow"' + (th.avatar_ring === "rainbow" ? " selected" : "") + '>🌈 Rainbow ring</option>' +
+    '<option value="solid"' + (th.avatar_ring === "solid" ? " selected" : "") + '>One colour ring</option>' +
+    '<option value="none"' + (th.avatar_ring === "none" ? " selected" : "") + '>No ring</option>' +
+    "</select>" +
+    '<label>Ring colour — only for “One colour ring”</label>' +
+    '<input type="color" name="theme_avatar_ring_color" value="' + (th.avatar_ring_color || "#00e5ff") + '" style="width:64px;height:40px;padding:2px">' + colorSwatchesHTML("theme_avatar_ring_color", "") +
+    '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">The ring pick is yours, not your layout’s — it stays even when you change layouts. The colour box only matters for “One colour ring”.</p>' +
     '<label>🖼️ Picture frame — the ring around your picture (tap your picture on your page to enlarge it and comment)</label>' +
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Some frames unlock as you use the site — post, comment, and show up daily to earn them. Locked frames are greyed out with what they need.</p>' +
     picFramePickerHTML(p, th) +
@@ -5833,13 +5878,13 @@ function ensureProfileFonts(theme) {
   if (link.getAttribute("href") !== url) link.setAttribute("href", url);
 }
 function parseThemeClient(stored) {
-  var empty = { bg_color: "", bg_image_url: "", text_color: "", accent_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "" };
+  var empty = { bg_color: "", bg_image_url: "", text_color: "", accent_color: "", heading_color: "", name_color: "", avatar_ring: "", avatar_ring_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "" };
   if (!stored) return empty;
   var obj;
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch (e) { return empty; }
   if (!obj || typeof obj !== "object") return empty;
   var hex = function (v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()) ? String(v).trim() : ""; };
-  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
+  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), heading_color: hex(obj.heading_color), name_color: hex(obj.name_color), avatar_ring: ["rainbow", "solid", "none"].indexOf(String(obj.avatar_ring || "")) >= 0 ? String(obj.avatar_ring) : "", avatar_ring_color: hex(obj.avatar_ring_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
   var img = String(obj.bg_image_url || "").trim().slice(0, 500);
   out.bg_image_url = /^https:\/\//i.test(img) ? img : "";
   var gif = String(obj.bg_gif_url || "").trim().slice(0, 500);
@@ -6446,6 +6491,17 @@ function themeCSS(theme, pageFill) {
   if (t.page_opacity) css += ".dwc-myprofile{opacity:" + t.page_opacity + ";}";
   if (t.text_color) css += ".dwc-myprofile{color:" + t.text_color + ";}.dwc-myprofile p,.dwc-myprofile li{color:" + t.text_color + ";}";
   if (t.accent_color) css += ".dwc-myprofile a{color:" + t.accent_color + ";}.dwc-myprofile h2,.dwc-myprofile h3{color:" + t.accent_color + ";}.dwc-myprofile .dwc-topfriend{border-color:" + t.accent_color + ";}";
+  // Dedicated look controls (Dec 26, 2026) — heading colour wins over
+  // the accent for headings only; name colour wins over both for the
+  // display name only (higher-specificity selectors, emitted after).
+  if (t.heading_color) css += ".dwc-myprofile h2,.dwc-myprofile h3{color:" + t.heading_color + ";}";
+  if (t.name_color) css += ".dwc-myprofile .dwc-profile-row h2,.dwc-myprofile.dwc-previewbox .dwc-mypage-head h3,.dwc-myprofile .dwc-website-banner-name{color:" + t.name_color + ";}";
+  // Avatar ring (Dec 26, 2026) — the member's own ring pick beats the
+  // vibe/preset ring. Rainbow uses the layered-gradient border trick
+  // (the avatar image itself paints over the padding-box layer).
+  if (t.avatar_ring === "rainbow") css += ".dwc-myprofile .dwc-avatar{border:3px solid transparent;background:linear-gradient(#141424,#141424) padding-box,conic-gradient(#ff2d95,#ff9a00,#ffee00,#39ff88,#00e5ff,#7c4dff,#ff2d95) border-box;}";
+  else if (t.avatar_ring === "solid") css += ".dwc-myprofile .dwc-avatar{border:3px solid " + (t.avatar_ring_color || t.accent_color || "#00e5ff") + ";}";
+  else if (t.avatar_ring === "none") css += ".dwc-myprofile .dwc-avatar{border:3px solid transparent;box-shadow:none;}";
   if (t.font) css += ".dwc-myprofile{font-family:" + themeFontCSS(t.font) + ";}";
   // Display-name font (v3.13) — the name heading only, on the real page
   // (h2 inside .dwc-profile-row) and in the Edit Profile / store preview
@@ -7720,7 +7776,18 @@ function boundTruthPreview(pageEl) {
   });
 }
 
-function showTruthPreview(profile) {
+// Preview banner truth (Dec 26, 2026) — the banner must say which
+// thing is being shown: the SAVED page (what visitors see right now)
+// or a DRAFT with unsaved changes. It used to always claim "unsaved
+// changes", even right after a confirmed save.
+function setFullPreviewNote(mode) {
+  var el = document.getElementById("dwc-fullpreview-note");
+  if (!el) return;
+  el.textContent = mode === "saved"
+    ? "👀 Preview — your page exactly as SAVED. This is what visitors see right now. Scroll to look around — tap or click anywhere else to go back."
+    : "👀 Preview — your page with your UNSAVED changes (not saved yet). Scroll to look around — tap or click anywhere else to go back to editing.";
+}
+function showTruthPreview(profile, mode) {
   var host = truthPreviewHost();
   if (!host || !profile) return false;
   state._fpScrollY = window.scrollY;
@@ -7734,6 +7801,7 @@ function showTruthPreview(profile) {
   document.addEventListener("keydown", DWC._fpDismissKey);
   renderMemberPage(host.page, profile, { draft: true });
   boundTruthPreview(host.page);
+  setFullPreviewNote(mode === "saved" ? "saved" : "draft");
   var pvBody = document.getElementById("dwc-fullpreview-body");
   if (pvBody) pvBody.scrollTop = 0;
   return true;
@@ -9306,7 +9374,19 @@ async function viewPayouts(el) {
 // =====================================================================
 var PUCK_EDITOR_VERSION = "v16"; // bump when assets/js/puck-editor.js is rebuilt
 function designOpenEditor() {
-  location.hash = "#/design";
+  // Dec 26, 2026 — the old drag-and-drop designer is retired (Chris
+  // tossed it Dec 23, 2026). This button used to land on the Vicinova
+  // hub, which read as a fake button. It now opens the thing that
+  // actually designs a page today: Edit Profile, scrolled straight to
+  // the Layout Generator.
+  if (window.DWC && DWC.editProfile) DWC.editProfile();
+  var tries = 0;
+  var iv = setInterval(function () {
+    tries++;
+    var el = document.getElementById("dwc-layout-generator");
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); clearInterval(iv); }
+    else if (tries > 24) clearInterval(iv);
+  }, 150);
 }
 function puckLoadEditor() {
   // Loads the Puck bundle on demand (only the #/design route needs
@@ -10907,6 +10987,7 @@ function pageBlocksHTML(blocks, m, mth) {
   var seenPostlist = false, seenChat = false, seenCatalogue = false, seenSocial = false;
   var isFlow = !!(mth && mth.page_layout === "flow");
   var tallest = 0;
+  var placed = []; // absolute-mode de-overlap ledger (Dec 26, 2026)
   var out = [];
   blocks.slice(0, 40).forEach(function (b) {
     if (!b || typeof b !== "object") return;
@@ -11075,7 +11156,54 @@ function pageBlocksHTML(blocks, m, mth) {
     // canvas width is roughly 60 units (360px) tall, text ~10. The old
     // flat 10 for everything let a bottom image spill past the canvas
     // and get clipped by the overflow cut.
-    var hEst = h > 0 ? h : ((type === "image" || type === "gif") ? 60 : 10);
+    // Height estimate per type (Dec 26, 2026) — the old flat 10 units
+    // for everything except images let long text blocks and the mini
+    // players render far taller than the canvas allowed for, so blocks
+    // overlapped and text clipped. Text is estimated from its length,
+    // font size and width; the mini players and embeds get realistic
+    // heights of their own.
+    var hEst;
+    if (h > 0) hEst = h;
+    else if (type === "image" || type === "gif") hEst = 60;
+    else if (type === "text") {
+      var fsPx = clampNum(b.size, 16, 8, 96);
+      var charsPerLine = Math.max(8, Math.floor((w / 100 * 1080) / (fsPx * 0.52)));
+      var lineCount = Math.max(1, Math.ceil(String(b.text || "").length / charsPerLine));
+      hEst = Math.ceil((lineCount * fsPx * 1.45 + 10) / 6);
+    }
+    else if (type === "minibar") hEst = 9;
+    else if (type === "minicard") hEst = 16;
+    else if (type === "minichip") hEst = 7;
+    else if (type === "embed") hEst = 42;
+    else if (type === "stream") hEst = 56;
+    else if (type === "social") hEst = 20;
+    else if (type === "chat") hEst = 60;
+    else if (type === "postlist") hEst = 80;
+    else if (type === "catalogue") hEst = 40;
+    else if (type === "tour") hEst = 20;
+    else if (type === "link") hEst = 8;
+    else if (type === "button") hEst = 10;
+    else if (type === "divider" || type === "spacer") hEst = 4;
+    else hEst = 10;
+    // De-overlap (Dec 26, 2026) — saved positions from the old editor
+    // can sit closer together than the blocks' real heights (member
+    // 1: welcome text at y=5, Steady Wave minibar at y=8 — the player
+    // painted straight over the text). When a block would overlap an
+    // earlier block in the same horizontal band, push it down to just
+    // below that block. Blocks only ever move DOWN, never up, and
+    // keep their saved order.
+    var adjY = y;
+    for (var pass = 0; pass <= placed.length; pass++) {
+      var moved = false;
+      for (var pi = 0; pi < placed.length; pi++) {
+        var pp = placed[pi];
+        var overlapX = x < pp.x + pp.w && pp.x < x + w;
+        if (overlapX && adjY < pp.bottom + 1 && adjY + hEst > pp.top) { adjY = pp.bottom + 1; moved = true; }
+      }
+      if (!moved) break;
+    }
+    placed.push({ x: x, w: w, top: adjY, bottom: adjY + hEst });
+    y = adjY;
     tallest = Math.max(tallest, y + hEst);
     // (2026-12-18, profile fix) y is in 6px units everywhere else in
     // this system (the canvas height below is tallest*6 px, and the
@@ -11095,7 +11223,7 @@ function pageBlocksHTML(blocks, m, mth) {
   // and overflow hidden so a block can never spill into the sections
   // below the canvas (the old min-height + padding-bottom shell let
   // tall images bleed out and left giant empty areas).
-  return '<div class="dwc-blocks-canvas" style="position:relative;height:' + (tallPx + 24) + 'px;overflow:hidden">' + out.join("") + "</div>";
+  return '<div class="dwc-blocks-canvas" style="position:relative;height:' + (tallPx + 24) + 'px;min-height:0;overflow:hidden">' + out.join("") + "</div>";
 }
 
 async function viewMember(el, memberId, previewOp) {
@@ -14402,6 +14530,14 @@ window.DWC = {
       theme.player_image_url = resolvePlayerImageUrl(String(fd.get("theme_player_image") || ""));
       if (fd.get("theme_text_use")) theme.text_color = hexOk(fd.get("theme_text_color"));
       if (fd.get("theme_accent_use")) theme.accent_color = hexOk(fd.get("theme_accent_color"));
+      // Dedicated look controls (Dec 26, 2026) — heading colour,
+      // display-name colour, avatar ring. Same checkbox-gated pattern
+      // as accent/text above.
+      if (fd.get("theme_heading_use")) theme.heading_color = hexOk(fd.get("theme_heading_color"));
+      if (fd.get("theme_namecolor_use")) theme.name_color = hexOk(fd.get("theme_namecolor_color"));
+      var ringPick = String(fd.get("theme_avatar_ring") || "");
+      if (["rainbow", "solid", "none"].indexOf(ringPick) >= 0) theme.avatar_ring = ringPick;
+      if (ringPick === "solid") theme.avatar_ring_color = hexOk(fd.get("theme_avatar_ring_color"));
       var fontSel = String(fd.get("theme_font") || "");
       if (themeFontCSS(fontSel)) theme.font = fontSel;
       var nameFontSel = String(fd.get("theme_name_font") || "");
@@ -16782,6 +16918,24 @@ window.DWC = {
     var ov = document.getElementById("dwc-fullpreview");
     var page = document.getElementById("dwc-fullpreview-page");
     if (!ov || !page) return;
+    // Dec 26, 2026 — when the form is CLEAN (nothing unsaved, e.g.
+    // right after a save), Preview must show the SAVED profile, not a
+    // re-gathered form draft: render the saved profile as a visitor
+    // sees it, then re-fetch it from the server and re-render if the
+    // overlay is still open, so what shows is provably the saved
+    // state. The banner says "exactly as SAVED".
+    if (!DWC.formIsDirty() && state.profile) {
+      var savedFake = Object.assign({}, state.profile, { is_mine: false });
+      if (showTruthPreview(savedFake, "saved")) {
+        refreshProfile().then(function () {
+          if (ov.hidden || DWC.formIsDirty() || !state.profile) return;
+          renderMemberPage(page, Object.assign({}, state.profile, { is_mine: false }), { draft: true });
+          boundTruthPreview(page);
+          setFullPreviewNote("saved");
+        }).catch(function () {});
+        return;
+      }
+    }
     var draft = DWC.draftProfile();
     if (!draft) return;
     // Keep the editor's own inline preview in step first, so the
@@ -16833,6 +16987,7 @@ window.DWC = {
     }
     var body = document.getElementById("dwc-fullpreview-body");
     if (body) body.scrollTop = 0;
+    setFullPreviewNote("draft");
   },
   // (2026-12-18, profile fix) the Design editor's true preview: the
   // saved Puck draft (or the live layout when no draft exists),
@@ -16902,7 +17057,7 @@ window.DWC = {
   previewOwnPageAsVisitor: function () {
     if (!state.profile) { setNotice("Sign in first — Preview shows your saved page exactly as visitors see it."); return; }
     var fake = Object.assign({}, state.profile, { is_mine: false });
-    showTruthPreview(fake);
+    showTruthPreview(fake, "saved");
   },
   closePagePreview: function () {
     var ov = document.getElementById("dwc-fullpreview");
@@ -18177,6 +18332,72 @@ window.DWC = {
     DWC.profileFormDirty();
     DWC.refreshLayoutPreviewSoon();
   },
+  // Swatch picker (Dec 26, 2026) — set a colour input's value from a
+  // preset swatch, tick its "use" checkbox when it has one, and fire
+  // the form's own input/change handlers so dirty state + the live
+  // preview update exactly as if the member used the colour box.
+  pickColorFor: function (inputName, useName, hex) {
+    var form = document.querySelector("#dwc-account form");
+    var el = form && form.querySelector('input[name="' + inputName + '"]');
+    if (!el) return;
+    el.value = hex;
+    if (useName) { var use = form.querySelector('input[name="' + useName + '"]'); if (use) use.checked = true; }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    DWC.profileFormDirty();
+    DWC.refreshLayoutPreviewSoon();
+  },
+  // Rollback (Dec 26, 2026) — own-profile look history via
+  // /api/profile-history. Degrades to a plain note when the history
+  // table migration has not run yet (available:false).
+  loadLookHistory: async function () {
+    var host = document.getElementById("dwc-look-history");
+    var note = document.getElementById("dwc-look-note");
+    if (!host) return;
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "list" });
+    if (!d || d.available === false) { host.innerHTML = ""; if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it). Your saves work normally either way."; return; }
+    var html = "";
+    (d.pinned || []).forEach(function (e) {
+      html += '<p style="margin:6px 0">📌 <strong>' + esc(e.label || "Rollback look") + '</strong> <span style="color:var(--muted);font-size:13px">' + esc(new Date(e.created_at || 0).toLocaleString()) + '</span> <button type="button" class="btn ghost small" onclick="DWC.restoreLook(' + e.id + ')">Restore this look</button> <button type="button" class="dwc-linklike" onclick="DWC.deleteLookPin(' + e.id + ')">Delete</button></p>';
+    });
+    if (!html) html = '<p style="margin:6px 0;color:var(--muted);font-size:13px">No rollback preset pinned yet. “Undo last save” above works after your next save.</p>';
+    host.innerHTML = html;
+    if (note) note.textContent = (d.auto && d.auto.length) ? "" : "No automatic rollback point yet — one is saved for you before your next look-changing save.";
+  },
+  _afterLookRestore: async function (d) {
+    var note = document.getElementById("dwc-look-note");
+    if (!d) { if (note) note.textContent = "That didn't go through — try again."; return; }
+    if (d.available === false) { if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it)."; return; }
+    if (d.error) { setNotice(d.error); return; }
+    if (d.restored) {
+      await refreshProfile();
+      render();
+      setNotice("↩️ Your look was rolled back. Preview now shows the saved look — exactly what visitors see.");
+    }
+  },
+  undoLastLook: async function () {
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "undo" });
+    if (d && d.restored) { await DWC._afterLookRestore(d); return; }
+    var note = document.getElementById("dwc-look-note");
+    if (d && d.available === false) { if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it)."; return; }
+    if (note) note.textContent = (d && d.error) || "Nothing to undo yet — a rollback point is saved for you before your next look-changing save.";
+  },
+  pinCurrentLook: async function () {
+    var inp = document.getElementById("dwc-pin-label");
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "pin", label: inp ? inp.value : "" });
+    var note = document.getElementById("dwc-look-note");
+    if (d && d.available === false) { if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it)."; return; }
+    if (d && d.pinned) { if (note) note.textContent = "📌 Pinned — you can restore this exact look any time from here."; DWC.loadLookHistory(); return; }
+    if (note) note.textContent = "That didn't go through — try again.";
+  },
+  restoreLook: async function (id) {
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "restore", history_id: id });
+    await DWC._afterLookRestore(d);
+  },
+  deleteLookPin: async function (id) {
+    await apiPost("/profile-history", { device_id: deviceId(), action: "delete", history_id: id });
+    DWC.loadLookHistory();
+  },
   resetPbColor: function (name, defVal) {
     var form = document.querySelector("#dwc-account form");
     var el = form && form.querySelector('input[name="' + name + '"]');
@@ -18367,6 +18588,18 @@ window.DWC = {
   // Take the clean baseline: the form as it stands right now (saved
   // state, after init-time syncs have run). Re-evaluates the flag so
   // a clean open reads clean even if something marked it during init.
+  // True when the open editor form differs from the saved-state
+  // snapshot (Dec 26, 2026) — used by Preview to decide whether it is
+  // showing a draft or the saved page.
+  formIsDirty: function () {
+    var form = document.querySelector("#dwc-account form");
+    if (!form || !state._profileFormSnapshot) return false;
+    // Same comparison profileFormDirty uses (serializeProfileForm
+    // returns a field map, and _profileFormSame knows which derived
+    // fields to ignore) — a raw string compare read clean forms as
+    // dirty.
+    try { return !DWC._profileFormSame(state._profileFormSnapshot, DWC.serializeProfileForm(form)); } catch (e) { return false; }
+  },
   snapshotProfileForm: function () {
     var form = document.querySelector("#dwc-account form");
     if (!form) { state._profileFormSnapshot = null; return; }
@@ -18627,6 +18860,13 @@ window.DWC = {
     th.player_image_url = resolvePlayerImageUrl(get("theme_player_image"));
     th.text_color = fd.get("theme_text_use") ? hexOk(get("theme_text_color")) : "";
     th.accent_color = fd.get("theme_accent_use") ? hexOk(get("theme_accent_color")) : "";
+    // Dedicated look controls (Dec 26, 2026) — same fields saveProfile
+    // reads, so the live preview and the save can never drift.
+    th.heading_color = fd.get("theme_heading_use") ? hexOk(get("theme_heading_color")) : "";
+    th.name_color = fd.get("theme_namecolor_use") ? hexOk(get("theme_namecolor_color")) : "";
+    var ringPick2 = get("theme_avatar_ring");
+    th.avatar_ring = ["rainbow", "solid", "none"].indexOf(ringPick2) >= 0 ? ringPick2 : "";
+    th.avatar_ring_color = ringPick2 === "solid" ? hexOk(get("theme_avatar_ring_color")) : "";
     var fontSel = get("theme_font");
     th.font = themeFontCSS(fontSel) ? fontSel : "";
     var nameFontSel = get("theme_name_font");

@@ -30,6 +30,20 @@
 .px-tool:disabled{opacity:.45;cursor:not-allowed}
 .px-tool.danger{border-color:var(--pink);color:var(--pink)}
 .px-tool.danger:hover{background:var(--pink);color:#fff}
+/* Dec 28 (Chris): tools live in a sticky bar at the TOP LEFT of the editor,
+   above the canvas — no scrolling down to reach them. The status line rides
+   inside the bar, right under the buttons. */
+.px-tools-bar{position:sticky;top:10px;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 12px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.px-tools-bar .px-toolbar{margin:0}
+.px-tools-bar #px-status{margin:6px 2px 0}
+/* Tool symbols: inline SVG icons sit at text height next to the label.
+   The Grid symbol is a ::before background (not a child node) because
+   pixel-art.js rewrites the Grid button's textContent on every toggle —
+   a child SVG would be wiped on the first click. Two versions: light
+   lines for the normal state, dark lines for the rainbow active state. */
+.px-ico{display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-right:5px}
+#px-grid-toggle::before{content:"";display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 1.5h13v13h-13z M1.5 5.8h13 M1.5 10.2h13 M5.8 1.5v13 M10.2 1.5v13' fill='none' stroke='%23fdf6ff' stroke-width='1.5'/%3E%3C/svg%3E") center/contain no-repeat}
+#px-grid-toggle.active::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 1.5h13v13h-13z M1.5 5.8h13 M1.5 10.2h13 M5.8 1.5v13 M10.2 1.5v13' fill='none' stroke='%230b0b14' stroke-width='1.5'/%3E%3C/svg%3E")}
 .px-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 .px-row label{font-size:13px;color:var(--muted);font-weight:700}
 .px-row input[type=text],.px-row select{flex:1 1 180px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font-size:14px;font-family:inherit}
@@ -89,20 +103,22 @@
         <span class="px-hint">Switching size keeps your drawing where it fits — growing adds empty space on the right and bottom, shrinking crops only what falls past the new edge.</span>
       </div>
 
+      <div class="px-tools-bar">
+        <div class="px-toolbar">
+          <button type="button" class="px-tool active" data-tool="pencil">✏️ Pencil</button>
+          <button type="button" class="px-tool" data-tool="eraser"><svg class="px-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(-25 12 12)"><rect x="2.5" y="8.5" width="19" height="7.5" rx="1.6" fill="#ff9ecf"/><path d="M10 8.5h9.9a1.6 1.6 0 0 1 1.6 1.6v4.3a1.6 1.6 0 0 1-1.6 1.6H10z" fill="#7ec3ff"/><rect x="2.5" y="8.5" width="19" height="7.5" rx="1.6" fill="none" stroke="#0b0b14" stroke-width="1.5"/></g></svg>Eraser</button>
+          <button type="button" class="px-tool" data-tool="fill">🪣 Fill bucket</button>
+          <button type="button" class="px-tool" data-tool="eyedropper">💧 Eyedropper</button>
+          <button type="button" class="px-tool" id="px-grid-toggle">Grid: on</button>
+          <button type="button" class="px-tool" id="px-undo">↩ Undo</button>
+          <button type="button" class="px-tool" id="px-redo">↪ Redo</button>
+          <button type="button" class="px-tool danger" id="px-clear">🗑 Clear</button>
+        </div>
+        <p id="px-status" role="status">Loading…</p>
+      </div>
+
       <div class="px-canvas-wrap">
         <canvas id="px-canvas" width="16" height="16"></canvas>
-      </div>
-      <p id="px-status" role="status">Loading…</p>
-
-      <div class="px-toolbar">
-        <button type="button" class="px-tool active" data-tool="pencil">✏️ Pencil</button>
-        <button type="button" class="px-tool" data-tool="eraser">🧽 Eraser</button>
-        <button type="button" class="px-tool" data-tool="fill">🪣 Fill bucket</button>
-        <button type="button" class="px-tool" data-tool="eyedropper">💧 Eyedropper</button>
-        <button type="button" class="px-tool" id="px-grid-toggle">Grid: on</button>
-        <button type="button" class="px-tool" id="px-undo">↩ Undo</button>
-        <button type="button" class="px-tool" id="px-redo">↪ Redo</button>
-        <button type="button" class="px-tool danger" id="px-clear">🗑 Clear</button>
       </div>
 
       <div class="px-panel">

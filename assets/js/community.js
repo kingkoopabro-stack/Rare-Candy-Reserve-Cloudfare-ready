@@ -4072,13 +4072,53 @@ function layoutRecipeCurrent(th) {
   }
   return "";
 }
+// Recipe minis (Dec 28, 2026 — Chris): a colour swatch told members
+// nothing about what a Layout Generator look actually does to their
+// page ("they are just colors"). Each recipe now carries a real
+// miniature page, built the same way as the Layout Store minis
+// (layoutMiniHTML): the recipe's own theme run through themeCSS and
+// scoped to the mini, over a small sample profile — banner strip,
+// avatar + name, two cards, buttons. What you see is the look you
+// get; picking a recipe works exactly as before. Kept deliberately
+// simple: a clean little page you can read at a glance.
+function layoutRecipeMiniCSS() {
+  var css = ".dwc-recipe-mini{display:block;border-radius:10px;overflow:hidden;margin:0 0 8px;text-align:left;padding:6px 0 2px}" +
+    ".dwc-recipe-mini .btn::before{display:none}" +
+    ".dwc-recipe-mini .dwc-mini-banner{display:block;height:16px}" +
+    ".dwc-recipe-mini .card{display:block;margin:0 8px 6px;padding:7px 9px;font-size:11px;line-height:1.35}" +
+    ".dwc-recipe-mini .card p{margin:0}" +
+    ".dwc-recipe-mini .dwc-mypage-head{display:flex;gap:6px;align-items:center;margin-top:8px}" +
+    ".dwc-recipe-mini .dwc-recipe-id{display:block;flex:1 1 auto;min-width:0}" +
+    ".dwc-recipe-mini .dwc-avatar{display:block;flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:rgba(127,127,127,.5);color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:26px}" +
+    ".dwc-recipe-mini h3{font-size:13px;margin:0;line-height:1.2;overflow-wrap:normal;word-break:normal}" +
+    ".dwc-recipe-mini .dwc-meta{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".dwc-recipe-mini .dwc-recipe-btns{display:flex;gap:6px;margin:0 8px 8px}" +
+    ".dwc-recipe-mini .btn{font-size:11px;padding:4px 5px;white-space:nowrap;flex:1 1 0;min-width:0;text-align:center}";
+  LAYOUT_RECIPES.forEach(function (r) {
+    css += themeCSS(r.theme).split(".dwc-myprofile").join(".dwc-mini-recipe-" + r.id);
+  });
+  return css;
+}
+function layoutRecipeMiniHTML(r) {
+  var th = parseThemeClient(r.theme || {});
+  var accent = th.accent_color || "#00e5ff";
+  var bannerStyle = "background:linear-gradient(90deg," + accent + "," + (th.bg_color || "#223") + ")";
+  return '<span class="dwc-recipe-mini dwc-mini-recipe-' + r.id + ' dwc-onebox dwc-previewbox">' +
+    '<span class="dwc-mini-banner" style="' + bannerStyle + '"></span>' +
+    '<span class="card dwc-mypage-head"><span class="dwc-avatar">S</span><span class="dwc-recipe-id"><h3>Sample Member</h3><span class="dwc-meta">@sample · your page, this look</span></span></span>' +
+    '<span class="card"><p>About me — your page, wearing this look.</p></span>' +
+    '<span class="card"><p>🎵 My latest post shows here.</p></span>' +
+    '<span class="dwc-recipe-btns"><span class="btn">Add me</span><span class="btn">Message</span></span>' +
+    "</span>";
+}
 function layoutGeneratorHTML(th) {
   var cur = layoutRecipeCurrent(th);
   return '<div class="dwc-layout-gen" id="dwc-layout-generator" style="border:2px solid var(--line,#5a369e);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--panel,rgba(38,20,72,.35))">' +
+    "<style>" + layoutRecipeMiniCSS() + "</style>" +
     '<h3 style="margin:0 0 6px">🎨 Layout Generator — pick a look, it builds your page</h3>' +
     '<p style="margin:0 0 10px;color:var(--muted);font-size:13px">Tap a look and it fills in the controls below for you — background, colours, the works. Then tap <strong>👀 Preview my page</strong> to see it exactly as visitors do. Nothing saves until you hit <strong>Save profile</strong>, and you can still fine-tune anything below afterwards.</p>' +
     '<div class="dwc-look-picks">' + LAYOUT_RECIPES.map(function (r) {
-      return '<button type="button" class="dwc-look-pick' + (cur === r.id ? " active" : "") + '" data-recipe="' + r.id + '" onclick="DWC.layoutGeneratorPick(\'' + r.id + '\')" style="background:rgba(18,8,38,.78);color:#fdf6ff;border-radius:12px;padding:10px;cursor:pointer;flex:1 1 180px;min-width:180px;max-width:280px;text-align:left"><span style="display:block;height:44px;border-radius:8px;margin-bottom:6px;background:' + r.swatch + '"></span><strong>' + esc(r.name) + '</strong><br><span style="font-weight:400;font-size:13px">' + esc(r.desc) + '</span>' + (cur === r.id ? '<br><span style="font-size:12px">✓ Your look now</span>' : "") + '</button>';
+      return '<button type="button" class="dwc-look-pick' + (cur === r.id ? " active" : "") + '" data-recipe="' + r.id + '" onclick="DWC.layoutGeneratorPick(\'' + r.id + '\')" style="background:rgba(18,8,38,.78);color:#fdf6ff;border-radius:12px;padding:10px;cursor:pointer;flex:1 1 180px;min-width:180px;max-width:280px;text-align:left">' + layoutRecipeMiniHTML(r) + '<strong>' + esc(r.name) + '</strong><br><span style="font-weight:400;font-size:13px">' + esc(r.desc) + '</span>' + (cur === r.id ? '<br><span style="font-size:12px">✓ Your look now</span>' : "") + '</button>';
     }).join("") + '</div>' +
     '<p id="dwc-layout-gen-note" style="margin:6px 0 0;color:var(--muted);font-size:13px">' + (cur ? "Your page is on the <strong>" + esc((LAYOUT_RECIPES.filter(function (r) { return r.id === cur; })[0] || {}).name || "") + "</strong> look right now." : "Your page is on a custom mix right now — pick a look to start from one, or just fine-tune below.") + '</p></div>';
 }
@@ -4488,7 +4528,7 @@ function profileFormHTML(p) {
     // 4500px master) — no white box behind it. Replaces the old
     // "Edit your profile" heading entirely.
     '<div style="text-align:center;margin:2px 0 14px"><img src="/images/rare-candy-reserve-logo-neon.webp" alt="Rare Candy Reserve" style="max-width:420px;width:92%;height:auto;display:block;margin:0 auto"><div style="font-family:\'Arial Black\',Arial,sans-serif;font-weight:900;font-size:30px;letter-spacing:2px;line-height:1.1;color:#fff;-webkit-text-stroke:1.5px #000;text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;margin-top:2px">Profile Editor</div></div>') +
-    '<form class="dwc-mode-' + (p && p.website_mode ? "website" : "myspace") + ' dwc-fmt-' + pageFormatFor(th, p) + '" onsubmit="DWC.saveProfile(this); return false;" oninput="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()" onchange="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()">' +
+    '<form id="dwc-profile-form" class="dwc-mode-' + (p && p.website_mode ? "website" : "myspace") + ' dwc-fmt-' + pageFormatFor(th, p) + '" onsubmit="DWC.saveProfile(this); return false;" oninput="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()" onchange="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()">' +
     (isNew ? "" :
     // First-run orientation banner (2026-11-23) — only when the member
     // arrives from Step 3's "Make it yours later". Shown once;
@@ -8478,8 +8518,11 @@ async function loadStorageMeter() {
   var host = document.getElementById("dwc-storage");
   if (!host || !state.profile) return;
   var data = await apiGet("/storage?action=usage&device_id=" + encodeURIComponent(deviceId()));
-  var u = data && data.ok ? data.usage : null;
-  if (!u) { host.innerHTML = ""; return; }
+  // storage.js spreads usageFor() at the top level ({ok, seller, buyer,
+  // total, ...}); tolerate a nested `usage` block too, exactly like
+  // repo.js loadUsage() does, so either shape renders the meter.
+  var u = data && data.ok ? (data.usage || (data.seller && data.total ? data : null)) : null;
+  if (!u || !u.seller || !u.buyer) { host.innerHTML = ""; return; }
   var t = u.total || null;
   var used = t ? t.used_bytes : (u.seller.used_bytes + u.buyer.used_bytes);
   var quota = t ? t.quota_bytes : 10 * 1024 * 1024 * 1024;

@@ -493,6 +493,7 @@ var state = {
   composerOpen: false, // composer starts collapsed — a one-line prompt
   searchPosts: null, // cached posts for header search (lazy-loaded)
   searchMembers: null, // cached members for header search (lazy-loaded)
+  composeMembers: null, composeAt: 0, // Inbox compose type-ahead cache (Dec 29, 2026)
   editingProfile: false,
   signupOpen: false,
   showFullSignin: false, // guest on a member page asked for the full sign-in form (else they get the slim prompt)
@@ -1317,6 +1318,15 @@ function render() {
     if (item[0] === "members" && state.profile && !isTeamProfile(state.profile)) label = "👥 My Friends";
     if (item[0] === "orders") label = "📦 Orders & receipts";
     if (item[0] === "reports" && state.stats && state.stats.open_reports > 0) label = "🚩 Reports (" + state.stats.open_reports + ")";
+    // Dec 29, 2026 (Chris) — Inbox gets a distinguished pill: the word
+    // INBOX over a big envelope, so it reads at a glance instead of
+    // blending into the pill row. Same inbox route as every other pill.
+    if (item[0] === "inbox") {
+      var un = (state.inbox || []).reduce(function (a, c) { return a + (c.unread || 0); }, 0);
+      return '<button type="button" class="dwc-pill dwc-pill-inbox' + (active === "inbox" ? " active" : "") + '" onclick="DWC.go(\'inbox\')" aria-label="Inbox" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.05;padding:4px 14px 5px">' +
+        '<span style="font-size:10px;font-weight:800;letter-spacing:.14em">INBOX' + (un ? " (" + un + ")" : "") + "</span>" +
+        '<span aria-hidden="true" style="font-size:19px;line-height:1.15">✉️</span></button>';
+    }
     return '<button type="button" class="dwc-pill' + (active === item[0] ? " active" : "") + (item[0] === "find" ? " dwc-pill-find" : "") + '" onclick="DWC.go(\'' + item[0] + '\')">' + esc(label) + "</button>";
   };
   var moreItems = gatedNav.filter(function (item) {
@@ -1325,18 +1335,31 @@ function render() {
   html += '<div class="dwc-big-nav" role="navigation" aria-label="Main sections">' +
     '<button type="button" class="btn' + (active === "street" ? " active" : "") + '" onclick="DWC.go(\'street\')">🏠 Feed</button>' +
     (state.profile ? '<button type="button" class="btn' + (active === "member" ? " active" : "") + '" onclick="DWC.go(\'member/me\')">👤 My page</button>' : "") +
-    '<button type="button" class="btn' + (active === "market" ? " active" : "") + '" onclick="DWC.go(\'market\')">🛍️ Shop / Flea Market</button>' +
+    '<button type="button" class="btn' + (active === "market" ? " active" : "") + '" onclick="DWC.go(\'market\')">🛍️ Flea Market</button>' +
     "</div>";
-  html += '<nav class="dwc-pills" aria-label="More sections"><span class="dwc-more-label">More:</span>' + moreItems.map(pillFor).join("") + "</nav>";
+  // Dec 29, 2026 (Chris) — Nerd Hub (nerd.html: game news + member
+  // projects) gets a real nav spot immediately BEFORE Inbox. It is a
+  // standalone page, so this is a plain link wearing the pill style,
+  // not a DWC route.
+  var nerdPill = '<a class="dwc-pill dwc-pill-nerd" href="nerd.html" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">🎮 Nerd Hub</a>';
+  html += '<nav class="dwc-pills" aria-label="More sections"><span class="dwc-more-label">More:</span>' + nerdPill + moreItems.map(pillFor).join("") + "</nav>";
   var adultItem = gatedNav.filter(function (item) { return item[0] === "adult"; })[0];
   if (adultItem) html += '<nav class="dwc-pills dwc-pills-adult" aria-label="18+ sections">' + pillFor(adultItem) + "</nav>";
   html += '<div id="dwc-view"></div>';
   html += '<div id="dwc-ephwins"></div>';
+  // Dec 29, 2026 (Chris) — shell-level IM host, twin of #dwc-ephwins:
+  // IM windows can now open on ANY view (member pages, listings), not
+  // just inside the Inbox / Live Chat views. Those two views render
+  // their own #dwc-imwins inside #dwc-view, which comes first in the
+  // document, so getElementById keeps finding the view-local host
+  // there and behaviour on those views is unchanged.
+  html += '<div id="dwc-imwins"></div>';
   app.innerHTML = html;
   renderAccount();
   renderView();
   renderNotice();
   renderEphWin();
+  syncIMShells();
   // Dec 5 fix #14 — "Edit profile" from another member's page asked
   // to open the editor on MY page: the navigation above has rendered
   // it now, so open the editor here (not over their page).
@@ -1410,7 +1433,7 @@ function renderAccount() {
         '<section class="card dwc-profile-card" style="padding:8px 12px"><div class="dwc-profile-row" style="align-items:center">' +
         (sp.avatar_url ? '<a href="#/member/' + sp.id + '"><img class="dwc-avatar" src="' + esc(sp.avatar_url) + '" alt="" style="width:40px;height:40px"></a>' : '<a href="#/member/' + sp.id + '">' + rcrAvatarHTML() + '</a>') +
         '<div><strong style="margin:0">You’re on the street as @' + esc(sp.username) + '</strong></div>' +
-        '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
+        '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.goSell()">🏷️ Post a listing</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
         "</div></section>";
       return;
     }
@@ -1429,7 +1452,7 @@ function renderAccount() {
       ((p.top_friend_ids && p.top_friend_ids.length) ? ' <span style="color:var(--muted);font-size:13px">🌟 Top Friends: ' + p.top_friend_ids.length + "/10 picked" + (function () { var _tf = parseThemeClient(p.profile_theme).topfriends_count || 8; return (_tf !== p.top_friend_ids.length) ? " · showing Top " + _tf : ""; })() + "</span>" : "") +
       (p.layout_preset ? ' <span style="color:var(--muted);font-size:13px">· 🎨 layout: ' + esc(storeLayoutName(p.layout_preset)) + "</span>" : "") + "</p>" +
       "</div>" +
-      '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
+      '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.goSell()">🏷️ Post a listing</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
       "</div>" + lucreWalletHTML() + "</section>";
     return;
   }
@@ -4129,10 +4152,13 @@ function layoutGeneratorHTML(th) {
 // own-profile only, so the buttons would act on the wrong page).
 function rollbackSectionHTML() {
   if (state.adminEditingMemberId) return "";
-  return '<div class="dwc-layoutbox" id="dwc-sec-rollback" style="margin:0 0 14px">' +
-    '<h4 style="margin:0 0 6px">↩️ Rollback — undo a look you don’t like</h4>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Every time you save, your previous look is kept. Saved a look you hate? Undo it. Love the look you have right now? Pin it as your rollback preset and you can always come back to it. Rollback only touches your look (theme, layout, buttons) — never your bio, posts, photos, or listings.</p>' +
-    '<p style="margin:0 0 8px"><button type="button" class="btn ghost small" onclick="DWC.undoLastLook()">↩️ Undo last save</button></p>' +
+  // Dec 29, 2026 (Chris) — made unmissable: this is the safety net,
+  // so it wears a highlighted box, a plain-language promise, and a
+  // full-size Undo button instead of blending into the settings.
+  return '<div class="dwc-layoutbox" id="dwc-sec-rollback" style="margin:0 0 14px;border:2px solid var(--cyan);border-radius:14px;padding:14px;box-shadow:0 0 14px rgba(0,229,255,.35);background:rgba(0,229,255,.06)">' +
+    '<h4 style="margin:0 0 6px;font-size:17px">↩️ Rollback — your safety net</h4>' +
+    '<p style="margin:0 0 8px;font-size:14px"><strong>You can’t break your page.</strong> Every time you save, your previous look is kept — saved a look you hate? Undo it here. Love the look you have right now? Pin it as your rollback preset and you can always come back to it. Rollback only touches your look (theme, layout, buttons) — never your bio, posts, photos, or listings.</p>' +
+    '<p style="margin:0 0 8px"><button type="button" class="btn" onclick="DWC.undoLastLook()">↩️ Undo last save</button></p>' +
     '<div class="dwc-rowform"><label style="flex:1">Name for your rollback preset<input id="dwc-pin-label" maxlength="40" placeholder="e.g. My Christmas look"></label>' +
     '<button type="button" class="btn ghost small" onclick="DWC.pinCurrentLook()">📌 Save current look as my rollback preset</button></div>' +
     '<div id="dwc-look-history"></div>' +
@@ -4572,8 +4598,11 @@ function profileFormHTML(p) {
       : '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">🎨 Want a new look? Pick one in the <strong>Layouts</strong> group below — it applies right here in this editor, and you just hit Save. No dragging, no code.</p>') +
     '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my page</button>' +
     '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same layout, same look, full screen. Scroll to look around; tap or click anything else to come back. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
-    (isNew ? "" : layoutGeneratorHTML(th)) +
+    // Dec 29, 2026 (Chris) — rollback sits BEFORE the Layout
+    // Generator: the safety net should be seen before a member
+    // touches anything that changes their look.
     (isNew ? "" : rollbackSectionHTML()) +
+    (isNew ? "" : layoutGeneratorHTML(th)) +
     // (Dec 20, 2026 — Chris) The premade-layout picker NO LONGER sits
     // on top of the editor/hub. It lives inside the Layouts group
     // below, in its own expandable "Open to look at premade layouts"
@@ -8403,7 +8432,7 @@ function listingCardHTML(l) {
   var priceLabel = l.kind === "flea" ? (l.current_bid_cents != null ? "High bid" : "Starting bid") : l.kind === "trade" ? "Trade value" : "Price";
   return '<article class="card dwc-listing">' +
     listingPhotoHTML(l) +
-    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "sale" ? "For sale" : l.kind === "trade" ? "Up for trade" : "🔨 Flea market") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + "</div>" +
+    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "flea" ? "🔨 Auction House" : l.kind === "trade" ? "Up for trade" : "For sale") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + "</div>" +
     '<h3 style="margin:8px 0 4px"><a href="#/listing/' + l.id + '" class="dwc-titlelink">' + esc(l.title) + "</a></h3>" +
     '<p>' + esc(l.description.replace(/<[^>]*>/g, "").slice(0, 200)) + (l.description.length > 200 ? "…" : "") + "</p>" +
     handheldPiracyHTML(l) +
@@ -8883,6 +8912,7 @@ async function viewMarket(el, kind) {
     '<div id="dwc-listing-form"></div>' +
     '<div id="dwc-market-feed"><p style="color:var(--muted)">Loading listings…</p></div>';
   renderListingForm($("dwc-listing-form"), kind);
+  if (state._focusSellForm) { state._focusSellForm = false; DWC.focusSellForm(); }
   var data = await apiGet("/listings?kind=" + kind + "&limit=60&device_id=" + encodeURIComponent(deviceId()));
   var feed = $("dwc-market-feed");
   if (!feed) return;
@@ -8895,7 +8925,7 @@ async function viewMarket(el, kind) {
 function renderListingForm(host, kind) {
   if (!host) return;
   var p = state.profile;
-  var kindLabel = kind === "sale" ? "for sale" : kind === "trade" ? "for trade" : "in the auction house";
+  var kindLabel = (kind === "sale" || kind === "market") ? "for sale" : kind === "trade" ? "for trade" : "in the auction house"; // "market" IS the sale kind (route name) — it used to fall through to "in the auction house" (label fix, Dec 29, 2026)
   host.innerHTML =
     '<section class="card"><div class="tag">List an item ' + kindLabel + '</div><h3 style="margin-top:10px">Put something up ' + kindLabel + "</h3>" +
     (p ? (p.payout_ready ? "" : '<p class="dwc-warn">You’re not payout-ready yet — add your payout method in the Payouts tab so card sales collected through Square can be paid out to you manually. Buyers can also pay by PayPal or Cash App in private chat.</p>')
@@ -9072,7 +9102,7 @@ async function viewListing(el, listingId) {
     '<article class="card">' +
     (imgs.length ? '<div class="dwc-photos dwc-listing-photo">' + imgs.map(function (u, i) { return '<img' + photoCls + ' src="' + esc(u) + '" alt="Listing photo ' + (i + 1) + '" loading="lazy"' + (canLightbox ? ' onclick="DWC.openLightbox(\'' + esc(u) + '\')"' : "") + '>'; }).join("") + wm + "</div>" + yoursTag : "") +
     gifEmbedHTML(l.gif_url, "") +
-    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "sale" ? "For sale" : l.kind === "trade" ? "Up for trade" : "🔨 Flea market") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + " · " + esc(l.status) + "</div>" +
+    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "flea" ? "🔨 Auction House" : l.kind === "trade" ? "Up for trade" : "For sale") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + " · " + esc(l.status) + "</div>" +
     "<h2>" + esc(l.title) + "</h2>" +
     '<div class="dwc-desc">' + l.description + "</div>" +
     handheldPiracyHTML(l) +
@@ -12059,7 +12089,14 @@ async function viewInbox(el) {
   el.innerHTML =
     '<section class="card" aria-label="Inbox"><h2 style="margin-top:0">📨 Inbox</h2>' +
     '<p style="color:var(--muted)">Your messages, all in one place. IMs auto-delete after a day; private chats delete when closed.</p>' +
-    '<h3>💬 Instant messages</h3><div id="dwc-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
+    // Dec 29, 2026 (Chris) — compose: start a NEW conversation from
+    // the Inbox. Type a name, matches pop up as you type (the same
+    // /members source the site search uses), tap one and the
+    // conversation opens right here.
+    '<div class="dwc-compose" style="margin:14px 0 4px"><label for="dwc-compose-input" style="display:block;font-weight:700;margin-bottom:6px">✉️ New message</label>' +
+    '<input id="dwc-compose-input" type="text" maxlength="40" placeholder="Type a member\u2019s name…" autocomplete="off" oninput="DWC.composeSearch(this)">' +
+    '<div id="dwc-compose-results"></div></div>' +
+    '<h3>💬 IMs</h3><div id="dwc-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
     '<h3>🔒 Private chats</h3><div id="dwc-eph-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
     '<p style="margin-top:14px"><button type="button" class="btn ghost small" onclick="DWC.go(\'chat\')">💬 Live Chat & buddy list →</button> ' +
     '<button type="button" class="btn ghost small" onclick="DWC.go(\'receipts\')">🧾 My receipts →</button></p>' +
@@ -15757,7 +15794,7 @@ window.DWC = {
     }
     state.listingCheck = null;
     listingPhotoFit = {};
-    setNotice("Listed — it's live in the " + (kind === "sale" ? "Flea Market" : kind === "trade" ? "Up for Trade" : "Auction House") + "." + (anyShrunk ? " Photos were resized to fit." : "") + (data.extra_photos_skipped ? " Photos past the first 3 didn't attach yet — the shop is still running a database update." : ""));
+    setNotice("Listed — it's live in the " + ((kind === "sale" || kind === "market") ? "Flea Market" : kind === "trade" ? "Up for Trade" : "Auction House") + "." + (anyShrunk ? " Photos were resized to fit." : "") + (data.extra_photos_skipped ? " Photos past the first 3 didn't attach yet — the shop is still running a database update." : ""));
     go("listing/" + data.listing_id);
     await refreshStats();
     return false;
@@ -19511,6 +19548,61 @@ window.DWC = {
     if (data && data.ok) setNotice("Away message saved.");
     else if (data && data.error) setNotice(data.error);
   },
+  // Compose (Dec 29, 2026, Chris) — the Inbox "New message"
+  // type-ahead. Reuses the site search's member source (GET /members,
+  // same server visibility gate) with a 60-second cache, filters as
+  // you type, and picking a member opens the conversation with them
+  // right here in the Inbox via openIM.
+  composeSearch: async function (input) {
+    var res = $("dwc-compose-results");
+    if (!res) return;
+    var q = (input.value || "").trim().toLowerCase();
+    if (q.length < 2) { res.innerHTML = q ? '<p style="color:var(--muted);font-size:13px">Keep typing — matches start at 2 letters.</p>' : ""; return; }
+    if (!state.composeMembers || !state.composeAt || Date.now() - state.composeAt > 60 * 1000) {
+      var m = await apiGet("/members?limit=60&device_id=" + encodeURIComponent(deviceId()));
+      state.composeMembers = (m && m.members) || [];
+      state.composeAt = Date.now();
+      var now = $("dwc-compose-input");
+      if (!now || now !== input) return; // view re-rendered while loading
+      q = (input.value || "").trim().toLowerCase();
+      if (q.length < 2) { res.innerHTML = ""; return; }
+    }
+    var me = state.profile ? state.profile.id : 0;
+    var hits = state.composeMembers.filter(function (mm) {
+      return mm.id !== me && (mm.username || "").toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 8);
+    res.innerHTML = hits.length
+      ? '<div style="margin-top:6px">' + hits.map(function (mm) {
+          return '<button type="button" class="dwc-buddy" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left" onclick="DWC.composePick(' + mm.id + ", '" + esc(mm.username.replace(/'/g, "")) + '\')">' +
+            (mm.avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(mm.avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) +
+            '<span class="dwc-buddy-name">@' + esc(mm.username) + "</span>" +
+            (mm.occupation ? '<span class="dwc-buddy-away">' + esc(mm.occupation) + "</span>" : "") + "</button>";
+        }).join("") + "</div>"
+      : '<p style="color:var(--muted);font-size:13px">No member matches \u201C' + esc(q) + "\u201D.</p>";
+  },
+  composePick: function (id, username) {
+    var input = $("dwc-compose-input");
+    if (input) input.value = "";
+    var res = $("dwc-compose-results");
+    if (res) res.innerHTML = "";
+    DWC.openIM(id, username);
+  },
+  // Post a listing (Dec 29, 2026, Chris) — the sell door in the
+  // account card's Edit profile / Sign out cluster. Lands on the
+  // market view's listing form, scrolled into view with the title
+  // focused (viewMarket consumes the flag after rendering the form).
+  goSell: function () {
+    if (state.route && state.route.name === "market") { DWC.focusSellForm(); return; }
+    state._focusSellForm = true;
+    go("market");
+  },
+  focusSellForm: function () {
+    var lf = $("dwc-listing-form");
+    if (!lf) return;
+    lf.scrollIntoView({ behavior: "smooth", block: "start" });
+    var ti = lf.querySelector('input[name="title"]');
+    if (ti) { try { ti.focus({ preventScroll: true }); } catch (e) { ti.focus(); } }
+  },
   openIM: function (id, username, draft) {
     if (!state.profile) { setNotice("Create your account first — IMs are for members."); DWC.openSignup(); return; }
     if (state.profile && id === state.profile.id) return;
@@ -19519,7 +19611,18 @@ window.DWC = {
       state.openIMs.push({ id: id, username: username });
       if (state.openIMs.length > 4) state.openIMs.shift();
     }
-    if (state.route && state.route.name === "chat") {
+    // Dec 29, 2026 fix (Chris) — this used to send every non-chat
+    // click to the Live Chat room (go("chat")), so a conversation
+    // picked in the Inbox, a Message button on a member's page, a
+    // Taffy-phone MSG contact, or a listing's Message seller all
+    // landed in the public chat room with the IM window docked at
+    // the bottom of that page. The shell now carries an IM host on
+    // every view (see render()), so open the conversation right
+    // here instead; loadChatAim() fills its log (its chat-log and
+    // buddy hosts are absent off the chat view and it guards for
+    // that). The go("chat") fallback stays for contexts with no
+    // community shell at all (e.g. create.html's lazy load).
+    if ($("dwc-imwins")) {
       syncIMShells();
       loadChatAim();
       var win = document.querySelector('[data-imwin="' + id + '"]');

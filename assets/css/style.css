@@ -3047,3 +3047,15 @@ linear-gradient(150deg,#3b1170,#1d0b3d 60%,#0d2b4d)}
   .repo-file{flex-wrap:wrap}
   .repo-file-actions{width:100%;justify-content:flex-start;padding-left:26px}
 }
+
+/* ---------- Dec 29, 2026 — button tidy-up (Chris): the section pills
+   under the account card read as scattered random pills. Same buttons,
+   same destinations — one centered, evenly-spaced group; every pill a
+   uniform centered flex box, and the big-nav row centers too. The
+   Inbox pill (word over envelope, built in community.js) gets its
+   accent border here. */
+.dwc-pills{justify-content:center;align-items:stretch;gap:10px}
+.dwc-pills .dwc-pill{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.dwc-pills-adult{justify-content:center}
+.dwc-big-nav{justify-content:center}
+.dwc-pills .dwc-pill-inbox{border-color:var(--cyan);box-shadow:0 0 10px rgba(0,229,255,.35)}

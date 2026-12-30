@@ -8476,12 +8476,22 @@ function boundTruthPreview(pageEl) {
 // thing is being shown: the SAVED page (what visitors see right now)
 // or a DRAFT with unsaved changes. It used to always claim "unsaved
 // changes", even right after a confirmed save.
-function setFullPreviewNote(mode) {
+function setFullPreviewNote(mode, profileId) {
   var el = document.getElementById("dwc-fullpreview-note");
   if (!el) return;
   el.textContent = mode === "saved"
     ? "👀 Preview — your page exactly as SAVED. This is what visitors see right now. Scroll to look around — tap or click anywhere else to go back."
     : "👀 Preview — what visitors will see, with your UNSAVED changes (not saved yet). This is your page exactly as visitors will see it once you save. Scroll to look around — tap or click anywhere else to go back to editing.";
+  // Shareable URL (Dec 30, 2026 — Chris): when the preview shows the
+  // signed-in member's OWN page, name the public link right in the
+  // banner — "when previewing the url should show the public domain
+  // for your page in case you want to share your page." Other flows
+  // that reuse this overlay (someone else's page, a store try-on for a
+  // member who isn't signed in as that page) get no URL line: the id
+  // must match the signed-in profile exactly.
+  if (profileId != null && state.profile && Number(profileId) === Number(state.profile.id)) {
+    el.textContent += " 🔗 Your page: https://rarecandyreserve.org/member/" + profileId + " — this is the link to share.";
+  }
 }
 function showTruthPreview(profile, mode) {
   var host = truthPreviewHost();
@@ -8497,7 +8507,7 @@ function showTruthPreview(profile, mode) {
   document.addEventListener("keydown", DWC._fpDismissKey);
   renderMemberPage(host.page, profile, { draft: true });
   boundTruthPreview(host.page);
-  setFullPreviewNote(mode === "saved" ? "saved" : "draft");
+  setFullPreviewNote(mode === "saved" ? "saved" : "draft", profile && profile.id);
   var pvBody = document.getElementById("dwc-fullpreview-body");
   if (pvBody) pvBody.scrollTop = 0;
   return true;
@@ -12519,6 +12529,19 @@ function renderMemberPage(el, m, opts) {
   var previewBanner = (opts.operator && !opts.draft)
     ? '<div class="card" style="border:2px solid var(--amber,#ffb020);margin-bottom:12px"><p style="margin:0"><strong>👁️ Operator preview</strong> — you are seeing @' + esc(m.username) + '’s page exactly as a visitor sees it. Read-only: nothing here changes their page. To change anything, use “Edit this member’s page” in the Admin panel. <a href="#/member/' + m.id + '">View normally →</a></p></div>'
     : "";
+  // Owner URL bar (Dec 30, 2026 — Chris): on your OWN page (live
+  // render only — never in a preview/draft render), show your public
+  // page URL and a one-tap way to see the page as visitors see it.
+  // Chris kept landing on his owner view with no way to learn his URL
+  // or check the visitor view; this bar is that missing front door.
+  // The preview overlay stays a pure visitor view: this bar is gated
+  // on is_mine AND not-draft, and previews render with both off.
+  var ownerBar = (m.is_mine && !opts.draft)
+    ? '<div class="dwc-owner-viewbar" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;text-align:center;margin:0 auto 12px;max-width:880px;padding:9px 16px;border-radius:12px;border:2px solid transparent;background:linear-gradient(rgba(9,9,24,.92),rgba(9,9,24,.92)) padding-box,linear-gradient(90deg,#00e5ff,#ff2d95,#8b3dff) border-box;color:#fff;font-size:14px;">' +
+      '<span>🔗 Your page: <a href="https://rarecandyreserve.org/member/' + m.id + '" target="_blank" rel="noopener" style="color:#7df9ff;font-weight:700;">rarecandyreserve.org/member/' + m.id + '</a></span>' +
+      '<button type="button" class="btn" style="padding:10px 18px;font-size:15px;font-weight:700;" onclick="DWC.previewOwnPageAsVisitor()">👀 See my page as visitors see it</button>' +
+      "</div>"
+    : "";
   // Drag-and-drop blocks (2026-11-23) — the canvas replaces the grid:
   // blocks full width, then the post feed + Top Friends + comments
   // stacked below as full-width sections. mainCol / sideCol are reused
@@ -12579,11 +12602,11 @@ function renderMemberPage(el, m, opts) {
     '<div class="dwc-myprofile dwc-onebox dwc-format-' + fmt + (isWebsite ? " dwc-website" : "") + btnSizeCls + '">' +
     previewBanner +
     (hasCustomPage
-      ? '<div class="dwc-custom-page">' + sanitizeCustomPageHtml(mth.custom_page_html) + "</div>" + profileActionsHTML(m, true, mth, true) + listingsSection + websiteBack
+      ? '<div class="dwc-custom-page">' + sanitizeCustomPageHtml(mth.custom_page_html) + "</div>" + ownerBar + profileActionsHTML(m, true, mth, true) + listingsSection + websiteBack
       : overlayLayer + (headerSide
           ? '<div class="dwc-side-header-layout dwc-side-header-' + headerSide + '">' + (picOnTop ? headTop + bannerOnly : bannerOnly + headCard) + "</div>" + tickerPart + gifTop
           : (picOnTop ? headTop + topBanner + gifTop : topBanner + gifTop + headCard)) +
-        (headerLinks && mth.header_links_pos !== "bottom" ? headerLinks : "") + revealBtns +
+        (headerLinks && mth.header_links_pos !== "bottom" ? headerLinks : "") + revealBtns + ownerBar +
         '<div id="dwc-photo-upload-host"></div>' +
         '<div id="dwc-seller-rating" data-seller="' + m.id + '"></div>' +
         '<div id="dwc-seller-reviews"></div>' +
@@ -17969,7 +17992,7 @@ window.DWC = {
           if (ov.hidden || DWC.formIsDirty() || !state.profile) return;
           renderMemberPage(page, Object.assign({}, state.profile, { is_mine: false }), { draft: true });
           boundTruthPreview(page);
-          setFullPreviewNote("saved");
+          setFullPreviewNote("saved", state.profile && state.profile.id);
         }).catch(function () {});
         return;
       }
@@ -18038,7 +18061,7 @@ window.DWC = {
     }
     var body = document.getElementById("dwc-fullpreview-body");
     if (body) body.scrollTop = 0;
-    setFullPreviewNote("draft");
+    setFullPreviewNote("draft", state.profile && state.profile.id);
   },
   // (2026-12-18, profile fix) the Design editor's true preview: the
   // saved Puck draft (or the live layout when no draft exists),

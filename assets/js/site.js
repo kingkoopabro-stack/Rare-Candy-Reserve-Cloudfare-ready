@@ -1459,6 +1459,72 @@ function redeemCoupon(){
     if(did && navigator.sendBeacon) navigator.sendBeacon("/api/shop-coupon", new Blob([JSON.stringify({action:"redeem",device_id:did,code:COUPON.code})],{type:"application/json"}));
   }catch(e){}
 }
+/* ---------- PayPal `custom` payload (E3 fix, Dec 30, 2026) ----------
+   PayPal caps the classic-form `custom` field at 255 chars. The cart
+   used to send {items, vars, coupon, note} JSON sliced to 255: a
+   ~10-item cart, or a shorter one with a long buyer note, truncated
+   mid-string, the IPN's JSON.parse failed, and the sale recorded NO
+   items (no stock decrement, no sales-ledger entry) even though the
+   payment itself succeeded. The IPN only ever reads the {id:qty}
+   items map out of `custom` — the coupon redeems through its own
+   /api/shop-coupon beacon, and the variation labels + buyer note
+   were never read server-side — so `custom` now carries ONLY the
+   flat items map:
+   - If the flat JSON fits in 255 chars, it rides as-is.
+   - If not (big carts), the map is registered with /api/shop-order
+     at submit time and `custom` carries a short {"ref": token} the
+     IPN resolves server-side. The payload can never truncate. */
+function paypalOrderRef(){
+  const alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
+  let out = "";
+  try {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length; i++) out += alphabet[bytes[i] % 36];
+  } catch (e) {
+    for (let i = 0; i < 16; i++) out += alphabet[Math.floor(Math.random() * 36)];
+  }
+  return out;
+}
+function paypalCustomPayload(itemsMap){
+  const flat = JSON.stringify(itemsMap);
+  if (flat.length <= 255) return { custom: flat, ref: "" };
+  const ref = paypalOrderRef();
+  return { custom: JSON.stringify({ ref: ref }), ref: ref };
+}
+// Big-cart checkout: register the full item map with /api/shop-order
+// BEFORE the form goes to PayPal, then submit with the ref payload
+// that was baked into `custom` at render time. If registration fails,
+// the submit is stopped with a plain message — a sale must never
+// ride to PayPal carrying data the shop cannot record.
+function rcrPayPalSubmit(form){
+  const ref = form.getAttribute("data-order-ref");
+  if (!ref) return true; // small cart: `custom` already carries the full map
+  const msg = document.getElementById("paypalSmartMsg");
+  let items = null;
+  try { items = JSON.parse(form.getAttribute("data-items-json") || ""); } catch (e) { items = null; }
+  if (!items || !Object.keys(items).length) {
+    if (msg) msg.textContent = "Something went wrong starting checkout — refresh the page and try again. Nothing was charged.";
+    return false;
+  }
+  const btn = form.querySelector("button[type=submit]");
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Starting checkout\u2026"; }
+  fetch("/api/shop-order", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ref: ref, items: items })
+  }).then(function(r){ return r.json().catch(function(){ return null; }); })
+    .then(function(res){
+      if (res && res.ok) { form.submit(); return; }
+      throw new Error("register failed");
+    })
+    .catch(function(){
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      if (msg) msg.textContent = "Couldn\u2019t reach the shop to start checkout — check your connection and try again. Nothing was charged.";
+    });
+  return false;
+}
 function customerNote(){ const n=document.getElementById("customerNote"); return n?n.value.trim().slice(0,200):""; }
 
 function renderCart(){ try{const _n=document.getElementById('customerNote'); if(_n) window.__rcrNote=_n.value;}catch(e){}
@@ -1516,8 +1582,9 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
           // button label states that full total too (2026-12-21,
           // cleanup batch — sweep P1-2: the label used to show the
           // items-only subtotal while PayPal charged shipping on top).
+          const ppPayload = paypalCustomPayload(Object.fromEntries(cart.map(i => [i.id, i.qty])));
           const shipTotal = cart.reduce((t, i) => t + (((findItem(i.id) || {}).shipping_charge || 0) * (i.qty||0)), 0);
-          pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><div id="paypalSmartButtons"></div><div id="paypalSmartMsg" style="font-size:13px;margin:6px 0"></div><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
+          pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><div id="paypalSmartButtons"></div><div id="paypalSmartMsg" style="font-size:13px;margin:6px 0"></div><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank" onsubmit="return rcrPayPalSubmit(this)"${ppPayload.ref ? ` data-order-ref="${ppPayload.ref}" data-items-json='${JSON.stringify(Object.fromEntries(cart.map(i => [i.id, i.qty]))).replace(/'/g,"")}'` : ""}>
             <input type="hidden" name="cmd" value="_xclick">
             <input type="hidden" name="business" value="${PAYPAL_EMAIL}">
             <input type="hidden" name="item_name" value="Rare Candy Reserve order">
@@ -1525,7 +1592,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
             <input type="hidden" name="currency_code" value="USD">
             <input type="hidden" name="no_shipping" value="2">
             <input type="hidden" name="notify_url" value="https://rarecandyreserve.org/api/paypal-ipn">
-            <input type="hidden" name="custom" value='${JSON.stringify({items:Object.fromEntries(cart.map(i=>[i.id,i.qty])),vars:cart.filter(i=>i.varLabel).map(i=>i.id+":"+i.varLabel+" x"+i.qty),coupon:couponDiscount()?COUPON.code:null,note:customerNote()}).slice(0,255).replace(/'/g,"")}'>
+            <input type="hidden" name="custom" value='${ppPayload.custom.replace(/'/g,"")}'>
             ${shipTotal > 0 ? `<input type="hidden" name="shipping" value="${shipTotal.toFixed(2)}">` : ""}
             <button class="btn" type="submit" onclick="redeemCoupon()">Pay $${(payableTotal() + shipTotal).toFixed(2)} with PayPal →</button>
           </form><p style="font-size:13px;color:var(--muted)">PayPal checkout is automated — PayPal takes the payment and notifies the shop. No invoice needed.</p>

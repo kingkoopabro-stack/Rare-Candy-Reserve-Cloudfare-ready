@@ -1,7 +1,7 @@
 // POST /api/paypal-ipn — PayPal Instant Payment Notification.
 // The shop's PayPal buttons are classic _xclick forms; they now carry
 // item_number=<listing id>, quantity, custom=<json id:qty map for cart
-// orders>, and notify_url pointing here. PayPal POSTs here after a
+// orders, or {"ref": token} for big carts>, and notify_url pointing here. PayPal POSTs here after a
 // completed payment; we verify by posting the exact body back to
 // PayPal with cmd=_notify-validate (only VERIFIED is trusted), check
 // payment_status=Completed and the receiver is the shop's PayPal
@@ -14,6 +14,7 @@
 // editor's Mark sold tap, same as Cash App.
 import { getDb } from "./_lib.js";
 import { decrementStock } from "./_stock.js";
+import { getPendingOrder } from "./_pending-orders.js";
 import { sendMail } from "./_mail.js";
 import { albumDownloadUrl } from "./album-download.js";
 
@@ -49,17 +50,38 @@ export async function onRequestPost({ env, request }) {
   // Cart orders carry custom={"id":qty,...}; single buys carry
   // item_number + quantity.
   let items = {};
+  let parsed = {};
   try {
-    const parsed = JSON.parse(p.get("custom") || "{}") || {};
-    // The cart form sends the nested shape {items:{id:qty}, vars,
-    // coupon, note} (see site.js renderCart); single-item buys send a
-    // flat {id:qty} map. Read the items map out of whichever shape
-    // arrived. (Bug fix, Dec 25, 2026: the flat-only parse treated the
-    // key "items" as a listing id holding an object, so cart orders
-    // would never have decremented stock once IPN is switched on.)
+    parsed = JSON.parse(p.get("custom") || "{}") || {};
+    // The cart form's older shape was the nested {items:{id:qty},
+    // vars, coupon, note}; the current form sends the flat {id:qty}
+    // map (see site.js renderCart). Read the items map out of
+    // whichever shape arrived. (Bug fix, Dec 25, 2026: the flat-only
+    // parse treated the key "items" as a listing id holding an object,
+    // so cart orders would never have decremented stock once IPN is
+    // switched on.)
     items = (parsed && typeof parsed === "object" && parsed.items && typeof parsed.items === "object")
       ? parsed.items : parsed;
-  } catch { items = {}; }
+  } catch { items = {}; parsed = {}; }
+  // Big carts (E3 fix, Dec 30, 2026): PayPal caps `custom` at 255
+  // chars, so when the flat map would overflow it, site.js registers
+  // the full map with /api/shop-order before redirecting and
+  // `custom` carries only {"ref": token}. Resolve that here. The
+  // items check above saw the ref object itself (one non-listing
+  // key), so only trust this branch when the ref resolves to a real
+  // stored map. A lookup failure must never break the IPN — worst
+  // case the order records no items, same as before this fix.
+  if (parsed && typeof parsed === "object" && typeof parsed.ref === "string" &&
+      /^[a-z0-9]{8,32}$/.test(parsed.ref) && !(parsed.items && typeof parsed.items === "object")) {
+    // A ref payload is not an items map: clear it first so the token
+    // can never be read as a listing called "ref" by the decrement
+    // loop below if the lookup comes back empty.
+    items = {};
+    try {
+      const stored = await getPendingOrder(db, parsed.ref);
+      if (stored && typeof stored === "object" && Object.keys(stored).length) items = stored;
+    } catch { /* pending-order lookup is best-effort */ }
+  }
   if (!Object.keys(items).length) {
     const id = String(p.get("item_number") || "").toLowerCase();
     if (ID_RE.test(id)) items[id] = parseInt(p.get("quantity") || "1", 10) || 1;

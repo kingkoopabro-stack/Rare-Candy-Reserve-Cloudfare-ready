@@ -1433,14 +1433,15 @@ function cartTotal(){ return cart.reduce((t,i) => t + entryPrice(i)*(i && (i.qty
    once per account. Server check/redeem via
    /api/shop-coupon keyed to signed-in profile; guests fall back to this
    device. Redeemed only when checkout is actually started. */
-const COUPON={code:"MERRYCHRISTMAS67",pct:0.08,cap:200};
+const COUPON={code:"MERRYCHRISTMAS67",pct:0.08,cap:200,expires:1799211600000}; /* expires = end of Jan 5, 2027 America/New_York (Chris, Dec 29) */
 let couponApplied=false, couponMsg="";
 function couponKey(){ try{return "rcr-coupon-used:"+COUPON.code+":"+(localStorage.getItem("dwc-device-id")||"guest");}catch(e){return "rcr-coupon-used";} }
-function couponDiscount(){ const t=cartTotal(); return couponApplied ? +(Math.min(t,COUPON.cap)*COUPON.pct).toFixed(2) : 0; }
+function couponDiscount(){ if(Date.now()>=COUPON.expires) return 0; const t=cartTotal(); return couponApplied ? +(Math.min(t,COUPON.cap)*COUPON.pct).toFixed(2) : 0; }
 function payableTotal(){ return +(cartTotal()-couponDiscount()).toFixed(2); }
 async function applyCoupon(){
   const inp=document.getElementById("couponCode"); const code=(inp?inp.value:"").trim().toUpperCase();
   if(code!==COUPON.code){ couponApplied=false; couponMsg="That code doesn't look right."; renderCart(); return; }
+  if(Date.now()>=COUPON.expires){ couponApplied=false; couponMsg="That code ended Jan 5 🎄"; renderCart(); return; }
   try{ if(localStorage.getItem(couponKey())){ couponApplied=false; couponMsg="Already used on this account — once per account 🎄"; renderCart(); return; } }catch(e){}
   try{
     const did=localStorage.getItem("dwc-device-id")||"";

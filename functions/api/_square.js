@@ -24,7 +24,7 @@ export const SQUARE_PURPOSES = ["catalogue", "marketplace", "menu", "pay_to_unlo
 // it applies to the first $200.00 of the subtotal only, so the max
 // discount is $16.00 and big orders still get it without eating
 // too much profit.
-export const COUPONS = { MERRYCHRISTMAS67: { pct: 8, cap_cents: 20000 } };
+export const COUPONS = { MERRYCHRISTMAS67: { pct: 8, cap_cents: 20000, expires_at_ms: 1799211600000 } }; // expires end of Jan 5, 2027 America/New_York (Chris, Dec 29)
 
 export function squareConfigured(env) {
   return Boolean(env && env.SQUARE_ACCESS_TOKEN && env.SQUARE_APPLICATION_ID && env.SQUARE_LOCATION_ID);
@@ -229,6 +229,7 @@ export async function recomputeCart(db, env, rawItems, couponCode) {
   if (code) {
     const c = COUPONS[code];
     if (!c) return { ok: false, error: "That coupon code doesn't look right." };
+    if (c.expires_at_ms && Date.now() >= c.expires_at_ms) return { ok: false, error: "That coupon code ended Jan 5." };
     discount = Math.round(Math.min(subtotal, c.cap_cents) * c.pct / 100);
     coupon = code;
   }

@@ -8,15 +8,20 @@ const SHOP_CONTACT_EMAIL = "asteadyheartmusic@gmail.com"; // shop contact email
 const PAYPAL_EMAIL = "7acrewoodnursery@gmail.com"; // PayPal Business email, given by Chris 2026-11-10 — automated PayPal cart checkout
 // PAYPAL_CLIENT_ID (Dec 25, 2026) — the client-id of a PayPal REST app
 // powers the ON-SITE Smart Payment Buttons below (PayPal's own popup
-// on this page, buyer never leaves the shop). It is EMPTY on purpose:
-// no REST app exists yet. Chris creates one at developer.paypal.com
-// (steps in the Dec 25 report) and pastes the client-id between the
-// quotes — that single paste switches the smart buttons on. Until
-// then the classic PayPal form under them stays the checkout, exactly
-// as today. The matching SECRET never goes in this file — it belongs
-// in the Cloudflare env as PAYPAL_CLIENT_SECRET, where
-// /api/paypal-capture uses it to verify orders with PayPal directly.
-const PAYPAL_CLIENT_ID = "";
+// on this page, buyer never leaves the shop). The REST app exists
+// (created Dec 29, 2026) and the ID lives in the Cloudflare env as
+// PAYPAL_CLIENT_ID — this literal stays blank and the buttons resolve
+// the real ID at runtime from /api/paypal-config (see
+// resolvePayPalClientId below), so the ID is managed in exactly one
+// place and can never go stale in a public file again. (Dec 30, 2026,
+// full-coverage sweep fix: the buttons sat inert for a day because
+// this literal was blank while the env already held the ID.) The
+// matching SECRET never goes in this file — it belongs in the
+// Cloudflare env as PAYPAL_CLIENT_SECRET, where /api/paypal-capture
+// uses it to verify orders with PayPal directly. If the endpoint
+// returns no ID, the classic PayPal form under the buttons stays the
+// checkout, exactly as before.
+let PAYPAL_CLIENT_ID = "";
 // CASH APP (2026-12-04): manual payments to $Rarecandyreserve (Chris, 2026-12-04).
 // The buyer scans a QR (or taps the link) that opens cash.app/$Rarecandyreserve/<amount>
 // with the amount pre-filled — the payer can still edit it before confirming,
@@ -1618,9 +1623,23 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
    the browser reports the order to /api/paypal-capture, which does
    the same stock + album-delivery bookkeeping as the IPN handler
    (and verifies the order with PayPal when PAYPAL_CLIENT_SECRET is
-   set in the Cloudflare env). Inert until PAYPAL_CLIENT_ID is filled
-   in above — the classic form remains the checkout meanwhile and
-   stays as the fallback under the buttons afterwards. */
+   set in the Cloudflare env). The client ID is resolved at runtime
+   from /api/paypal-config (which reads that same env) — see
+   resolvePayPalClientId above. The classic form remains the checkout
+   fallback under the buttons. */
+var _paypalConfigPromise = null;
+function resolvePayPalClientId(){
+  if(PAYPAL_CLIENT_ID) return Promise.resolve(PAYPAL_CLIENT_ID);
+  if(_paypalConfigPromise) return _paypalConfigPromise;
+  _paypalConfigPromise = fetch("/api/paypal-config")
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if(d && d.client_id) PAYPAL_CLIENT_ID = String(d.client_id);
+      return PAYPAL_CLIENT_ID;
+    })
+    .catch(function(){ return ""; });
+  return _paypalConfigPromise;
+}
 var _paypalSdkPromise = null;
 function loadPayPalSdk(){
   if(window.paypal && window.paypal.Buttons) return Promise.resolve();
@@ -1638,7 +1657,13 @@ function initPayPalSmartButtons(shipTotal){
   var host = document.getElementById("paypalSmartButtons");
   var msg = document.getElementById("paypalSmartMsg");
   if(!host) return;
-  if(!PAYPAL_CLIENT_ID){ host.innerHTML = ""; return; }
+  if(!PAYPAL_CLIENT_ID){
+    // Resolve the ID from /api/paypal-config (Cloudflare env), then
+    // render. No ID there either -> leave the host empty; the classic
+    // form below remains the checkout.
+    resolvePayPalClientId().then(function(id){ if(id) initPayPalSmartButtons(shipTotal); });
+    return;
+  }
   var total = payableTotal() + shipTotal;
   var itemsSnapshot = Object.fromEntries(cart.map(i => [i.id, i.qty]));
   loadPayPalSdk().then(function(){

@@ -1,1 +1,0 @@
-control: plain folder, expected to be served by Pages

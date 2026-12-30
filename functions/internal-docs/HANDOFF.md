@@ -923,3 +923,17 @@
   - **Repair (Chris's tap — NOT run, no production D1 writes by this batch):** `hidden_files/dec30-live-fix1/defect2-repair.sql` — a single `json_set` UPDATE restoring exactly `page_type='social'` + `page_type_set_at=1798530355511` in member/1's `profile_theme`, nothing else touched. Slabb shows it to Chris; he runs it in the D1 console (or approves) like the migrations.
 - **Contract Changes:** none. No API shapes, schema, or migrations. The disk's Packages segment is derived at render time from the two existing storage endpoints.
 - **Next Action:** Chris reviews the staged disk on the preview (his account shape now renders it); Defect 2 repair SQL awaits his tap; both ride the next staging→main merge on his tap.
+
+---
+
+## Dec 30, 2026 — Taffy 2.5D restyle LIVE (staging `4d0eb4a9` → main `c4f7c0c2`)
+
+- **Agent Role:** Slabb subagent (Taffy push — Chris, Dec 30 ~12:42 AM ET: "then push the other"; sequenced AFTER the disk-fix merge, built from main head `1e467680` whose code files were byte-identical to the staging base).
+- **Branch:** staging first (`4d0eb4a9`), then main (`c4f7c0c2`) once the disk merge was confirmed on main (community.html at `dec30fix1`).
+- **What changed:** Taffy's art swapped to the approved 2.5D restyle (Dec 29 build, `your_files/taffy-25d-dec29/`). **Implementation note:** the site does NOT load `images/taffy-helper.svg` at runtime — Taffy is rendered by the inline `taffySVG()` builder in `assets/js/community.js` (uid-parameterized gradient ids; the standalone file is a mirror asset). The restyle's classless depth overlays were therefore PORTED into `taffySVG()` (new defs uid-parameterized as `taffy-<name>b-<uid>`, existing defs unchanged) AND the standalone `images/taffy-helper.svg` was replaced with the 2.5D file so both stay in sync.
+- **Files Touched:** `assets/js/community.js` (taffySVG function only + note comment), `community.html` + `create.html` (cache-bust community.js `dec30fix1` → `dec30taffy1`), `images/taffy-helper.svg`, this HANDOFF entry.
+- **Class-hook re-verification (before swap):** class multiset AND ordered list identical (31 classes) between the live art and the 2.5D source; all original gradient ids kept, new ids additive only. Port proof: `taffySVG('taffy','a')` output is token-identical (197/197) to the 2.5D source modulo the id-suffix scheme; per-uid id uniqueness re-checked (`phone`/`street` instances carry their own ids).
+- **Bot Test Results:** Playwright on a local mirror of the exact staged bytes, fixture APIs, desktop 1440×900 + mobile 390×844: **28/28 PASS** — 2.5D overlay defs present in the rendered DOM; computed animation-names resolve (wink `taffy-wink-eye`, talk `taffy-mouth-talk`, smile/wave/blink); working state binds `taffy-orbit-spin` + `taffy-work` and the orbit transform changes over time; phone app icon + chat Taffy render (250×219); zero page errors. Screenshots (metadata stripped, chunk-verified IHDR/IDAT/IEND only): `hidden_files/dec30-taffy-push/shots/`.
+- **Live verification:** after the main push, production serves the exact pushed bytes — `assets/js/community.js` md5 `475f08ed…` == pushed file; `images/taffy-helper.svg` md5 `2ce66192…` == 2.5D source (deploy observed rolling out over ~45s). Signed-in rendering on Chris's own screen remains his confirming look, per the preview-claim ban.
+- **Contract Changes:** none. No API/schema changes.
+- **Next Action:** none — Chris's look at Taffy on the live site closes this.

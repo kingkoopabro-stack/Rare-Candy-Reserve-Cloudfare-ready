@@ -8170,7 +8170,7 @@ function setFullPreviewNote(mode) {
   if (!el) return;
   el.textContent = mode === "saved"
     ? "👀 Preview — your page exactly as SAVED. This is what visitors see right now. Scroll to look around — tap or click anywhere else to go back."
-    : "👀 Preview — your page with your UNSAVED changes (not saved yet). Scroll to look around — tap or click anywhere else to go back to editing.";
+    : "👀 Preview — what visitors will see, with your UNSAVED changes (not saved yet). This is your page exactly as visitors will see it once you save. Scroll to look around — tap or click anywhere else to go back to editing.";
 }
 function showTruthPreview(profile, mode) {
   var host = truthPreviewHost();
@@ -9756,8 +9756,11 @@ async function loadSellerRating(sellerId) {
 }
 // The reviews on a seller's page — PUBLIC, words and stars, for
 // anyone to read. No gate: the filter runs at write time.
-async function loadSellerReviews(sellerId) {
-  var host = $("dwc-seller-reviews");
+async function loadSellerReviews(sellerId, root) {
+  // Dec 30, 2026 — root-scoped (see loadPageComments): the global
+  // lookup filled the first #dwc-seller-reviews in the document,
+  // leaving the preview overlay's copy empty.
+  var host = root ? root.querySelector("#dwc-seller-reviews") : $("dwc-seller-reviews");
   if (!host) return;
   var data = await apiGet("/sellers/" + sellerId + "/reviews?device_id=" + encodeURIComponent(deviceId()));
   if (!data || !data.ok) return;
@@ -12296,8 +12299,8 @@ function renderMemberPage(el, m, opts) {
   if (!hasCustomPage) loadMemberFeed(m.id, el);
   else state.feedLoader = null; // custom page has no feed — a stale
   // "Load more" from the last member's page must never fire here.
-  if (!hidden("listings")) loadMemberListings(m.id);
-  if (!hasCustomPage && !hidden("comments")) loadPageComments(m.id, m.is_mine, m.is_friend);
+  if (!hidden("listings")) loadMemberListings(m.id, el);
+  if (!hasCustomPage && !hidden("comments")) loadPageComments(m.id, m.is_mine, m.is_friend, el);
   // Page-comments live refresh (2026-11-23) — only when a chat block
   // put the comments on the canvas: re-poll the existing page-comments
   // endpoint once a minute. (There was no polling to reuse — the plain
@@ -12314,18 +12317,25 @@ function renderMemberPage(el, m, opts) {
       var formHost = $("dwc-page-comments-form");
       var ta = formHost && formHost.querySelector("textarea");
       if (ta && (document.activeElement === ta || ta.value.trim())) return;
-      loadPageComments(m.id, m.is_mine, m.is_friend);
+      loadPageComments(m.id, m.is_mine, m.is_friend, el);
     }, 60000);
   }
   loadSellerRating(m.id);
-  loadSellerReviews(m.id);
-  loadProfileMenu(m.id);
+  loadSellerReviews(m.id, el);
+  loadProfileMenu(m.id, el);
 }
 
 // ---------- v3.7 page comments ----------
-async function loadPageComments(profileId, isMine, isFriend) {
-  var list = $("dwc-page-comments-list");
-  var formHost = $("dwc-page-comments-form");
+async function loadPageComments(profileId, isMine, isFriend, root) {
+  // Dec 30, 2026 — root-scoped like loadMemberFeed: the global $
+  // lookup fills the FIRST copy of the comments list in the
+  // document, so when another copy of the member's page exists
+  // behind the editor, the preview overlay's copy sat on "Loading
+  // comments…" forever and its form never rendered. Callers with
+  // no root (the comment post/delete refreshes) keep the global
+  // lookup — the live page holds the only copy there.
+  var list = root ? root.querySelector("#dwc-page-comments-list") : $("dwc-page-comments-list");
+  var formHost = root ? root.querySelector("#dwc-page-comments-form") : $("dwc-page-comments-form");
   if (!list) return;
   // Team moderation (v3.18) — admins can delete page comments too.
   var canMod = state.profile && (state.profile.is_operator || state.profile.role === "admin");
@@ -12442,13 +12452,16 @@ async function loadMemberFeed(memberId, root) {
 // Website look only: the member's active listings on their page, so
 // the page works as their personal website/shop. Full-width section
 // below the columns; hidden entirely when they have nothing listed.
-async function loadMemberListings(memberId) {
-  var host = $("dwc-member-listings-list");
+async function loadMemberListings(memberId, root) {
+  // Dec 30, 2026 — root-scoped (see loadPageComments): with the
+  // global lookup, the empty-listings hide landed on the first
+  // copy in the document and the preview's section stayed up.
+  var host = root ? root.querySelector("#dwc-member-listings-list") : $("dwc-member-listings-list");
   if (!host) return;
   var data = await apiGet("/listings?profile_id=" + memberId + "&limit=12&device_id=" + encodeURIComponent(deviceId()));
   var items = (data && data.listings) || [];
   if (!items.length) {
-    var sec = $("dwc-member-listings");
+    var sec = root ? root.querySelector("#dwc-member-listings") : $("dwc-member-listings");
     if (sec) sec.style.display = "none";
     return;
   }
@@ -17662,7 +17675,20 @@ window.DWC = {
     ov.addEventListener("pointerdown", DWC._fpTrackDown, true);
     ov.addEventListener("click", DWC._fpDismissClick, true);
     document.addEventListener("keydown", DWC._fpDismissKey);
-    renderMemberPage(page, draft.profile, { draft: true });
+    // Dec 30, 2026 (Chris) — the draft preview renders the VISITOR
+    // view, always: draftProfile() builds the fake with is_mine:true
+    // (the editor's other surfaces want the owner's copy), and the
+    // renderer keys its owner chrome off that flag — Edit profile /
+    // Design / Add photos buttons, the suppressed Subscribe + Message
+    // row, the missing group picker. So the dirty preview showed a
+    // page no visitor ever sees, while the clean preview (saved
+    // profile, is_mine:false) showed the real one: one button, two
+    // different pages, and no way to trust either. Render a copy with
+    // is_mine off — the same shape the clean path and the Design
+    // preview already use — so Preview is the visitor's page whether
+    // the form is dirty or clean. The draft object itself is left
+    // untouched for the editor behind the overlay.
+    renderMemberPage(page, Object.assign({}, draft.profile, { is_mine: false }), { draft: true });
     boundTruthPreview(page);
     // Dec 5 fix #3b: the Dank Meme Drawer is static shell HTML, not
     // part of renderMemberPage, so the preview never showed it while
@@ -22418,8 +22444,9 @@ DWC.deleteMenuSlot = async function (id, slot) {
 // source — and ONLY when the VIEWER is age_verified. The server
 // returns [] for non-verified callers; the UI renders nothing at all
 // when the call fails, so a menu never leaks through a fallback.
-async function loadProfileMenu(profileId) {
-  var host = $("dwc-profile-menu");
+async function loadProfileMenu(profileId, root) {
+  // Dec 30, 2026 — root-scoped (see loadPageComments).
+  var host = root ? root.querySelector("#dwc-profile-menu") : $("dwc-profile-menu");
   if (!host) return;
   if (!state.profile || !state.profile.age_verified) { host.innerHTML = ""; return; }
   var data = await apiGet("/menu/" + profileId + "?device_id=" + encodeURIComponent(deviceId()));

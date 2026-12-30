@@ -1570,27 +1570,82 @@ function renderAccount() {
 // Mood swings are a FUTURE step.
 // The standalone asset lives at images/taffy-helper.svg.
 // uid keeps the gradient ids unique when Taffy appears twice on a page.
+// Dec 30, 2026: 2.5D restyle — classless depth overlays (shadows, rim light,
+// screen sheen, shaded arms/hands/feet) added; every class hook unchanged.
 function taffySVG(cls, uid) {
   var u = uid || "a";
   return '<svg class="' + (cls || "taffy") + '" viewBox="0 0 240 210" role="img" aria-label="Taffy, the little site helper">' +
-    '<defs>' +
-    '<linearGradient id="taffy-body-' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2ea6"/><stop offset=".35" stop-color="#e060f0"/><stop offset=".6" stop-color="#7c4dff"/><stop offset="1" stop-color="#0066ff"/></linearGradient>' +
-    '<linearGradient id="taffy-screen-' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f7ff"/><stop offset="1" stop-color="#5ee6ff"/></linearGradient>' +
-    '<linearGradient id="taffy-astral-' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9de2" stop-opacity=".92"/><stop offset=".5" stop-color="#c9a6ff" stop-opacity=".8"/><stop offset="1" stop-color="#7dd7ff" stop-opacity=".92"/></linearGradient>' +
-    '<linearGradient id="taffy-gold-' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".55" stop-color="#d4af37"/><stop offset="1" stop-color="#b8860b"/></linearGradient>' +
-    '<filter id="taffy-glow-' + u + '" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+    '<defs><linearGradient id="taffy-body-' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2ea6"/>' +
+    '<stop offset=".35" stop-color="#e060f0"/>' +
+    '<stop offset=".6" stop-color="#7c4dff"/>' +
+    '<stop offset="1" stop-color="#0066ff"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="taffy-screen-' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f7ff"/>' +
+    '<stop offset="1" stop-color="#5ee6ff"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="taffy-astral-' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9de2" stop-opacity=".92"/>' +
+    '<stop offset=".5" stop-color="#c9a6ff" stop-opacity=".8"/>' +
+    '<stop offset="1" stop-color="#7dd7ff" stop-opacity=".92"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="taffy-gold-' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98a"/>' +
+    '<stop offset=".55" stop-color="#d4af37"/>' +
+    '<stop offset="1" stop-color="#b8860b"/>' +
+    '</linearGradient>' +
+    '<filter id="taffy-glow-' + u + '" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/>' +
+    '<feMerge><feMergeNode in="b"/>' +
+    '<feMergeNode in="SourceGraphic"/>' +
+    '</feMerge>' +
+    '</filter>' +
+    '<radialGradient id="taffy-groundb-' + u + '" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#10022a" stop-opacity=".55"/>' +
+    '<stop offset=".6" stop-color="#10022a" stop-opacity=".26"/>' +
+    '<stop offset="1" stop-color="#10022a" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="taffy-rimb-' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>' +
+    '<stop offset=".35" stop-color="#ffd7f4" stop-opacity=".55"/>' +
+    '<stop offset=".62" stop-color="#ffffff" stop-opacity=".08"/>' +
+    '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="taffy-shadeb-' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14003c" stop-opacity="0"/>' +
+    '<stop offset=".55" stop-color="#14003c" stop-opacity="0"/>' +
+    '<stop offset="1" stop-color="#14003c" stop-opacity=".34"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="taffy-sheenb-' + u + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".34"/>' +
+    '<stop offset=".55" stop-color="#ffffff" stop-opacity=".1"/>' +
+    '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="taffy-armb-' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9df7"/>' +
+    '<stop offset=".55" stop-color="#e060f0"/>' +
+    '<stop offset="1" stop-color="#c23fd6"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="taffy-handb-' + u + '" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fffdf4"/>' +
+    '<stop offset=".6" stop-color="#fff3d6"/>' +
+    '<stop offset="1" stop-color="#ffd9a0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="taffy-footb-' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d6bff"/>' +
+    '<stop offset="1" stop-color="#6234e0"/>' +
+    '</linearGradient>' +
+    '<filter id="taffy-softb-' + u + '" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/>' +
+    '</filter>' +
+    '<clipPath id="taffy-clip-bodyb-' + u + '"><path d="M80 44 Q74 38 82 37 L158 36 Q167 37 167 47 L167 120 L150 139 L90 140 Q74 139 73 125 L72 50 Q72 44 80 44 Z"/>' +
+    '</clipPath>' +
+    '<clipPath id="taffy-clip-screenb-' + u + '"><path d="M84 52 Q83 50 88 50 L152 49 Q157 50 157 56 L157 94 Q156 101 149 101 L90 102 Q83 101 83 95 Q82 66 84 52 Z"/>' +
+    '</clipPath>' +
     '</defs>' +
     '<g class="taffy-energy" filter="url(#taffy-glow-' + u + ')">' +
     '<g class="taffy-mandala">' +
+    '<g transform="translate(-3 -2)">' +
     '<circle cx="120" cy="105" r="95" fill="#7c4dff" opacity=".08"/>' +
     '<circle cx="120" cy="105" r="92" fill="none" stroke="url(#taffy-gold-' + u + ')" stroke-width="1.5" opacity=".8"/>' +
     '<circle cx="120" cy="105" r="86" fill="none" stroke="#e8d9a0" stroke-width="5" stroke-dasharray="2 9.5" opacity=".75"/>' +
+    '</g>' +
+    '<g transform="translate(2 2)">' +
     '<circle cx="120" cy="105" r="80" fill="none" stroke="#7c4dff" stroke-width="1.5" opacity=".8"/>' +
     '<path d="M120 14 L196 152 L44 152 Z" fill="none" stroke="#ffd75e" stroke-width="1.2" opacity=".45"/>' +
     '<path d="M120 26 l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3 Z" fill="#ffe98a" opacity=".8"/>' +
     '<path d="M120 184 l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3 Z" fill="#ffe98a" opacity=".8"/>' +
     '<path d="M42 105 l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3 Z" fill="#ffe98a" opacity=".8"/>' +
     '<path d="M198 105 l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3 Z" fill="#ffe98a" opacity=".8"/>' +
+    '</g>' +
     '</g>' +
     '<g class="taffy-rays" fill="#ffe98a">' +
     '<polygon points="108,0 132,0 120,62" opacity=".3"/>' +
@@ -1600,22 +1655,48 @@ function taffySVG(cls, uid) {
     '<polygon points="82,210 98,210 116,162" opacity=".18"/>' +
     '<polygon points="142,210 158,210 124,162" opacity=".18"/>' +
     '</g>' +
+    '<circle cx="120" cy="92" r="60" fill="none" stroke="#007b96" stroke-width="2" opacity=".5" transform="translate(1.5 2.5)"/>' +
     '<circle class="taffy-ring taffy-ring-1" cx="120" cy="92" r="60" fill="none" stroke="#00e5ff" stroke-width="2"/>' +
+    '<circle cx="120" cy="92" r="72" fill="none" stroke="#b01368" stroke-width="1.5" opacity=".45" transform="translate(1.5 2.5)"/>' +
     '<circle class="taffy-ring taffy-ring-2" cx="120" cy="92" r="72" fill="none" stroke="#ff2ea6" stroke-width="1.5"/>' +
-    '<g class="taffy-orbit"><circle cx="120" cy="24" r="5" fill="#00e5ff"/><circle cx="184" cy="96" r="4" fill="#ff2ea6"/><circle cx="56" cy="96" r="4" fill="#aaff00"/></g>' +
+    '<g class="taffy-orbit">' +
+    '<circle cx="120" cy="24" r="5" fill="#00e5ff"/>' +
+    '<circle cx="184" cy="96" r="4" fill="#ff2ea6"/>' +
+    '<circle cx="56" cy="96" r="4" fill="#aaff00"/>' +
+    '</g>' +
     '<path class="taffy-sparkle" d="M58 48 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffffff"/>' +
     '<path class="taffy-sparkle taffy-sparkle-2" d="M182 42 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffffff"/>' +
     '<path class="taffy-sparkle taffy-sparkle-3" d="M196 142 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffffff"/>' +
     '<path class="taffy-sparkle taffy-sparkle-4" d="M44 150 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffd75e"/>' +
     '</g>' +
+    '<g>' +
+    '<ellipse cx="120" cy="160" rx="58" ry="9" fill="url(#taffy-groundb-' + u + ')"/>' +
+    '<path d="M80 44 Q74 38 82 37 L158 36 Q167 37 167 47 L167 120 L150 139 L90 140 Q74 139 73 125 L72 50 Q72 44 80 44 Z" fill="#150331" opacity=".38" filter="url(#taffy-softb-' + u + ')" transform="translate(4 5)"/>' +
+    '</g>' +
     '<g class="taffy-body">' +
     '<path d="M80 44 Q74 38 82 37 L158 36 Q167 37 167 47 L167 120 L150 139 L90 140 Q74 139 73 125 L72 50 Q72 44 80 44 Z" fill="url(#taffy-body-' + u + ')" stroke="#2a0a4a" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<g clip-path="url(#taffy-clip-bodyb-' + u + ')">' +
+    '<path d="M80 44 Q74 38 82 37 L158 36 Q167 37 167 47 L167 120 L150 139 L90 140 Q74 139 73 125 L72 50 Q72 44 80 44 Z" fill="url(#taffy-shadeb-' + u + ')"/>' +
+    '<ellipse cx="95" cy="54" rx="38" ry="20" fill="#ffffff" opacity=".16" filter="url(#taffy-softb-' + u + ')"/>' +
+    '<ellipse cx="120" cy="141" rx="46" ry="10" fill="#1b0640" opacity=".35" filter="url(#taffy-softb-' + u + ')"/>' +
+    '<path d="M80 44 Q74 38 82 37 L158 36 Q167 37 167 47 L167 120 L150 139 L90 140 Q74 139 73 125 L72 50 Q72 44 80 44 Z" fill="none" stroke="url(#taffy-rimb-' + u + ')" stroke-width="3"/>' +
+    '</g>' +
     '<path d="M82 47 Q77 42 84 41 L156 40 Q164 41 164 49 L164 118 L148 135 L92 136 Q77 135 76 123 L75 52 Q75 48 82 47 Z" fill="none" stroke="#2a0a4a" stroke-width="1" opacity=".3" stroke-linejoin="round"/>' +
     '<g class="taffy-front">' +
     '<path d="M84 52 Q83 50 88 50 L152 49 Q157 50 157 56 L157 94 Q156 101 149 101 L90 102 Q83 101 83 95 Q82 66 84 52 Z" fill="url(#taffy-screen-' + u + ')" stroke="#10203a" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<g clip-path="url(#taffy-clip-screenb-' + u + ')">' +
+    '<polygon points="88,50 126,50 94,102 83,102" fill="url(#taffy-sheenb-' + u + ')"/>' +
+    '<polygon points="133,50 145,50 113,102 103,102" fill="url(#taffy-sheenb-' + u + ')" opacity=".55"/>' +
+    '</g>' +
     '<g class="taffy-face">' +
-    '<g class="taffy-eye"><circle cx="108" cy="72" r="9" fill="#10203a"/><circle cx="111" cy="69" r="3" fill="#ffffff"/></g>' +
-    '<g class="taffy-eye taffy-eye-wink"><circle cx="132" cy="73" r="8.5" fill="#10203a"/><circle cx="135" cy="70" r="2.8" fill="#ffffff"/></g>' +
+    '<g class="taffy-eye">' +
+    '<circle cx="108" cy="72" r="9" fill="#10203a"/>' +
+    '<circle cx="111" cy="69" r="3" fill="#ffffff"/>' +
+    '</g>' +
+    '<g class="taffy-eye taffy-eye-wink">' +
+    '<circle cx="132" cy="73" r="8.5" fill="#10203a"/>' +
+    '<circle cx="135" cy="70" r="2.8" fill="#ffffff"/>' +
+    '</g>' +
     '<path class="taffy-mouth-smile" d="M110 86 Q115 93 120 89 Q125 94 130 86" fill="none" stroke="#10203a" stroke-width="3" stroke-linecap="round"/>' +
     '<ellipse class="taffy-mouth-talk" cx="120" cy="89" rx="5.5" ry="3.5" fill="#10203a"/>' +
     '<path d="M92 82 q3 4 8 2" fill="none" stroke="#f2a18e" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>' +
@@ -1626,36 +1707,52 @@ function taffySVG(cls, uid) {
     '<path d="M124 73 q8 6 16 0" fill="none" stroke="#10203a" stroke-width="3" stroke-linecap="round"/>' +
     '<path d="M113 88 Q120 92 127 88" fill="none" stroke="#10203a" stroke-width="3" stroke-linecap="round"/>' +
     '</g>' +
-    '<g fill="#1f3a4d" transform="rotate(-3 96 116)"><rect x="91" y="106" width="10" height="20" rx="3"/><rect x="86" y="111" width="20" height="10" rx="3"/></g>' +
+    '<g fill="#1f3a4d" transform="rotate(-3 96 116)">' +
+    '<rect x="91" y="106" width="10" height="20" rx="3"/>' +
+    '<rect x="86" y="111" width="20" height="10" rx="3"/>' +
+    '</g>' +
     '<circle cx="146" cy="112" r="6" fill="#2fbf4a" stroke="#10203a" stroke-width="1.5"/>' +
     '<circle cx="132" cy="122" r="5" fill="#e53935" stroke="#10203a" stroke-width="1.5"/>' +
+    '<circle cx="143.8" cy="109.8" r="1.6" fill="#ffffff" opacity=".55"/>' +
+    '<circle cx="129.8" cy="119.8" r="1.3" fill="#ffffff" opacity=".5"/>' +
     '<rect x="108" y="131" width="10" height="4" rx="2" fill="#1f3a4d" transform="rotate(-12 113 133)"/>' +
     '<rect x="124" y="131" width="10" height="4" rx="2" fill="#1f3a4d" transform="rotate(-12 129 133)"/>' +
     '<path d="M142 134 l5 -4 M146 137 l5 -4 M150 140 l5 -4" fill="none" stroke="#2a0a4a" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>' +
     '</g>' +
-    '<ellipse cx="88" cy="148" rx="11" ry="5" fill="#7c4dff"/>' +
-    '<ellipse cx="152" cy="148" rx="10" ry="5" fill="#7c4dff"/>' +
+    '<ellipse cx="88" cy="148" rx="11" ry="5" fill="url(#taffy-footb-' + u + ')"/>' +
+    '<ellipse cx="152" cy="148" rx="10" ry="5" fill="url(#taffy-footb-' + u + ')"/>' +
     '</g>' +
     '<g class="taffy-arms">' +
-    '<g class="taffy-arm taffy-arm-l"><path d="M72 102 Q76 124 90 138" fill="none" stroke="#e060f0" stroke-width="9" stroke-linecap="round"/><circle cx="92" cy="140" r="8" fill="#fff3d6" stroke="#2a0a4a" stroke-width="2"/></g>' +
-    '<g class="taffy-arm taffy-arm-r"><path d="M168 102 Q164 124 150 138" fill="none" stroke="#e060f0" stroke-width="9" stroke-linecap="round"/><circle cx="148" cy="140" r="8" fill="#fff3d6" stroke="#2a0a4a" stroke-width="2"/></g>' +
+    '<g class="taffy-arm taffy-arm-l">' +
+    '<path d="M72 102 Q76 124 90 138" fill="none" stroke="#b03cc0" stroke-width="11" stroke-linecap="round" opacity=".35" transform="translate(1 1.5)"/>' +
+    '<path d="M72 102 Q76 124 90 138" fill="none" stroke="url(#taffy-armb-' + u + ')" stroke-width="9" stroke-linecap="round"/>' +
+    '<circle cx="92" cy="140" r="8" fill="url(#taffy-handb-' + u + ')" stroke="#2a0a4a" stroke-width="2"/>' +
+    '</g>' +
+    '<g class="taffy-arm taffy-arm-r">' +
+    '<path d="M168 102 Q164 124 150 138" fill="none" stroke="#b03cc0" stroke-width="11" stroke-linecap="round" opacity=".35" transform="translate(1 1.5)"/>' +
+    '<path d="M168 102 Q164 124 150 138" fill="none" stroke="url(#taffy-armb-' + u + ')" stroke-width="9" stroke-linecap="round"/>' +
+    '<circle cx="148" cy="140" r="8" fill="url(#taffy-handb-' + u + ')" stroke="#2a0a4a" stroke-width="2"/>' +
+    '</g>' +
     '</g>' +
     '<g class="taffy-astral" filter="url(#taffy-glow-' + u + ')">' +
     '<g stroke="url(#taffy-astral-' + u + ')" stroke-width="7" stroke-linecap="round" fill="none">' +
     '<path d="M102 36 L70 48"/>' +
     '<path d="M138 36 L170 48"/>' +
     '</g>' +
+    '<circle cx="68" cy="51" r="6" fill="#d9b84a" opacity=".65"/>' +
     '<circle cx="68" cy="49" r="6" fill="#fff7c0" stroke="#ffffff" stroke-width="1.5"/>' +
+    '<circle cx="172" cy="51" r="6" fill="#d9b84a" opacity=".65"/>' +
     '<circle cx="172" cy="49" r="6" fill="#fff7c0" stroke="#ffffff" stroke-width="1.5"/>' +
+    '<path d="M96 34 Q120 26 144 34 L140 46 Q132 52 120 54 Q108 52 100 46 Z" fill="#5f43b8" opacity=".85" transform="translate(0 3)"/>' +
     '<path d="M96 34 Q120 26 144 34 L140 46 Q132 52 120 54 Q108 52 100 46 Z" fill="url(#taffy-astral-' + u + ')" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<circle cx="120" cy="24.5" r="8" fill="#d9b84a" opacity=".7"/>' +
     '<circle cx="120" cy="22" r="8" fill="#fff7c0" stroke="#ffffff" stroke-width="1.5"/>' +
     '<circle cx="120" cy="22" r="12" fill="none" stroke="#ffe98a" stroke-width="1.5" opacity=".7"/>' +
     '<text x="120" y="44" font-family="\'Comic Sans MS\', \'Chalkboard SE\', cursive" font-size="7.5" font-weight="bold" fill="#1a1030" text-anchor="middle" transform="rotate(-3 120 44)">904 Lokos</text>' +
     '<path d="M120 48 q2.5 4 0 6 q-2.5 -2 0 -6" fill="#1a1030" opacity=".8"/>' +
     '</g>' +
     '</svg>';
-}
-// Taffy's quick-help buttons — every one uses a route or action the
+}// Taffy's quick-help buttons — every one uses a route or action the
 // Community already has. No new endpoints, no chatbot.
 // - File a report → Reports route (members file reports from there).
 // - Block a member → Reports route too: there is no block button yet, so

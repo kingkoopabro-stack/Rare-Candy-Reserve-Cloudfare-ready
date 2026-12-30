@@ -4662,6 +4662,7 @@ function profileFormHTML(p) {
     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Your password is how you sign in anywhere — change it and verify your email in the “Account &amp; payouts” section further down this page. Your password is stored scrambled — nobody at the shop, not even Chris, can see it.</p></div>') +
     pageTypePickerHTML(p, th) +
     pageFormatPickerHTML(p, th) +
+    (isNew ? "" : welcomeTextSectionHTML(p, th)) +
     '<div class="dwc-edit-cols">' +'<div class="dwc-edit-sec dwc-edit-about">' +'<h3 class="dwc-edit-group-h" id="dwc-sec-about" style="margin-top:14px">👤 About Me</h3>' +
     // Dec 19, 2026 — the code surfaces in this section (the <style>
     // block in About Me, the button-CSS box, the Layout Store publish
@@ -8329,7 +8330,7 @@ function postCardHTML(p) {
   return '<article class="card dwc-post dwc-feed-card' + (p.kind === "announcement" ? " dwc-post-announcement" : "") + '" data-post-id="' + p.id + '">' +
     '<div class="dwc-feed-head">' +
       '<a href="#/member/' + p.author_id + '">' + (p.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt="" data-initial="' + esc((p.author_username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
-      '<span class="dwc-feed-who"><a href="#/member/' + p.author_id + '" class="dwc-titlelink"><strong>@' + esc(p.author_username) + "</strong></a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? ' <span class="dwc-feed-occ">· ' + esc(p.author_occupation) + "</span>" : "") + "</span>" +
+      '<span class="dwc-feed-who"><a href="#/member/' + p.author_id + '" class="dwc-titlelink"><strong>@' + esc(p.author_username) + "</strong></a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? ' <span class="dwc-feed-occ">· ' + esc(p.author_occupation) + "</span>" : "") + (p.mood ? ' <span class="dwc-feed-mood">— feeling ' + esc(p.mood) + "</span>" : "") + "</span>" +
       '<span class="dwc-feed-right"><span class="dwc-feed-when">' + fmtDateTime(p.created_at) + "</span>" +
       (canEdit || isAdmin ? '<span class="dwc-feed-menuwrap"><button type="button" class="dwc-feed-dots" onclick="DWC.togglePostMenu(' + p.id + ', this)" aria-label="Post options" aria-haspopup="true">⋯</button>' +
         '<span class="dwc-feed-menu" id="dwc-menu-' + p.id + '" hidden>' +
@@ -8865,6 +8866,9 @@ function renderComposer(context) {
     '<label>What’s on your mind? (up to 4000 characters)</label>' +
     '<textarea name="body" required maxlength="4000" placeholder="Write it out…" oninput="DWC.linkPreviewInput(this)"></textarea>' +
     '<div data-linkpreview></div>' +
+    '<label>Feeling (optional — shows on your post, like Facebook’s “feeling blessed”)</label>' +
+    '<input name="mood" maxlength="40" list="dwc-mood-list-' + context + '" placeholder="Pick a feeling, or type your own — e.g. blessed" autocomplete="off">' +
+    '<datalist id="dwc-mood-list-' + context + '">' + ["happy", "blessed", "excited", "thankful", "grateful", "loved", "celebrating", "hopeful", "proud", "chill", "focused", "silly", "motivated", "nostalgic", "festive", "lucky"].map(function (mm) { return '<option value="' + mm + '">'; }).join("") + '</datalist>' +
     '<label>Tags (up to 6, comma separated)</label>' +
     '<input name="tags" maxlength="240" placeholder="e.g. charizard, grading, psa">' +
     '<div data-eventfields hidden>' +
@@ -11215,6 +11219,87 @@ function miniPlayerHTML(mth, m, variant) {
 // derived from the tallest block (max y+h, in the same percent units as
 // the block positions, at 6px per unit), so the canvas never clips a
 // block and never leaves a huge empty gap.
+// Welcome text (Dec 29, 2026, Chris) — the first words on a member's
+// page are a "text" block in theme.page_blocks, placed there by the
+// page designer. The simple editor never exposed it, so members
+// couldn't change their own opening words (Dec 29 QA). These helpers
+// let the simple editor read/write that SAME block — no new storage.
+// The block is identified as the FIRST block with type "text", which
+// is the one pageBlocksHTML renders as the page's opening words.
+function welcomeTextOf(th) {
+  var blocks = (th && Array.isArray(th.page_blocks)) ? th.page_blocks : [];
+  for (var i = 0; i < blocks.length; i++) {
+    if (blocks[i] && blocks[i].type === "text") return String(blocks[i].text || "");
+  }
+  return "";
+}
+// Write the welcome words back into the theme: same clean the server
+// applies to block text (no < >, 500 chars max). Editing keeps the
+// block's id/position/style; clearing the box removes the block (the
+// cleaners drop empty text blocks anyway). A member whose page has
+// blocks but no words block yet gets one at the front, in the exact
+// shape the designer saves. A member with NO blocks at all is left
+// untouched — creating a first block would switch their whole page
+// to the blocks canvas; the editor shows them a note instead.
+// The designer's puck mirror entry with the same block id is kept in
+// step (text / hre_text / label) when one is stored.
+function applyWelcomeText(theme, raw) {
+  if (!theme || !Array.isArray(theme.page_blocks) || !theme.page_blocks.length) return;
+  var text = String(raw == null ? "" : raw).replace(/[<>]/g, "").slice(0, 500);
+  var blocks = theme.page_blocks.slice();
+  var idx = -1, bid = "";
+  for (var i = 0; i < blocks.length; i++) {
+    if (blocks[i] && blocks[i].type === "text") { idx = i; bid = String(blocks[i].id || ""); break; }
+  }
+  if (idx >= 0) {
+    if (text.trim()) {
+      var nb = {};
+      for (var k in blocks[idx]) nb[k] = blocks[idx][k];
+      nb.text = text;
+      blocks[idx] = nb;
+    } else {
+      blocks.splice(idx, 1);
+    }
+  } else if (text.trim()) {
+    bid = "Text-welcome";
+    blocks.unshift({ id: bid, type: "text", x: 5, y: 5, w: 100, h: 0, text: text,
+      url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100,
+      align: "left", bold: false, italic: false, underline: false, label: "", fx: "" });
+  } else {
+    return; // no words block and nothing typed — leave the theme exactly as-is
+  }
+  theme.page_blocks = blocks;
+  if (bid && theme.puck && Array.isArray(theme.puck.content)) {
+    var kept = [];
+    theme.puck.content.forEach(function (it) {
+      if (it && String(it.id || "") === bid) {
+        if (!text.trim()) return; // words cleared — drop the mirror entry too
+        var np = {};
+        for (var pk in (it.props || {})) np[pk] = it.props[pk];
+        np.text = text;
+        if ("hre_text" in np) np.hre_text = text;
+        if ("label" in np) np.label = text.slice(0, 40);
+        kept.push({ type: it.type, props: np, id: it.id });
+      } else {
+        kept.push(it);
+      }
+    });
+    theme.puck = { content: kept, root: theme.puck.root || { props: {} } };
+  }
+}
+// The editor field itself (rendered near the top of Edit Profile).
+// Members with no page blocks get a plain note instead of a box that
+// would do nothing.
+function welcomeTextSectionHTML(p, th) {
+  var blocks = (th && Array.isArray(th.page_blocks)) ? th.page_blocks : [];
+  if (!blocks.length) {
+    return '<div class="note" style="margin:0 0 12px"><strong>📝 Welcome text</strong>' +
+      '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Your page doesn’t have a words block yet, so there’s no welcome text to edit here. Add one in “Design my page” and it will show up here for quick editing.</p></div>';
+  }
+  return '<div class="note" style="margin:0 0 12px"><strong>📝 Welcome text — the first words on your page</strong>' +
+    '<p style="margin:6px 0 4px;color:var(--muted);font-size:13px">This is the writing at the top of your page — the first thing visitors read. Type to change it. Clear the box to take it off your page. Up to 500 characters, plain words only (no code).</p>' +
+    '<textarea name="welcome_text" rows="5" maxlength="500" placeholder="Write the first words visitors see on your page…">' + esc(welcomeTextOf(th)) + '</textarea></div>';
+}
 function pageBlocksHTML(blocks, m, mth) {
   if (!Array.isArray(blocks) || !blocks.length) return "";
   var KNOWN = ["text", "image", "link", "button", "divider", "spacer", "gif", "embed", "tour", "catalogue", "postlist", "stream", "social", "chat",
@@ -15016,6 +15101,12 @@ window.DWC = {
            copy; parseThemeClient also filtered it against the wrong key
            map, so it could only ever carry []. The table is untouched. */
       }
+      // Welcome text (Dec 29, 2026) — write the editor's Welcome text
+      // box into the carried page blocks (first words block + its
+      // puck mirror). Runs after the carry-forward above, so it edits
+      // the saved layout in place and nothing else in the look moves.
+      var welcomeEl = form.querySelector('textarea[name="welcome_text"]');
+      if (welcomeEl) applyWelcomeText(theme, welcomeEl.value);
       body.profile_theme = JSON.stringify(theme);
     }
     // v3.9 — website look: the toggle + the five fields + their show
@@ -15312,6 +15403,7 @@ window.DWC = {
       blur_photo: !!fd.get("blur_photo"),
       verification_status: check ? check.status : "not_checked",
       verification_summary: check ? (check.summary || "") : "",
+      mood: String(fd.get("mood") || "").trim().slice(0, 40),
     };
     if (kind === "event") {
       body.event_date = String(fd.get("event_date") || "").trim().slice(0, 120);
@@ -15332,6 +15424,7 @@ window.DWC = {
     if (data.video_skipped) postMsg += " The video didn't attach yet — the shop is still running a database update, so the post is live without it.";
     if (data.extra_photos_skipped) postMsg += " The extra photos didn't attach yet — the shop is still running a database update, so the post is live with its cover photo.";
     if (data.event_skipped) postMsg += " The event date/time/place didn't save yet — the shop is still running a database update, so the post is live without them.";
+    if (data.mood_skipped) postMsg += " The feeling didn't save yet — the shop is still running a database update, so the post is live without it.";
     setNotice(postMsg);
     // Feed redesign (v3.14) — collapse the composer again so the new
     // post is visible right at the top of the feed below.
@@ -19253,6 +19346,10 @@ window.DWC = {
     var tbPrev = readTwoBoxThemeFromForm(get, hexOk);
     tbPrev.overlay_items = readOverlaysFromForm(form);
     Object.keys(tbPrev).forEach(function (k) { th[k] = tbPrev[k]; });
+    // Welcome text (Dec 29, 2026) — the same write saveProfile makes,
+    // so the 👀 Preview shows the edited welcome words before saving.
+    var welcomeVal = fd.get("welcome_text");
+    if (welcomeVal !== null) applyWelcomeText(th, String(welcomeVal));
     return th;
   },
   // Re-render the Live preview from the CURRENT form values — vibe,

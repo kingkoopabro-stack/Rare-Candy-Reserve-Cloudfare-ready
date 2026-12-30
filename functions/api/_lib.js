@@ -1684,6 +1684,8 @@ export function shapePostWithCounts(row, author, c, entitled) {
     pay_unlock: row.pay_unlock === 1,
     // Event posts — date/time/place (empty until the migration runs).
     event_date: row.event_date ?? "", event_time: row.event_time ?? "", event_place: row.event_place ?? "",
+    // Feeling (Dec 29, 2026) — "" until dec29-post-mood-migration runs.
+    mood: row.mood ?? "",
     // A pay-locked post's attached file is a paid asset too: non-entitled
     // viewers get no file URL at all (files.js ALSO checks the purchase
     // server-side — this just keeps the URL out of the payload).

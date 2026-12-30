@@ -3264,3 +3264,7 @@ body[data-page="community"] header.site .aml-btn .aml-sub{font-size:9px;letter-s
   .dwc-coin-front{font-size:25px}
   .dwc-coin-back{font-size:13px}
 }
+
+/* Feeling on a post (Dec 29, 2026) — FB-style "— feeling blessed" in
+   the post header, quiet next to the author's name. */
+.dwc-feed-mood { color: var(--muted); font-weight: 600; }

@@ -285,6 +285,15 @@ export async function onRequestPost({ env, request }) {
       } catch { out.extra_photos_skipped = true; }
     }
     if (res.videoSkipped && videoKey) out.video_skipped = true;
+    // Feeling (Dec 29, 2026) — best-effort, same pattern as the extra
+    // photos above: if the mood column isn't there yet (migration not
+    // run), the post still goes live and the response says the
+    // feeling was skipped (mood_skipped) — never silently dropped.
+    if (mood) {
+      try {
+        await db.prepare("UPDATE posts SET mood = ? WHERE id = ?").bind(mood, res.post_id).run();
+      } catch { out.mood_skipped = true; }
+    }
     if (hadEvent && res.dropped && res.dropped.indexOf("event_date") !== -1) out.event_skipped = true;
     // Lucre (v3.11) — 10 for posting, once per post. Best-effort: a
     // missing ledger table never breaks the post.
@@ -294,6 +303,10 @@ export async function onRequestPost({ env, request }) {
   };
   const now = nowMs();
   const flair = String(a.flair || "").slice(0, 30);
+  // Feeling / mood (Dec 29, 2026) — FB-style, picked in the composer
+  // alongside the post. Plain short text; stored best-effort in
+  // insertDone until dec29-post-mood-migration.sql adds the column.
+  const mood = String(a.mood || "").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
   const vs = String(a.verification_status || "not_checked").slice(0, 40);
   const vsum = String(a.verification_summary || "").slice(0, 800);
 

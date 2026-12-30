@@ -3330,7 +3330,7 @@ function taffyReply(raw) {
   // NOT switched on yet (it needs a one-time operator database
   // step), so Taffy says it's coming — never that it works today.
   if (has(/\b(undo|rollback|roll back)\b/) || has(/\b(messed up|broke|ruined) my (page|layout|profile|look)\b/) || has(/\brestore my (page|layout|look|profile)\b/))
-    return { text: "Good news: a safety net is on its way. Edit Profile is getting a Rollback box — once it's switched on, every save keeps your previous look, so you can undo a save, or pin a look you love and always come back to it. It's not switched on just yet, so for now lean on the live preview in Edit Profile before you hit Save — nothing goes live until you save.", emoji: "↩️", working: false };
+    return { text: "Good news: the safety net is live! Edit Profile has a Rollback box — it glows, you can't miss it. Every time you save, your previous look is kept, so you can undo a save with Undo last save, or pin a look you love and always come back to it. It only touches your look (theme, layout, buttons) — never your bio, posts, photos, or listings. And the live preview still shows your page before you hit Save, so nothing goes live until you save.", emoji: "↩️", working: false };
   // reset my layout / start over
 
   if (has(/reset (my )?(layout|theme|page|profile|css)|start over|remove (my )?(custom )?css|clear (my )?(custom )?css|delete (my )?(layout|theme|css)/))

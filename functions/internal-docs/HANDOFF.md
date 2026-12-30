@@ -989,3 +989,14 @@ These three entries lived only in main's root HANDOFF.md (the merge-log entries 
   - **Repair (Chris's tap — NOT run, no production D1 writes by this batch):** `hidden_files/dec30-live-fix1/defect2-repair.sql` — a single `json_set` UPDATE restoring exactly `page_type='social'` + `page_type_set_at=1798530355511` in member/1's `profile_theme`, nothing else touched. Slabb shows it to Chris; he runs it in the D1 console (or approves) like the migrations.
 - **Contract Changes:** none. No API shapes, schema, or migrations. The disk's Packages segment is derived at render time from the two existing storage endpoints.
 - **Next Action:** Chris reviews the staged disk on the preview (his account shape now renders it); Defect 2 repair SQL awaits his tap; both ride the next staging→main merge on his tap.
+
+---
+
+## Dec 30, 2026 — dec30-live-fix1 MERGED TO MAIN (live) — storage disk Packages segment is LIVE
+
+- **Agent Role:** Slabb subagent (disk-fix merge executor). **Branch:** main. **Chris's tap:** Dec 30, 2026, 12:41 AM ET — "Merge the disk fix to live now."
+- **Merge commit:** snapshot push `1e467680` (7 files). This log entry rides the follow-up HANDOFF commit, same pattern as the Dec 29 final merge.
+- **Pre-merge scope check:** full recursive tree diff, staging `fba351cb` vs main `616c72ff` — differing blobs were EXACTLY the 7 batch files (`assets/js/community.js`, `assets/js/repo.js`, `assets/css/style.css`, `community.html`, `create.html`, `repo.html`, `functions/internal-docs/HANDOFF.md`). Only other delta: `collection.html` exists on staging only — the standing stray, deliberately NOT merged. Gate check: DIFF exactly on /community.html, /assets/js/community.js, /assets/css/style.css; SAME on /, /shop.html, /assets/js/site.js.
+- **HANDOFF union:** main's copy (all tonight's merge-log entries incl. the recovered Dec 21–22 entries) + staging's Dec 30 LIVE-FIX1 entry appended in place — 45 → 46 section headers, no entries lost from either side.
+- **Live verification (production fetches, byte level):** all 7 files fetched back from main at `1e467680` blob-identical to the pushed bytes. Deploy observed rolling out: first poll served the previous build; second poll (~1 min later) served community.js md5 `3edd4533…`, repo.js `bf7289d7…`, style.css `5fc42db5…` — all == staging's verified bytes. Bare (no-query) community.js also serves the new md5; homepage 200; /community.html 308 → /community 200 (standing redirect); live community + repo pages each reference `dec30fix1` ×2.
+- **Open / unverified:** signed-in live rendering of the disk on Chris's real account remains his own-screen confirmation (preview-claim ban). Defect 2's repair SQL was run separately on Chris's tap via the D1 console (Dec 30, ~12:34 AM ET) — outside this merge.

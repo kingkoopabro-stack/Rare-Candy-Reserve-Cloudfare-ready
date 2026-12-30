@@ -960,3 +960,15 @@ These three entries lived only in main's root HANDOFF.md (the merge-log entries 
 - **Next Action:** Chris's own look at the live dashboard. The mobile new-member note-wrap flag from the door-fix entry (79.4px at 390px, wording kept verbatim) remains his call.
 
 ---
+
+
+---
+
+## Dec 29, 2026 — FINAL MERGE TO MAIN (live) — the Dec 29 stack is LIVE
+
+- **Agent Role:** Slabb subagent (final-push program, Phase C/D).
+- **Branch:** main. Merge commits: snapshot push `104c97f3` (82 text files) + 7 delete_file commits removing the root internal docs (final main head `8cb1a97f` before the image/HANDOFF follow-ups).
+- **What merged:** the entire verified staging stack at head `7d9055cf` — all Dec 29 batches (tour fixes, Music tab + radio merge, Custom Prints pricing, feed divider/layout, bulletin retirement, profile fixes r1+r2, Lucre holder, Taffy updates, Welcome field + post feelings, page-type lock fix, storage disk + 10 GB quota, internal-docs move) PLUS the final-push batch (currency unions for console/podcast/music, security fixes H1–H5, hub storage disk + colour-match, cache-bust normalization to `dec29final1`). This file is the UNION: staging's internal HANDOFF + the 3 entries that lived only in main's old root HANDOFF (appended above under "Recovered from main's HANDOFF").
+- **Verification:** gate check after deploy — **all 6 key paths SAME** (preview == production byte-for-byte). Live md5 spot-checks: community.js `d6ed91d2…` == merged bytes; style.css `f8f55288…` == merged; music.html (challenge-script normalized) `6ef52404…` == merged union bytes; homepage serves `dec29final1`. PayPal Smart Buttons wake on this deployment (REST env vars were set Dec 29 for Production + Preview).
+- **⚠️ ONE ITEM STILL OWED:** the two radio images — `images/steady-wave-radio-logo.png` (1,414,424 B) and `images/audacity-clean-wav-tips.webp` (248,624 B) — are on staging but NOT on main: the GitHub connector cannot push binary content that size from the agent environment (create_or_update_file argument limit; snapshot pushes are UTF-8 only). On the live Music tab they currently resolve to the site's homepage fallback (HTTP 200 text/html), so the radio logo + Audacity tips image show as broken until uploaded. Upload both to main via the GitHub web UI (same route the Dec 29 radio batch used for staging); staging's blobs are the exact bytes. Everything else in the tree diff staging↔main is intentional: `collection.html` stays staging-only (standing exclusion).
+- **Open / unverified:** signed-in live verification in Chris's browser (main agent, next step) — including Chris's own-screen confirmation of the profile round-2 items and the hub disk rendering with real storage data (storage tables now exist in D1). Receipts no longer credit wallets (security fix H1) until a two-party confirmation ships — Chris decision pending on the replacement flow.

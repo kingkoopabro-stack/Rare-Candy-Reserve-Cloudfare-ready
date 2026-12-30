@@ -79,7 +79,7 @@ import { json, noDb, getDb, readJson, profileByDevice, isOperator, nowMs, iso, m
 import { VAULT_MAX_BYTES, MY_STUFF_QUOTA_BYTES, CREATOR_NOT_SETUP_MSG } from "./_creator.js";
 
 export const SELLER_QUOTA_BYTES = VAULT_MAX_BYTES; // 10 GB
-export const BUYER_QUOTA_BYTES = MY_STUFF_QUOTA_BYTES; // 5 GB
+export const BUYER_QUOTA_BYTES = MY_STUFF_QUOTA_BYTES; // 10 GB (Dec 25 pool)
 export const BUYER_UNUSED_TTL_MS = 30 * 24 * 60 * 60 * 1000; // auto-delete buyer copies unused > 30 days
 const INVENTORY_MAX_BYTES = 12 * 1024 * 1024; // per photo, decoded (client should compress phone photos first)
 const INVENTORY_MIMES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];

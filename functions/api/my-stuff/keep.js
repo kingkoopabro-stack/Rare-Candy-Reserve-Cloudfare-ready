@@ -1,12 +1,12 @@
 // POST /api/my-stuff/keep — keep a stored copy of a purchase in
-// "My stuff" (counts against the 5 GB quota).
+// "My stuff" (counts against the 10 GB quota).
 //
 // { device_id, content_sale_id }. Buyer only, and only for their own
 // purchase. The size is the package zip's size when the sale links a
 // package; sales with no package (a creator post / listing photo
 // sale) have no stored zip to count, so they count 0 — the quota
 // bites only on stored package downloads. Refused plainly when the
-// quota would overflow ("Your 'My stuff' is full (5 GB) — delete
+// quota would overflow ("Your 'My stuff' is full (10 GB) — delete
 // something to make room"). Buying is never blocked — only keeping.
 import { json, noDb, getDb, readJson, profileByDevice, nowMs } from "../_lib.js";
 import { MY_STUFF_QUOTA_BYTES, CREATOR_NOT_SETUP_MSG } from "../_creator.js";
@@ -48,7 +48,7 @@ export async function onRequestPost({ env, request }) {
   }
   const used = await usedBytes(db, me.id);
   if (used + sizeBytes > MY_STUFF_QUOTA_BYTES) {
-    return json({ ok: false, error: "Your 'My stuff' is full (5 GB) — delete something to make room.", used_bytes: used, quota_bytes: MY_STUFF_QUOTA_BYTES });
+    return json({ ok: false, error: "Your 'My stuff' is full (10 GB) — delete something to make room.", used_bytes: used, quota_bytes: MY_STUFF_QUOTA_BYTES });
   }
   const now = nowMs();
   if (keptRow) {

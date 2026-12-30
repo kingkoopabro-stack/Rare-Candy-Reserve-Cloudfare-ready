@@ -24,7 +24,7 @@ export const MENU_MAX_CENTS = 1000000; // $10,000
 export const MENU_MAX_SLOTS = 4;
 export const PACKAGE_MAX_BYTES = 1073741824; // 1 GB per package
 export const VAULT_MAX_BYTES = 10737418240; // 10 GB per creator vault
-export const MY_STUFF_QUOTA_BYTES = 10737418240; // Dec 25, 2026 — was 5 GB; every member now gets one free 10 GB pool (see storage.js). // 5 GB per buyer
+export const MY_STUFF_QUOTA_BYTES = 10737418240; // Dec 25, 2026 — was 5 GB; every member now gets one free 10 GB pool (see storage.js).
 // (Dec 27, 2026, Repo build: restored the dropped `export const` —
 // without it this module throws at load and storage.js, which imports
 // MY_STUFF_QUOTA_BYTES by name, cannot link at all. One-token fix,

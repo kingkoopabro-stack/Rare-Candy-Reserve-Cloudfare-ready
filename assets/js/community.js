@@ -3330,7 +3330,7 @@ function taffyReply(raw) {
   // NOT switched on yet (it needs a one-time operator database
   // step), so Taffy says it's coming — never that it works today.
   if (has(/\b(undo|rollback|roll back)\b/) || has(/\b(messed up|broke|ruined) my (page|layout|profile|look)\b/) || has(/\brestore my (page|layout|look|profile)\b/))
-    return { text: "Good news: the safety net is live! Edit Profile has a Rollback box — it glows, you can't miss it. Every time you save, your previous look is kept, so you can undo a save with Undo last save, or pin a look you love and always come back to it. It only touches your look (theme, layout, buttons) — never your bio, posts, photos, or listings. And the live preview still shows your page before you hit Save, so nothing goes live until you save.", emoji: "↩️", working: false };
+    return { text: "Good news: a safety net is on its way. Edit Profile is getting a Rollback box — once it's switched on, every save keeps your previous look, so you can undo a save, or pin a look you love and always come back to it. It's not switched on just yet, so for now lean on the live preview in Edit Profile before you hit Save — nothing goes live until you save.", emoji: "↩️", working: false };
   // reset my layout / start over
 
   if (has(/reset (my )?(layout|theme|page|profile|css)|start over|remove (my )?(custom )?css|clear (my )?(custom )?css|delete (my )?(layout|theme|css)/))
@@ -8588,6 +8588,110 @@ function renderView() {
 // (squads) — each with a clear type label. Other tabs/filters stay
 // posts-only (listings and squads have no heart/comment counts to rank
 // by). Articles have no API type anywhere — see the build log.
+
+// Storage disk (Dec 29, 2026 — Chris): the storage card's platter
+// chart. Categories come from the member's REAL file list — the same
+// download-all-manifest entries the Repo page shows — grouped by
+// mime_type, falling back to the file extension. Percentages are
+// shares of the itemised bytes (largest-remainder rounding, so the
+// legend always sums to exactly 100). The headline used/free numbers
+// still come from /api/storage?action=usage, the accounting of
+// record. XML/JSON/CSV ride in Documents; kept packages arrive as
+// "<title>.zip" with no mime and land in Archives by extension.
+var DWC_DISK_CATS = [
+  { id: "images", label: "Images", color: "#00e5ff" },
+  { id: "audio", label: "Audio", color: "#ff2d95" },
+  { id: "video", label: "Video", color: "#8b3dff" },
+  { id: "html", label: "HTML", color: "#ff9f1c" },
+  { id: "docs", label: "Documents", color: "#3dffb0" },
+  { id: "archives", label: "Archives", color: "#ffd166" },
+  { id: "other", label: "Other", color: "#9aa7bd" }
+];
+function dwcDiskCatOf(f) {
+  var mime = String((f && f.mime_type) || "").toLowerCase();
+  var name = String((f && f.display_name) || "").toLowerCase();
+  var dot = name.lastIndexOf(".");
+  var ext = dot > 0 ? name.slice(dot + 1) : "";
+  if (mime.indexOf("image/") === 0 || /^(png|jpe?g|gif|webp|svg|heic|heif|avif|bmp|ico)$/.test(ext)) return "images";
+  if (mime.indexOf("audio/") === 0 || /^(mp3|wav|ogg|oga|flac|m4a|aac|mid|midi|opus)$/.test(ext)) return "audio";
+  if (mime.indexOf("video/") === 0 || /^(mp4|mov|webm|mkv|avi|m4v|3gp)$/.test(ext)) return "video";
+  if (mime === "text/html" || ext === "html" || ext === "htm") return "html";
+  if (/^(zip|rar|7z|tar|gz|tgz|bz2|xz)$/.test(ext) || /(zip|tar|rar|7z-compressed|gzip|bzip2|xz)/.test(mime)) return "archives";
+  if (mime.indexOf("text/") === 0 || /^(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|md|txt|json|xml|rtf|odt|ods|odp)$/.test(ext) || /(pdf|msword|officedocument|xml|json|csv)/.test(mime)) return "docs";
+  return "other";
+}
+function dwcDiskBreakdown(entries) {
+  var byId = {};
+  DWC_DISK_CATS.forEach(function (c) { byId[c.id] = { id: c.id, label: c.label, color: c.color, bytes: 0 }; });
+  var total = 0;
+  (entries || []).forEach(function (f) {
+    var b = Number((f && f.size_bytes) || 0);
+    if (!(b > 0)) return;
+    byId[dwcDiskCatOf(f)].bytes += b;
+    total += b;
+  });
+  var cats = DWC_DISK_CATS.map(function (c) { return byId[c.id]; }).filter(function (c) { return c.bytes > 0; });
+  cats.sort(function (a, b) { return b.bytes - a.bytes; });
+  if (total > 0 && cats.length) {
+    var floors = cats.map(function (c) { return Math.floor((c.bytes / total) * 100); });
+    var left = 100 - floors.reduce(function (s, n) { return s + n; }, 0);
+    cats.map(function (c, i) { return { i: i, frac: (c.bytes / total) * 100 - floors[i] }; })
+      .sort(function (a, b) { return b.frac - a.frac; })
+      .forEach(function (r) { if (left > 0) { floors[r.i] += 1; left -= 1; } });
+    cats.forEach(function (c, i) { c.pct = floors[i]; });
+  }
+  return { cats: cats, total: total };
+}
+// The disk row: spinning platter (the chart itself) + legend with the
+// numbers. Platter segments rotate with the platter; the hubcap and
+// drive arm stay put so the spin reads, and the legend carries the
+// exact percentages. Empty breakdown = a clean dark platter.
+function dwcDiskHTML(bd, usedBytes, quotaBytes, fmtFn) {
+  var segs = [];
+  var acc = 0;
+  bd.cats.forEach(function (c) {
+    var from = (acc / bd.total) * 360;
+    acc += c.bytes;
+    var to = (acc / bd.total) * 360;
+    segs.push(c.color + " " + from.toFixed(2) + "deg " + to.toFixed(2) + "deg");
+  });
+  var aria = bd.cats.length
+    ? "Storage by type: " + bd.cats.map(function (c) { return c.label + " " + c.pct + "%"; }).join(", ")
+    : "Storage disk — nothing uploaded yet";
+  var legend = bd.cats.map(function (c) {
+    return '<li><span class="dwc-disk-dot" style="background:' + c.color + '"></span>' +
+      '<span class="dwc-disk-cat">' + c.label + "</span>" +
+      '<span class="dwc-disk-val">' + (c.pct === 0 ? "&lt;1%" : c.pct + "%") + " · " + fmtFn(c.bytes) + "</span></li>";
+  }).join("");
+  return '<div class="dwc-disk-row">' +
+    '<div class="dwc-disk-side">' +
+      '<div class="dwc-disk-scene" role="img" aria-label="' + esc(aria) + '">' +
+        '<div class="dwc-disk-spin"><div class="dwc-disk-platter"' + (segs.length ? ' style="background:conic-gradient(from -90deg,' + segs.join(",") + ')"' : "") + '></div><div class="dwc-disk-grooves"></div></div>' +
+        '<div class="dwc-disk-arm" aria-hidden="true"></div>' +
+        '<div class="dwc-disk-hubcap" aria-hidden="true">💾</div>' +
+        '<div class="dwc-disk-shadow" aria-hidden="true"></div>' +
+      "</div>" +
+      '<p class="dwc-disk-usedline">' + fmtFn(usedBytes) + " of " + fmtFn(quotaBytes) + " used</p>" +
+    "</div>" +
+    (legend ? '<ul class="dwc-disk-legend">' + legend + "</ul>" : "") +
+  "</div>";
+}
+
+// Fills the hub card's disk slot from the member's file list. Only
+// draws when the breakdown is real: files itemised, or a truly empty
+// account (clean disk). If usage counts bytes the manifest doesn't
+// itemise (e.g. seller packages), the chart is skipped rather than
+// showing a breakdown the data can't support.
+async function loadStorageDisk(host, used, quota, fmtGB) {
+  var slot = host.querySelector(".dwc-disk-host");
+  if (!slot) return;
+  var man = null;
+  try { man = await apiGet("/storage?action=download-all-manifest&scope=all&device_id=" + encodeURIComponent(deviceId())); } catch (e) {}
+  if (!man || !man.ok || !document.body.contains(slot)) return;
+  var bd = dwcDiskBreakdown(man.entries || []);
+  if (!bd.cats.length && used > 0) return;
+  slot.innerHTML = dwcDiskHTML(bd, used, quota, fmtGB);
+}
 // Hub storage meter + one-time 10 GB notice (Dec 25, 2026). The hub
 // (the Street) is the one place the meter lives — not spammed across
 // pages. Reads /api/storage?action=usage; if the storage tables
@@ -8613,10 +8717,12 @@ async function loadStorageMeter() {
   host.innerHTML =
     (seen ? "" : '<div class="dwc-storage-notice" id="dwc-storage-notice"><span>🎉 <strong>New: you have 10 GB of free storage</strong> — for listings, files, and anything you make or sell here. Yours on every account, no catch.</span><button type="button" class="btn small ghost" onclick="DWC.dismissStorageNotice()">Got it ✕</button></div>') +
     '<section class="card dwc-storage-card"><div class="dwc-storage-head"><h3 style="margin:0">💾 Your storage</h3><span class="dwc-storage-free">' + fmtGB(remaining) + " free of 10 GB</span></div>" +
+    '<div class="dwc-disk-host"></div>' +
     '<div class="dwc-storage-bar"><div class="dwc-storage-fill" style="width:' + pct + '%"></div></div>' +
     '<p class="dwc-storage-note">' + fmtGB(used) + " used · selling packages " + fmtGB(u.seller.used_bytes) + " · kept purchases &amp; files " + fmtGB(u.buyer.used_bytes) + " — manage them in Create → your vault, or the My stuff app.</p>" +
     // Repo page (Dec 27, 2026): the one hub link into the members' file area.
     '<p style="margin:8px 0 0"><a class="btn ghost small" href="repo.html">📁 Open my Repo</a></p></section>';
+  loadStorageDisk(host, used, quota, fmtGB);
 }
 async function viewStreet(el) {
   el.innerHTML =
@@ -21701,7 +21807,7 @@ var MENU_PRICE_MIN_DOLLARS = 1;
 var MENU_PRICE_MAX_DOLLARS = 10000;
 var PACKAGE_MAX_BYTES = 1073741824; // 1 GB per package (approved)
 var VAULT_MAX_BYTES = 10737418240; // 10 GB per creator vault (approved)
-var MYSTUFF_QUOTA_BYTES = 5368709120; // 5 GB "My stuff" (decided)
+var MYSTUFF_QUOTA_BYTES = 10737418240; // 10 GB "My stuff" — one free 10 GB pool per member (Chris, Dec 26, 2026); mirrors MY_STUFF_QUOTA_BYTES in functions/api/_creator.js
 var PKG_PHOTO_MAX_DIM = 1080; // phone-scaled photos: ~1080px long edge, JPEG q80
 var PKG_VIDEO_MAX_SECONDS = 1800; // 30 min — v1 client-side cap for package video
 var PKG_UPLOAD_CHUNK_BYTES = 5242880; // 5 MB raw per upload-part —
@@ -22415,7 +22521,7 @@ function phoneMyStuffHTML() {
   var html = phoneTopbarHTML("My stuff") + '<div class="tp-appview">' +
     '<p style="color:#fff;margin:4px 0"><strong>' + esc(myStuffUsageText(used, quota)) + "</strong></p>" +
     '<div class="dwc-quota-bar"><div class="dwc-quota-fill' + (full ? " full" : "") + '" style="width:' + pct + '%"></div></div>' +
-    (full ? "<p style=\"color:#ffb3b3\">Your 'My stuff' is full (5 GB) — delete something to make room.</p>" : "") +
+    (full ? "<p style=\"color:#ffb3b3\">Your 'My stuff' is full (10 GB) — delete something to make room.</p>" : "") +
     (!ms.quota_known ? '<p style="color:rgba(255,255,255,.75);font-size:13px">Storage counts show once the My stuff service is switched on — your purchases below are live.</p>' : "") +
     '<h3 style="color:#fff">Purchased content</h3>' +
     (ms.purchases.length ? ms.purchases.map(function (s) { return myStuffRowHTML(s, ms.kept); }).join("") : '<p style="color:rgba(255,255,255,.75)">Nothing bought yet — when you buy content, it lands here.</p>') +
@@ -22574,7 +22680,7 @@ DWC.myStuffDelete = async function (id) {
 DWC.myStuffKeep = async function (id) {
   var ms = state.myStuff;
   if (ms && myStuffIsFull(ms.used_bytes, ms.quota_bytes)) {
-    setNotice("Your 'My stuff' is full (5 GB) — delete something to make room.");
+    setNotice("Your 'My stuff' is full (10 GB) — delete something to make room.");
     return;
   }
   var sale = myStuffFindSale(id);

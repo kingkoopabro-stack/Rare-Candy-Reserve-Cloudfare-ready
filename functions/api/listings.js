@@ -9,6 +9,7 @@ import {
   json, noDb, getDb, readJson, profileByDevice, shapeListing,
   LISTING_CATEGORIES, sanitizeListingHtml, bannedCheck, putImage, putVideo, nowMs,
   awardLucre, LUCRE_AWARDS, isOperator, isBanActive, bannedMemberCheck,
+  aiCardVerdict,
 } from "./_lib.js";
 
 const CARD_CATEGORIES = ["Pokemon Cards", "Sports Cards", "Other TCG", "Graded Slabs"];
@@ -186,7 +187,25 @@ export async function onRequestPost({ env, request }) {
     packageId = pkg.id;
   }
   if (listingType === "digital" && !firstPhoto && !packageId && !sourceListing) return fail("Digital listings need at least one photo — the photos are the product the buyer gets — or attach a package from your vault.");
-  const vs = String(a.verification_status || "not_checked");
+  // Server-verdict rule (Dec 29, 2026 security fix): the verdict
+  // stored — and gated on below — is the SERVER's own, never the
+  // client's claim. Before this, a member could submit
+  // verification_status "looks_consistent" with no check ever
+  // running and sail through the trade gate. The server re-runs the
+  // AI check on the first photo right here; a relist with no fresh
+  // photos carries the SOURCE listing's stored verdict (already a
+  // server verdict). When the check can't run, vs stays
+  // "not_checked" and the trade gate below fails the listing
+  // plainly, same as card-check's own honest unavailable message.
+  let vs = "not_checked";
+  let vsSummary = "";
+  if (sourceListing && photoInputs.length === 0) {
+    vs = String(sourceListing.verification_status || "not_checked");
+    vsSummary = String(sourceListing.verification_summary || "");
+  } else if (photoInputs.length) {
+    const verdict = await aiCardVerdict(env, photoInputs[0]);
+    if (verdict) { vs = verdict.status; vsSummary = verdict.summary; }
+  }
   if (a.kind === "trade") {
     if (!firstPhoto) return fail("Trades need a clear photo of the actual item — verification before trade is the rule here, so a photo is required.");
     if (!vs || vs === "not_checked") return fail("Run the AI authenticity check on the photo first — trade listings can't go live unverified (not_checked).");
@@ -227,7 +246,7 @@ export async function onRequestPost({ env, request }) {
     String(a.trade_wanted || "").trim().slice(0, 500), a.allow_comments === false ? 0 : 1,
     photoKeys[0], photoKeys[1], photoKeys[2],
     a.gif_url ? String(a.gif_url).slice(0, 500) : null,
-    vs.slice(0, 40), String(a.verification_summary || "").slice(0, 800), "active", now, now,
+    vs.slice(0, 40), vsSummary.slice(0, 800), "active", now, now,
     listingType, shippingCents, isAdult ? 1 : 0, legacyLink, handlingTime, allowsOffers, videoClipKey, isPrivate ? 1 : 0, privateBuyerId, packageId];
   let r;
   try {
@@ -259,7 +278,7 @@ export async function onRequestPost({ env, request }) {
       String(a.trade_wanted || "").trim().slice(0, 500), a.allow_comments === false ? 0 : 1,
       photoKeys[0], photoKeys[1], photoKeys[2],
       a.gif_url ? String(a.gif_url).slice(0, 500) : null,
-      vs.slice(0, 40), String(a.verification_summary || "").slice(0, 800), now, now).run();
+      vs.slice(0, 40), vsSummary.slice(0, 800), now, now).run();
   }
   // Buy request (DM): if this private sale answers one, close the loop
   // — the request becomes 'listed' with the new listing attached, so

@@ -13,6 +13,7 @@ import {
   parseTags, putImage, putVideo, putPrintFile, putVaultImage, putVaultVideo, putPreviewImage, vaultReady, postMediaLocked, ownedPostIds, nowMs, notifyMentions,
   createNotification, badgesForProfiles, awardLucre, LUCRE_AWARDS, filterVisiblePosts, silenceCheck, bannedMemberCheck,
   parseTheme, isFriendWith, isBanActive,
+  aiCardVerdict,
 } from "./_lib.js";
 
 export async function onRequestGet({ env, request }) {
@@ -307,8 +308,17 @@ export async function onRequestPost({ env, request }) {
   // alongside the post. Plain short text; stored best-effort in
   // insertDone until dec29-post-mood-migration.sql adds the column.
   const mood = String(a.mood || "").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-  const vs = String(a.verification_status || "not_checked").slice(0, 40);
-  const vsum = String(a.verification_summary || "").slice(0, 800);
+  // Server-verdict rule (Dec 29, 2026 security fix): same class as
+  // listings.js — a client-claimed verification_status is never
+  // stored. The verdict comes from the server's own AI check on the
+  // post's photo; no photo (or the check can't run) stores
+  // "not_checked" with no summary.
+  let vs = "not_checked";
+  let vsum = "";
+  if (a.image) {
+    const verdict = await aiCardVerdict(env, a.image);
+    if (verdict) { vs = verdict.status; vsum = verdict.summary; }
+  }
 
   // Creator post (v3) — adult only, age-verified only (checked above
   // for kind=adult). Title keeps emojis as-is; the genre comes from the

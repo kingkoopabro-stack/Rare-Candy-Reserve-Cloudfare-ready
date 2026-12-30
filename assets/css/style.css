@@ -3327,3 +3327,15 @@ body[data-page="community"] header.site .aml-btn .aml-sub{font-size:8.5px}
 @keyframes dwc-disk-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.dwc-disk-spin{animation:none}}
 @media (max-width:640px){.dwc-disk-scene{width:76px;height:76px}.dwc-disk-hubcap{width:26px;height:26px;font-size:12px}}
+
+/* Hub disk (Dec 29, Chris — final push): the storage disk also sits
+   directly under the member hub box, in a slim strip framed to match
+   the hub cluster. Hardware (hubcap, arm, platter base) wears the
+   Lucre holder's violet + gold; the chart segments keep their own
+   category colours, identical to the legend dots. */
+.dwc-hub-disk{margin-top:10px;border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:6px 14px 10px;background:linear-gradient(135deg,rgba(124,77,255,.18),rgba(255,45,149,.07))}
+.dwc-hub-disk .dwc-disk-row{justify-content:center}
+.dwc-disk-hubcap{background:radial-gradient(circle at 35% 30%,#8b3dff,#4a1e9e 78%);border:2px solid #d4af37}
+.dwc-disk-arm{background:linear-gradient(180deg,#b79cff,#7c4dff)}
+.dwc-disk-arm::after{background:#d4af37}
+.dwc-disk-platter{background:radial-gradient(circle at 34% 30%,#3b2a63,#1d1440 72%);box-shadow:inset 0 0 0 2px rgba(212,175,55,.5),inset 0 2px 8px rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.5)}

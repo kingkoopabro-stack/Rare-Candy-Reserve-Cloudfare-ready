@@ -25,6 +25,20 @@ export async function onRequestPost({ env, request, params }) {
   const o = await db.prepare("SELECT * FROM orders WHERE id = ? LIMIT 1").bind(id).first();
   if (!o) return json({ ok: false, error: "That order is gone." });
   if (o.seller_id !== me.id) return json({ ok: false, error: "Only the seller updates shipping on an order." });
+  // Forward-only state machine (Dec 29, 2026 security fix): an
+  // order may only move paid -> shipped -> delivered. Before this,
+  // the handler had NO state check: a seller could mark a
+  // never-paid (pending_payment) manual order "delivered" and the
+  // block below credited their wallet the full amount minus the 6%
+  // fee as an immediately-available sale_credit — money for a sale
+  // that never happened. It also allowed delivered -> paid
+  // regressions. (mark-paid already requires pending_payment and
+  // confirm-received already requires buyer + shipped; this brings
+  // the shipping handler to the same standard.)
+  const ORDER_FLOW = { paid: ["paid", "shipped", "delivered"], shipped: ["shipped", "delivered"], delivered: ["delivered"] };
+  if (!(ORDER_FLOW[o.status] || []).includes(a.status)) {
+    return json({ ok: false, error: "That order is " + String(o.status).replace(/_/g, " ") + " — it can't be marked " + a.status + "." });
+  }
   await db.prepare("UPDATE orders SET status = ?, carrier = ?, tracking_number = ?, updated_at = ? WHERE id = ?")
     .bind(a.status, carrier.slice(0, 20), String(a.tracking_number || "").trim().slice(0, 60), nowMs(), id).run();
   if (a.status === "shipped") {

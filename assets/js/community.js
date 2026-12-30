@@ -1461,7 +1461,8 @@ function renderAccount() {
       (p.layout_preset ? ' <span style="color:var(--muted);font-size:13px">· 🎨 layout: ' + esc(storeLayoutName(p.layout_preset)) + "</span>" : "") + "</p>" +
       "</div>" +
       '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.goSell()">🏷️ Post a listing</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
-      "</div>" + lucreWalletHTML() + "</section>";
+      "</div>" + lucreWalletHTML() + "</section>" +
+      '<div class="dwc-hub-disk" hidden><div class="dwc-disk-host"></div></div>';
     return;
   }
   if (!state.profile && !state.signupOpen) {
@@ -8684,13 +8685,14 @@ function dwcDiskHTML(bd, usedBytes, quotaBytes, fmtFn) {
 // showing a breakdown the data can't support.
 async function loadStorageDisk(host, used, quota, fmtGB) {
   var slot = host.querySelector(".dwc-disk-host");
-  if (!slot) return;
+  if (!slot) return false;
   var man = null;
   try { man = await apiGet("/storage?action=download-all-manifest&scope=all&device_id=" + encodeURIComponent(deviceId())); } catch (e) {}
-  if (!man || !man.ok || !document.body.contains(slot)) return;
+  if (!man || !man.ok || !document.body.contains(slot)) return false;
   var bd = dwcDiskBreakdown(man.entries || []);
-  if (!bd.cats.length && used > 0) return;
+  if (!bd.cats.length && used > 0) return false;
   slot.innerHTML = dwcDiskHTML(bd, used, quota, fmtGB);
+  return true;
 }
 // Hub storage meter + one-time 10 GB notice (Dec 25, 2026). The hub
 // (the Street) is the one place the meter lives — not spammed across
@@ -8717,12 +8719,18 @@ async function loadStorageMeter() {
   host.innerHTML =
     (seen ? "" : '<div class="dwc-storage-notice" id="dwc-storage-notice"><span>🎉 <strong>New: you have 10 GB of free storage</strong> — for listings, files, and anything you make or sell here. Yours on every account, no catch.</span><button type="button" class="btn small ghost" onclick="DWC.dismissStorageNotice()">Got it ✕</button></div>') +
     '<section class="card dwc-storage-card"><div class="dwc-storage-head"><h3 style="margin:0">💾 Your storage</h3><span class="dwc-storage-free">' + fmtGB(remaining) + " free of 10 GB</span></div>" +
-    '<div class="dwc-disk-host"></div>' +
     '<div class="dwc-storage-bar"><div class="dwc-storage-fill" style="width:' + pct + '%"></div></div>' +
     '<p class="dwc-storage-note">' + fmtGB(used) + " used · selling packages " + fmtGB(u.seller.used_bytes) + " · kept purchases &amp; files " + fmtGB(u.buyer.used_bytes) + " — manage them in Create → your vault, or the My stuff app.</p>" +
     // Repo page (Dec 27, 2026): the one hub link into the members' file area.
     '<p style="margin:8px 0 0"><a class="btn ghost small" href="repo.html">📁 Open my Repo</a></p></section>';
-  loadStorageDisk(host, used, quota, fmtGB);
+  // (Dec 29, Chris) The disk itself sits directly under the hub box —
+  // one disk per view. The storage card keeps the bar + numbers.
+  var hubDisk = document.querySelector(".dwc-hub-disk");
+  if (hubDisk) {
+    loadStorageDisk(hubDisk, used, quota, fmtGB).then(function (drawn) {
+      if (drawn) hubDisk.hidden = false;
+    });
+  }
 }
 async function viewStreet(el) {
   el.innerHTML =

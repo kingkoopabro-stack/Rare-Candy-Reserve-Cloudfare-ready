@@ -11,7 +11,7 @@ import {
   createNotification, cleanWebsiteShow, RELATIONSHIP_IDS, ZODIAC_IDS,
   recordActivityDay, grantUnlocks, parseTheme, isFreeFrame, unlockForFrame,
   isFreeDivider, unlockForDivider,
-  badgeListFor, cleanDisplayBadges, adultCreatorIds, awardLucre, LUCRE_AWARDS,
+  badgeListFor, cleanDisplayBadges, adultCreatorIds, awardLucre, LUCRE_AWARDS, lucreOwned, LUCRE_STORE_PRICES,
   deliverOutbound, isOperator, recordAuditLog, topFriendCards, snapshotProfileLook,
 } from "./_lib.js";
 
@@ -333,8 +333,31 @@ export async function onRequestPost({ env, request }) {
   // layout "user:<id>" (validated as a real published layout below).
   // Anything else is ignored, never stored.
   if (typeof a.layout_preset === "string" && (LAYOUT_PRESETS.includes(a.layout_preset) || /^user:\d+$/.test(a.layout_preset))) {
-    v2Sets.push("layout_preset = ?");
-    v2Vals.push(a.layout_preset);
+    // Ownership + existence guards (Dec 29, 2026 security fix):
+    // a PRICED Layout Store preset ("store:*" with a Lucre price)
+    // may only be set by a member who actually owns it — before
+    // this, any member could store a priced preset id directly
+    // through Edit Profile and get the paid look free (the store's
+    // own apply goes through this same POST, but only AFTER the
+    // /lucre purchase records ownership). And a "user:<id>" preset
+    // must point at a real published layout, as the comment above
+    // always claimed but never checked. A blocked preset is simply
+    // not stored; the rest of the save proceeds.
+    let presetBlocked = false;
+    if (a.layout_preset.startsWith("store:") && LUCRE_STORE_PRICES[a.layout_preset]) {
+      let owned = [];
+      try { owned = await lucreOwned(db, existing ? existing.id : 0); } catch { owned = []; }
+      if (!owned.includes(a.layout_preset)) presetBlocked = true;
+    } else if (a.layout_preset.startsWith("user:")) {
+      const lid = Number(a.layout_preset.slice(5));
+      let lay = null;
+      try { lay = await db.prepare("SELECT id FROM user_layouts WHERE id = ? AND is_live = 1 LIMIT 1").bind(lid).first(); } catch { lay = null; }
+      if (!lay) presetBlocked = true;
+    }
+    if (!presetBlocked) {
+      v2Sets.push("layout_preset = ?");
+      v2Vals.push(a.layout_preset);
+    }
   }
   // Creator/Seller area (v3) — "What I sell" / "What I'm after". Same
   // graceful pattern as v2: if the v3 migration hasn't run yet, the
@@ -546,6 +569,14 @@ export async function onRequestPost({ env, request }) {
       const storedType = parseTheme(existing.profile_theme);
       incoming.page_type = storedType.page_type || "";
       incoming.page_type_set_at = storedType.page_type_set_at || 0;
+      // Divider unlocks preservation (Dec 29, 2026 security fix):
+      // divider_unlocks records which Lucre-bought divider designs
+      // the member owns. Edit Profile's cleanTheme path re-derives
+      // SOME unlocks from the picked divider, but a hand-built save
+      // could submit any unlock list outright. Server-owned like
+      // the fields above: the stored list always wins on an ordinary
+      // save; unlocks only change through the Lucre purchase path.
+      incoming.divider_unlocks = Array.isArray(storedType.divider_unlocks) ? storedType.divider_unlocks : [];
       themeIn = incoming;
     }
     // Page type (Dec 20, 2026 — Chris): picked at signup ("What type

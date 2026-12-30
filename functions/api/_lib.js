@@ -2139,6 +2139,42 @@ export const LUCRE_AWARDS = {
 // Priced Layout Store items (server-side source of truth for purchase —
 // the client catalog must match these ids and prices; the client never
 // sends a price). Free layouts (price 0) are not listed here.
+
+// Server-side card verdict (Dec 29, 2026 security fix). The AI
+// authenticity verdict for a card photo is computed HERE, on the
+// server, from the photo bytes in the request — never taken from the
+// client. listings.js and posts.js used to store whatever
+// verification_status the client claimed, so any member could stamp
+// their own card "looks_consistent" (and bypass the trade gate that
+// reads the stored verdict) without any check ever running. The
+// prompt and parsing mirror /api/card-check; this helper returns
+// only the verdict + one-line summary those two writers store.
+// Returns null when the check cannot run (no Workers AI binding or
+// the model errored) — callers treat null as "not_checked".
+export async function aiCardVerdict(env, image) {
+  try {
+    if (!env || !env.AI || !image) return null;
+    if (image.mimeType !== "image/jpeg" && image.mimeType !== "image/png") return null;
+    if (!image.dataBase64) return null;
+    const out = await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", {
+      image: image.dataBase64,
+      prompt: `Look at this trading card photo and answer in short lines, one per line:
+STATUS: one of looks_consistent, suspicious, likely_fake_or_proxy, needs_clearer_photo
+SUMMARY: one sentence on what you see (centering, print quality, holo pattern, fonts, set symbols, borders, colors).`,
+      max_tokens: 256,
+    });
+    const text = String((out && (out.response || out.description)) || "");
+    const pick = (label) => {
+      const m = text.match(new RegExp(`${label}:\\s*([^\\n]+)`, "i"));
+      return m ? m[1].trim() : "";
+    };
+    const statusRaw = pick("STATUS").toLowerCase();
+    const status = ["looks_consistent", "suspicious", "likely_fake_or_proxy", "needs_clearer_photo"].includes(statusRaw) ? statusRaw : "needs_clearer_photo";
+    return { status, summary: pick("SUMMARY").slice(0, 800) };
+  } catch {
+    return null;
+  }
+}
 export const LUCRE_STORE_PRICES = {
   "store:neon-rain": 20,
   "store:golden-shrine": 20,

@@ -18,18 +18,21 @@
 <meta name="twitter:title" content="Music — a steady heart · Rare Candy Reserve">
 <meta name="twitter:description" content="Check out my music — for those who never stop growing as people. A steady heart, from Rare Candy Reserve.">
 <meta name="twitter:image" content="https://rarecandyreserve.org/images/profile-preview.png">
-<link rel="stylesheet" href="assets/css/style.css?v=dec27a">
+<link rel="stylesheet" href="assets/css/style.css?v=dec29final1">
 <style>
-/* Live video — the stage for concerts, shows & interviews (music page) */
-.live-video-frame{max-width:860px;margin:0 auto;border-radius:20px;padding:4px;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff,#ff2d95);background-size:300% 100%;animation:liveVideoBorder 6s linear infinite;box-shadow:0 0 28px rgba(255,45,149,.55),0 0 48px rgba(0,229,255,.35)}
-@keyframes liveVideoBorder{0%{background-position:0% 0}100%{background-position:300% 0}}
+/* Featured Stream — the stage on the Lounge (music) page */
+.cta-outline{color:#fff!important;-webkit-text-stroke:.7px rgba(0,0,0,.9);text-shadow:-1px 0 0 rgba(0,0,0,.85),1px 0 0 rgba(0,0,0,.85),0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(0,0,0,.85)}
+.cta-outline .aml-logo,.cta-outline .aml-sub{color:#fff;-webkit-text-stroke:.7px rgba(0,0,0,.9);text-shadow:-1px 0 0 rgba(0,0,0,.85),1px 0 0 rgba(0,0,0,.85),0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(0,0,0,.85);opacity:1}
+.live-video-frame{max-width:860px;margin:0 auto;border-radius:20px;padding:4px;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff,#ff2d95);box-shadow:0 0 28px rgba(255,45,149,.55),0 0 48px rgba(0,229,255,.35)}
 .live-video-inner{background:#0b0b14;border-radius:16px;padding:16px}
 .live-video-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .live-video-badge{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:13px;letter-spacing:.08em;border-radius:999px;padding:6px 14px;border:2px solid #fff2;color:var(--muted)}
 .live-video-badge .dot{width:11px;height:11px;border-radius:50%;background:#555}
 .live-video-badge.on{color:#ff2d55;border-color:#ff2d55}
-.live-video-badge.on .dot{background:#ff2d55;animation:liveVideoBlink 1.1s ease-in-out infinite}
-@keyframes liveVideoBlink{0%,100%{opacity:1;box-shadow:0 0 8px #ff2d55}50%{opacity:.35;box-shadow:0 0 2px #ff2d55}}
+.live-video-badge.on .dot{background:#ff2d55;box-shadow:0 0 8px #ff2d55;animation:liveVideoBlink 1.1s ease-in-out infinite}
+/* (2026-12-23) Blink is opacity-only now — animating box-shadow forced a
+   repaint of the glow every frame; the shadow itself is static above. */
+@keyframes liveVideoBlink{0%,100%{opacity:1}50%{opacity:.35}}
 .live-video-title{font-weight:900;font-size:16px;flex:1;min-width:160px}
 .live-video-fs{font-weight:800;border-radius:999px;padding:8px 14px;border:2px solid #fff2;background:#171728;color:var(--ink);cursor:pointer}
 .live-video-stage{position:relative;width:100%;aspect-ratio:16/9;background:#05050a;border-radius:12px;overflow:hidden}
@@ -49,7 +52,7 @@
 .live-video-share label{font-weight:800;font-size:13px;color:var(--muted)}
 .live-video-share-row{display:flex;gap:8px;margin-top:6px}
 .live-video-share-row input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #fff2;background:#171728;color:var(--ink)}
-.live-video-share-row button{font-weight:800;border-radius:10px;padding:10px 16px;border:0;background:var(--grad);color:#0b0b14;cursor:pointer;white-space:nowrap}
+.live-video-share-row button{font-weight:800;border-radius:10px;padding:10px 16px;border:0;background:var(--grad);color:#fff;-webkit-text-stroke:.7px rgba(0,0,0,.9);text-shadow:-1px 0 0 rgba(0,0,0,.85),1px 0 0 rgba(0,0,0,.85),0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(0,0,0,.85);cursor:pointer;white-space:nowrap}
 .live-video-share-note{color:var(--muted);font-size:13px;margin:6px 0 0}
 .live-video-preview{max-width:860px;margin:12px auto 0;border:1px solid #fff2;border-radius:12px;padding:12px 16px;color:var(--muted);font-size:14px}
 .live-video-preview summary{cursor:pointer;font-weight:800;color:var(--ink)}
@@ -68,7 +71,7 @@
 .lv-shows-subhead{margin:16px 0 8px;font-size:15px}
 @media (max-width:860px){.live-video-grid{grid-template-columns:1fr}}
 /* Live chat — new-age AIM: retro IM window shape, modern polish */
-.lv-chat{max-width:860px;margin:18px auto 0;border-radius:20px;padding:4px;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff,#ff2d95);background-size:300% 100%;animation:liveVideoBorder 6s linear infinite;box-shadow:0 0 28px rgba(255,45,149,.45),0 0 48px rgba(0,229,255,.3)}
+.lv-chat{max-width:860px;margin:18px auto 0;border-radius:20px;padding:4px;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff,#ff2d95);box-shadow:0 0 28px rgba(255,45,149,.45),0 0 48px rgba(0,229,255,.3)}
 .lv-chat-inner{background:#0b0b14;border-radius:16px;overflow:hidden}
 .lv-chat-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #fff2;flex-wrap:wrap}
 .lv-chat-logo{width:30px;height:30px;flex:0 0 auto}
@@ -92,7 +95,7 @@
 .lv-chat-bar input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #fff2;background:#171728;color:var(--ink);font:inherit}
 .lv-chat-guestname{max-width:150px}
 .lv-chat-emoji-btn{background:transparent;border:1px solid #fff2;border-radius:10px;font-size:18px;cursor:pointer;padding:8px 10px;color:var(--ink)}
-.lv-chat-send{font-weight:800;border-radius:999px;padding:10px 18px;border:0;background:var(--grad);color:#0b0b14;cursor:pointer;white-space:nowrap}
+.lv-chat-send{font-weight:800;border-radius:999px;padding:10px 18px;border:0;background:var(--grad);color:#fff;-webkit-text-stroke:.7px rgba(0,0,0,.9);text-shadow:-1px 0 0 rgba(0,0,0,.85),1px 0 0 rgba(0,0,0,.85),0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(0,0,0,.85);cursor:pointer;white-space:nowrap}
 .lv-chat-err{color:#ff5c5c;font-weight:700;font-size:13px;margin:0;padding:0 14px 12px}
 .lv-chat-gate{color:var(--muted);font-size:14px;text-align:center;margin:0;padding:12px 14px 14px}.lv-chat-gate a{color:var(--ink);font-weight:800}
 /* Vita Nova Records label under the chat */
@@ -100,7 +103,23 @@
 .lv-vnr-label .grad-text{font-size:13px;font-weight:900;letter-spacing:.28em;text-transform:uppercase}
 .lv-vnr-mask{width:54px;height:auto;animation:lvMaskFloat 3.4s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,45,149,.45))}
 @keyframes lvMaskFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
-@media (prefers-reduced-motion:reduce){.live-video-frame{animation:none}.live-video-badge.on .dot{animation:none}.lv-chat{animation:none}.lv-vnr-mask{animation:none}}
+@media (prefers-reduced-motion:reduce){.live-video-frame{animation:none}.live-video-badge.on .dot{animation:none}.lv-chat{animation:none}.lv-vnr-mask{animation:none}.lv-lights{animation:none}}
+/* (2026-12-23) Lofi Christmas lounge feel — scoped to the Featured Stream
+   section (#live-video) only: a warm plum-to-amber room behind the stage,
+   a string-lights row, a warm amber halo on the player, and cozy corners.
+   (Snow removed Dec 23 at Chris's call — it cost more than it chilled.)
+   The site's neon brand accents stay — just warmed for this one room. */
+#live-video{position:relative;border-radius:24px;padding:26px 22px 30px;background:linear-gradient(165deg,#2a1030 0%,#3a1434 48%,#47230f 100%);box-shadow:inset 0 0 70px rgba(255,154,0,.13),inset 0 0 22px rgba(0,0,0,.45),0 0 44px rgba(255,120,40,.10);overflow:hidden}
+#live-video>*{position:relative;z-index:1}
+.lv-lights{height:26px;margin:-8px 0 14px;background-image:radial-gradient(circle at 8px 9px,#ffd75e 0 4px,transparent 5.5px),radial-gradient(circle at 34px 15px,#ff2d95 0 4px,transparent 5.5px),radial-gradient(circle at 60px 9px,#00e5ff 0 4px,transparent 5.5px),radial-gradient(circle at 86px 15px,#39ff88 0 4px,transparent 5.5px);background-size:104px 26px;background-repeat:repeat-x;filter:drop-shadow(0 0 6px rgba(255,205,90,.75))}
+/* (2026-12-23) String lights are STATIC now — the twinkle animated opacity
+   on a drop-shadow-filtered strip, which repaints the whole row nonstop
+   while the stream plays. Lights stay, the repaint is gone. */
+.live-video-frame{border-radius:26px;box-shadow:0 0 28px rgba(255,45,149,.55),0 0 48px rgba(0,229,255,.35),0 0 70px rgba(255,170,40,.38),0 0 120px rgba(255,120,30,.20)}
+.live-video-inner{background:linear-gradient(180deg,#181022,#110916);border-radius:22px}
+.lv-watch-card{max-width:860px;margin:16px auto 0;border:1px solid rgba(255,190,90,.35);border-radius:16px;padding:14px 18px;background:rgba(20,10,24,.72)}
+.lv-watch-card p{margin:0 0 10px;color:var(--muted)}
+.lv-watch-card p b{color:var(--ink)}
 /* Steady Wave radio (Dec 29, 2026 — ported from radio.html with the fold-in) */
 /* Live visualizer — listeners see visuals, not just a play bar */
 .live-viz{max-width:760px;margin:0 auto;border-radius:16px;padding:4px;background:var(--grad);box-shadow:0 0 24px rgba(255,45,149,.5),0 0 44px rgba(0,229,255,.3)}
@@ -153,16 +172,13 @@
     <h1>Check out my music — <span class="grad-text">for those who never stop growing as people.</span></h1>
     <p class="lede">Every song is another day written out — how I handled it, bad or good. A diary in songs, made to help people heal and grow.</p>
     <p class="btn-row" style="margin-top:18px">
-      <a class="aml-btn large" href="https://allmylinks.com/Ashmusic" target="_blank" rel="noopener"><span class="aml-logo">♪ a steady heart</span><span class="aml-sub">AllMyLinks — every link in one place</span></a>
+      <a class="aml-btn large cta-outline" href="https://allmylinks.com/Ashmusic" target="_blank" rel="noopener"><span class="aml-logo">♪ a steady heart</span><span class="aml-sub">AllMyLinks — every link in one place</span></a>
     </p>
-    <!-- Album pre-save CTA (reworked Dec 18 evening): Spotify pre-save only,
-         no preorder/pre-sale. Worldwide release Dec 31, 2026. -->
-    <div style="margin-top:20px;border:2px solid #ff5da2;border-radius:16px;padding:18px 20px;background:linear-gradient(135deg,#1a0f1e,#10101d);text-align:center">
-      <div class="kicker" style="margin-bottom:6px">💿 New album — End of the year</div>
-      <p style="margin:0 0 6px;font-size:20px"><b>Pre-save on Spotify now · Out worldwide December 31</b></p>
-      <p style="margin:0 0 14px;color:var(--muted);font-size:14px">18 songs from a steady heart. Pre-save on Spotify so it lands in your library the day it drops — everywhere else December 31.</p>
-      <a class="aml-btn large" href="http://tiny.cc/asteadyheart" target="_blank" rel="noopener"><span class="aml-logo">♥ Pre-save on Spotify — End of the year</span><span class="aml-sub">tiny.cc/asteadyheart — Spotify pre-save, one link</span></a>
-    </div>
+    <!-- (2026-12-21, Chris) The banner-size pre-save bar came down to a
+         small ordinary button. The pre-save itself stays — it is free,
+         not a sale. (Ported in the Dec 29 union repair; staging's hero
+         still carried the Dec 18 banner box.) -->
+    <p style="margin-top:16px"><a class="btn cta-outline" href="http://tiny.cc/asteadyheart" target="_blank" rel="noopener">♥ Pre-save on Spotify — End of the year</a></p>
   </div>
 
   <!-- Make music (Dec 29, 2026 — Chris): the Music tab is for MAKING
@@ -278,159 +294,11 @@
        singles side by side with album art. NOT LIVE until Chris taps
        push. Single prices + final 18 tracklist + blooming cover +
        download ZIPs still needed (see pending-push-bundle-dec9.md). -->
-  <section id="buy-albums">
-    <div class="kicker">💿 A Steady Heart — albums &amp; songs</div>
-    <h2>Own the music — <span class="grad-text">buy direct, or on your platform.</span></h2>
-    <p style="color:var(--muted)">One album buy is about 1,550 streams. This is how independent music actually survives — no guilt, just math.</p>
-    <p style="color:var(--muted)"><b>Two ways to buy:</b> <b>Direct from Rare Candy Reserve</b> — checkout here (PayPal / Cash App), digital delivery by email after payment is confirmed (download-link setup being finished), and the money goes to Chris instead of a distributor cut. <b>Or on your platform</b> — iTunes / Apple Music, Spotify and the rest: checkout happens on Apple or whichever platform you pick, at their price.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:16px">
-      <div style="border:2px solid #7c4dff;border-radius:16px;padding:18px;background:linear-gradient(135deg,#120f24,#10101d);text-align:center">
-        <div aria-hidden="true" style="width:100%;max-width:280px;aspect-ratio:1;margin:0 auto;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(160deg,#2b1055,#7597de)">
-          <span style="font-size:64px;line-height:1">🌸</span>
-          <span style="font-weight:900;font-size:22px;color:#fff">blooming season</span>
-          <span style="color:#e8e4ff;font-size:13px">a steady heart · first album</span>
-        </div>
-        <h3 style="margin:12px 0 4px">blooming season — $10.00</h3>
-        <p style="margin:0 0 6px;color:var(--muted);font-size:14px">Whole album · digital delivery by email · streaming now everywhere</p>
-        <p style="margin:0 0 14px;font-size:14px">Growing through the damage — acoustic emo-pop / hopecore, every note by Chris.</p>
-        <p style="margin:0 0 10px"><a class="aml-btn" href="shop.html?item=album-blooming-season"><span class="aml-logo">🌸 Buy direct — $10.00</span><span class="aml-sub">Rare Candy Reserve checkout · download by email after payment is confirmed</span></a></p>
-        <p style="margin:0;font-size:14px"><a href="https://music.apple.com/us/artist/a-steady-heart/1870402975" target="_blank" rel="noopener">Buy on iTunes / Apple Music →</a> · <a href="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB" target="_blank" rel="noopener">Spotify →</a><br><span style="color:var(--muted);font-size:12px">Platform checkout happens on Apple / Spotify / the platform you pick.</span></p>
-      </div>
-      <div style="border:2px solid #ff5da2;border-radius:16px;padding:18px;background:linear-gradient(135deg,#1a0f1e,#10101d);text-align:center">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album cover" width="800" height="800" style="width:100%;max-width:280px;height:auto;border-radius:12px" loading="lazy">
-        <h3 style="margin:12px 0 4px">End of the year</h3>
-        <p style="margin:0 0 6px;color:var(--muted);font-size:14px">18 songs · Pre-save on Spotify · Out December 31, 2026</p>
-        <p style="margin:0 0 14px;font-size:14px">Written, sang and produced by Chris himself — a year of his life in songs.</p>
-        <p style="margin:0 0 10px"><a class="aml-btn" href="http://tiny.cc/asteadyheart" target="_blank" rel="noopener"><span class="aml-logo">♥ Pre-save on Spotify — free</span><span class="aml-sub">Auto-adds to your library on December 31, 2026</span></a></p>
-        <p style="margin:0;font-size:14px"><span style="color:var(--muted);font-size:12px">Direct download from Rare Candy Reserve opens when Chris sets the price. iTunes pre-sale is live now — find it on the A Steady Heart Apple Music page.</span></p>
-      </div>
-    </div>
-    <h3 style="margin:28px 0 4px">Singles — End of the year</h3>
-    <p style="color:var(--muted);font-size:14px">Buy a song individually on iTunes / Apple Music and other platforms that sell singles — checkout happens on Apple or the platform you pick. Direct single downloads from Rare Candy Reserve open when Chris sets single prices. Whole album is the best deal either way.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px">
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>1. Young and wise</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>2. Pleasing the teaser redux</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>3. Voice in my head Acoustic Session</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>4. I'll prove everything</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>5. Stay the night</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>6. I'll carry it all for you</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>7. Give what you can</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>8. Let's Travel</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>9. The day she came to be</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>10. Weapons untold</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>11. The Monster in disguise</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>12. Mr.Selfish and his ghosts</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>13. On top of it Feat. Chest Club</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>14. Guess how it ends</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>15. Stop running &amp; start loving</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>16. That shiz toxic</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>17. Instrumental to heartbreak</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>18. Sweet BBGURL</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>19. Dance of the dead</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-      <div style="border:1px solid #3a2a55;border-radius:12px;padding:10px;text-align:center;background:#10101d">
-        <img src="images/end-of-the-year-cover-web.svg" alt="End of the year album art" width="800" height="800" style="width:100%;height:auto;border-radius:8px" loading="lazy">
-        <p style="margin:8px 0 2px;font-size:14px"><b>20. Taking off the mask</b></p>
-        <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Single · End of the year</p>
-        <p style="margin:0;font-size:13px">Direct single — opens when Chris sets the price<br><select aria-label="Buy on platform" onchange="if(this.value)window.open(this.value,'_blank','noopener');this.selectedIndex=0" style="max-width:100%"><option value="">Buy on platform ▾</option><option value="https://music.apple.com/us/artist/a-steady-heart/1870402975">🍎 iTunes / Apple Music</option><option value="https://open.spotify.com/artist/5Yu8YngzEdVTot78vdFgnB">🟢 Spotify</option><option value="http://tiny.cc/asteadyheart">♥ Pre-save on Spotify</option><option value="https://allmylinks.com/ashmusic">🔗 All platforms</option></select></p>
-      </div>
-    </div>
-    <p style="margin-top:16px"><a class="btn" href="shop.html">🎵 A Steady Heart Music in the shop →</a></p>
-  </section>
+  <!-- (2026-12-21, Chris) Album + single sales section REMOVED — no music
+       sales or downloads on the site anymore. (Union repair, Dec 29 final
+       push: staging's older base still carried the sales section; main's
+       removal wins. Full section is in git history if ever needed.) -->
+
 
   <!-- Featured songs (Dec 29, 2026 — Chris): his picks from the
        A Steady Heart catalogue (the pool is the album list in the
@@ -461,9 +329,11 @@
 
   <section>
     <div id="live-video">
-      <div class="kicker">🎥 Live video — concerts, shows &amp; interviews</div>
-      <h2>Watch live — <span class="grad-text">a steady heart, on stage.</span></h2>
-      <p style="color:var(--muted)">Live streaming concerts, shows and interviews — at home, in the studio, wherever I am. Music or gaming, it all lands here. This stage is open for anyone to stream to, and streaming is coming to all Community profiles who opt in.</p>
+      <div class="lv-lights" aria-hidden="true"></div>
+      <div class="kicker">🎥 Featured Stream</div>
+      <h2>Featured <span class="grad-text">Stream</span></h2>
+      <p style="color:var(--muted)">Gameplay streams, reviews, live streams — it all goes here. And it's not just mine: members who stream get featured here too.</p>
+      <p style="color:var(--muted)">For now, the stage plays a 24/7 chill lo-fi stream video Chris picked — press play and hang out.</p>
       <div class="live-video-grid">
       <div class="live-video-frame" id="liveVideoFrame">
         <div class="live-video-inner">
@@ -531,6 +401,10 @@
         })();
         </script>
       </aside>
+      <div class="lv-watch-card">
+        <p><b>🎧 The Featured Stream plays in the stage at the top of the Lounge</b> — press play up there and hang out. There's just one player on this page now, so the stream stays smooth.</p>
+        <p style="margin-bottom:0"><a class="btn" href="https://www.youtube.com/watch?v=HqdA0-FKmVs" target="_blank" rel="noopener">▶ Watch on YouTube</a></p>
+      </div>
       </div>
       <details class="live-video-preview">
         <summary>Stream setup preview (Chris only — tests a link in your browser only)</summary>
@@ -670,7 +544,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=radioprobe1"></script>
+<script src="assets/js/site.js?v=dec29final1"></script>
 <script src="assets/js/vnr-radio.js"></script>
 <script>
 /* Live video — universal player (music page). Config lives in live-video.json
@@ -692,8 +566,6 @@
    Community's rules); members post under their Community chat name. */
 (function(){
   var stage=document.getElementById("liveVideoStage");
-  var badge=document.getElementById("liveVideoBadge");
-  var badgeText=document.getElementById("liveVideoBadgeText");
   var titleEl=document.getElementById("liveVideoTitle");
   var shareInput=document.getElementById("liveVideoShare");
   var shareNote=document.getElementById("liveVideoShareNote");
@@ -702,6 +574,11 @@
   var PAGE_URL="https://rarecandyreserve.org/music.html#live-video";
   var current={type:"off"};
   var preview=null;
+  /* (2026-12-23) Re-render guard: render() rebuilds the stage iframe from
+     scratch, so calling it on every 30s poll restarted the stream and made
+     it re-buffer forever. Remember the last rendered config (normalized
+     config + schedule) and skip the rebuild when nothing changed. */
+  var lastRenderedKey=null;
 
   function youTubeId(src){
     if(!src) return null;
@@ -771,8 +648,6 @@
     }
     stage.innerHTML="";
     var live=cfg&&cfg.type&&cfg.type!=="off";
-    badge.classList.toggle("on",!!live);
-    badgeText.textContent=live?"● LIVE":"OFFLINE";
     titleEl.textContent=(cfg&&cfg.title)||(live?"Live now":"No stream scheduled right now");
     shareInput.value=shareUrlFor(cfg||{type:"off"});
     shareNote.textContent=live?"Share this stream — it plays right here on the music page.":"Share the music page — the stream plays right here when it goes live.";
@@ -818,13 +693,17 @@
       .then(function(cfg){
         cfg = cfg || {type:"off"};
         current = normalize(cfg);
+        var key = JSON.stringify({cfg:current,schedule:(cfg&&cfg.schedule)||[]});
+        if(key===lastRenderedKey) return; /* unchanged — keep the stream playing */
+        lastRenderedKey = key;
         render(current);
         renderSchedule((cfg&&cfg.schedule)||[]);
       })
       .catch(function(){ /* keep whatever is showing */ });
   }
   fetchConfig();
-  setInterval(fetchConfig,30000);
+  /* (2026-12-23) Visibility pause: no config polls while the tab is hidden. */
+  setInterval(function(){ if(!document.hidden) fetchConfig(); },30000);
 
   var fsBtn=document.getElementById("liveVideoFsBtn");
   if(fsBtn&&frame){
@@ -867,7 +746,7 @@
     var host=document.getElementById("liveVideoScheduleList");
     if(!host) return;
     if(!events||!events.length){
-      host.innerHTML='<p class="lv-sched-empty">No shows scheduled yet — check back.</p>';
+      host.innerHTML='<p class="lv-sched-empty">Nothing scheduled right now — check back.</p>';
       return;
     }
     host.innerHTML=events.map(function(ev){
@@ -910,6 +789,7 @@
   var chatNewBtn=document.getElementById("liveVideoChatNew");
   var chatProfile=null;
   var chatFirstLoad=true;
+  var chatLastKey=null;
   function chatTime(iso){
     var d=new Date(iso||"");
     if(isNaN(d.getTime())) return "";
@@ -921,6 +801,14 @@
   }
   function drawChat(msgs){
     if(!chatLog) return;
+    /* (2026-12-23) Skip the rebuild when nothing changed: drawChat used to
+       wipe and re-create every message node on every 15s poll, even with
+       zero new messages — a full DOM rebuild competing with the stream.
+       Cheap key: count + last message's timestamp and body. */
+    var lastMsg=msgs.length?msgs[msgs.length-1]:null;
+    var chatKey=msgs.length+"|"+(lastMsg?((lastMsg.created_at||"")+"|"+(lastMsg.body||"")):"");
+    if(chatKey===chatLastKey) return;
+    chatLastKey=chatKey;
     var stick=chatFirstLoad||nearBottom();
     chatLog.innerHTML="";
     if(!msgs.length){
@@ -1007,7 +895,7 @@
           }
         }
         loadPresence();
-        if(chatProfile){ chatPresenceBeat(); setInterval(chatPresenceBeat,60000); }
+        if(chatProfile){ chatPresenceBeat(); setInterval(function(){ if(!document.hidden) chatPresenceBeat(); },60000); }
       })
       .catch(function(){
         if(chatWho) chatWho.innerHTML='Members only — <a href="community.html">sign up</a> to chat';
@@ -1081,8 +969,11 @@
   }
   loadChatProfile();
   loadChat();
-  setInterval(loadChat,15000);
-  setInterval(loadPresence,30000);
+  /* (2026-12-23) Visibility pauses: while the tab is hidden, skip the chat
+     and presence fetches entirely — they resume on the next tick once the
+     page is visible again. Chat sending/receiving is unchanged. */
+  setInterval(function(){ if(!document.hidden) loadChat(); },15000);
+  setInterval(function(){ if(!document.hidden) loadPresence(); },30000);
 })();
 </script>
 <script>

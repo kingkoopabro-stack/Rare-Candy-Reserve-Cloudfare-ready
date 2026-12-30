@@ -8956,7 +8956,7 @@ function renderListingForm(host, kind) {
       '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px">Digital content has no shipping — leave it 0. Physical and dropship listings need a shipping charge.</p>' +
       '<label>Handling time (for dropship — how long before it ships)</label>' +
       '<input name="handling_time" maxlength="120" placeholder="e.g. ships in 3–5 business days">' +
-      (kind === "sale" ? '<label><input type="checkbox" name="allows_offers" checked style="width:auto"> Allow offers — buyers can offer less, you accept / decline / counter</label>' : "") +
+      ((kind === "sale" || kind === "market") ? '<label><input type="checkbox" name="allows_offers" checked style="width:auto"> Allow offers — buyers can offer less, you accept / decline / counter</label>' : "") +
       (p && p.age_verified ? '<label><input type="checkbox" name="is_adult" style="width:auto"> 🔞 This is adult (18+) content — only age-verified members will see it</label>' : '<p style="color:var(--muted);font-size:13px">Adult content listings need age verification first — see Rules &amp; After Dark.</p>')) +
     (kind === "trade" ? '<label>What you’re looking for in return</label><input name="trade_wanted" maxlength="500" placeholder="Card(s) you want in return">' : "") +
     '<label>Description &amp; condition (a little formatting is allowed: bold, italic, lists, links)</label>' +
@@ -15770,7 +15770,7 @@ window.DWC = {
       listing_type: String(fd.get("listing_type") || "physical"),
       shipping_cents: Math.round(parseFloat(fd.get("shipping") || "0") * 100),
       is_adult: !!fd.get("is_adult"),
-      allows_offers: kind === "sale" ? !!fd.get("allows_offers") : false,
+      allows_offers: (kind === "sale" || kind === "market") ? !!fd.get("allows_offers") : false, // "market" IS the sale kind — the stale "sale"-only check forced offers off on every for-sale listing (fix, Dec 29, 2026)
       handling_time: String(fd.get("handling_time") || "").trim(),
       trade_wanted: String(fd.get("trade_wanted") || "").trim(),
       allow_comments: !!fd.get("allow_comments"),

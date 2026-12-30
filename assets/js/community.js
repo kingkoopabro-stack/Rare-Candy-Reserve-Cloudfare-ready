@@ -1460,9 +1460,15 @@ function renderAccount() {
       ((p.top_friend_ids && p.top_friend_ids.length) ? ' <span style="color:var(--muted);font-size:13px">🌟 Top Friends: ' + p.top_friend_ids.length + "/10 picked" + (function () { var _tf = parseThemeClient(p.profile_theme).topfriends_count || 8; return (_tf !== p.top_friend_ids.length) ? " · showing Top " + _tf : ""; })() + "</span>" : "") +
       (p.layout_preset ? ' <span style="color:var(--muted);font-size:13px">· 🎨 layout: ' + esc(storeLayoutName(p.layout_preset)) + "</span>" : "") + "</p>" +
       "</div>" +
-      '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.goSell()">🏷️ Post a listing</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
-      "</div>" + lucreWalletHTML() + "</section>" +
-      '<div class="dwc-hub-disk" hidden><div class="dwc-disk-host"></div></div>';
+      '<div class="dwc-hub-side">' +
+      // Dec 30, 2026 (Chris) — slim Repo storage BAR in the hub card's
+      // blank top-right area (the disk lives in the storage card / Repo
+      // page; the hub gets the bar). Filled by loadHubStorageBar() from
+      // the same real usage data; stays hidden if usage can't answer.
+      '<div class="dwc-hub-storage" hidden><div class="dwc-hub-storage-head"><span>💾 Repo storage</span><span class="dwc-hub-storage-pct"></span></div><div class="dwc-hub-storage-track"><i></i></div><div class="dwc-hub-storage-line"></div></div>' +
+      '<div class="dwc-hub-actions"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.goSell()">🏷️ Post a listing</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div></div>' +
+      "</div>" + lucreWalletHTML() + "</section>";
+    loadHubStorageBar();
     return;
   }
   if (!state.profile && !state.signupOpen) {
@@ -2996,6 +3002,90 @@ function lucreCheckinLabel() {
     return (c.streak > 0 ? "🔥 Streak: " + c.streak + "/7 — " : "") + "5 " + LUCRE_SYMBOL + " bonus on day 7 in a row";
   }
   return "✓ Checked in — come back tomorrow for +1 " + LUCRE_SYMBOL + (c.streak > 0 ? " · 🔥 Streak: " + c.streak + "/7" : "");
+}
+// Dec 30, 2026 (Chris) — check-in fanfare. Fires ONLY from
+// DWC.lucreCheckin's success path — never from a render or a page load —
+// and only when the server-confirmed state says the check-in landed
+// (can_check_in now false) and the balance actually moved. Daily tier:
+// a burst of brand-gradient confetti from the coin, the coin spinning
+// happy-fast with a bounce, the balance counting up, one cheerful line.
+// Day-7 tier (the server paid the streak bonus, data.bonus_paid): a
+// bigger burst, a "7-day streak!" banner, and the wallet briefly
+// flashes its gold royalty treatment. Done in ~2 s, never blocks the
+// page. prefers-reduced-motion: no flight, no spin-up — the line (and
+// banner) just fade in and the number is already final. No sound: the
+// site has no audio pattern to reuse, and autoplay would fight the
+// radio player anyway.
+function lucreCheckinFanfare(before, data) {
+  var w = document.getElementById("dwc-lucre-wallet");
+  if (!w || !data) return;
+  var c = state.lucre && state.lucre.checkin;
+  if (!c || c.can_check_in) return;
+  var after = typeof data.balance === "number" ? data.balance
+    : (state.lucre && typeof state.lucre.balance === "number" ? state.lucre.balance : null);
+  if (typeof after !== "number") return;
+  var big = !!data.bonus_paid;
+  if (before !== null && after <= before && !big) return;
+  var earned = before !== null ? after - before : (big ? 6 : 1);
+  var rm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var line = document.createElement("div");
+  line.className = "dwc-cheer-line";
+  line.setAttribute("role", "status");
+  line.textContent = big
+    ? "Checked in! +" + earned + " " + LUCRE_SYMBOL + " — 7 days in a row! 🔥"
+    : "Checked in! +" + earned + " " + LUCRE_SYMBOL + (c.streak > 1 ? " — day " + c.streak + " of your streak 🔥" : c.streak === 1 ? " — streak day 1, keep it rolling 🔥" : " — see you tomorrow.");
+  var checkinRow = w.querySelector(".dwc-lucre-checkin");
+  if (checkinRow && checkinRow.parentNode) checkinRow.parentNode.insertBefore(line, checkinRow.nextSibling);
+  if (big) {
+    var banner = document.createElement("div");
+    banner.className = "dwc-streak-banner";
+    banner.setAttribute("role", "status");
+    banner.textContent = "🔥 7-day streak! +5 " + LUCRE_SYMBOL + " bonus";
+    w.insertBefore(banner, w.firstChild);
+    w.classList.add("dwc-lucre-flash");
+    setTimeout(function () { w.classList.remove("dwc-lucre-flash"); if (banner.parentNode) banner.remove(); }, rm ? 4000 : 2600);
+  }
+  if (rm) return;
+  var scene = w.querySelector(".dwc-coin-scene");
+  if (scene) { scene.classList.add("dwc-coin-party"); setTimeout(function () { scene.classList.remove("dwc-coin-party"); }, big ? 2000 : 1400); }
+  var strong = w.querySelector(".dwc-lucre-balance strong");
+  if (strong && before !== null && after > before) {
+    var t0 = performance.now(), dur = 800;
+    var step = function (t) {
+      var k = Math.min(1, (t - t0) / dur);
+      strong.textContent = String(Math.round(before + (after - before) * k));
+      if (k < 1 && document.body.contains(strong)) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    var bar = w.querySelector(".dwc-lucre-progress i");
+    if (bar) {
+      bar.style.transition = "none";
+      bar.style.width = Math.min(100, Math.max(0, before / 10)) + "%";
+      void bar.offsetWidth;
+      bar.style.transition = "width .8s ease";
+      bar.style.width = Math.min(100, Math.max(0, after / 10)) + "%";
+    }
+  }
+  var holder = w.querySelector(".dwc-lucre-holder") || w;
+  var burst = document.createElement("div");
+  burst.className = "dwc-cheer";
+  burst.setAttribute("aria-hidden", "true");
+  var colors = ["#ff2d95", "#00e5ff", "#ffe600", "#8b3dff", "#3dffb0", "#ffd166"];
+  var n = big ? 30 : 14;
+  for (var i = 0; i < n; i++) {
+    var sp = document.createElement("span");
+    var ang = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+    var dist = (big ? 90 : 62) + Math.random() * (big ? 70 : 40);
+    sp.style.setProperty("--tx", Math.round(Math.cos(ang) * dist) + "px");
+    sp.style.setProperty("--ty", Math.round(Math.sin(ang) * dist - 26) + "px");
+    sp.style.setProperty("--rot", Math.round(Math.random() * 420 - 210) + "deg");
+    sp.style.background = colors[i % colors.length];
+    sp.style.animationDelay = (Math.random() * 0.12) + "s";
+    if (big) sp.style.animationDuration = (1.5 + Math.random() * 0.5) + "s";
+    burst.appendChild(sp);
+  }
+  holder.appendChild(burst);
+  setTimeout(function () { if (burst.parentNode) burst.remove(); }, big ? 2300 : 1800);
 }
 // The wallet + daily check-in on the member home page, right under the
 // profile row and next to the Edit Profile buttons. Small, centered,
@@ -8812,21 +8902,53 @@ async function loadStorageDisk(host, used, quota, fmtGB) {
 // pages. Reads /api/storage?action=usage; if the storage tables
 // aren't live yet the endpoint answers without a usage block and the
 // meter simply doesn't render (no fake numbers, ever).
+// Dec 30, 2026 — one usage fetch shared by the Street storage card and
+// the hub-card storage bar (60 s cache, so the hub's frequent re-renders
+// don't hammer the endpoint; a stale minute is fine for a meter).
+var _dwcUsageCache = { at: 0, promise: null };
+function dwcUsage() {
+  var now = Date.now();
+  if (_dwcUsageCache.promise && now - _dwcUsageCache.at < 60000) return _dwcUsageCache.promise;
+  var p = apiGet("/storage?action=usage&device_id=" + encodeURIComponent(deviceId()));
+  _dwcUsageCache = { at: now, promise: p };
+  return p;
+}
+// storage.js spreads usageFor() at the top level ({ok, seller, buyer,
+// total, ...}); tolerate a nested `usage` block too, exactly like repo.js
+// loadUsage() does, so either shape renders.
+function dwcUsageTotals(data) {
+  var u = data && data.ok ? (data.usage || (data.seller && data.total ? data : null)) : null;
+  if (!u || !u.seller || !u.buyer) return null;
+  var t = u.total || null;
+  return { u: u, used: t ? t.used_bytes : (u.seller.used_bytes + u.buyer.used_bytes), quota: t ? t.quota_bytes : 10 * 1024 * 1024 * 1024 };
+}
+function dwcFmtGB(b) { return b >= 1073741824 ? (Math.round(b / 107374182.4) / 10) + " GB" : b >= 1048576 ? Math.round(b / 1048576) + " MB" : b >= 1024 ? Math.round(b / 1024) + " KB" : b + " B"; }
+// Dec 30, 2026 (Chris) — slim storage BAR in the hub card's blank
+// top-right area: Repo usage as a bar (label + % + slim track + plain
+// line). Same real usage data as the disk; hidden only when the usage
+// call can't answer — never a fake bar.
+async function loadHubStorageBar() {
+  var box = document.querySelector(".dwc-hub-storage");
+  if (!box || !state.profile) return;
+  var tot = dwcUsageTotals(await dwcUsage());
+  if (!tot || !document.body.contains(box)) return;
+  var pct = tot.quota ? Math.min(100, Math.round((tot.used / tot.quota) * 1000) / 10) : 0;
+  box.querySelector(".dwc-hub-storage-pct").textContent = pct + "% used";
+  box.querySelector(".dwc-hub-storage-track i").style.width = pct + "%";
+  box.querySelector(".dwc-hub-storage-line").textContent = dwcFmtGB(tot.used) + " of " + dwcFmtGB(tot.quota) + " used";
+  box.hidden = false;
+}
 async function loadStorageMeter() {
   var host = document.getElementById("dwc-storage");
   if (!host || !state.profile) return;
-  var data = await apiGet("/storage?action=usage&device_id=" + encodeURIComponent(deviceId()));
-  // storage.js spreads usageFor() at the top level ({ok, seller, buyer,
-  // total, ...}); tolerate a nested `usage` block too, exactly like
-  // repo.js loadUsage() does, so either shape renders the meter.
-  var u = data && data.ok ? (data.usage || (data.seller && data.total ? data : null)) : null;
-  if (!u || !u.seller || !u.buyer) { host.innerHTML = ""; return; }
-  var t = u.total || null;
-  var used = t ? t.used_bytes : (u.seller.used_bytes + u.buyer.used_bytes);
-  var quota = t ? t.quota_bytes : 10 * 1024 * 1024 * 1024;
+  var tot = dwcUsageTotals(await dwcUsage());
+  if (!tot) { host.innerHTML = ""; return; }
+  var u = tot.u;
+  var used = tot.used;
+  var quota = tot.quota;
   var remaining = Math.max(0, quota - used);
   var pct = quota ? Math.min(100, Math.round((used / quota) * 1000) / 10) : 0;
-  var fmtGB = function (b) { return b >= 1073741824 ? (Math.round(b / 107374182.4) / 10) + " GB" : b >= 1048576 ? Math.round(b / 1048576) + " MB" : b >= 1024 ? Math.round(b / 1024) + " KB" : b + " B"; };
+  var fmtGB = dwcFmtGB;
   var seen = false;
   try { seen = localStorage.getItem("dwc-storage-notice-seen") === "1"; } catch (e) {}
   host.innerHTML =
@@ -8835,15 +8957,13 @@ async function loadStorageMeter() {
     '<div class="dwc-storage-bar"><div class="dwc-storage-fill" style="width:' + pct + '%"></div></div>' +
     '<p class="dwc-storage-note">' + fmtGB(used) + " used · selling packages " + fmtGB(u.seller.used_bytes) + " · kept purchases &amp; files " + fmtGB(u.buyer.used_bytes) + " — manage them in Create → your vault, or the My stuff app.</p>" +
     // Repo page (Dec 27, 2026): the one hub link into the members' file area.
-    '<p style="margin:8px 0 0"><a class="btn ghost small" href="repo.html">📁 Open my Repo</a></p></section>';
-  // (Dec 29, Chris) The disk itself sits directly under the hub box —
-  // one disk per view. The storage card keeps the bar + numbers.
-  var hubDisk = document.querySelector(".dwc-hub-disk");
-  if (hubDisk) {
-    loadStorageDisk(hubDisk, used, quota, fmtGB).then(function (drawn) {
-      if (drawn) hubDisk.hidden = false;
-    });
-  }
+    '<p style="margin:8px 0 0"><a class="btn ghost small" href="repo.html">📁 Open my Repo</a></p><div class="dwc-disk-host"></div></section>';
+  // (Dec 30, Chris) The disk lives in THIS storage card (and in the
+  // Repo page meter) — one disk per view. The hub card carries the slim
+  // storage bar instead (loadHubStorageBar). If the manifest can't
+  // answer yet, the disk host simply stays empty; the card's bar +
+  // numbers above are real either way.
+  loadStorageDisk(host, used, quota, fmtGB);
 }
 async function viewStreet(el) {
   el.innerHTML =
@@ -20762,11 +20882,13 @@ window.DWC = {
   },
   lucreCheckin: async function () {
     if (!state.profile) return;
+    var before = state.lucre && typeof state.lucre.balance === "number" ? state.lucre.balance : null;
     var data = await apiPost("/lucre", { device_id: deviceId(), action: "checkin" });
     if (!data) return;
     if (!data.ok) { setNotice(data.error || "Check-in didn't go through — try again."); return; }
     await loadLucre();
     setNotice(data.bonus_paid ? "Checked in! +1 " + LUCRE_SYMBOL + " — and a 5 " + LUCRE_SYMBOL + " streak bonus for 7 days in a row! 🔥" : "Checked in! +1 " + LUCRE_SYMBOL + " — see you tomorrow.");
+    lucreCheckinFanfare(before, data);
   },
   // Layout Store (v3.11) — filter, preview, apply, buy, revert.
   storeFilter: function (f) {

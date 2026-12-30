@@ -1370,6 +1370,27 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .dwc-blocks-below>.dwc-member-col-info{flex:0 0 260px}
 .dwc-blocks-below>.dwc-member-col-main{flex:1 1 0%}
 .dwc-blocks-below>.dwc-member-col-side{flex:0 0 300px}
+/* Two-column member page (Dec 30, 2026 — the Classic 2005
+   structure): identity rail on the left (head, Connect/actions,
+   About + Interests, docked links), social column on the right
+   (blocks/welcome, posts, Top Friends, comments, seller/radio).
+   The renderer assigns the same section markup to the two regions
+   by section identity (theme.layout_structure === "twocol"); these
+   rules only arrange the regions. On phone-width screens the
+   rail stacks above the column — identity first, then the social
+   column — with no horizontal scroll. The stack breakpoint is
+   720px (not the 960px the wider 3-column stack uses) so the
+   two-column shape still holds on small tablets and in the
+   760px-wide preset gallery renders. */
+.dwc-twocol{display:flex;gap:16px;align-items:flex-start;margin-top:16px}
+.dwc-twocol-rail{flex:0 0 300px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.dwc-twocol-main{flex:1 1 0%;min-width:0;display:flex;flex-direction:column;gap:16px}
+.dwc-twocol .dwc-mypage-head{margin-bottom:0}
+.dwc-twocol-rail .dwc-profile-row{flex-direction:column}
+@media (max-width: 720px) {
+  .dwc-twocol{flex-direction:column}
+  .dwc-twocol-rail,.dwc-twocol-main{flex:1 1 auto;width:100%}
+}
 /* The post feed scrolls in its own region — the page doesn't have to
    grow forever for a member with a hundred posts. */
 .dwc-member-feed-list{max-height:720px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}

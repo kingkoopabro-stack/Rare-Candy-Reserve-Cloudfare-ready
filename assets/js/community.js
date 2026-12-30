@@ -2807,7 +2807,7 @@ var LAYOUT_STORE = [
       { id: "", type: "text", x: 5, y: 5, w: 100, h: 0, text: "Welcome to my page. My latest posts are below — thanks for stopping by.", url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100, align: "left", bold: false, italic: false, underline: false, label: "", fx: "" },
       { id: "", type: "postlist", x: 5, y: 9, w: 100, h: 0, text: "", url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100, align: "left", bold: false, italic: false, underline: false, label: "", fx: "" }
     ],
-    theme: { vibe: "classic", bg_color: "#eef2f5", bg_image_url: "", text_color: "#1d2733", accent_color: "#3366cc", heading_color: "#3366cc", name_color: "#1d2733", font: "serif", name_font: "serif", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "none", blood_color: "", hide_sections: [], player_skin: "" },
+    theme: { vibe: "classic", bg_color: "#eef2f5", bg_image_url: "", text_color: "#1d2733", accent_color: "#3366cc", heading_color: "#3366cc", name_color: "#1d2733", font: "serif", name_font: "serif", glow: false, glow_color: "", outline_color: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "none", blood_color: "", hide_sections: [], player_skin: "", layout_structure: "twocol" },
     css: ".dwc-myprofile{--card:#ffffff;--line:#c9d4e0}" +
       ".dwc-myprofile .card{background:#ffffff;border:1px solid #c9d4e0;border-radius:8px;box-shadow:0 2px 8px rgba(30,50,80,.08)}" +
       ".dwc-myprofile h2,.dwc-myprofile h3{color:#3366cc}" +
@@ -5214,6 +5214,7 @@ function profileFormHTML(p) {
     '<input id="dwc-publish-desc" maxlength="120" placeholder="One line about it (optional)" style="margin-top:6px">' +
     '<p style="margin:8px 0 0"><button type="button" class="btn small" onclick="DWC.publishLayout()">📣 Publish as a layout</button> <span style="color:var(--muted);font-size:13px"><strong>⚠️ Publishes this box’s CSS with the look in this form right now — including changes you haven’t saved yet.</strong> You can take it down from the store later.</span></p></div>' +
     '<input type="hidden" name="layout_preset" value="' + v("layout_preset") + '">' +
+    '<input type="hidden" name="theme_layout_structure" value="' + esc(th.layout_structure || "") + '">' +
     "<p class=\"dwc-limits\">Limits, plain and simple: <strong>CSS only</strong> — no &lt;script&gt;, no @import, no external stylesheets or fonts. Images inside url() must be https://. position:fixed is treated as absolute so a layout can't cover the site. An old MySpace layout's CSS works as far as plain CSS goes — anything that needs scripts or outside files won't. Your layout targets the hooks <code>.dwc-myprofile</code>, <code>.card</code>, <code>h2/h3</code>, <code>a</code>, <code>.dwc-avatar</code>, <code>.btn</code>, <code>.dwc-topfriend</code>.</p>" +
     '<label>Your button code (CSS) — changes your page’s buttons only</label>' +
     '<textarea name="theme_button_css" rows="4" maxlength="4000" placeholder="e.g. .dwc-myprofile .btn{background:url(https://example.com/my.gif);background-size:cover;box-shadow:0 0 16px #ff2d95;}">' + esc(th.button_css || "") + "</textarea>" +
@@ -6580,7 +6581,7 @@ function parseThemeClient(stored) {
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch (e) { return empty; }
   if (!obj || typeof obj !== "object") return empty;
   var hex = function (v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()) ? String(v).trim() : ""; };
-  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), heading_color: hex(obj.heading_color), name_color: hex(obj.name_color), avatar_ring: ["rainbow", "solid", "none"].indexOf(String(obj.avatar_ring || "")) >= 0 ? String(obj.avatar_ring) : "", avatar_ring_color: hex(obj.avatar_ring_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
+  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), heading_color: hex(obj.heading_color), name_color: hex(obj.name_color), avatar_ring: ["rainbow", "solid", "none"].indexOf(String(obj.avatar_ring || "")) >= 0 ? String(obj.avatar_ring) : "", avatar_ring_color: hex(obj.avatar_ring_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", layout_structure: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
   var img = String(obj.bg_image_url || "").trim().slice(0, 500);
   out.bg_image_url = /^https:\/\//i.test(img) ? img : "";
   var gif = String(obj.bg_gif_url || "").trim().slice(0, 500);
@@ -6888,6 +6889,9 @@ function parseThemeClient(stored) {
   // opens it in preference to puck.
   out.puck_draft = parsePuckData(obj.puck_draft);
   out.page_layout = (String(obj.page_layout || "") === "flow") ? "flow" : "";
+  // Page structure (Dec 30, 2026) — "" = single-column stack,
+  // "twocol" = the Classic 2005 two-column page. Mirrors _lib.js.
+  out.layout_structure = (String(obj.layout_structure || "") === "twocol") ? "twocol" : "";
   // §8.3: overlays supersede the standard button block unless the member
   // explicitly ticked "Show the buttons" (stored true, not the default).
   if (out.overlay_items.length && obj.buttons_show !== true) out.buttons_show = false;
@@ -12623,14 +12627,50 @@ function renderMemberPage(el, m, opts) {
       '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div>' +
       stackHTML + "</div>"
     : stackHTML);
+  // Two-column structure (Dec 30, 2026 — Classic 2005): the SAME
+  // section strings, assigned to two regions by section identity —
+  // LEFT identity rail (the head, Connect/actions, About + Interests,
+  // docked links) and RIGHT social column (blocks/welcome, posts,
+  // Top Friends, comments, then seller/radio in the member's own
+  // section order, with listings + seller rating/reviews riding
+  // after What I sell exactly as in the stack). Nothing is
+  // re-rendered or forked: the pieces above are reused verbatim, so
+  // hide_sections, the blocks dedup rules and the async mounts
+  // (feed list, comments, listings, rating/reviews, profile menu)
+  // behave exactly as in the stack. The custom page and the
+  // side-header layout keep their own arrangements and never enter
+  // this branch. The head moves into the rail, so the outer
+  // assembly below must not print it a second time (headSeg).
+  var twoCol = mth.layout_structure === "twocol" && !hasCustomPage && !headerSide;
+  var headSeg = headerSide
+    ? '<div class="dwc-side-header-layout dwc-side-header-' + headerSide + '">' + (picOnTop ? headTop + bannerOnly : bannerOnly + headCard) + "</div>" + tickerPart + gifTop
+    : (picOnTop ? headTop + topBanner + gifTop : topBanner + gifTop + headCard);
+  if (twoCol) {
+    headSeg = topBanner + gifTop;
+    var railHTML = (picOnTop ? headTop : headCard) + actionsStack + (infoParts.blocks.about || "") + dockedLinksStack;
+    var mainTail = "";
+    infoParts.order.forEach(function (k) {
+      if (k === "about") return;
+      mainTail += infoParts.blocks[k] || "";
+      if (k === "seller") mainTail += listingsSection + sellerMounts;
+    });
+    if (infoParts.order.indexOf("seller") === -1) mainTail += listingsSection + sellerMounts;
+    mainTail += infoMenuMount;
+    var mainHTML = emptyState + (hasBlocksCanvas
+      ? '<div class="dwc-blocks-wrap">' + blocksCanvas +
+        '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div>' +
+        feedStack + sideStack + mainTail + "</div>"
+      : feedStack + sideStack + mainTail);
+    colsHTML = '<div class="dwc-twocol" id="dwc-member-cols">' +
+      '<div class="dwc-twocol-rail">' + railHTML + "</div>" +
+      '<div class="dwc-twocol-main">' + mainHTML + "</div></div>";
+  }
   el.innerHTML =
     '<div class="dwc-myprofile dwc-onebox dwc-format-' + fmt + (isWebsite ? " dwc-website" : "") + btnSizeCls + '">' +
     previewBanner +
     (hasCustomPage
       ? '<div class="dwc-custom-page">' + sanitizeCustomPageHtml(mth.custom_page_html) + "</div>" + ownerBar + profileActionsHTML(m, true, mth, true) + listingsSection + websiteBack
-      : overlayLayer + (headerSide
-          ? '<div class="dwc-side-header-layout dwc-side-header-' + headerSide + '">' + (picOnTop ? headTop + bannerOnly : bannerOnly + headCard) + "</div>" + tickerPart + gifTop
-          : (picOnTop ? headTop + topBanner + gifTop : topBanner + gifTop + headCard)) +
+      : overlayLayer + headSeg +
         (headerLinks && mth.header_links_pos !== "bottom" ? headerLinks : "") + revealBtns + ownerBar +
         '<div id="dwc-photo-upload-host"></div>' +
         colsHTML +
@@ -15684,6 +15724,11 @@ window.DWC = {
       if (PIC_FRAMES.some(function (f) { return f.id === picFrame; })) theme.pic_frame = picFrame;
       theme.avatar_fit = String(fd.get("theme_avatar_fit") || "") === "cover" ? "cover" : "";
       theme.avatar_shape = String(fd.get("theme_avatar_shape") || "") === "square" ? "square" : "";
+      // Page structure (Dec 30, 2026) — "" = the single-column stack,
+      // "twocol" = the Classic 2005 two-column page. The hidden input
+      // is written by applyPresetThemeToForm from the staged look, so
+      // the structure the member previewed is the one that saves.
+      if (String(fd.get("theme_layout_structure") || "") === "twocol") theme.layout_structure = "twocol";
       var bloodCol = hexOk(fd.get("theme_blood_color"));
       if (bloodCol) theme.blood_color = bloodCol;
       var gbMode = String(fd.get("theme_gb_mode") || "");
@@ -17528,6 +17573,13 @@ window.DWC = {
     // brings its sound with it — look + sound as one. Presets that
     // don't name one leave the member's pick alone.
     if (th.soundscape !== undefined) setVal("theme_soundscape", th.soundscape);
+    // Page structure (Dec 30, 2026) — the structure follows the look,
+    // always: a look that defines one (Classic 2005 → "twocol")
+    // applies it, and every other look resets the hidden input to
+    // the single-column stack, so a structure can never stick after
+    // the member moves on to another look. Written unconditionally
+    // (unlike the fields above) because "" IS the reset.
+    setVal("theme_layout_structure", th.layout_structure === "twocol" ? "twocol" : "");
     if (th.player_skin !== undefined) setVal("theme_player_skin", th.player_skin);
     if (th.player_image_url !== undefined) setVal("theme_player_image", th.player_image_url);
     if (th.spotify_url !== undefined) setVal("theme_spotify_url", th.spotify_url);
@@ -19986,6 +20038,7 @@ window.DWC = {
     th.glow_color = th.glow ? (hexOk(get("theme_glow_color")) || "#00e5ff") : "";
     th.outline_color = th.glow ? (hexOk(get("theme_outline_color")) || "#000000") : "";
     // Member page layout (v3.20) — same fields saveProfile reads.
+    th.layout_structure = (get("theme_layout_structure") === "twocol") ? "twocol" : "";
     var tfCount2 = parseInt(String(get("theme_topfriends_count") || ""), 10);
     th.topfriends_count = [3, 4, 5, 8, 10].indexOf(tfCount2) >= 0 ? tfCount2 : 8;
     th.topfriends_side = (get("theme_topfriends_side") === "left") ? "left" : "";

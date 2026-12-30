@@ -52,5 +52,19 @@ check("cleanTheme keeps a heading/ring-only theme", typeof lookOnly === "string"
 const ringOnly = cleanTheme({ avatar_ring: "none" });
 check("cleanTheme keeps a ring-only theme", typeof ringOnly === "string" && ringOnly.includes('"avatar_ring":"none"'), String(ringOnly).slice(0, 60));
 
+// Page structure (Dec 30, 2026): theme.layout_structure picks the
+// member-page skeleton — "" = single-column stack, "twocol" = the
+// Classic 2005 two-column page. It rides the layout preset, so it
+// must survive parseTheme/cleanTheme like every other look field or
+// a saved two-column page would silently revert on the next save.
+check("parseTheme keeps layout_structure twocol", parseTheme(JSON.stringify({ layout_structure: "twocol" })).layout_structure === "twocol");
+check("parseTheme defaults layout_structure to stack", parseTheme("{}").layout_structure === "");
+check("parseTheme drops a bogus layout_structure", parseTheme(JSON.stringify({ layout_structure: "threecol" })).layout_structure === "", "threecol → ''");
+const structOnly = cleanTheme({ layout_structure: "twocol" });
+check("cleanTheme keeps a structure-only theme", typeof structOnly === "string" && structOnly.includes('"layout_structure":"twocol"'), String(structOnly).slice(0, 60));
+const structRoundTrip = parseTheme(cleanTheme({ layout_structure: "twocol", bg_color: "#112233" }));
+check("layout_structure round-trips clean → parse", structRoundTrip.layout_structure === "twocol" && structRoundTrip.bg_color === "#112233");
+check("layout_structure flips back to stack", parseTheme(cleanTheme({ layout_structure: "" })).layout_structure === "");
+
 console.log(fails ? fails + " CHECK(S) FAILED" : "ALL LIB CHECKS PASSED");
 process.exit(fails ? 1 : 0);

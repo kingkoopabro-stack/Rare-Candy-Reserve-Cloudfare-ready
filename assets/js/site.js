@@ -834,12 +834,16 @@ const VENDOR = [
   ["🗄","Booth shelving inserts","Riser inserts sized to existing shelves for slabs, raw cards or minis."],
   ["🔧","Replacement parts","If you have a discontinued or broken piece, send a picture and measurements and we'll see if it can be modeled."],
 ];
+/* Custom print pricing (Chris, Dec 29, 2026): flat PLA+ rates by
+   filament weight ONLY. The old size-first / material-second table
+   (Size × PLA Basic / PLA+ / PETG) is removed. PETG carries no price
+   here until Chris sets one. Over 100g uses his placeholder line. */
 const PRICE_TABLE =
-  '<table><tr><th>Size</th><th>Approx. filament</th><th>PLA Basic</th><th>PLA+</th><th>PETG</th></tr>'+
-  '<tr><td><b>Small</b> — charms / small minis</td><td>≤ 15g</td><td>$8</td><td>$10</td><td>$12</td></tr>'+
-  '<tr><td><b>Medium</b> — 2–4in / display pieces</td><td>15–60g</td><td>$18</td><td>$22</td><td>$26</td></tr>'+
-  '<tr><td><b>Large</b> — 4–7in / terrain / vases</td><td>60–150g</td><td>$35</td><td>$42</td><td>$50</td></tr>'+
-  '<tr><td><b>XL</b> — 7in+ / statues / large props</td><td>150g+</td><td>from $65</td><td>from $75</td><td>from $90</td></tr></table>';
+  '<table style="margin:0 auto;text-align:center"><tr><th>Filament weight</th><th>PLA+ price</th></tr>'+
+  '<tr><td><b>50 grams and under</b></td><td>$20</td></tr>'+
+  '<tr><td><b>Up to 70 grams</b></td><td>$35</td></tr>'+
+  '<tr><td><b>Up to 100 grams</b></td><td>$40</td></tr></table>'+
+  '<p style="text-align:center;color:var(--muted);margin-top:10px">Over 100 grams? Ask for a quote.</p>';
 const money = n => "$" + n.toFixed(2);
 const PLACEHOLDER_IMG = "images/placeholder.svg";
 
@@ -1971,6 +1975,7 @@ function renderPageSections(){
   set("servicesGrid", SERVICES.map(s => `<div class="card"><div style="font-size:28px">${s[0]}</div><h3>${s[1]}</h3><p>${s[2]}</p></div>`).join(""));
   set("pricingTableHome", PRICE_TABLE);
   set("pricingTableServices", PRICE_TABLE);
+  set("pricingTablePrints", PRICE_TABLE);
   // Shop grids go through renderShopGrids() so the search / category /
   // price filter can re-render them without touching the rest of the page.
   renderShopGrids();
@@ -2416,18 +2421,20 @@ function hideDetail(e){
   history.replaceState(null, "", "shop.html");
 }
 
-/* ---------- estimator (live-site tiers) ---------- */
-const BASE = {small:{pla:8,"pla+":10,petg:12}, medium:{pla:18,"pla+":22,petg:26}, large:{pla:35,"pla+":42,petg:50}, xl:{pla:65,"pla+":75,petg:90}};
+/* ---------- estimator (PLA+ flat weight tiers — Chris, Dec 29, 2026) ----------
+   Filament weight in grams is the ONLY input: 50g and under $20 ·
+   up to 70g $35 · up to 100g $40 · over 100g is quote-only. No size
+   tier, no material select, no color or rush factors — the old BASE
+   size×material matrix is removed, not just hidden. */
 function estimate(){
-  const sizeEl = document.getElementById("estSize"); if(!sizeEl) return;
-  const size = sizeEl.value, mat = document.getElementById("estMat").value;
-  const colors = parseInt(document.getElementById("estColors").value,10);
-  const rush = document.getElementById("estRush").checked;
-  if(!BASE[size] || BASE[size][mat] == null) return;
-  let price = BASE[size][mat] + (colors-1)*3;
-  if(rush) price *= 1.25;
-  const out = document.getElementById("estOut");
-  if(out) out.textContent = money(price) + (size === "xl" ? " (from)" : "");
+  const gEl = document.getElementById("estGrams"); if(!gEl) return;
+  const out = document.getElementById("estOut"); if(!out) return;
+  const g = parseFloat(gEl.value);
+  if(!(g > 0)){ out.textContent = "—"; return; }
+  if(g <= 50) out.textContent = money(20);
+  else if(g <= 70) out.textContent = money(35);
+  else if(g <= 100) out.textContent = money(40);
+  else out.textContent = "Ask for a quote";
 }
 
 /* ---------- Chart Prices (2026-12-01) ----------

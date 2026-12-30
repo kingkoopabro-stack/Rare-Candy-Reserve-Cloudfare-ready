@@ -124,23 +124,19 @@
 
   <section>
     <div class="kicker">Custom print pricing</div>
-    <h2>Priced by size first, <span class="grad-text">material second.</span></h2>
-    <p style="color:var(--muted)">General starting prices from the supplied shop files. Exact custom work gets quoted from the reference pictures and requirements.</p>
+    <h2>Simple pricing — <span class="grad-text">by weight, in PLA+.</span></h2>
+    <p style="color:var(--muted)">Flat PLA+ rates by filament weight — the weight of the print sets the price, nothing else.</p>
     <div id="pricingTableServices"></div>
-    <p style="color:var(--muted);font-size:14px"><b>+$3</b> per extra color beyond the first · <b>+25%</b> 48-hour rush · <b>PETG</b> for outdoor / high-handling pieces · <b>PLA+</b> tougher everyday upgrade</p>
   </section>
 
   <section>
     <div class="kicker">Quick estimator</div>
     <h2>Ballpark your print.</h2>
-    <p style="color:var(--muted)">Use the same general starting tiers before sending the real project for a quote.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end">
-      <div><label>Size tier</label><select id="estSize" onchange="estimate()"><option value="small">Small — charms / small minis (≤15g)</option><option value="medium">Medium — 2–4in / display pieces (15–60g)</option><option value="large">Large — 4–7in / terrain / vases (60–150g)</option><option value="xl">XL — 7in+ / statues / large props (150g+)</option></select></div>
-      <div><label>Material</label><select id="estMat" onchange="estimate()"><option value="pla">PLA Basic</option><option value="pla+">PLA+</option><option value="petg">PETG</option></select></div>
-      <div><label>Colors</label><select id="estColors" onchange="estimate()"><option value="1">1 color</option><option value="2">2 colors</option><option value="3">3 colors</option><option value="4">4 colors</option></select></div>
-      <div><label><input type="checkbox" id="estRush" style="width:auto" onchange="estimate()"> 48-hour rush (+25%)</label></div>
+    <p style="color:var(--muted);text-align:center">Type in the filament weight of your print — PLA+ pricing is by weight only.</p>
+    <div style="max-width:320px;margin:0 auto">
+      <div><label>Filament weight (grams)</label><input id="estGrams" type="number" min="1" step="1" value="50" oninput="estimate()"></div>
     </div>
-    <p style="font-size:26px;font-weight:900;margin-top:16px">Estimated starting price: <span class="grad-text" id="estOut">$8.00</span></p>
+    <p style="font-size:26px;font-weight:900;margin-top:16px;text-align:center">Estimated price: <span class="grad-text" id="estOut">$20.00</span></p>
   </section>
 
   <section>
@@ -211,7 +207,7 @@
     <p style="text-align:center;margin:18px 0 0"><a href="contact.html" data-page="contact">Contact</a></p>
 </footer>
 
-<script src="assets/js/site.js?v=cleanup1"></script>
+<script src="assets/js/site.js?v=dec29pricing"></script>
 <script src="assets/js/facebook-ally.js?v=vicinova1"></script>
 <script src="assets/js/instagram-ally.js?v=vicinova1"></script>
 </body>

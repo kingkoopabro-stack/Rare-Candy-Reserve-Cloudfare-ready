@@ -8606,7 +8606,12 @@ var DWC_DISK_CATS = [
   { id: "html", label: "HTML", color: "#ff9f1c" },
   { id: "docs", label: "Documents", color: "#3dffb0" },
   { id: "archives", label: "Archives", color: "#ffd166" },
-  { id: "other", label: "Other", color: "#9aa7bd" }
+  { id: "other", label: "Other", color: "#9aa7bd" },
+  // Not a file type: the counted-but-unitemised remainder (seller
+  // packages + kept copies the manifest never lists file by file).
+  // dwcDiskCatOf never returns it; dwcDiskBreakdown fills it from
+  // usage minus itemised bytes. Same row in repo.js — keep in sync.
+  { id: "packages", label: "Packages", color: "#e0aaff" }
 ];
 function dwcDiskCatOf(f) {
   var mime = String((f && f.mime_type) || "").toLowerCase();
@@ -8621,7 +8626,7 @@ function dwcDiskCatOf(f) {
   if (mime.indexOf("text/") === 0 || /^(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|md|txt|json|xml|rtf|odt|ods|odp)$/.test(ext) || /(pdf|msword|officedocument|xml|json|csv)/.test(mime)) return "docs";
   return "other";
 }
-function dwcDiskBreakdown(entries) {
+function dwcDiskBreakdown(entries, usedBytes) {
   var byId = {};
   DWC_DISK_CATS.forEach(function (c) { byId[c.id] = { id: c.id, label: c.label, color: c.color, bytes: 0 }; });
   var total = 0;
@@ -8631,6 +8636,16 @@ function dwcDiskBreakdown(entries) {
     byId[dwcDiskCatOf(f)].bytes += b;
     total += b;
   });
+  // Counted-but-unitemised bytes (Dec 30, 2026): usage — the
+  // accounting of record — also counts seller packages (staged and
+  // listed creator_packages) and kept copies that the manifest never
+  // lists file by file. When usage exceeds the itemised total, the
+  // exact difference rides as its own segment, labelled Packages, so
+  // the disk renders for package sellers too and every segment still
+  // sums to the real used total. Nothing is invented: the remainder
+  // is one server number minus the other.
+  var remainder = Math.max(0, Math.floor(Number(usedBytes) || 0) - total);
+  if (remainder > 0 && byId.packages) { byId.packages.bytes = remainder; total += remainder; }
   var cats = DWC_DISK_CATS.map(function (c) { return byId[c.id]; }).filter(function (c) { return c.bytes > 0; });
   cats.sort(function (a, b) { return b.bytes - a.bytes; });
   if (total > 0 && cats.length) {
@@ -8641,7 +8656,7 @@ function dwcDiskBreakdown(entries) {
       .forEach(function (r) { if (left > 0) { floors[r.i] += 1; left -= 1; } });
     cats.forEach(function (c, i) { c.pct = floors[i]; });
   }
-  return { cats: cats, total: total };
+  return { cats: cats, total: total, remainder: remainder };
 }
 // The disk row: spinning platter (the chart itself) + legend with the
 // numbers. Platter segments rotate with the platter; the hubcap and
@@ -8675,21 +8690,22 @@ function dwcDiskHTML(bd, usedBytes, quotaBytes, fmtFn) {
       '<p class="dwc-disk-usedline">' + fmtFn(usedBytes) + " of " + fmtFn(quotaBytes) + " used</p>" +
     "</div>" +
     (legend ? '<ul class="dwc-disk-legend">' + legend + "</ul>" : "") +
-  "</div>";
+  "</div>" +
+  (bd.remainder ? '<p class="dwc-disk-note">Packages are counted in your total, but not broken down file by file.</p>' : "");
 }
 
-// Fills the hub card's disk slot from the member's file list. Only
-// draws when the breakdown is real: files itemised, or a truly empty
-// account (clean disk). If usage counts bytes the manifest doesn't
-// itemise (e.g. seller packages), the chart is skipped rather than
-// showing a breakdown the data can't support.
+// Fills the hub card's disk slot from the member's file list. Draws
+// whenever the data is real: files itemised by type, any counted-but-
+// unitemised bytes (seller packages, kept copies) as the honest
+// Packages remainder segment, or a truly empty account (clean disk).
+// Only skips when there is nothing to draw from at all (no manifest).
 async function loadStorageDisk(host, used, quota, fmtGB) {
   var slot = host.querySelector(".dwc-disk-host");
   if (!slot) return false;
   var man = null;
   try { man = await apiGet("/storage?action=download-all-manifest&scope=all&device_id=" + encodeURIComponent(deviceId())); } catch (e) {}
   if (!man || !man.ok || !document.body.contains(slot)) return false;
-  var bd = dwcDiskBreakdown(man.entries || []);
+  var bd = dwcDiskBreakdown(man.entries || [], used);
   if (!bd.cats.length && used > 0) return false;
   slot.innerHTML = dwcDiskHTML(bd, used, quota, fmtGB);
   return true;

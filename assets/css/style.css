@@ -2172,7 +2172,7 @@ span.dwc-cassette-tape{cursor:default}
    is first in the flow, so it stays at the top of the first column.
    Each section keeps itself whole (break-inside:avoid) and never
    splits across columns. Stacks to one column on phones. */
-.dwc-edit-cols{columns:2;column-gap:18px;column-fill:balance}
+.dwc-edit-cols{columns:1;column-gap:0}
 .dwc-edit-cols > .dwc-edit-sec,.dwc-edit-cols > .dwc-edit-cat{break-inside:avoid}
 @media (max-width:640px){.dwc-edit-cols{columns:1}}
 /* Accordion categories: the section header is the whole affordance —
@@ -3380,3 +3380,63 @@ body[data-page="community"] header.site .aml-btn .aml-sub{font-size:8.5px}
   .dwc-lucre-flash{animation:none;box-shadow:0 0 0 2px #ffe98a;border-radius:14px}
 }
 @media (max-width:640px){.dwc-hub-storage{width:204px}}
+
+/* ============================================================
+   Editor modes (Dec 30, 2026) — Simple / Advanced editor,
+   preset gallery, page drawer, Top Friends lettering fix.
+   ============================================================ */
+/* Simple mode: advanced groups leave the flow entirely. Their
+   fields stay in the form (display:none does not drop them from
+   FormData), so a Simple-mode save carries every advanced value
+   through untouched. */
+#dwc-profile-form.dwc-editor-simple .dwc-adv-only{display:none!important}
+/* Mode bar — two big labelled buttons, impossible to miss. */
+.dwc-modebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dwc-modebtn{flex:1 1 240px;padding:14px 16px;font-size:16.5px;font-weight:800;line-height:1.3;border-radius:12px;border:2px solid var(--line);background:var(--panel2,var(--panel));color:var(--text);cursor:pointer;min-height:56px}
+.dwc-modebtn.on{border-color:var(--accent);background:linear-gradient(90deg,rgba(255,45,149,.22),rgba(0,229,255,.18));box-shadow:0 0 12px rgba(0,229,255,.35)}
+.dwc-modebar-note{flex:1 1 100%;margin:2px 0 0;color:var(--muted);font-size:13px}
+/* Big labelled action buttons (gallery, drawer). */
+.dwc-bigbtn{display:inline-block;width:100%;padding:13px 16px;font-size:15.5px;font-weight:800;line-height:1.3;border-radius:12px;border:2px solid var(--accent);background:linear-gradient(90deg,rgba(255,45,149,.25),rgba(0,229,255,.2));color:var(--text);cursor:pointer;min-height:52px}
+.dwc-bigbtn:hover{box-shadow:0 0 12px rgba(255,45,149,.45)}
+/* Preset gallery — cards carry REAL screenshots of the page. */
+.dwc-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.dwc-gallery-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel2,var(--panel));display:flex;flex-direction:column}
+.dwc-gallery-shot{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top center;background:linear-gradient(135deg,#2b0057,#12002e)}
+.dwc-gallery-meta{display:flex;flex-direction:column;gap:5px;padding:10px 12px 12px}
+.dwc-gallery-meta strong{font-size:16px}
+.dwc-gallery-meta span{color:var(--muted);font-size:12.5px;line-height:1.35}
+.dwc-gallery-meta .dwc-bigbtn{margin-top:6px}
+/* The page drawer. */
+.dwc-pd-add{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.dwc-pd-add label{font-weight:700;font-size:13.5px}
+.dwc-pd-note{margin:0;color:var(--muted);font-size:13px;min-height:16px}
+.dwc-pd-empty{color:var(--muted);font-size:13.5px;margin:8px 0}
+.dwc-pd-row{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;background:var(--panel2,var(--panel))}
+.dwc-pd-row.dwc-pd-dragging{opacity:.55;z-index:5;position:relative}
+.dwc-pd-handle{flex:0 0 auto;font-size:20px;line-height:1;padding:10px 8px;cursor:grab;touch-action:none;color:var(--muted);user-select:none;-webkit-user-select:none}
+.dwc-pd-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+.dwc-pd-kind{font-weight:800;font-size:14.5px}
+.dwc-pd-main label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.dwc-pd-main input,.dwc-pd-main textarea{width:100%}
+.dwc-pd-thumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.dwc-pd-btns{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+.dwc-pd-btns button{padding:9px 12px;font-size:13.5px;font-weight:700;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;min-height:40px;white-space:nowrap}
+.dwc-pd-btns button:disabled{opacity:.4;cursor:default}
+.dwc-pd-btns .dwc-pd-remove{border-color:#ff5c7a;color:#ff8fa3}
+@media (max-width:640px){.dwc-pd-row{flex-wrap:wrap}.dwc-pd-btns{flex-direction:row;flex-wrap:wrap}.dwc-pd-btns button{flex:1 1 auto}}
+/* Top Friends lettering (Dec 30, 2026) — Chris's screenshot:
+   picker rows were squeezed into fixed 150px columns shared
+   with the up/down buttons, so names broke mid-word and stacked
+   letter by letter. Wider columns + normal word-break rules:
+   names wrap at spaces or not at all. */
+#dwc-topfriends-picker .dwc-checkgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));justify-content:stretch}
+#dwc-topfriends-picker .dwc-tfrow label{overflow-wrap:normal;word-break:normal;min-width:0;white-space:nowrap}
+#dwc-topfriends-picker .dwc-tfrow .btn{padding:4px 9px}
+/* Member page Top Friends: names wrap whole at spaces inside a
+   tile that can grow, instead of being crushed into 84-110px. */
+.dwc-topfriend{flex:1 1 104px;width:auto;max-width:176px}
+.dwc-topfriends-box .dwc-topfriend{flex:1 1 92px;width:auto;max-width:150px}
+.dwc-topfriend span:last-child{white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.25;text-overflow:clip;overflow:visible}
+/* The category jump bar is an Advanced navigation aid — Simple
+   mode stays to the essentials, so it leaves with the rest. */
+#dwc-profile-form.dwc-editor-simple .dwc-catbar{display:none}

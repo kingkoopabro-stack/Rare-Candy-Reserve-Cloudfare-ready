@@ -316,7 +316,11 @@ export async function onRequestPost({ env, request }) {
     "store:band-stand", "store:portfolio", "store:neojapan-rain",
     "store:neojapan-night", "store:brass-knuckles", "store:too-much",
     "store:cat-faces", "store:burton", "store:christmas-cozy",
-    "store:christmas-lights"];
+    "store:christmas-lights",
+    "store:gallery-neon-skyline", "store:gallery-midnight-typewriter", "store:gallery-candy-shop-pop",
+    "store:gallery-golden-shrine", "store:gallery-arcade-insert-coin", "store:gallery-classic-2005",
+    "store:gallery-rainy-dusk", "store:gallery-night-garden", "store:gallery-cafe-window",
+    "store:gallery-canon-strings"];
   const v2Sets = [];
   const v2Vals = [];
   if (Array.isArray(a.top_friends)) {

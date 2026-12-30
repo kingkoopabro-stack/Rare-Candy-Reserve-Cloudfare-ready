@@ -24,7 +24,11 @@ export const MENU_MAX_CENTS = 1000000; // $10,000
 export const MENU_MAX_SLOTS = 4;
 export const PACKAGE_MAX_BYTES = 1073741824; // 1 GB per package
 export const VAULT_MAX_BYTES = 10737418240; // 10 GB per creator vault
-export const MY_STUFF_QUOTA_BYTES = 5368709120; // 5 GB per buyer
+export const MY_STUFF_QUOTA_BYTES = 10737418240; // Dec 25, 2026 — was 5 GB; every member now gets one free 10 GB pool (see storage.js).
+// (Dec 27, 2026, Repo build: restored the dropped `export const` —
+// without it this module throws at load and storage.js, which imports
+// MY_STUFF_QUOTA_BYTES by name, cannot link at all. One-token fix,
+// flagged in the repo-page BUILD.md.)
 export const R2_MULTIPART_MIN_BYTES = 5242880; // 5 MB — R2/S3 minimum per part except the last
 export const R2_PART_MAX_BYTES = 33554432; // 32 MB per JSON chunk — keeps one request well under the Functions body limit
 export const ADULT_AREA_MSG = "The 18+ area is for age-verified members only — verify your age with a photo ID (Rules & After Dark). A typed birthday alone is never enough.";

@@ -11,7 +11,6 @@
 .hre-preset .hre-preset-sub{display:block;font-size:11px;color:#fff;opacity:.95;letter-spacing:.4px;margin-top:1px}
 .hre-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0}
 .hre select{padding:10px 14px;border-radius:10px;font-size:16px;max-width:100%}
-.hre-dd{display:block;margin:16px auto;padding:18px 42px;font-size:24px;font-weight:900;border:0;border-radius:999px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#ff2d95,#ff9a00,#00e5ff,#7c4dff);background-size:200% 100%;box-shadow:0 8px 28px rgba(255,45,149,.45);animation:hreShift 4s linear infinite}
 @keyframes hreShift{to{background-position:200% 0}}
 .hre-btn{padding:12px 22px;border-radius:999px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:inherit}
 .hre-note{font-size:13px;opacity:.8;text-align:center}
@@ -28,7 +27,6 @@
 .hre-censored{filter:blur(18px);pointer-events:none;user-select:none}
 .hre-inbox{max-width:640px;margin:0 auto;text-align:left}
 .hre-msg{border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:12px;margin:10px 0}
-@media(max-width:640px){.hre-dd{font-size:20px;padding:16px 26px;width:100%}}
 /* hre2: inbox, locked media, badges, swatch */
 .hre-bg-swatch{display:inline-block;width:44px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.4);vertical-align:middle}
 .hre-small{padding:7px 14px;font-size:14px}
@@ -68,7 +66,6 @@
   .hre-presets{grid-template-columns:1fr 1fr;gap:8px}
   .hre-preset{min-height:72px;padding:10px 8px}
   .hre-preset b{font-size:15px}
-  .hre-dd{font-size:18px;padding:14px 20px;width:100%}
   .hre-btn{padding:10px 14px;font-size:15px}
   .hre-editor-main{flex-direction:column}
   .hre-editor .hre-canvas{margin:8px 8px 64px}
@@ -88,7 +85,6 @@
   .hre-preset{min-height:64px;padding:8px 4px}
   .hre-preset b{font-size:13px;line-height:1.3}
   .hre-preset span{font-size:11px;line-height:1.3}
-  .hre-dd{width:auto;max-width:100%;min-height:48px;padding:12px 24px;font-size:17px}
   .hre-row{justify-content:center}
   .hre-btn{min-height:44px;padding:9px 14px}
   .hre-topbar{justify-content:center}
@@ -195,8 +191,7 @@
 .hre-mini-item{font-size:8.5px;line-height:1.3;padding:5px 6px;border-radius:9px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.45);max-width:100%;overflow-wrap:anywhere}
 .hre-mini-bar{font-size:9px;font-weight:900;line-height:1.2;padding:5px 8px;border-radius:10px 3px 10px 3px;color:#fff;background:linear-gradient(115deg,rgba(255,45,149,.75),rgba(11,11,20,.92) 55%,rgba(0,229,255,.65));border:1.5px solid rgba(255,255,255,.65);box-shadow:0 3px 10px rgba(0,0,0,.45);max-width:100%}
 .hre-fx-candy .hre-block-body{border-radius:14px 4px 14px 4px;background:linear-gradient(115deg,rgba(255,45,149,.7),rgba(11,11,20,.92) 55%,rgba(0,229,255,.6));border:2px solid rgba(255,255,255,.55)}
-.hre-dd,.hre-btn,.hre-tabs button,.hre-add-toggle{border-radius:14px 4px 14px 4px;background:linear-gradient(115deg,rgba(255,45,149,.55),rgba(11,11,20,.94) 45%,rgba(0,229,255,.45));border:2px solid rgba(255,255,255,.5);color:#fff;box-shadow:0 3px 0 rgba(255,45,149,.55),0 8px 20px rgba(0,0,0,.45);animation:none}
-.hre-dd{font-size:20px;padding:13px 30px}
+.hre-btn,.hre-tabs button,.hre-add-toggle{border-radius:14px 4px 14px 4px;background:linear-gradient(115deg,rgba(255,45,149,.55),rgba(11,11,20,.94) 45%,rgba(0,229,255,.45));border:2px solid rgba(255,255,255,.5);color:#fff;box-shadow:0 3px 0 rgba(255,45,149,.55),0 8px 20px rgba(0,0,0,.45);animation:none}
 .hre-preset{overflow:hidden}
 @media(max-width:760px){
  .hre-presets{grid-template-columns:repeat(3,1fr);gap:8px}
@@ -205,7 +200,6 @@
  .hre-mini-chip,.hre-mini-item{font-size:7.5px}
  .hre-mini-bar{font-size:8px;padding:4px 5px}
  .hre-preset b{font-size:12px}.hre-preset span{font-size:10px;line-height:1.25}
- .hre-dd{font-size:17px;padding:12px 22px;width:auto}
 }
 /* Dec17b: rail minis readable on TV, canvas not stretched wall-to-wall */
 .hre-mini .hre-mini-title{font-size:15px}
@@ -223,12 +217,12 @@
 
 /* Dec 22 door-size fix (Chris: "there is still a giant 'edit my page'
    banner"): the dashboard door was built from .hre (the gradient
-   banner panel: 20px padding, border, radius, 18px margins) + .hre-dd
-   (the giant rainbow CTA: 20px weight-900 type, 13px 30px padding,
+   banner panel: 20px padding, border, radius, 18px margins) + the
+   drag-and-drop class (the giant rainbow CTA: 20px weight-900 type, 13px 30px padding,
    gradient, shadow) and rendered 168px tall on desktop / 190px on
    phones. The door now has its own compact classes — a plain text
    link and one small note line. No panel, no gradient, no hero
-   padding. The .hre / .hre-dd editor styles are untouched. */
+   padding. The .hre editor styles are untouched. */
 .hre-door{margin:4px 0 10px;padding:2px 4px;text-align:center;background:none;border:0;border-radius:0;box-shadow:none}
 .hre-door-link{display:inline-block;padding:2px 6px;font-size:16px;font-weight:700;line-height:1.25;color:var(--cyan,#8ef1ff);background:none;border:0;box-shadow:none;animation:none;cursor:pointer}
 .hre-door-note{margin:2px 0 0;font-size:12.5px;line-height:1.35;opacity:.8;text-align:center}

@@ -49,7 +49,17 @@ export async function onRequestPost({ env, request }) {
   // Cart orders carry custom={"id":qty,...}; single buys carry
   // item_number + quantity.
   let items = {};
-  try { items = JSON.parse(p.get("custom") || "{}") || {}; } catch { items = {}; }
+  try {
+    const parsed = JSON.parse(p.get("custom") || "{}") || {};
+    // The cart form sends the nested shape {items:{id:qty}, vars,
+    // coupon, note} (see site.js renderCart); single-item buys send a
+    // flat {id:qty} map. Read the items map out of whichever shape
+    // arrived. (Bug fix, Dec 25, 2026: the flat-only parse treated the
+    // key "items" as a listing id holding an object, so cart orders
+    // would never have decremented stock once IPN is switched on.)
+    items = (parsed && typeof parsed === "object" && parsed.items && typeof parsed.items === "object")
+      ? parsed.items : parsed;
+  } catch { items = {}; }
   if (!Object.keys(items).length) {
     const id = String(p.get("item_number") || "").toLowerCase();
     if (ID_RE.test(id)) items[id] = parseInt(p.get("quantity") || "1", 10) || 1;
@@ -62,6 +72,30 @@ export async function onRequestPost({ env, request }) {
   // env ALBUM_DOWNLOAD_SECRET + ZIP in R2 albums/<id>.zip (see
   // album-download.js). Cash App stays manual-confirm.
   const payer = String(p.get("payer_email") || "").trim();
+  // Order alert (Dec 29, 2026): email Chris on every accepted payment
+  // so a sale is never missed. Wrapped so a mail failure can never
+  // break the IPN response — PayPal must still get its 200 "ok".
+  try {
+    const lines = [];
+    for (let i = 1; ; i++) {
+      const nm = p.get("item_name" + i);
+      if (!nm) break;
+      lines.push("- " + nm + " × " + (p.get("quantity" + i) || "1"));
+    }
+    if (!lines.length && p.get("item_name")) {
+      lines.push("- " + p.get("item_name") + " × " + (p.get("quantity") || "1"));
+    }
+    if (!lines.length) {
+      for (const [id, qty] of Object.entries(items)) lines.push("- " + id + " × " + qty);
+    }
+    if (!lines.length) lines.push("- (item details in the PayPal receipt)");
+    const gross = p.get("mc_gross") || "";
+    await sendMail(env, {
+      to: "kingkoopabro@gmail.com",
+      subject: "New RCR order — $" + gross,
+      text: "A PayPal order just completed on Rare Candy Reserve.\n\nItems:\n" + lines.join("\n") + "\n\nGross: $" + gross + "\nPayer: " + (payer || "(unknown)") + "\nTransaction: " + txn + "\n",
+    });
+  } catch { /* order alert is best-effort only */ }
   if (payer && env.ALBUM_DOWNLOAD_SECRET) {
     for (const id of Object.keys(items)) {
       if (/^(album|single)-/.test(id)) {

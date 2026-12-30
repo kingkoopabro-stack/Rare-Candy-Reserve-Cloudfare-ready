@@ -11,8 +11,8 @@ import {
   createNotification, cleanWebsiteShow, RELATIONSHIP_IDS, ZODIAC_IDS,
   recordActivityDay, grantUnlocks, parseTheme, isFreeFrame, unlockForFrame,
   isFreeDivider, unlockForDivider,
-  badgeListFor, cleanDisplayBadges, adultCreatorIds, awardLucre, LUCRE_AWARDS,
-  deliverOutbound, isOperator, recordAuditLog, topFriendCards,
+  badgeListFor, cleanDisplayBadges, adultCreatorIds, awardLucre, LUCRE_AWARDS, lucreOwned, LUCRE_STORE_PRICES,
+  deliverOutbound, isOperator, recordAuditLog, topFriendCards, snapshotProfileLook,
 } from "./_lib.js";
 
 // Top Friends, resolved server-side (2026-12-18, structural fix) —
@@ -333,8 +333,31 @@ export async function onRequestPost({ env, request }) {
   // layout "user:<id>" (validated as a real published layout below).
   // Anything else is ignored, never stored.
   if (typeof a.layout_preset === "string" && (LAYOUT_PRESETS.includes(a.layout_preset) || /^user:\d+$/.test(a.layout_preset))) {
-    v2Sets.push("layout_preset = ?");
-    v2Vals.push(a.layout_preset);
+    // Ownership + existence guards (Dec 29, 2026 security fix):
+    // a PRICED Layout Store preset ("store:*" with a Lucre price)
+    // may only be set by a member who actually owns it — before
+    // this, any member could store a priced preset id directly
+    // through Edit Profile and get the paid look free (the store's
+    // own apply goes through this same POST, but only AFTER the
+    // /lucre purchase records ownership). And a "user:<id>" preset
+    // must point at a real published layout, as the comment above
+    // always claimed but never checked. A blocked preset is simply
+    // not stored; the rest of the save proceeds.
+    let presetBlocked = false;
+    if (a.layout_preset.startsWith("store:") && LUCRE_STORE_PRICES[a.layout_preset]) {
+      let owned = [];
+      try { owned = await lucreOwned(db, existing ? existing.id : 0); } catch { owned = []; }
+      if (!owned.includes(a.layout_preset)) presetBlocked = true;
+    } else if (a.layout_preset.startsWith("user:")) {
+      const lid = Number(a.layout_preset.slice(5));
+      let lay = null;
+      try { lay = await db.prepare("SELECT id FROM user_layouts WHERE id = ? AND is_live = 1 LIMIT 1").bind(lid).first(); } catch { lay = null; }
+      if (!lay) presetBlocked = true;
+    }
+    if (!presetBlocked) {
+      v2Sets.push("layout_preset = ?");
+      v2Vals.push(a.layout_preset);
+    }
   }
   // Creator/Seller area (v3) — "What I sell" / "What I'm after". Same
   // graceful pattern as v2: if the v3 migration hasn't run yet, the
@@ -530,6 +553,31 @@ export async function onRequestPost({ env, request }) {
         incoming.music_file_approved = !!currentTheme.music_file_approved;
         themeIn = incoming;
       }
+      // Page-type lock preservation (Dec 29, 2026): page_type and
+      // page_type_set_at are server-owned, exactly like
+      // music_file_approved above. The Edit Profile form builds its
+      // theme fresh and never carries either field, so an ordinary
+      // save used to store them as "" / 0 — the type still displayed
+      // ("" reads as Social) but the cooldown stamp, and with it the
+      // "locked until" state, was wiped, and the next save could
+      // change type freely. A forged theme could also plant a fake
+      // stamp. The stored values always win here; the ONLY writer
+      // is the cooldown-checked top-level page_type block below,
+      // which runs after this and overwrites both fields on a
+      // legitimate change (first pick, or a pick once the cooldown
+      // has expired).
+      const storedType = parseTheme(existing.profile_theme);
+      incoming.page_type = storedType.page_type || "";
+      incoming.page_type_set_at = storedType.page_type_set_at || 0;
+      // Divider unlocks preservation (Dec 29, 2026 security fix):
+      // divider_unlocks records which Lucre-bought divider designs
+      // the member owns. Edit Profile's cleanTheme path re-derives
+      // SOME unlocks from the picked divider, but a hand-built save
+      // could submit any unlock list outright. Server-owned like
+      // the fields above: the stored list always wins on an ordinary
+      // save; unlocks only change through the Lucre purchase path.
+      incoming.divider_unlocks = Array.isArray(storedType.divider_unlocks) ? storedType.divider_unlocks : [];
+      themeIn = incoming;
     }
     // Page type (Dec 20, 2026 — Chris): picked at signup ("What type
     // of page do you want to build?") and changeable only once every
@@ -730,6 +778,12 @@ export async function onRequestPost({ env, request }) {
     if (!operatorEdit && a.terms_agreed && !existing.terms_agreed_at) { sets.push("terms_agreed_at = ?"); vals.push(now); }
     if (avatarKey !== undefined) { sets.push("avatar_blob_key = ?"); vals.push(avatarKey); }
     vals.push(existing.id);
+    // Rollback (Dec 26, 2026) — when this save changes any look/layout
+    // field, snapshot the CURRENT saved look first so the member gets
+    // an "Undo last save". Best-effort: snapshotProfileLook returns
+    // false (never throws) when the history migration hasn't run.
+    const touchesLook = sets.some((s) => s.startsWith("profile_theme = ?") || s.startsWith("layout_css = ?") || s.startsWith("layout_preset = ?") || s.startsWith("profile_buttons = ?"));
+    if (touchesLook) await snapshotProfileLook(db, existing, "auto", "");
     // Surgical retry (2026-11-25, replaces the old tier-drop cascade):
     // a migration column that doesn't exist yet ("no such column: X")
     // drops ONLY that column's SET entries, then retries — one missing

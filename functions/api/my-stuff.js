@@ -2,9 +2,9 @@
 // downloads (the server side of the "My stuff" phone app).
 //
 // { purchases: { content_sales: [...], orders: [...] }, kept: [...],
-//   quota_bytes: 5 GB, used_bytes }. The library itself is
+//   quota_bytes: 10 GB, used_bytes }. The library itself is
 // references, not copies — owning 50 packages uses no room; only
-// what the buyer actually keeps stored counts against the 5 GB.
+// what the buyer actually keeps stored counts against the 10 GB.
 // Buying is never blocked by the quota (the purchase + CS# record
 // always land); only keeping a stored copy is. Delete frees room;
 // the receipt / CS# record persists, so re-download stays possible

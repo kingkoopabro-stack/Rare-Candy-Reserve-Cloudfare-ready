@@ -357,19 +357,27 @@ function audioSectionHTML(m, th, opts) {
   if (th && (th.hide_sections || []).indexOf("radio") >= 0) return "";
   var pick = (th && th.soundscape) || ((m && m.show_vnr_player) ? "radio" : "");
   if (pick === "radio") {
-    // Steady Wave idle state (2026-12-05, ad-readiness #7) — this <audio>
-    // used to ship with the stream URL as its src and native controls, so
-    // before anyone tapped play (and whenever the station is off air) some
-    // browsers labelled the dead controls "Unable to play media." Now the
-    // audio has NO src and NO controls until play is tapped: playVNR()
-    // sets the src, reveals the controls, and only a real load failure
-    // after that shows a plain-words off-air line in the status below.
-    return '<section class="card dwc-vnrcard"><h3 style="margin-top:0">📻 Steady Wave</h3><p style="color:var(--muted);font-size:13px;margin-top:0">Live from the station — tap play (browsers won’t start sound on their own until you tap something).</p>' +
-      '<div class="dwc-vnr-player"><span class="dwc-vnr-label">🎙️ Steady Wave · LIVE</span>' +
+    // Steady Wave (Dec 29, 2026, profile fix) — truthful states, like
+    // the Music tab's radio block. The old card claimed "· LIVE" next
+    // to a big Play button while the stream was off air, and the
+    // first-gesture autoplay arm then wired the dead stream into
+    // native controls ("0:00 / 0:00 · Unable to play media."). Now
+    // the card renders OFF AIR by default — logo, OFF AIR badge, and
+    // the station sample player (the same loop the Music page
+    // plays). DWC.checkVNRLive() probes the stream after render;
+    // only a stream that actually answers flips the badge to LIVE
+    // and reveals the live player. No dead audio element ever shows.
+    return '<section class="card dwc-vnrcard" id="dwc-vnr-card"><h3 style="margin-top:0">📻 Steady Wave</h3>' +
+      '<img class="dwc-vnr-logo" src="images/steady-wave-radio-logo.png" alt="Steady Wave radio logo">' +
+      '<p style="margin:0 0 6px"><span class="dwc-vnr-badge" id="dwc-vnr-badge">⚫ OFF AIR</span></p>' +
+      '<p class="dwc-vnr-status" id="dwc-vnr-status" style="margin:0 0 8px;font-size:13px;color:var(--muted)">Steady Wave is off air right now — check back soon.</p>' +
+      '<div class="dwc-vnr-live" id="dwc-vnr-live" hidden><div class="dwc-vnr-player">' +
       '<button type="button" class="btn" onclick="DWC.playVNR()">▶ Play Steady Wave</button> ' +
       '<audio id="dwc-vnr-audio" preload="none" data-src="' + VNR_STREAM_URL + '" hidden>Your browser can’t play the stream here — open it in a new tab: ' + VNR_STREAM_URL + "</audio></div>" +
-      '<p class="dwc-vnr-status" id="dwc-vnr-status" style="margin:8px 0 0;font-size:13px;color:var(--muted)">Not playing yet — tap “Play Steady Wave” to try the live stream.</p>' +
-      '<p style="margin:8px 0 0;font-size:13px"><a href="' + VNR_STREAM_URL + '" target="_blank" rel="noopener">Open the stream in a new tab ↗</a></p></section>';
+      '<p style="margin:8px 0 0;font-size:13px"><a href="' + VNR_STREAM_URL + '" target="_blank" rel="noopener">Open the stream in a new tab ↗</a></p></div>' +
+      '<p style="margin:10px 0 4px;font-size:13px;color:var(--muted)">Station sample — the Steady Wave loop, same as the Music page:</p>' +
+      '<audio class="dwc-vnr-sample" controls preload="none" src="audio/vnr-station-loop.mp3">Your browser can’t play the sample here.</audio>' +
+      '<p style="margin:8px 0 0;font-size:13px"><a href="music.html#radio">Steady Wave on the Music page →</a></p></section>';
   }
   var sc = soundscapeById(pick);
   if (!sc) {
@@ -493,6 +501,7 @@ var state = {
   composerOpen: false, // composer starts collapsed — a one-line prompt
   searchPosts: null, // cached posts for header search (lazy-loaded)
   searchMembers: null, // cached members for header search (lazy-loaded)
+  composeMembers: null, composeAt: 0, // Inbox compose type-ahead cache (Dec 29, 2026)
   editingProfile: false,
   signupOpen: false,
   showFullSignin: false, // guest on a member page asked for the full sign-in form (else they get the slim prompt)
@@ -1317,6 +1326,15 @@ function render() {
     if (item[0] === "members" && state.profile && !isTeamProfile(state.profile)) label = "👥 My Friends";
     if (item[0] === "orders") label = "📦 Orders & receipts";
     if (item[0] === "reports" && state.stats && state.stats.open_reports > 0) label = "🚩 Reports (" + state.stats.open_reports + ")";
+    // Dec 29, 2026 (Chris) — Inbox gets a distinguished pill: the word
+    // INBOX over a big envelope, so it reads at a glance instead of
+    // blending into the pill row. Same inbox route as every other pill.
+    if (item[0] === "inbox") {
+      var un = (state.inbox || []).reduce(function (a, c) { return a + (c.unread || 0); }, 0);
+      return '<button type="button" class="dwc-pill dwc-pill-inbox' + (active === "inbox" ? " active" : "") + '" onclick="DWC.go(\'inbox\')" aria-label="Inbox">' +
+        '<span class="dwc-inbox-label">INBOX' + (un ? " (" + un + ")" : "") + "</span>" +
+        '<span class="dwc-inbox-icon" aria-hidden="true">✉️</span></button>';
+    }
     return '<button type="button" class="dwc-pill' + (active === item[0] ? " active" : "") + (item[0] === "find" ? " dwc-pill-find" : "") + '" onclick="DWC.go(\'' + item[0] + '\')">' + esc(label) + "</button>";
   };
   var moreItems = gatedNav.filter(function (item) {
@@ -1325,18 +1343,31 @@ function render() {
   html += '<div class="dwc-big-nav" role="navigation" aria-label="Main sections">' +
     '<button type="button" class="btn' + (active === "street" ? " active" : "") + '" onclick="DWC.go(\'street\')">🏠 Feed</button>' +
     (state.profile ? '<button type="button" class="btn' + (active === "member" ? " active" : "") + '" onclick="DWC.go(\'member/me\')">👤 My page</button>' : "") +
-    '<button type="button" class="btn' + (active === "market" ? " active" : "") + '" onclick="DWC.go(\'market\')">🛍️ Shop / Flea Market</button>' +
+    '<button type="button" class="btn' + (active === "market" ? " active" : "") + '" onclick="DWC.go(\'market\')">🛍️ Flea Market</button>' +
     "</div>";
-  html += '<nav class="dwc-pills" aria-label="More sections"><span class="dwc-more-label">More:</span>' + moreItems.map(pillFor).join("") + "</nav>";
+  // Dec 29, 2026 (Chris) — Nerd Hub (nerd.html: game news + member
+  // projects) gets a real nav spot immediately BEFORE Inbox. It is a
+  // standalone page, so this is a plain link wearing the pill style,
+  // not a DWC route.
+  var nerdPill = '<a class="dwc-pill dwc-pill-nerd" href="nerd.html">🎮 Nerd Hub</a>';
+  html += '<nav class="dwc-pills dwc-pills-more" aria-label="More sections"><span class="dwc-more-label">More:</span>' + nerdPill + moreItems.map(pillFor).join("") + "</nav>";
   var adultItem = gatedNav.filter(function (item) { return item[0] === "adult"; })[0];
   if (adultItem) html += '<nav class="dwc-pills dwc-pills-adult" aria-label="18+ sections">' + pillFor(adultItem) + "</nav>";
   html += '<div id="dwc-view"></div>';
   html += '<div id="dwc-ephwins"></div>';
+  // Dec 29, 2026 (Chris) — shell-level IM host, twin of #dwc-ephwins:
+  // IM windows can now open on ANY view (member pages, listings), not
+  // just inside the Inbox / Live Chat views. Those two views render
+  // their own #dwc-imwins inside #dwc-view, which comes first in the
+  // document, so getElementById keeps finding the view-local host
+  // there and behaviour on those views is unchanged.
+  html += '<div id="dwc-imwins"></div>';
   app.innerHTML = html;
   renderAccount();
   renderView();
   renderNotice();
   renderEphWin();
+  syncIMShells();
   // Dec 5 fix #14 — "Edit profile" from another member's page asked
   // to open the editor on MY page: the navigation above has rendered
   // it now, so open the editor here (not over their page).
@@ -1358,6 +1389,33 @@ function ensureMemberRouteCSS() {
   document.head.appendChild(st);
 }
 
+// Settings-by-category dropdown (Dec 25, 2026) — builds a select from
+// the Edit Profile form's own category accordions and wires it to
+// open exactly one at a time. Runs after every form render; if the
+// bar is already there it just refreshes the options.
+function enhanceEditCategories(root) {
+  var form = root ? root.querySelector("#dwc-profile-form") : null;
+  if (!form) return;
+  var cats = Array.prototype.slice.call(form.querySelectorAll("details.dwc-edit-cat"));
+  if (!cats.length) return;
+  var bar = form.querySelector(".dwc-catbar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "dwc-catbar";
+    bar.innerHTML = '<label for="dwc-cat-select">⚙️ Jump to a settings category</label>' +
+      '<select id="dwc-cat-select" onchange="DWC.pickEditCategory(this)"></select>' +
+      '<p class="dwc-catbar-hint">Pick a category — only that one opens, so the form stays short. Everything still saves with the one Save button, whichever category you are in.</p>';
+    form.insertBefore(bar, form.firstChild);
+  }
+  var sel = bar.querySelector("#dwc-cat-select");
+  var current = sel.value;
+  sel.innerHTML = cats.map(function (d, i) {
+    var sm = d.querySelector("summary");
+    var label = sm ? String(sm.textContent || "").trim() : ("Category " + (i + 1));
+    return '<option value="' + i + '">' + esc(label) + "</option>";
+  }).join("");
+  if (current && cats[Number(current)]) sel.value = current;
+}
 function renderAccount() {
   var el = $("dwc-account");
   if (!el) return;
@@ -1383,7 +1441,7 @@ function renderAccount() {
         '<section class="card dwc-profile-card" style="padding:8px 12px"><div class="dwc-profile-row" style="align-items:center">' +
         (sp.avatar_url ? '<a href="#/member/' + sp.id + '"><img class="dwc-avatar" src="' + esc(sp.avatar_url) + '" alt="" style="width:40px;height:40px"></a>' : '<a href="#/member/' + sp.id + '">' + rcrAvatarHTML() + '</a>') +
         '<div><strong style="margin:0">You’re on the street as @' + esc(sp.username) + '</strong></div>' +
-        '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
+        '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.goSell()">🏷️ Post a listing</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
         "</div></section>";
       return;
     }
@@ -1398,12 +1456,13 @@ function renderAccount() {
       (p.payout_ready
         ? '<p style="margin:4px 0 0;color:var(--green)">✓ Payout ready — your bank is linked, you can list in the Flea Market and Auction House.</p>'
         : '<p style="margin:4px 0 0">Link your bank in the Payouts tab whenever you’re ready to sell — buying and posting never need it.</p>') +
-      '<p style="margin:8px 0 0"><button type="button" class="btn ghost small" onclick="DWC.go(\'member/' + p.id + '\')">View my page →</button>' +
+      '<p style="margin:8px 0 0">' +
       ((p.top_friend_ids && p.top_friend_ids.length) ? ' <span style="color:var(--muted);font-size:13px">🌟 Top Friends: ' + p.top_friend_ids.length + "/10 picked" + (function () { var _tf = parseThemeClient(p.profile_theme).topfriends_count || 8; return (_tf !== p.top_friend_ids.length) ? " · showing Top " + _tf : ""; })() + "</span>" : "") +
       (p.layout_preset ? ' <span style="color:var(--muted);font-size:13px">· 🎨 layout: ' + esc(storeLayoutName(p.layout_preset)) + "</span>" : "") + "</p>" +
       "</div>" +
-      '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
-      "</div>" + lucreWalletHTML() + "</section>";
+      '<div style="margin-left:auto"><button type="button" class="btn ghost small" onclick="DWC.editMyProfile()">Edit profile</button> <button type="button" class="btn ghost small" onclick="DWC.goSell()">🏷️ Post a listing</button> <button type="button" class="btn ghost small" onclick="DWC.signOut()">Sign out</button></div>' +
+      "</div>" + lucreWalletHTML() + "</section>" +
+      '<div class="dwc-hub-disk" hidden><div class="dwc-disk-host"></div></div>';
     return;
   }
   if (!state.profile && !state.signupOpen) {
@@ -1468,8 +1527,10 @@ function renderAccount() {
   if (state.editingProfile) { _tfPromise = loadTopFriendPicker(); _menuPromise = loadMenuEditor(); }
   initLayoutEditor();
   fitLayoutMinis();
+  enhanceEditCategories(el);
   if (state.editingProfile) {
     DWC.snapshotProfileForm();
+    DWC.loadLookHistory();
     [_tfPromise, _menuPromise].forEach(function (p) {
       Promise.resolve(p).catch(function () {}).then(function () { DWC.mergeProfileFormSnapshot(); });
     });
@@ -2848,14 +2909,37 @@ function lucreWalletHTML() {
   var balance = l ? l.balance : null;
   var c = l && l.checkin;
   var can = !!(c && c.can_check_in);
-  return '<div id="dwc-lucre-wallet" class="dwc-lucre-wallet">' +
-    '<div class="dwc-lucre-top"><span class="dwc-lucre-balance">' + LUCRE_SYMBOL + ' <strong>' + (balance === null ? (l && l.failed ? "—" : "…") : balance) + '</strong> Lucre</span>' +
-    (l && l.failed ? ' <button type="button" class="dwc-linklike" onclick="DWC.retryLucre()">Couldn’t load — tap to retry</button>' : "") +
+  // Dec 29 (Chris) — spinning Lucre holder in the hub card, under the
+  // avatar, bottom-left of the purple box. Same state.lucre balance
+  // the plain text line always showed (GET /lucre via loadLucre) —
+  // the coin accompanies the number, never replaces it. Royalty at
+  // 1,000+: the wallet carries .dwc-lucre-royalty and style.css
+  // frames the hub avatar gold + crests the name off it via :has()
+  // (no profile-side royalty treatment exists — hub card only).
+  var royalty = typeof balance === "number" && balance >= 1000;
+  var pct = typeof balance === "number" ? Math.min(100, Math.max(0, balance / 10)) : 0;
+  var goal = royalty
+    ? "👑 Royalty — 1,000+ Lucre saved"
+    : (typeof balance === "number"
+      ? balance + " of 1,000 to royalty 👑"
+      : "Save 1,000 Lucre for the royalty frame + crest 👑");
+  return '<div id="dwc-lucre-wallet" class="dwc-lucre-wallet' + (royalty ? " dwc-lucre-royalty" : "") + '">' +
+    '<div class="dwc-lucre-main">' +
+    '<div class="dwc-lucre-holder">' +
+    '<div class="dwc-coin-scene" aria-hidden="true"><div class="dwc-coin-shadow"></div><div class="dwc-coin"><div class="dwc-coin-face dwc-coin-front">' + LUCRE_SYMBOL + '</div><div class="dwc-coin-face dwc-coin-back">RCR</div></div></div>' +
+    '<div class="dwc-lucre-count"><span class="dwc-lucre-balance">' + LUCRE_SYMBOL + ' <strong>' + (balance === null ? (l && l.failed ? "—" : "…") : balance) + '</strong> Lucre</span>' +
+    '<div class="dwc-lucre-progress" role="progressbar" aria-label="Lucre saved toward the 1,000 royalty goal" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="' + (typeof balance === "number" ? Math.min(balance, 1000) : 0) + '"><i style="width:' + pct + '%"></i></div>' +
+    '<span class="dwc-lucre-goal">' + goal + '</span></div>' +
+    '</div>' +
+    '<div class="dwc-lucre-lines">' +
+    '<div class="dwc-lucre-top">' +
+    (l && l.failed ? '<button type="button" class="dwc-linklike" onclick="DWC.retryLucre()">Couldn’t load — tap to retry</button>' : "") +
     '<span class="dwc-lucre-note">site only currency — not real money, not crypto, can’t cash out</span></div>' +
     '<div class="dwc-lucre-checkin"><span class="dwc-lucre-streak">' + esc(lucreCheckinLabel() || "Daily check-in — 1 " + LUCRE_SYMBOL + " a day, 5 " + LUCRE_SYMBOL + " bonus every 7th day in a row") + '</span>' +
     (can ? ' <button type="button" class="btn small" onclick="DWC.lucreCheckin()">Check in · +1 ' + LUCRE_SYMBOL + '</button>' : "") + '</div>' +
     '<div class="dwc-lucre-earn">Earn: post 10 · comment 10 · heart 5 · listing 10 · check in daily · <button type="button" class="dwc-linklike" onclick="DWC.phoneGo(\'store\')">🛍️ Spend it in the Layout Store →</button></div>' +
-    '</div>';
+    '</div>' +
+    '</div></div>';
 }
 // ---------- Layout Store (Taffy Phone app) ----------
 // A little fake browser inside the phone: browse pre-made layout codes
@@ -3129,7 +3213,7 @@ function taffyReply(raw) {
   // ---- Lucre + Layout Store (v3.11) — Taffy points at real features,
   // never claims to understand arbitrary language or to write code. ----
   if (has(/\blucre\b/) || has(/\b(site )?currenc(y|ies)\b/) || has(/\bhow (do|can) i (earn|get|make).*lucre\b/) || has(/\bwhat is lucre\b/))
-    return { text: "Lucre ◈ is the site's own play money — not real money, not crypto, and you can't cash it out. You earn it by being here: 10 for a post, 10 for a comment, 5 for a heart, 10 for a listing, and a daily check-in on your home page. Spend it in my Layout Store on Taffy's phone — layouts and frames, about 20 ◈ each. Your wallet lives on your home page.", emoji: "◈", working: false };
+    return { text: "Lucre ◈ is the site's own play money — not real money, not crypto, and you can't cash it out. You earn it by being here: 10 for a post, 10 for a comment, 5 for a heart, 10 for a listing, and a daily check-in on your home page. Spend it in my Layout Store on Taffy's phone — layouts and frames, about 20 ◈ each. Save up 1,000 ◈ and your hub card goes royalty — a gold frame and a crown crest by your name. Your wallet lives on your home page.", emoji: "◈", working: false };
   if (has(/\blayout store\b/) || has(/\bbuy (a )?layout\b/) || has(/\bpre.?made layouts?\b/))
     return { text: "The Layout Store lives on my phone — tap the 🛍️ Layout Store app. Fourteen pre-made layouts are free (rainy night, professional, Facebook-style, Instagram-style, 80s arcade, kitsune shrine, horror, vaporwave sunset, retro terminal, candy pop, midnight garden, and a few surprises), and two fancy ones cost 20 ◈ each. You earn Lucre just by logging in and checking in every day — 1 ◈ a day, with a 5 ◈ bonus every 7th day in a row. Every layout has a short code you can copy — paste a code in the store's code box to use it. Members can publish their own layouts there too, free, with their name on them. Tap Preview to see one on your page first, then Apply to stage it in your editor — it only goes live when you hit Save profile, so trying a look never forces a save.", emoji: "🛍️", working: false };
   if (has(/\bcheck ?in\b/) || has(/\bweekly check/) || has(/\bdaily check/) || has(/\bstreak\b/))
@@ -3140,7 +3224,11 @@ function taffyReply(raw) {
   // generic buy/sell intents below, so "what is on sale, click to
   // buy" gets the menu answer instead of the generic buy one. ----
   if (has(/\bmy stuff\b/) || has(/\bwhere.*(my )?(purchases|bought|content)\b/) || has(/\bmy purchases\b/))
-    return { text: "Your bought stuff lives in My stuff — the 🍬 app on Taffy's phone. Purchased content and bought items, what you paid and when, with a green dot when it's paid. Tap one to view it full screen, download your watermarked copy, or delete the stored copy to free room — your receipt stays, so you can download it again. You've got 5 GB of room in there.", emoji: "🍬", working: false };
+    return { text: "Your bought stuff lives in My stuff — the 🍬 app on Taffy's phone. Purchased content and bought items, what you paid and when, with a green dot when it's paid. Tap one to view it full screen, download your watermarked copy, or delete the stored copy to free room — your receipt stays, so you can download it again. Your files live in your Repo, and every member gets 10 GB of free storage for listings, files, and anything you make or sell here.", emoji: "🍬", working: false };
+  // Storage + Repo (Dec 29, 2026) — one free 10 GB pool per member;
+  // files live in the Repo.
+  if (has(/\b(storage|repo|repository|file storage|my files)\b/) || has(/\b(upload|store) (a |my )?files?\b/) || has(/\bhow much (room|space|storage)\b/))
+    return { text: "Every member gets 10 GB of free storage — for listings, files, and anything you make or sell here. Your files live in your Repo (📁 Project Repo in the More sections row), and the storage card on your home page shows how much you have free.", emoji: "💾", working: false };
   if (has(/\bwhat is on sale\b/) || has(/\bcreator menu\b/) || has(/\badd menu\b/) || has(/\bset up (a )?menu\b/))
     return { text: "The menu is the “What is on sale, click to buy” bit on an age-verified creator's page — up to 4 items, each with a price. To set yours up: flip “Content sales enabled” on in the Selling section of Edit Profile, then fill in Add menu under What I sell. Buyers tap an item and pay by card — or with a manual method if the creator ticks one. Custom items send the creator a Request in Messages first.", emoji: "🛒", working: false };
   if (has(/\bcontent sales\b/) || has(/\bcontent sales enabled\b/))
@@ -3239,7 +3327,13 @@ function taffyReply(raw) {
   // what's allowed / can I use JavaScript
   if (has(/can i use (javascript|js|script)|is (javascript|js|script) allowed|what (code|css) can i use|what.s allowed|allowed (code|css)|use (javascript|js)/))
     return { text: "Short version: CSS only, no JavaScript. The site strips <script> tags, <style> tags, @import, @font-face, javascript: links, and iframes — that's to keep everyone's pages safe. What you CAN do is all the CSS: colors, fonts, backgrounds, borders, rounded corners, glow, sparkle, animations, and the Layout Bot presets. If you're not sure a line is allowed, ask me and I'll check it.", emoji: "📜", working: false };
+  // Rollback (Dec 29, 2026) — the Edit Profile safety net. It is
+  // NOT switched on yet (it needs a one-time operator database
+  // step), so Taffy says it's coming — never that it works today.
+  if (has(/\b(undo|rollback|roll back)\b/) || has(/\b(messed up|broke|ruined) my (page|layout|profile|look)\b/) || has(/\brestore my (page|layout|look|profile)\b/))
+    return { text: "Good news: a safety net is on its way. Edit Profile is getting a Rollback box — once it's switched on, every save keeps your previous look, so you can undo a save, or pin a look you love and always come back to it. It's not switched on just yet, so for now lean on the live preview in Edit Profile before you hit Save — nothing goes live until you save.", emoji: "↩️", working: false };
   // reset my layout / start over
+
   if (has(/reset (my )?(layout|theme|page|profile|css)|start over|remove (my )?(custom )?css|clear (my )?(custom )?css|delete (my )?(layout|theme|css)/))
     return { text: "Starting over is easy — Edit Profile, clear out the My Code box, hit Save profile, and you're back to your preset. Or pick a fresh preset first and save that instead. Nothing is lost until you save, so you can always back out.", emoji: "🔄", working: false };
   // preview before saving
@@ -3274,7 +3368,7 @@ function taffyReply(raw) {
   if (has(/\b(18\+|adult|after dark)\b/))
     return { text: taffyPick(["You need to be age-verified first — that's an ID check Chris reviews. Once you're verified, the 18+ area lets you Create a post with a genre and a price.", "The 18+ area is age-verified only. Get verified, then hit Create, pick Photos, Videos, or whatever you're selling, set a price, and post."]), emoji: taffyPickEmoji(["🔞", "✨"]), working: false };
   // Post / list an item
-  if (has(/\b(post|create a post|make a post|list an item|list something|make a listing|create a listing|how do i list)\b/))
+  if (has(/\b(post|create a post|make a post)\b/))
     return { text: taffyPick(["To list something, go to the 18+ area and hit Create — pick Photos, Videos, or whatever you're selling, add a price (0 is free), and post it. Buyers find you through Find a Seller.", "Posting is simple: in the 18+ area, hit Create, pick a genre, set your price, add your tags, and post. Age-verified members only."]), emoji: taffyPickEmoji(["📝", "✨"]), working: false };
   // Buy
   if (has(/\b(buy|purchase|how do i buy|buying)\b/))
@@ -3306,12 +3400,25 @@ function taffyReply(raw) {
   // Friends / favorites / page URL (v3.6) — the buttons on a member page.
   if (has(/\b(add (a )?friend|add me|unfriend|favorite (someone|a member|them)|add to favorites|my page url|page url|custom (page )?url|change my (page )?url)\b/))
     return { text: taffyPick(["On someone's page, hit “Add me” to add them as a friend — it flips to “Unfriend” once you're friends. The star next to “Add to Favorites” lights up gold when they're favorited. Your own page URL lives in Edit Profile under “My page URL” — 3 changes per 5 years, 1-year cooldown, or appeal to Chris.", "Friends and favorites live on the member page: “Add me” adds them (it turns into “Unfriend” when you're already friends), and the ☆ star fills gold when you favorite someone. Your custom page URL is in Edit Profile — “My page URL” — 3 changes in 5 years, 1-year cooldown after each one."]), emoji: taffyPickEmoji(["👥", "⭐"]), working: false };
+  // Inbox / DMs (Dec 29, 2026) — compose with type-ahead; messages
+  // open as private DMs, not the chat room.
+  if (has(/\b(inbox|dm|direct message|private message)\b/) || has(/\b(send|write|compose|start) (a |someone a )?message\b/) || has(/\bmessage (someone|a member|a seller|a buyer)\b/) || has(/\bhow (do|can) i (message|dm|text)\b/))
+    return { text: "Your 📨 Inbox is in the More sections row. Tap ✉️ New message and start typing a name — it finds members as you type. Messages open as private DMs between you and them, not the chat room. You can also 🚫 Block or 🔇 Silence someone right in the Inbox.", emoji: "✉️", working: false };
   // Phone
   if (has(/\b(phone|my phone|the phone|apps|gallery|notes app)\b/))
-    return { text: taffyPick(["The green button opens my phone — 10 apps: me, MSG for friends, Gallery, SOS, Notes, radio, Code, Tutorial, Alerts, and Badges. Tap the \u2014 to minimize me back to the button.", "My phone has 10 apps — Vita Nova (me!), MSG, Gallery, SOS, Notes, radio, Code, Tutorial, Alerts, and Badges. The green call button opens it, the \u2014 button closes it."]), emoji: taffyPickEmoji(["📱", "✨"]), working: false };
+    return { text: taffyPick(["The green button opens my phone — 11 apps: Vita Nova (me!), MSG for friends, Gallery, SOS, Notes, radio, Code, Layout Store, Alerts, Badges, and My stuff. Tap ✕ Close to put me back on the button.", "My phone has 11 apps — Vita Nova (me!), MSG, Gallery, SOS, Notes, radio, Code, Layout Store, Alerts, Badges, and My stuff. The green call button opens it, and ✕ Close puts it away."]), emoji: taffyPickEmoji(["📱", "✨"]), working: false };
+  // Nerd Hub (Dec 29, 2026) — game news + member projects to
+  // download and try, in the More sections row right before Inbox.
+  if (has(/\bnerd hub\b/))
+    return { text: "🎮 Nerd Hub lives in the More sections row, right before Inbox — game news, plus member projects you can download and try. Worth a wander.", emoji: "🎮", working: false };
+  // Headlines + the retired bulletin (Dec 29, 2026) — Headlines is
+  // the one update area now; the old site bulletin is retired.
+  if (has(/\b(headlines|bulletin|site news|site updates)\b/) || has(/\bwhat'?s new\b/))
+    return { text: "Site updates live in Headlines — there's a Headlines strip on the Street, and its \u201cSee all headlines →\u201d opens the full page. The old site bulletin is retired, so Headlines is the one place updates get posted.", emoji: "🔥", working: false };
   // Shop (where is it)
-  if (has(/\bwhere\b.{0,15}\b(shop|store)\b|\b(go to|take me to|visit|open)\b.{0,15}\b(shop|store)\b|\b(shop|store) page\b/))
-    return { text: taffyPick(["Hit Shop in the top nav — that's the Rare Candy Reserve store, cards, handhelds, and all.", "The shop is one tap away — Shop in the top nav takes you to the store. Cards, pins, handhelds, the lot."]), emoji: taffyPickEmoji(["🛍️", "🍬"]), working: false };
+
+  if (has(/\bwhere\b.{0,15}\b(shop|store)\b|\b(go to|take me to|visit|open)\b.{0,15}\b(shop|store)\b|\b(shop|store) page\b|\bflea ?market\b/))
+    return { text: taffyPick(["The shop is the Flea Market — hit 🛍️ Flea Market in the main nav. That's the Rare Candy Reserve store: cards, handhelds, and all.", "One tap: 🛍️ Flea Market in the main nav takes you to the store. Cards, pins, handhelds, the lot."]), emoji: taffyPickEmoji(["🛍️", "🍬"]), working: false };
   // Donate
   if (has(/\b(donate|donation|donations)\b/))
     return { text: taffyPick(["Donate lives on the About page now — it goes to the shop and keeps this place running. Early supporters get first access to new drops.", "Donate on the About page. It keeps the lights on here, and early supporters get first access to new drops."]), emoji: taffyPickEmoji(["❤️", "🍬"]), working: false };
@@ -3322,20 +3429,25 @@ function taffyReply(raw) {
       var cap = cw.charAt(0).toUpperCase() + cw.slice(1);
       return { text: cap + ", got it — that's a great pick. Type it into the mood box in the Layout Bot (like \u201c" + cw + " background\u201d or \u201c" + cw + " buttons\u201d) and I'll build your theme around it. Hit \u201cOpen the Layout Bot\u201d and I'll do the rest.", emoji: taffyPickEmoji(["🎨", "✨"]), working: true };
     }
-    return { text: taffyPick(["Let's make your page yours! Hit \u201cOpen the Layout Bot\u201d and I'll build you a theme — pick a vibe, an accent color, and a few mood words. Or open Edit Profile and use the layout presets and custom CSS yourself.", "Oh, I love this part — tell me the vibe and the mood and I'll build you a whole theme. \u201cDark blue background, big headings, round buttons\u201d — that kind of thing. The Layout Bot does the writing."]), emoji: taffyPickEmoji(["🎨", "✨"]), working: true };
+    return { text: taffyPick(["Let's make your page yours! Hit \u201cOpen the Layout Bot\u201d and I'll build you a theme — pick a vibe, an accent color, and a few mood words. Or pick a ready-made look in the Layout Library, generate one with the Layout Generator in Edit Profile, and fine-tune it there.", "Oh, I love this part — tell me the vibe and the mood and I'll build you a whole theme. \u201cDark blue background, big headings, round buttons\u201d — that kind of thing. The Layout Bot does the writing."]), emoji: taffyPickEmoji(["🎨", "✨"]), working: true };
   }
   // Code / CSS
   if (has(/\bcode|css|html|javascript|js\b|script|program|develop/))
     return { text: taffyPick(["Code time! Open the Code app on the phone home screen — it opens the layout and custom-CSS editor — and I'll stay open alongside you. Tell me what you're trying to build and I'll point you to the right spot.", "The code editor lives in Edit Profile — your MySpace layout box, with custom CSS and a live preview. Open it from the phone's Code app and I'll hang out while you work."]), emoji: taffyPickEmoji(["💻", "💡"]), working: true };
   // Sell / list / price / money (general)
-  if (has(/\bsell|listing|list it|price|pricing|how much|shop|store|earn|make money|marketplace\b/))
-    return { text: taffyPick(["Selling here is simple: your page is free, you list what you make or collect, and buyers find you. The Community takes just 6% once — and only once — when the sale completes and you're paid. Need a price? Tell me the item and I'll help you think it through.", "List it, sell it, get paid — that's the whole deal. Your page is free, the Community takes 6% once when the sale completes. If you're stuck on a price, tell me the item and we'll figure it out."]), emoji: taffyPickEmoji(["💰", "🍬"]), working: false };
+  if (has(/\bsell|listing|list it|list an item|how do i list|price|pricing|how much|shop|store|earn|make money|marketplace\b/))
+    return { text: taffyPick(["Selling starts at the 🏷️ Post a listing button — it's right beside Edit Profile and Sign out on your page. That puts your item in the Flea Market, where buyers shop. Your page is free, and the Community takes just 6% once — and only once — when the sale completes and you're paid. Need a price? Tell me the item and I'll help you think it through.", "Tap 🏷️ Post a listing — beside Edit Profile and Sign out — and your item goes up in the Flea Market. List it, sell it, get paid: your page is free, and the Community takes 6% once when the sale completes. Stuck on a price? Tell me the item and we'll figure it out."]), emoji: taffyPickEmoji(["💰", "🍬"]), working: false };
+  // Studio / DAW (Dec 29, 2026) — VN-Studio, the site's own DAW,
+  // linked from the Music tab's Make Music section and from Create.
+  if (has(/\b(studio|daw|beat ?maker)\b/) || has(/\bmake (a |my own )?(beat|music|song|track)\b/) || has(/\bmaking music\b/))
+    return { text: "The Studio is the site's own DAW — VN-Studio, right in your browser, no download. You'll find it in the Music tab under Make Music, and on the Create page. Make a track, save it as a .rcr project file, load it back on your PC or phone whenever you like, and export your songs as WAV.", emoji: "🎛️", working: false };
   // Music / radio / songs
+
   if (has(/\bmusic|radio|song|track|playlist|listen|play.*music|steady wave|vita nova\b/))
-    return { text: taffyPick(["Turn it up! Steady Wave is the station on the radio app — it's on a break right now, so the stream is off air. On your profile you can pick up to 5 A Steady Heart tracks to show off. More licensed songs and public-domain pieces like Canon in D are coming too.", "Steady Wave is on a break right now — the station is off air. Your profile can still show off up to 5 A Steady Heart tracks. More songs are coming, licensed and public domain."]), emoji: taffyPickEmoji(["🎵", "🎶"]), working: false };
+    return { text: taffyPick(["Turn it up! Music has one home now — the Music tab. Steady Wave radio lives there, with an ON AIR / OFF AIR sign so you can see if it's live, featured songs you can add to your profile, and Audacity tips for cleaning up your own recordings. On your profile you can pick up to 5 A Steady Heart tracks to show off.", "Head to the Music tab — Steady Wave radio is right there (the sign says ON AIR or OFF AIR), with featured songs you can add to your profile and Audacity tips. Your profile can also show off up to 5 A Steady Heart tracks."]), emoji: taffyPickEmoji(["🎵", "🎶"]), working: false };
   // Help (narrowed — specific "how to" questions hit their own intent above)
   if (has(/\bhelp|what can you do|commands|what do you do\b/))
-    return { text: taffyPick(["Here's what I'm good at: building you a whole profile from one message — try \u201cmake me a profile with rgb colors and flickering neon buttons\u201d and I'll write the HTML out for you to copy — plus helping with code, showing you how to sell and get paid, filing reports, and playing the radio.", "I can build you a whole profile, help with code, explain selling and payouts, point you to reports, or play the radio. Just ask — \u201cmake me a profile with rgb colors and flickering neon buttons\u201d works too."]), emoji: taffyPickEmoji(["💡", "✨"]), working: false };
+    return { text: taffyPick(["Here's what I'm good at: pointing you around the site — the Flea Market, Nerd Hub, your Inbox, the Music tab — explaining how selling and payouts work, handing you little bits of layout code (ask \u201chow do I make my buttons glow\u201d), and helping with reports and support. I don't write whole profiles from words, but the Layout Library and the Layout Generator in Edit Profile do the heavy lifting.", "I can explain selling and payouts, show you where things live — Flea Market, Nerd Hub, Inbox, Music — help with layout code one piece at a time, and point you to reports or a human. For a whole new look, try the Layout Library or the Layout Generator in Edit Profile."]), emoji: taffyPickEmoji(["💡", "✨"]), working: false };
   // Thanks (only when that's basically all they said)
   if (wordCount <= 4 && has(/\bthank|thanks|thx|\bty\b|appreciated\b/))
     return { text: taffyPick(["Anytime! That's what I'm here for. Go make something cool.", "You got it! Now go make your page look amazing."]), emoji: taffyPickEmoji(["😊", "💜"]), working: false };
@@ -3753,6 +3865,17 @@ function ensurePhoneRoot() {
 // the 5 action buttons gets a label + a background color + a text color.
 // A color only counts when its checkbox is ticked (a color input always
 // has a value, so the checkbox is what makes "no custom color" possible).
+// Colour swatches (Dec 26, 2026) — a guaranteed-working colour picker
+// next to every native colour input: the OS colour dialog never
+// opened for some members (the Dec 26 editor test hit dead swatches),
+// so each colour control also gets tappable preset swatches that set
+// the input directly and fire the form's own change handlers.
+var COLOR_SWATCHES = ["#ff2d95", "#00e5ff", "#ffee00", "#39ff88", "#ff9a00", "#7c4dff", "#ffffff", "#141424"];
+function colorSwatchesHTML(inputName, useName) {
+  return ' <span class="dwc-swatches" style="display:inline-flex;gap:4px;vertical-align:middle">' + COLOR_SWATCHES.map(function (c) {
+    return '<button type="button" class="dwc-swatch" title="' + c + '" aria-label="Use colour ' + c + '" style="background:' + c + '" onclick="DWC.pickColorFor(\'' + inputName + '\',\'' + (useName || "") + '\',\'' + c + '\')"></button>';
+  }).join("") + "</span>";
+}
 function profileButtonsRowsHTML(p) {
   var pb = (p && p.profile_buttons) || null;
   var get = function (key) {
@@ -3765,8 +3888,8 @@ function profileButtonsRowsHTML(p) {
     var b = get(key);
     rows += '<div class="dwc-pb-row"><span class="dwc-pb-key">' + esc(labels[key]) + '</span>' +
       '<label>What the button says: <input name="pb_label_' + key + '" maxlength="30" value="' + esc(b.label || "") + '" placeholder="' + esc(labels[key]) + '"></label>' +
-      '<label>Button colour: <input type="color" name="pb_bg_' + key + '" value="' + (b.bg || "#141424") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_bg_' + key + '\', \'#141424\')">Reset</button></label>' +
-      '<label>Text colour: <input type="color" name="pb_color_' + key + '" value="' + (b.color || "#f2f2f8") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_color_' + key + '\', \'#f2f2f8\')">Reset</button></label></div>';
+      '<label>Button colour: <input type="color" name="pb_bg_' + key + '" value="' + (b.bg || "#141424") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_bg_' + key + '\', \'#141424\')">Reset</button>' + colorSwatchesHTML("pb_bg_" + key, "") + '</label>' +
+      '<label>Text colour: <input type="color" name="pb_color_' + key + '" value="' + (b.color || "#f2f2f8") + '" style="width:48px;height:34px;padding:2px"> <button type="button" class="dwc-linklike" onclick="DWC.resetPbColor(\'pb_color_' + key + '\', \'#f2f2f8\')">Reset</button>' + colorSwatchesHTML("pb_color_" + key, "") + '</label></div>';
   });
   return rows;
 }
@@ -3964,22 +4087,12 @@ function pageSlugSectionHTML(p) {
   return html;
 }
 
-// Site bulletin — operator composer (Dec 19, 2026). Only rendered for
-// the operator (Chris is member 1 / is_operator); the server enforces
-// the same gate on POST /api/bulletin. Chris writes ONE notice here
-// and every member sees it at the top of the Street until they
-// dismiss it — it is not a DM and sends nothing to anyone's inbox.
-function bulletinComposerHTML(p) {
-  if (!isTeamProfile(p)) return "";
-  return '<div class="dwc-layoutbox" id="dwc-sec-bulletin"><h4 style="margin:0 0 6px">📢 Site bulletin — one notice, every member sees it</h4>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Operator only. Whatever you post here shows as a banner at the top of the community home for every signed-in member — patch notes, heads-ups, “sorry for the hiccup” messages. It is NOT a message to anyone’s inbox. Members close it with “Got it”; posting a new one shows it to everyone again. Leave the title empty and save to take the current bulletin down.</p>' +
-    '<div id="dwc-bulletin-current"><p style="color:var(--muted);font-size:13px">Loading the current bulletin…</p></div>' +
-    '<label>Bulletin title</label><input id="dwc-bulletin-title" maxlength="120" placeholder="e.g. Site update — what just got fixed">' +
-    '<label>Bulletin message</label><textarea id="dwc-bulletin-body" rows="5" maxlength="2000" placeholder="Write it like you’d say it — what changed, what works now, and what to tap if something looks off."></textarea>' +
-    '<label>Button label (optional)</label><input id="dwc-bulletin-link-label" maxlength="60" placeholder="e.g. See what changed">' +
-    '<label>Button link (optional — a page on this site, like /shop.html, or a full https:// link)</label><input id="dwc-bulletin-link-url" maxlength="300" placeholder="/shop.html">' +
-    '<p style="margin:10px 0 0"><button type="button" class="btn" onclick="DWC.saveBulletin()">📢 Post bulletin to everyone</button> <button type="button" class="btn ghost" onclick="DWC.clearBulletin()">Take bulletin down</button> <span id="dwc-bulletin-status" style="color:var(--muted);font-size:13px"></span></p></div>';
-}
+// Site bulletin composer — RETIRED Dec 29, 2026 (Chris's call). The
+// Street no longer renders the bulletin banner, so the editor box
+// posted to nowhere; site news now goes out as a normal Street post
+// from the share box. /api/bulletin and the stored bulletin stay in
+// place, dormant — loadBulletin()/dismissBulletin() below are kept
+// but no view calls them anymore.
 
 // v3.9 — picture frame picker: 11 frames, locked ones greyed out with
 // their requirement. p.unlocked_frames comes from the profile GET.
@@ -4032,15 +4145,74 @@ function layoutRecipeCurrent(th) {
   }
   return "";
 }
+// Recipe minis (Dec 28, 2026 — Chris): a colour swatch told members
+// nothing about what a Layout Generator look actually does to their
+// page ("they are just colors"). Each recipe now carries a real
+// miniature page, built the same way as the Layout Store minis
+// (layoutMiniHTML): the recipe's own theme run through themeCSS and
+// scoped to the mini, over a small sample profile — banner strip,
+// avatar + name, two cards, buttons. What you see is the look you
+// get; picking a recipe works exactly as before. Kept deliberately
+// simple: a clean little page you can read at a glance.
+function layoutRecipeMiniCSS() {
+  var css = ".dwc-recipe-mini{display:block;border-radius:10px;overflow:hidden;margin:0 0 8px;text-align:left;padding:6px 0 2px}" +
+    ".dwc-recipe-mini .btn::before{display:none}" +
+    ".dwc-recipe-mini .dwc-mini-banner{display:block;height:16px}" +
+    ".dwc-recipe-mini .card{display:block;margin:0 8px 6px;padding:7px 9px;font-size:11px;line-height:1.35}" +
+    ".dwc-recipe-mini .card p{margin:0}" +
+    ".dwc-recipe-mini .dwc-mypage-head{display:flex;gap:6px;align-items:center;margin-top:8px}" +
+    ".dwc-recipe-mini .dwc-recipe-id{display:block;flex:1 1 auto;min-width:0}" +
+    ".dwc-recipe-mini .dwc-avatar{display:block;flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:rgba(127,127,127,.5);color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:26px}" +
+    ".dwc-recipe-mini h3{font-size:13px;margin:0;line-height:1.2;overflow-wrap:normal;word-break:normal}" +
+    ".dwc-recipe-mini .dwc-meta{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".dwc-recipe-mini .dwc-recipe-btns{display:flex;gap:6px;margin:0 8px 8px}" +
+    ".dwc-recipe-mini .btn{font-size:11px;padding:4px 5px;white-space:nowrap;flex:1 1 0;min-width:0;text-align:center}";
+  LAYOUT_RECIPES.forEach(function (r) {
+    css += themeCSS(r.theme).split(".dwc-myprofile").join(".dwc-mini-recipe-" + r.id);
+  });
+  return css;
+}
+function layoutRecipeMiniHTML(r) {
+  var th = parseThemeClient(r.theme || {});
+  var accent = th.accent_color || "#00e5ff";
+  var bannerStyle = "background:linear-gradient(90deg," + accent + "," + (th.bg_color || "#223") + ")";
+  return '<span class="dwc-recipe-mini dwc-mini-recipe-' + r.id + ' dwc-onebox dwc-previewbox">' +
+    '<span class="dwc-mini-banner" style="' + bannerStyle + '"></span>' +
+    '<span class="card dwc-mypage-head"><span class="dwc-avatar">S</span><span class="dwc-recipe-id"><h3>Sample Member</h3><span class="dwc-meta">@sample · your page, this look</span></span></span>' +
+    '<span class="card"><p>About me — your page, wearing this look.</p></span>' +
+    '<span class="card"><p>🎵 My latest post shows here.</p></span>' +
+    '<span class="dwc-recipe-btns"><span class="btn">Add me</span><span class="btn">Message</span></span>' +
+    "</span>";
+}
 function layoutGeneratorHTML(th) {
   var cur = layoutRecipeCurrent(th);
-  return '<div class="dwc-layout-gen" style="border:2px solid var(--line,#5a369e);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--panel,rgba(38,20,72,.35))">' +
+  return '<div class="dwc-layout-gen" id="dwc-layout-generator" style="border:2px solid var(--line,#5a369e);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--panel,rgba(38,20,72,.35))">' +
+    "<style>" + layoutRecipeMiniCSS() + "</style>" +
     '<h3 style="margin:0 0 6px">🎨 Layout Generator — pick a look, it builds your page</h3>' +
     '<p style="margin:0 0 10px;color:var(--muted);font-size:13px">Tap a look and it fills in the controls below for you — background, colours, the works. Then tap <strong>👀 Preview my page</strong> to see it exactly as visitors do. Nothing saves until you hit <strong>Save profile</strong>, and you can still fine-tune anything below afterwards.</p>' +
     '<div class="dwc-look-picks">' + LAYOUT_RECIPES.map(function (r) {
-      return '<button type="button" class="dwc-look-pick' + (cur === r.id ? " active" : "") + '" data-recipe="' + r.id + '" onclick="DWC.layoutGeneratorPick(\'' + r.id + '\')" style="background:rgba(18,8,38,.78);color:#fdf6ff;border-radius:12px;padding:10px;cursor:pointer;flex:1 1 180px;min-width:180px;max-width:280px;text-align:left"><span style="display:block;height:44px;border-radius:8px;margin-bottom:6px;background:' + r.swatch + '"></span><strong>' + esc(r.name) + '</strong><br><span style="font-weight:400;font-size:13px">' + esc(r.desc) + '</span>' + (cur === r.id ? '<br><span style="font-size:12px">✓ Your look now</span>' : "") + '</button>';
+      return '<button type="button" class="dwc-look-pick' + (cur === r.id ? " active" : "") + '" data-recipe="' + r.id + '" onclick="DWC.layoutGeneratorPick(\'' + r.id + '\')" style="background:rgba(18,8,38,.78);color:#fdf6ff;border-radius:12px;padding:10px;cursor:pointer;flex:1 1 180px;min-width:180px;max-width:280px;text-align:left">' + layoutRecipeMiniHTML(r) + '<strong>' + esc(r.name) + '</strong><br><span style="font-weight:400;font-size:13px">' + esc(r.desc) + '</span>' + (cur === r.id ? '<br><span style="font-size:12px">✓ Your look now</span>' : "") + '</button>';
     }).join("") + '</div>' +
     '<p id="dwc-layout-gen-note" style="margin:6px 0 0;color:var(--muted);font-size:13px">' + (cur ? "Your page is on the <strong>" + esc((LAYOUT_RECIPES.filter(function (r) { return r.id === cur; })[0] || {}).name || "") + "</strong> look right now." : "Your page is on a custom mix right now — pick a look to start from one, or just fine-tune below.") + '</p></div>';
+}
+// Rollback section (Dec 26, 2026, Chris's requirement) — Undo last
+// save + a member-pinned rollback preset, backed by
+// /api/profile-history. Only ever the member's OWN look; hidden while
+// the operator is editing someone else's page (the endpoint is
+// own-profile only, so the buttons would act on the wrong page).
+function rollbackSectionHTML() {
+  if (state.adminEditingMemberId) return "";
+  // Dec 29, 2026 (Chris) — made unmissable: this is the safety net,
+  // so it wears a highlighted box, a plain-language promise, and a
+  // full-size Undo button instead of blending into the settings.
+  return '<div class="dwc-layoutbox" id="dwc-sec-rollback" style="margin:0 0 14px;border:2px solid var(--cyan);border-radius:14px;padding:14px;box-shadow:0 0 14px rgba(0,229,255,.35);background:rgba(0,229,255,.06)">' +
+    '<h4 style="margin:0 0 6px;font-size:17px">↩️ Rollback — your safety net</h4>' +
+    '<p style="margin:0 0 8px;font-size:14px"><strong>You can’t break your page.</strong> Every time you save, your previous look is kept — saved a look you hate? Undo it here. Love the look you have right now? Pin it as your rollback preset and you can always come back to it. Rollback only touches your look (theme, layout, buttons) — never your bio, posts, photos, or listings.</p>' +
+    '<p style="margin:0 0 8px"><button type="button" class="btn" onclick="DWC.undoLastLook()">↩️ Undo last save</button></p>' +
+    '<div class="dwc-rowform"><label style="flex:1">Name for your rollback preset<input id="dwc-pin-label" maxlength="40" placeholder="e.g. My Christmas look"></label>' +
+    '<button type="button" class="btn ghost small" onclick="DWC.pinCurrentLook()">📌 Save current look as my rollback preset</button></div>' +
+    '<div id="dwc-look-history"></div>' +
+    '<p id="dwc-look-note" style="margin:6px 0 0;color:var(--muted);font-size:13px"></p></div>';
 }
 // v3.9 — website-look fields: each of the five has its own show checkbox.
 function websiteFieldsHTML(p) {
@@ -4432,7 +4604,7 @@ function profileFormHTML(p) {
     // 4500px master) — no white box behind it. Replaces the old
     // "Edit your profile" heading entirely.
     '<div style="text-align:center;margin:2px 0 14px"><img src="/images/rare-candy-reserve-logo-neon.webp" alt="Rare Candy Reserve" style="max-width:420px;width:92%;height:auto;display:block;margin:0 auto"><div style="font-family:\'Arial Black\',Arial,sans-serif;font-weight:900;font-size:30px;letter-spacing:2px;line-height:1.1;color:#fff;-webkit-text-stroke:1.5px #000;text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;margin-top:2px">Profile Editor</div></div>') +
-    '<form class="dwc-mode-' + (p && p.website_mode ? "website" : "myspace") + ' dwc-fmt-' + pageFormatFor(th, p) + '" onsubmit="DWC.saveProfile(this); return false;" oninput="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()" onchange="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()">' +
+    '<form id="dwc-profile-form" class="dwc-mode-' + (p && p.website_mode ? "website" : "myspace") + ' dwc-fmt-' + pageFormatFor(th, p) + '" onsubmit="DWC.saveProfile(this); return false;" oninput="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()" onchange="DWC.profileFormDirty();DWC.refreshLayoutPreviewSoon()">' +
     (isNew ? "" :
     // First-run orientation banner (2026-11-23) — only when the member
     // arrives from Step 3's "Make it yours later". Shown once;
@@ -4472,10 +4644,14 @@ function profileFormHTML(p) {
     // below only renders for the team; members see the pointer to
     // the Layouts group instead. Hidden, not deleted.
     (isTeamProfile(p)
-      ? '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page (drag &amp; drop)</button> <span style="color:var(--muted);font-size:13px">Move things around on a live preview of your page — no code needed.</span></p>'
+      ? '<p style="margin:0 0 12px"><button type="button" class="btn" onclick="designOpenEditor()">🎨 Design my page — layouts &amp; look</button> <span style="color:var(--muted);font-size:13px">Opens the Layout Generator in this editor — pick a look, fine-tune it, preview it live. No code needed.</span></p>'
       : '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">🎨 Want a new look? Pick one in the <strong>Layouts</strong> group below — it applies right here in this editor, and you just hit Save. No dragging, no code.</p>') +
     '<button type="button" class="btn dwc-preview-page-btn" onclick="DWC.openPagePreview()">👀 Preview my page</button>' +
     '<p style="margin:6px 0 12px;color:var(--muted);font-size:13px">See your page exactly as visitors see it — same layout, same look, full screen. Scroll to look around; tap or click anything else to come back. Changes you make below show up in it — nothing saves until you hit Save profile.</p>' +
+    // Dec 29, 2026 (Chris) — rollback sits BEFORE the Layout
+    // Generator: the safety net should be seen before a member
+    // touches anything that changes their look.
+    (isNew ? "" : rollbackSectionHTML()) +
     (isNew ? "" : layoutGeneratorHTML(th)) +
     // (Dec 20, 2026 — Chris) The premade-layout picker NO LONGER sits
     // on top of the editor/hub. It lives inside the Layouts group
@@ -4487,6 +4663,7 @@ function profileFormHTML(p) {
     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Your password is how you sign in anywhere — change it and verify your email in the “Account &amp; payouts” section further down this page. Your password is stored scrambled — nobody at the shop, not even Chris, can see it.</p></div>') +
     pageTypePickerHTML(p, th) +
     pageFormatPickerHTML(p, th) +
+    (isNew ? "" : welcomeTextSectionHTML(p, th)) +
     '<div class="dwc-edit-cols">' +'<div class="dwc-edit-sec dwc-edit-about">' +'<h3 class="dwc-edit-group-h" id="dwc-sec-about" style="margin-top:14px">👤 About Me</h3>' +
     // Dec 19, 2026 — the code surfaces in this section (the <style>
     // block in About Me, the button-CSS box, the Layout Store publish
@@ -4555,7 +4732,13 @@ function profileFormHTML(p) {
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">This is where your name lives. Color, font, glow — all in one place, so you never have to hunt for them.</p>' +
 '<label><input type="checkbox" name="theme_accent_use" style="width:auto"' + (th.accent_color ? " checked" : "") + '> Name colour — use my own colour for my display name</label>' +
 '<input type="color" name="theme_accent_color" value="' + (th.accent_color || "#ff2d95") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_accent_use]\').checked=true;DWC.setAccent(this.value)">' +
-'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: your display name, headings, and links use this colour. Off: they use your layout’s colour. Your name still shows either way — only the colour changes.</p>' +
+'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: your links use this colour, and it is the starting colour for your name and headings too — the two picks right below can override just the name or just the headings. Off: they use your layout’s colour. Your name still shows either way — only the colour changes.</p>' +
+'<label><input type="checkbox" name="theme_namecolor_use" style="width:auto"' + (th.name_color ? " checked" : "") + '> Display-name colour — just my name, its own colour</label>' +
+'<input type="color" name="theme_namecolor_color" value="' + (th.name_color || "#00e5ff") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_namecolor_use]\').checked=true">' + colorSwatchesHTML("theme_namecolor_color", "theme_namecolor_use") +
+'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: only your display name uses this colour — it wins over the colour above, just for your name. Tap a swatch or the colour box. Off: your name uses the colour above / your layout’s colour.</p>' +
+'<label><input type="checkbox" name="theme_heading_use" style="width:auto"' + (th.heading_color ? " checked" : "") + '> Heading colour — just my section headings (About, Connect, Top Friends…)</label>' +
+'<input type="color" name="theme_heading_color" value="' + (th.heading_color || "#00e5ff") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_heading_use]\').checked=true">' + colorSwatchesHTML("theme_heading_color", "theme_heading_use") +
+'<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: the headings on your page use this colour and nothing else changes. Tap a swatch or the colour box. Off: headings use the colour above / your layout’s colour.</p>' +
 '<label><input type="checkbox" name="theme_text_use" style="width:auto"' + (th.text_color ? " checked" : "") + '> Text colour — use my own colour for the page text</label>' +
 '<input type="color" name="theme_text_color" value="' + (th.text_color || "#f2f2f8") + '" style="width:64px;height:40px;padding:2px" oninput="this.form.querySelector(\'input[name=theme_text_use]\').checked=true">' +
 '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: all the writing on your page uses this colour. Off: your page text uses your layout’s colour. Your words still show either way — only the colour changes.</p>' +
@@ -4624,6 +4807,16 @@ function profileFormHTML(p) {
     '<option value=""' + (th.avatar_shape !== "square" ? " selected" : "") + '>Circle</option>' +
     '<option value="square"' + (th.avatar_shape === "square" ? " selected" : "") + '>Square — good for logos</option>' +
     "</select>" +
+    '<label>Picture ring — the ring around your picture</label>' +
+    '<select name="theme_avatar_ring">' +
+    '<option value=""' + (!th.avatar_ring ? " selected" : "") + '>From my layout (preset ring)</option>' +
+    '<option value="rainbow"' + (th.avatar_ring === "rainbow" ? " selected" : "") + '>🌈 Rainbow ring</option>' +
+    '<option value="solid"' + (th.avatar_ring === "solid" ? " selected" : "") + '>One colour ring</option>' +
+    '<option value="none"' + (th.avatar_ring === "none" ? " selected" : "") + '>No ring</option>' +
+    "</select>" +
+    '<label>Ring colour — only for “One colour ring”</label>' +
+    '<input type="color" name="theme_avatar_ring_color" value="' + (th.avatar_ring_color || "#00e5ff") + '" style="width:64px;height:40px;padding:2px">' + colorSwatchesHTML("theme_avatar_ring_color", "") +
+    '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">The ring pick is yours, not your layout’s — it stays even when you change layouts. The colour box only matters for “One colour ring”.</p>' +
     '<label>🖼️ Picture frame — the ring around your picture (tap your picture on your page to enlarge it and comment)</label>' +
     '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Some frames unlock as you use the site — post, comment, and show up daily to earn them. Locked frames are greyed out with what they need.</p>' +
     picFramePickerHTML(p, th) +
@@ -4696,7 +4889,7 @@ function profileFormHTML(p) {
       '<div id="dwc-topfriends-picker"><p style="color:var(--muted)">Loading members…</p></div>' +
       '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">On (ticked): this friend shows in your Top Friends box on your page. Off (unticked): they do not show there. Unticking never unfriends anyone — it only takes them off the box.</p>' +
       '<p class="dwc-minihead" style="text-align:center">Picked: <span id="dwc-top8-count">' + ((p && p.top_friend_ids || []).length) + '</span>/10</p></div>') + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🎬 Video</summary>' +
-    (isNew ? "" : '<h3 class="dwc-edit-group-h" id="dwc-sec-pieces">🧩 Page pieces — video, GIF, what shows, and your page URL</h3>' + profileVideoSectionHTML(p, th)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🎞️ GIF block</summary>' +
+    (isNew ? "" : '<h3 class="dwc-edit-group-h" id="dwc-sec-pieces">🧩 Video — one video on your page</h3>' + profileVideoSectionHTML(p, th)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🎞️ GIF block</summary>' +
     (isNew ? "" : profileGifBlockSectionHTML(p, th)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary data-sum="bg">🖼️ Background — ' + (th.bg_image_url ? "your picture" : th.bg_preset ? "preset" : th.bg_color ? "your colour" : "layout default") + '</summary>' +
     '<h4 id="dwc-sec-bg" style="margin:14px 0 6px">🖼️ Page background — pick ONE: a preset, your own picture, or None</h4>' +
     "<p style=\"margin:0 0 8px\">Preset and picture are either/or — picking one turns the other off, so a preset can never sit on top of your picture again. Your background color below is either/or with both of them — pick a picture or a preset and the color turns off; tick the color and the picture and preset turn off.</p>" +
@@ -4835,7 +5028,7 @@ function profileFormHTML(p) {
     '<div id="dwc-divider-preview" style="margin-top:8px">' + dividerHTML(th.divider || "", dividerColorFor(th, th.divider || "")) + "</div>" +
     "</div>" +
     '</details>' +
-    '<details class="dwc-edit-group dwc-edit-cat" data-fmt="social seller blog musician merchant creator streamer"><summary data-sum="buttonsmenu">🔘 Buttons — ' + (th.buttons_visible ? th.buttons_visible.length : 4) + ' showing</summary>' +
+    '<details class="dwc-edit-group dwc-edit-cat" data-fmt="social seller blog musician merchant creator streamer"><summary data-sum="buttonsmenu">🔘 Menu button style — ' + (th.buttons_visible ? th.buttons_visible.length : 4) + ' buttons showing</summary>' +
     '<h4 style="margin:14px 0 6px">🔘 Menu buttons — make them yours</h4>' +
     "<p style=\"margin:0 0 8px\">Pick a button style for the buttons on YOUR page (Subscribe, message, links — all of them). Or leave it blank and write your own below. Presets are interchangeable — swap them anytime. A style here overrides your vibe's buttons.</p>" +
     '<label>Button style — one style for all the buttons on your page</label><select name="theme_button_style" onchange="DWC.applyButtonStyle(this.value, null)">' +
@@ -4955,7 +5148,7 @@ function profileFormHTML(p) {
         (isNew ? "" : accountSectionHTML(p)) +
     '<label>Birthday — month / day only shows publicly, never the year' + (isNew ? " (required — one account per person)" : "") + "</label>" +
     '<input name="birthday" type="date" value="' + (p && p.birthday ? esc(p.birthday) : "") + '"' + (isNew ? " required" : "") + ">" + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🔗 Page URL</summary>' +
-    (isNew ? "" : pageSlugSectionHTML(p) + bulletinComposerHTML(p)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat" data-fmt="social blog musician creator"><summary data-sum="overlay">🖼️ Make it one picture — ' + ((th.overlay_items && th.overlay_items.length) ? th.overlay_items.length + (th.overlay_items.length === 1 ? " item placed" : " items placed") : "no overlays yet") + '</summary>' +
+    (isNew ? "" : pageSlugSectionHTML(p)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat" data-fmt="social blog musician creator"><summary data-sum="overlay">🖼️ Make it one picture — ' + ((th.overlay_items && th.overlay_items.length) ? th.overlay_items.length + (th.overlay_items.length === 1 ? " item placed" : " items placed") : "no overlays yet") + '</summary>' +
     overlayEditorHTML(th) +
     '</details>' +
     '</div>' +    // (The old single-form signup tail — full name / password / recovery
@@ -4979,7 +5172,7 @@ function signupStepsHeadHTML(step) {
     ? '<p style="margin:0 0 8px"><button type="button" class="btn ghost small" onclick="DWC.signupBack()">\u2190 Back</button></p>'
     : "";
   return back +
-    '<p class="dwc-signup-steps"><strong>Step ' + step + ' of 3 \u2014 ' + names[step - 1] + '</strong> \u00b7 Step 1 of 3 \u2014 Your account \u00b7 Step 2 of 3 \u2014 Your look \u00b7 Step 3 of 3 \u2014 You\u2019re in</p>' +
+    '<p class="dwc-signup-steps"><strong>Step ' + step + ' of 3 \u2014 ' + names[step - 1] + '</strong> \u00b7 Your account \u00b7 Your look \u00b7 You\u2019re in</p>' +
     '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">Takes about 2 minutes. You can skip Step 2 \u2014 your page already looks good.</p>';
 }
 
@@ -5331,6 +5524,84 @@ var MEME_CODES = {
   "wojak-feels-guy": { file: "wojak-feels-guy.gif", kind: "gif", label: "Wojak (Feels Guy)" },
   "woman-yelling-at-cat": { file: "woman-yelling-at-cat.gif", kind: "gif", label: "Woman Yelling at Cat" }
 };
+
+// ---------- Link previews (Dec 27, 2026) ----------
+// posts.js does NOT accept or store preview fields (checked Dec 27:
+// its INSERT column lists and shapePostWithCounts carry no preview
+// column), so previews are NOT sent on submit and NOT stored on the
+// post. Instead the feed/thread renderer drops a placeholder under any
+// post whose body contains a URL, and hydrateLinkPreviews() fills it
+// from GET /api/link-preview — once per URL per page load, cached in
+// memory below. A dismissed composer preview is per-URL and in-memory
+// only. The endpoint answers {ok:false} (HTTP 200) for anything it
+// can't preview, so a bad link simply renders no card — never an error.
+var linkPreviewCache = {};   // url -> preview object | null (null = no preview)
+var linkPreviewInFlight = {}; // url -> true while a fetch is running
+var linkPreviewDismissed = {}; // composer: url -> true when the member hit ✕
+function extractFirstUrl(text) {
+  var m = String(text || "").match(/https?:\/\/[^\s<>"')\]]+/);
+  if (!m) return "";
+  return m[0].replace(/[.,;:!?]+$/, "");
+}
+function ensureLinkPreviewCSS() {
+  if (typeof document === "undefined" || document.getElementById("dwc-linkpreview-css")) return;
+  var st = document.createElement("style");
+  st.id = "dwc-linkpreview-css";
+  st.textContent =
+    ".dwc-linkpreview{display:flex;gap:0;border:1px solid var(--border,#444);border-radius:10px;overflow:hidden;margin:10px 0;text-decoration:none;color:inherit;background:var(--card,#181828)}" +
+    ".dwc-linkpreview:hover{border-color:var(--pink,#ff2d95)}" +
+    ".dwc-linkpreview-img{flex:0 0 132px;max-width:132px;object-fit:cover;display:block}" +
+    ".dwc-linkpreview-body{padding:10px 12px;min-width:0}" +
+    ".dwc-linkpreview-title{font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+    ".dwc-linkpreview-desc{color:var(--muted,#aaa);font-size:13px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+    ".dwc-linkpreview-domain{color:var(--muted,#aaa);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}" +
+    ".dwc-linkpreview-x{margin-left:auto;flex:none;align-self:flex-start}";
+  document.head.appendChild(st);
+}
+function linkPreviewCardHTML(d, dismissible) {
+  if (!d || !d.ok) return "";
+  var host = "";
+  try { host = new URL(d.url).hostname.replace(/^www\./, ""); } catch (e) { host = d.site_name || ""; }
+  return '<a class="dwc-linkpreview" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer nofollow">' +
+    (d.image ? '<img class="dwc-linkpreview-img" src="' + esc(d.image) + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
+    '<span class="dwc-linkpreview-body"><span class="dwc-linkpreview-title">' + esc(d.title || d.url) + "</span>" +
+    (d.description ? '<span class="dwc-linkpreview-desc">' + esc(d.description) + "</span>" : "") +
+    '<span class="dwc-linkpreview-domain">' + esc(d.site_name || host) + "</span></span></a>" +
+    (dismissible ? '<button type="button" class="dwc-linklike dwc-linkpreview-x" onclick="DWC.dismissLinkPreview(this)" aria-label="Remove link preview">✕</button>' : "");
+}
+// Placeholder rendered with a post; hydrateLinkPreviews fills it in.
+function linkPreviewSlotHTML(post) {
+  var url = extractFirstUrl(post && post.body);
+  if (!url) return "";
+  return '<div class="dwc-linkpreview-slot" data-linkpreview-url="' + esc(url) + '"></div>';
+}
+function hydrateLinkPreviews() {
+  if (typeof document === "undefined" || !state.profile) return; // endpoint is members-only
+  ensureLinkPreviewCSS();
+  var slots = document.querySelectorAll("[data-linkpreview-url]:not([data-lp-done])");
+  slots.forEach(function (slot) {
+    slot.setAttribute("data-lp-done", "1");
+    var url = slot.getAttribute("data-linkpreview-url");
+    if (!url) return;
+    if (Object.prototype.hasOwnProperty.call(linkPreviewCache, url)) {
+      if (linkPreviewCache[url]) slot.innerHTML = linkPreviewCardHTML(linkPreviewCache[url], false);
+      return;
+    }
+    if (linkPreviewInFlight[url]) return;
+    linkPreviewInFlight[url] = true;
+    apiGet("/link-preview?url=" + encodeURIComponent(url) + "&device_id=" + encodeURIComponent(deviceId())).then(function (data) {
+      delete linkPreviewInFlight[url];
+      linkPreviewCache[url] = (data && data.ok) ? data : null;
+      document.querySelectorAll('[data-linkpreview-url="' + ((window.CSS && CSS.escape) ? CSS.escape(url) : url.replace(/"/g, '')) + '"]').forEach(function (s2) {
+        if (linkPreviewCache[url]) s2.innerHTML = linkPreviewCardHTML(linkPreviewCache[url], false);
+      });
+    }).catch(function () { delete linkPreviewInFlight[url]; linkPreviewCache[url] = null; });
+  });
+}
+// Schedule a hydrate pass once the current render has painted its HTML.
+function queueLinkPreviewHydrate() {
+  if (typeof setTimeout !== "undefined") setTimeout(hydrateLinkPreviews, 0);
+}
 function memeBodyHTML(body) {
   var out = esc(body);
   // (2026-11-30, QA #5) bare links in a post body (a news source URL
@@ -5376,10 +5647,30 @@ function youtubeEmbedHTML(body) {
 // Events — no AI, no libraries.
 // Video: one short clip per post (MP4 / WebM / MOV, 15 MB, 60s). The
 // File stays in videoPick until submit, when it is read as base64.
-var cropPick = {}; // formKey -> { dataBase64, mimeType } (cropped JPEG)
+var cropPick = {};
+var extraPhotoPicks = {};
+function renderExtraThumbs(form, key) {
+  var box = form ? form.querySelector('[data-extrathumbs]') : document.querySelector('[data-extrathumbs="' + key + '"]');
+  if (!box) return;
+  var arr = extraPhotoPicks[key] || [];
+  box.innerHTML = arr.map(function (im, i) {
+    return '<span class="dwc-extrathumb"><img src="data:' + im.mimeType + ";base64," + im.dataBase64 + '" alt="Extra photo ' + (i + 2) + '"><button type="button" class="dwc-extrathumb-x" title="Remove this photo" onclick="DWC.removeExtraPhoto(this, \'' + key + "\', " + i + ')">✕</button></span>';
+  }).join("");
+} // formKey -> { dataBase64, mimeType } (cropped JPEG)
 var cropOrig = {}; // formKey -> object URL of the original photo (preview)
 var videoPick = {}; // formKey -> { file, name, url, duration }
-var listingPhotoFit = {}; // listing photo slot (1-3) -> { file, result } from the pick-time auto-fit, reused at submit so the photo is only resized once
+var listingPhotoFit = {}; // listing photo slot (1-10) -> { file, result } from the pick-time auto-fit, reused at submit so the photo is only resized once
+function renderListingThumbs(form) {
+  var box = form ? form.querySelector("[data-listingthumbs]") : null;
+  if (!box) return;
+  var html = "";
+  for (var i = 1; i <= 10; i++) {
+    var c = listingPhotoFit[i];
+    if (!c || !c.result) continue;
+    html += '<span class="dwc-extrathumb"><img src="data:' + c.result.mimeType + ";base64," + c.result.dataBase64 + '" alt="Listing photo ' + i + '">' + (i === 1 ? '<span class="dwc-cover-tag">Cover</span>' : "") + '<button type="button" class="dwc-extrathumb-x" title="Remove this photo" onclick="DWC.removeListingPhoto(this, ' + i + ')">✕</button></span>';
+  }
+  box.innerHTML = html;
+}
 var cropState = null; // open modal: { file, key, form, img, iw, ih, dw, dh, scale, rect, aspect, drag }
 var CROP_MAX_SIDE = 1600;
 var CROP_ASPECTS = { "free": null, "1:1": [1, 1], "4:3": [4, 3], "16:9": [16, 9] };
@@ -5785,13 +6076,13 @@ function ensureProfileFonts(theme) {
   if (link.getAttribute("href") !== url) link.setAttribute("href", url);
 }
 function parseThemeClient(stored) {
-  var empty = { bg_color: "", bg_image_url: "", text_color: "", accent_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "" };
+  var empty = { bg_color: "", bg_image_url: "", text_color: "", accent_color: "", heading_color: "", name_color: "", avatar_ring: "", avatar_ring_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", topfriends_count: 8, topfriends_side: "", feed_privacy: "public", divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "" };
   if (!stored) return empty;
   var obj;
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch (e) { return empty; }
   if (!obj || typeof obj !== "object") return empty;
   var hex = function (v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()) ? String(v).trim() : ""; };
-  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
+  var out = { bg_color: hex(obj.bg_color), bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", soundscape: "", player_skin: "", player_image_url: "", text_color: hex(obj.text_color), accent_color: hex(obj.accent_color), heading_color: hex(obj.heading_color), name_color: hex(obj.name_color), avatar_ring: ["rainbow", "solid", "none"].indexOf(String(obj.avatar_ring || "")) >= 0 ? String(obj.avatar_ring) : "", avatar_ring_color: hex(obj.avatar_ring_color), font: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], buttons_side: "", buttons_show: true, video_url: "", video_file_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "", subscribe_fee: 0, subscribe_paypal_url: "", subscribe_stripe_url: "", blue_pics_visibility: "", ticker_source: "", hide_sections: [] };
   var img = String(obj.bg_image_url || "").trim().slice(0, 500);
   out.bg_image_url = /^https:\/\//i.test(img) ? img : "";
   var gif = String(obj.bg_gif_url || "").trim().slice(0, 500);
@@ -6398,6 +6689,17 @@ function themeCSS(theme, pageFill) {
   if (t.page_opacity) css += ".dwc-myprofile{opacity:" + t.page_opacity + ";}";
   if (t.text_color) css += ".dwc-myprofile{color:" + t.text_color + ";}.dwc-myprofile p,.dwc-myprofile li{color:" + t.text_color + ";}";
   if (t.accent_color) css += ".dwc-myprofile a{color:" + t.accent_color + ";}.dwc-myprofile h2,.dwc-myprofile h3{color:" + t.accent_color + ";}.dwc-myprofile .dwc-topfriend{border-color:" + t.accent_color + ";}";
+  // Dedicated look controls (Dec 26, 2026) — heading colour wins over
+  // the accent for headings only; name colour wins over both for the
+  // display name only (higher-specificity selectors, emitted after).
+  if (t.heading_color) css += ".dwc-myprofile h2,.dwc-myprofile h3{color:" + t.heading_color + ";}";
+  if (t.name_color) css += ".dwc-myprofile .dwc-profile-row h2,.dwc-myprofile.dwc-previewbox .dwc-mypage-head h3,.dwc-myprofile .dwc-website-banner-name{color:" + t.name_color + ";}";
+  // Avatar ring (Dec 26, 2026) — the member's own ring pick beats the
+  // vibe/preset ring. Rainbow uses the layered-gradient border trick
+  // (the avatar image itself paints over the padding-box layer).
+  if (t.avatar_ring === "rainbow") css += ".dwc-myprofile .dwc-avatar{border:3px solid transparent;background:linear-gradient(#141424,#141424) padding-box,conic-gradient(#ff2d95,#ff9a00,#ffee00,#39ff88,#00e5ff,#7c4dff,#ff2d95) border-box;}";
+  else if (t.avatar_ring === "solid") css += ".dwc-myprofile .dwc-avatar{border:3px solid " + (t.avatar_ring_color || t.accent_color || "#00e5ff") + ";}";
+  else if (t.avatar_ring === "none") css += ".dwc-myprofile .dwc-avatar{border:3px solid transparent;box-shadow:none;}";
   if (t.font) css += ".dwc-myprofile{font-family:" + themeFontCSS(t.font) + ";}";
   // Display-name font (v3.13) — the name heading only, on the real page
   // (h2 inside .dwc-profile-row) and in the Edit Profile / store preview
@@ -6482,6 +6784,18 @@ function themeCSS(theme, pageFill) {
   // Per-link button styles (button system v3.12) — ride with the
   // theme CSS so they apply on the real page and in every preview.
   Object.keys(LINK_BUTTON_STYLES).forEach(function (k) { css += LINK_BUTTON_STYLES[k].css; });
+  // Bare text directly on the page (Dec 25, 2026) — the seller-rating
+  // line and anything else not wrapped in a card inherits the page
+  // text color, which on the light vibes (classic / facebook /
+  // instagram) was the near-white site default and washed out to
+  // unreadable. Pin it to the vibe's own text color.
+  if (t.vibe && LAYOUT_VIBES[t.vibe]) {
+    css += ".dwc-myprofile{color:" + LAYOUT_VIBES[t.vibe].text + "}";
+    // Same fix for every var(--muted) span on the page (rating notes,
+    // dates, hints): inside a profile, --muted means the VIBE's muted,
+    // which was chosen to read on the vibe's background.
+    if (LAYOUT_VIBES[t.vibe].muted) css += ".dwc-myprofile{--muted:" + LAYOUT_VIBES[t.vibe].muted + "}";
+  }
   return css;
 }
 
@@ -7660,7 +7974,18 @@ function boundTruthPreview(pageEl) {
   });
 }
 
-function showTruthPreview(profile) {
+// Preview banner truth (Dec 26, 2026) — the banner must say which
+// thing is being shown: the SAVED page (what visitors see right now)
+// or a DRAFT with unsaved changes. It used to always claim "unsaved
+// changes", even right after a confirmed save.
+function setFullPreviewNote(mode) {
+  var el = document.getElementById("dwc-fullpreview-note");
+  if (!el) return;
+  el.textContent = mode === "saved"
+    ? "👀 Preview — your page exactly as SAVED. This is what visitors see right now. Scroll to look around — tap or click anywhere else to go back."
+    : "👀 Preview — your page with your UNSAVED changes (not saved yet). Scroll to look around — tap or click anywhere else to go back to editing.";
+}
+function showTruthPreview(profile, mode) {
   var host = truthPreviewHost();
   if (!host || !profile) return false;
   state._fpScrollY = window.scrollY;
@@ -7674,6 +7999,7 @@ function showTruthPreview(profile) {
   document.addEventListener("keydown", DWC._fpDismissKey);
   renderMemberPage(host.page, profile, { draft: true });
   boundTruthPreview(host.page);
+  setFullPreviewNote(mode === "saved" ? "saved" : "draft");
   var pvBody = document.getElementById("dwc-fullpreview-body");
   if (pvBody) pvBody.scrollTop = 0;
   return true;
@@ -7742,7 +8068,15 @@ function postPhotoHTML(p) {
       return '<div class="dwc-photowrap"><div class="dwc-photo-overlay"><span>🔒 Locked — Pay to unlock · ' + money(p.price_cents) + '</span></div></div>';
     }
   }
-  if (!p.image_url) return "";
+  if (!p.image_url) return (p.extra_image_urls && p.extra_image_urls.length)
+    ? '<div class="dwc-post-extras">' + p.extra_image_urls.map(function (u, i) { return '<img class="dwc-post-extra" src="' + esc(u) + '" alt="Post photo ' + (i + 2) + '" loading="lazy" onclick="DWC.openLightbox(\'' + esc(u) + '\')">'; }).join("") + "</div>"
+    : "";
+  // Extra photos (Dec 25, 2026) — a tappable strip under the cover
+  // photo. The server only fills extra_image_urls for viewers allowed
+  // to see the originals, so locked posts leak nothing here.
+  var extras = (p.extra_image_urls && p.extra_image_urls.length)
+    ? '<div class="dwc-post-extras">' + p.extra_image_urls.map(function (u, i) { return '<img class="dwc-post-extra" src="' + esc(u) + '" alt="Post photo ' + (i + 2) + '" loading="lazy" onclick="DWC.openLightbox(\'' + esc(u) + '\')">'; }).join("") + "</div>"
+    : "";
   var locked = !!p.pay_unlock && p.price_cents > 0 && !mine;
   var blurred = !!p.blur_photo && !mine;
   // Watermarked content: creator posts and pay-to-unlock posts carry the
@@ -7754,7 +8088,7 @@ function postPhotoHTML(p) {
   if (owned) {
     return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' +
       watermarkOverlayHTML(p, owned, false) +
-      '<div class="dwc-wm-tag">✓ Yours — CS#' + owned.cs_number + " · watermarked to @" + esc(state.profile.username) + "</div></div>";
+      '<div class="dwc-wm-tag">✓ Yours — CS#' + owned.cs_number + " · watermarked to @" + esc(state.profile.username) + "</div></div>" + extras;
   }
   if (locked) {
     return '<div class="dwc-photowrap"><img class="dwc-post-img dwc-img-locked" src="' + esc(p.image_url) + '" alt="Locked preview photo" loading="lazy">' +
@@ -7769,9 +8103,9 @@ function postPhotoHTML(p) {
   }
   // Free and visible creator content still carries the generic mark.
   if (wm) {
-    return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' + watermarkOverlayHTML(p, null, false) + "</div>";
+    return '<div class="dwc-photowrap"><img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' + watermarkOverlayHTML(p, null, false) + "</div>" + extras;
   }
-  return '<img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">';
+  return '<img class="dwc-post-img" src="' + esc(p.image_url) + '" alt="Post photo" loading="lazy">' + extras;
 }
 
 // ---------- Post videos (v3.5) ----------
@@ -7996,8 +8330,8 @@ function postCardHTML(p) {
   var saved = isSavedKey("post-" + p.id);
   return '<article class="card dwc-post dwc-feed-card' + (p.kind === "announcement" ? " dwc-post-announcement" : "") + '" data-post-id="' + p.id + '">' +
     '<div class="dwc-feed-head">' +
-      '<a href="#/member/' + p.author_id + '">' + (p.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
-      '<span class="dwc-feed-who"><a href="#/member/' + p.author_id + '" class="dwc-titlelink"><strong>@' + esc(p.author_username) + "</strong></a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? ' <span class="dwc-feed-occ">· ' + esc(p.author_occupation) + "</span>" : "") + "</span>" +
+      '<a href="#/member/' + p.author_id + '">' + (p.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt="" data-initial="' + esc((p.author_username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
+      '<span class="dwc-feed-who"><a href="#/member/' + p.author_id + '" class="dwc-titlelink"><strong>@' + esc(p.author_username) + "</strong></a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? ' <span class="dwc-feed-occ">· ' + esc(p.author_occupation) + "</span>" : "") + (p.mood ? ' <span class="dwc-feed-mood">— feeling ' + esc(p.mood) + "</span>" : "") + "</span>" +
       '<span class="dwc-feed-right"><span class="dwc-feed-when">' + fmtDateTime(p.created_at) + "</span>" +
       (canEdit || isAdmin ? '<span class="dwc-feed-menuwrap"><button type="button" class="dwc-feed-dots" onclick="DWC.togglePostMenu(' + p.id + ', this)" aria-label="Post options" aria-haspopup="true">⋯</button>' +
         '<span class="dwc-feed-menu" id="dwc-menu-' + p.id + '" hidden>' +
@@ -8024,6 +8358,7 @@ function postCardHTML(p) {
       (p.file_url ? ' <span class="dwc-3d-badge">🖨️ 3D print file</span>' : "") + "</p>" : "") +
     '<p class="dwc-feed-body' + (long ? " dwc-clamped" : "") + '" id="dwc-post-body-' + p.id + '">' + memeBodyHTML(p.body) + "</p>" +
     (long ? '<button type="button" class="dwc-readmore" onclick="DWC.togglePostBody(' + p.id + ', this)">Read more ↓</button>' : "") +
+    linkPreviewSlotHTML(p) +
     (p.kind === "card_auth" ? verificationBadge(p) : "") +
     (p.tags && p.tags.length ? '<p class="dwc-tags">' + p.tags.map(function (t) { return '<a class="dwc-tag-chip" href="#/tag/' + (p.kind === "adult" ? "adult/" : "") + encodeURIComponent(t) + '">#' + esc(t) + "</a>"; }).join(" ") + "</p>" : "") +
     '<div class="dwc-feed-actions">' +
@@ -8055,7 +8390,7 @@ function commentCardHTML(c, o) {
   var long = (c.body || "").length > 280;
   var saved = isSavedKey("comment-" + c.id);
   return '<div class="dwc-comment dwc-comment-card" data-comment-id="' + c.id + '">' +
-    '<a href="#/member/' + c.author_id + '">' + (c.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.author_avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
+    '<a href="#/member/' + c.author_id + '">' + (c.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.author_avatar_url) + '" alt="" data-initial="' + esc((c.author_username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
     '<div class="dwc-comment-main">' +
     '<div class="dwc-feed-head"><span class="dwc-feed-who"><a href="#/member/' + c.author_id + '" class="dwc-titlelink"><strong>@' + esc(c.author_username) + "</strong></a>" + achBadgeIconsHTML(c.author_badges) + "</span>" +
     '<span class="dwc-feed-right"><span class="dwc-feed-when">' + fmtDateTime(c.created_at) + "</span></span></div>" +
@@ -8099,6 +8434,7 @@ function squadFeedCardHTML(s) {
     "</article>";
 }
 function feedListHTML(items) {
+  queueLinkPreviewHydrate();
   return '<div class="dwc-feed-list">' + items.join("") + "</div>";
 }
 function listingTypeTag(l) {
@@ -8147,7 +8483,7 @@ function listingCardHTML(l) {
   var priceLabel = l.kind === "flea" ? (l.current_bid_cents != null ? "High bid" : "Starting bid") : l.kind === "trade" ? "Trade value" : "Price";
   return '<article class="card dwc-listing">' +
     listingPhotoHTML(l) +
-    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "sale" ? "For sale" : l.kind === "trade" ? "Up for trade" : "🔨 Flea market") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + "</div>" +
+    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "flea" ? "🔨 Auction House" : l.kind === "trade" ? "Up for trade" : "For sale") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + "</div>" +
     '<h3 style="margin:8px 0 4px"><a href="#/listing/' + l.id + '" class="dwc-titlelink">' + esc(l.title) + "</a></h3>" +
     '<p>' + esc(l.description.replace(/<[^>]*>/g, "").slice(0, 200)) + (l.description.length > 200 ? "…" : "") + "</p>" +
     handheldPiracyHTML(l) +
@@ -8253,13 +8589,169 @@ function renderView() {
 // (squads) — each with a clear type label. Other tabs/filters stay
 // posts-only (listings and squads have no heart/comment counts to rank
 // by). Articles have no API type anywhere — see the build log.
+
+// Storage disk (Dec 29, 2026 — Chris): the storage card's platter
+// chart. Categories come from the member's REAL file list — the same
+// download-all-manifest entries the Repo page shows — grouped by
+// mime_type, falling back to the file extension. Percentages are
+// shares of the itemised bytes (largest-remainder rounding, so the
+// legend always sums to exactly 100). The headline used/free numbers
+// still come from /api/storage?action=usage, the accounting of
+// record. XML/JSON/CSV ride in Documents; kept packages arrive as
+// "<title>.zip" with no mime and land in Archives by extension.
+var DWC_DISK_CATS = [
+  { id: "images", label: "Images", color: "#00e5ff" },
+  { id: "audio", label: "Audio", color: "#ff2d95" },
+  { id: "video", label: "Video", color: "#8b3dff" },
+  { id: "html", label: "HTML", color: "#ff9f1c" },
+  { id: "docs", label: "Documents", color: "#3dffb0" },
+  { id: "archives", label: "Archives", color: "#ffd166" },
+  { id: "other", label: "Other", color: "#9aa7bd" }
+];
+function dwcDiskCatOf(f) {
+  var mime = String((f && f.mime_type) || "").toLowerCase();
+  var name = String((f && f.display_name) || "").toLowerCase();
+  var dot = name.lastIndexOf(".");
+  var ext = dot > 0 ? name.slice(dot + 1) : "";
+  if (mime.indexOf("image/") === 0 || /^(png|jpe?g|gif|webp|svg|heic|heif|avif|bmp|ico)$/.test(ext)) return "images";
+  if (mime.indexOf("audio/") === 0 || /^(mp3|wav|ogg|oga|flac|m4a|aac|mid|midi|opus)$/.test(ext)) return "audio";
+  if (mime.indexOf("video/") === 0 || /^(mp4|mov|webm|mkv|avi|m4v|3gp)$/.test(ext)) return "video";
+  if (mime === "text/html" || ext === "html" || ext === "htm") return "html";
+  if (/^(zip|rar|7z|tar|gz|tgz|bz2|xz)$/.test(ext) || /(zip|tar|rar|7z-compressed|gzip|bzip2|xz)/.test(mime)) return "archives";
+  if (mime.indexOf("text/") === 0 || /^(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|md|txt|json|xml|rtf|odt|ods|odp)$/.test(ext) || /(pdf|msword|officedocument|xml|json|csv)/.test(mime)) return "docs";
+  return "other";
+}
+function dwcDiskBreakdown(entries) {
+  var byId = {};
+  DWC_DISK_CATS.forEach(function (c) { byId[c.id] = { id: c.id, label: c.label, color: c.color, bytes: 0 }; });
+  var total = 0;
+  (entries || []).forEach(function (f) {
+    var b = Number((f && f.size_bytes) || 0);
+    if (!(b > 0)) return;
+    byId[dwcDiskCatOf(f)].bytes += b;
+    total += b;
+  });
+  var cats = DWC_DISK_CATS.map(function (c) { return byId[c.id]; }).filter(function (c) { return c.bytes > 0; });
+  cats.sort(function (a, b) { return b.bytes - a.bytes; });
+  if (total > 0 && cats.length) {
+    var floors = cats.map(function (c) { return Math.floor((c.bytes / total) * 100); });
+    var left = 100 - floors.reduce(function (s, n) { return s + n; }, 0);
+    cats.map(function (c, i) { return { i: i, frac: (c.bytes / total) * 100 - floors[i] }; })
+      .sort(function (a, b) { return b.frac - a.frac; })
+      .forEach(function (r) { if (left > 0) { floors[r.i] += 1; left -= 1; } });
+    cats.forEach(function (c, i) { c.pct = floors[i]; });
+  }
+  return { cats: cats, total: total };
+}
+// The disk row: spinning platter (the chart itself) + legend with the
+// numbers. Platter segments rotate with the platter; the hubcap and
+// drive arm stay put so the spin reads, and the legend carries the
+// exact percentages. Empty breakdown = a clean dark platter.
+function dwcDiskHTML(bd, usedBytes, quotaBytes, fmtFn) {
+  var segs = [];
+  var acc = 0;
+  bd.cats.forEach(function (c) {
+    var from = (acc / bd.total) * 360;
+    acc += c.bytes;
+    var to = (acc / bd.total) * 360;
+    segs.push(c.color + " " + from.toFixed(2) + "deg " + to.toFixed(2) + "deg");
+  });
+  var aria = bd.cats.length
+    ? "Storage by type: " + bd.cats.map(function (c) { return c.label + " " + c.pct + "%"; }).join(", ")
+    : "Storage disk — nothing uploaded yet";
+  var legend = bd.cats.map(function (c) {
+    return '<li><span class="dwc-disk-dot" style="background:' + c.color + '"></span>' +
+      '<span class="dwc-disk-cat">' + c.label + "</span>" +
+      '<span class="dwc-disk-val">' + (c.pct === 0 ? "&lt;1%" : c.pct + "%") + " · " + fmtFn(c.bytes) + "</span></li>";
+  }).join("");
+  return '<div class="dwc-disk-row">' +
+    '<div class="dwc-disk-side">' +
+      '<div class="dwc-disk-scene" role="img" aria-label="' + esc(aria) + '">' +
+        '<div class="dwc-disk-spin"><div class="dwc-disk-platter"' + (segs.length ? ' style="background:conic-gradient(from -90deg,' + segs.join(",") + ')"' : "") + '></div><div class="dwc-disk-grooves"></div></div>' +
+        '<div class="dwc-disk-arm" aria-hidden="true"></div>' +
+        '<div class="dwc-disk-hubcap" aria-hidden="true">💾</div>' +
+        '<div class="dwc-disk-shadow" aria-hidden="true"></div>' +
+      "</div>" +
+      '<p class="dwc-disk-usedline">' + fmtFn(usedBytes) + " of " + fmtFn(quotaBytes) + " used</p>" +
+    "</div>" +
+    (legend ? '<ul class="dwc-disk-legend">' + legend + "</ul>" : "") +
+  "</div>";
+}
+
+// Fills the hub card's disk slot from the member's file list. Only
+// draws when the breakdown is real: files itemised, or a truly empty
+// account (clean disk). If usage counts bytes the manifest doesn't
+// itemise (e.g. seller packages), the chart is skipped rather than
+// showing a breakdown the data can't support.
+async function loadStorageDisk(host, used, quota, fmtGB) {
+  var slot = host.querySelector(".dwc-disk-host");
+  if (!slot) return false;
+  var man = null;
+  try { man = await apiGet("/storage?action=download-all-manifest&scope=all&device_id=" + encodeURIComponent(deviceId())); } catch (e) {}
+  if (!man || !man.ok || !document.body.contains(slot)) return false;
+  var bd = dwcDiskBreakdown(man.entries || []);
+  if (!bd.cats.length && used > 0) return false;
+  slot.innerHTML = dwcDiskHTML(bd, used, quota, fmtGB);
+  return true;
+}
+// Hub storage meter + one-time 10 GB notice (Dec 25, 2026). The hub
+// (the Street) is the one place the meter lives — not spammed across
+// pages. Reads /api/storage?action=usage; if the storage tables
+// aren't live yet the endpoint answers without a usage block and the
+// meter simply doesn't render (no fake numbers, ever).
+async function loadStorageMeter() {
+  var host = document.getElementById("dwc-storage");
+  if (!host || !state.profile) return;
+  var data = await apiGet("/storage?action=usage&device_id=" + encodeURIComponent(deviceId()));
+  // storage.js spreads usageFor() at the top level ({ok, seller, buyer,
+  // total, ...}); tolerate a nested `usage` block too, exactly like
+  // repo.js loadUsage() does, so either shape renders the meter.
+  var u = data && data.ok ? (data.usage || (data.seller && data.total ? data : null)) : null;
+  if (!u || !u.seller || !u.buyer) { host.innerHTML = ""; return; }
+  var t = u.total || null;
+  var used = t ? t.used_bytes : (u.seller.used_bytes + u.buyer.used_bytes);
+  var quota = t ? t.quota_bytes : 10 * 1024 * 1024 * 1024;
+  var remaining = Math.max(0, quota - used);
+  var pct = quota ? Math.min(100, Math.round((used / quota) * 1000) / 10) : 0;
+  var fmtGB = function (b) { return b >= 1073741824 ? (Math.round(b / 107374182.4) / 10) + " GB" : b >= 1048576 ? Math.round(b / 1048576) + " MB" : b >= 1024 ? Math.round(b / 1024) + " KB" : b + " B"; };
+  var seen = false;
+  try { seen = localStorage.getItem("dwc-storage-notice-seen") === "1"; } catch (e) {}
+  host.innerHTML =
+    (seen ? "" : '<div class="dwc-storage-notice" id="dwc-storage-notice"><span>🎉 <strong>New: you have 10 GB of free storage</strong> — for listings, files, and anything you make or sell here. Yours on every account, no catch.</span><button type="button" class="btn small ghost" onclick="DWC.dismissStorageNotice()">Got it ✕</button></div>') +
+    '<section class="card dwc-storage-card"><div class="dwc-storage-head"><h3 style="margin:0">💾 Your storage</h3><span class="dwc-storage-free">' + fmtGB(remaining) + " free of 10 GB</span></div>" +
+    '<div class="dwc-storage-bar"><div class="dwc-storage-fill" style="width:' + pct + '%"></div></div>' +
+    '<p class="dwc-storage-note">' + fmtGB(used) + " used · selling packages " + fmtGB(u.seller.used_bytes) + " · kept purchases &amp; files " + fmtGB(u.buyer.used_bytes) + " — manage them in Create → your vault, or the My stuff app.</p>" +
+    // Repo page (Dec 27, 2026): the one hub link into the members' file area.
+    '<p style="margin:8px 0 0"><a class="btn ghost small" href="repo.html">📁 Open my Repo</a></p></section>';
+  // (Dec 29, Chris) The disk itself sits directly under the hub box —
+  // one disk per view. The storage card keeps the bar + numbers.
+  var hubDisk = document.querySelector(".dwc-hub-disk");
+  if (hubDisk) {
+    loadStorageDisk(hubDisk, used, quota, fmtGB).then(function (drawn) {
+      if (drawn) hubDisk.hidden = false;
+    });
+  }
+}
 async function viewStreet(el) {
   el.innerHTML =
     // (2026-12-22, Chris) Composer + filters FIRST in the Street view, so
     // the block sits directly under the account card / Lucre wallet
     // ("Spend it in the Layout Store") container zone, bigger — see the
     // .dwc-composer / .dwc-filters scale-up block in style.css.
+    // (2026-12-29, Chris — feed-layout batch, merged with the same-day
+    // feed-zone batch) "Show posts about" was WAY too big and the feed
+    // sat too far down: the filter bar is slimmed in style.css, and the
+    // feed-intro + headlines strip moved BELOW the feed, so the stack
+    // here is composer → storage → slim filters → posts divider →
+    // feed — a short scroll lands in everyone's posts. The feed-zone
+    // batch's divider + feed panel and its bulletin removal are kept.
+    // NOTE: that batch kept Headlines as the one update area ABOVE the
+    // feed; this batch's instruction from Chris puts the feed directly
+    // under the share/storage/filter stack, so Headlines renders below
+    // the feed (still on the page, still the only update area). Flagged
+    // in HANDOFF.md for Chris to flip back if he prefers it on top.
     '<div id="dwc-composer"></div>' +
+    '<div id="dwc-storage"></div>' +
     '<div class="dwc-filters"><div role="group" aria-label="Filter by corner"><span class="dwc-filter-label">Show posts about:</span>' +
     '<button type="button" class="dwc-pill' + (state.category === null ? " active" : "") + '" onclick="DWC.setCategory(null)">All corners</button>' +
     CATEGORIES.map(function (c) {
@@ -8272,14 +8764,14 @@ async function viewStreet(el) {
     (state.profile ? '<button type="button" class="dwc-pill' + (state.friendsOnly ? " active" : "") + '" onclick="DWC.setFriendsOnly(' + (!state.friendsOnly) + ')">👥 Friends</button>' : "") +
     '<button type="button" class="dwc-pill' + (state.savedOnly ? " active" : "") + '" onclick="DWC.setSavedOnly(' + (!state.savedOnly) + ')">🔖 Saved' + (savedCount() ? " (" + savedCount() + ")" : "") + "</button>" +
     "</div></div>" +
+    '<div class="dwc-posts-divider" role="separator" aria-label="Posts start here"><span>📰 Posts</span></div>' +
+    '<div id="dwc-feed"><p style="color:var(--muted)">Loading posts…</p></div>' +
+    '<div id="dwc-headlines-strip"></div>' +
     '<section class="dwc-feed-intro" aria-label="Your feed">' +
       '<h2 class="dwc-feed-title" style="margin:0">📰 Your feed</h2>' +
       '<p class="dwc-feed-hint">This is where everyone’s posts live — newest first. Write in the box above and your post shows up right here, at the top of the feed. Tap a tag to see more like it, tap 🔖 to save a post for later.</p>' +
       '<p class="dwc-feed-hint"><strong>A non-politically-affiliated platform that protects your amendments and your rights.</strong></p>' +
     "</section>" +
-    '<div id="dwc-bulletin"></div>' +
-    '<div id="dwc-headlines-strip"></div>' +
-    '<div id="dwc-feed"><p style="color:var(--muted)">Loading posts…</p></div>' +
     '<div id="dwc-tags"><p style="color:var(--muted)">Loading tags…</p></div>' +
     '<details class="card dwc-how"><summary><strong>How Vicinova works — read this first</strong></summary><p style="margin:8px 0 0">Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances.</p><ul class="dwc-rules-list">' +
     "<li><strong>List it free, sell it fair</strong> — listing costs nothing; a fair 6% cut on a sale keeps the street running.</li>" +
@@ -8288,10 +8780,10 @@ async function viewStreet(el) {
     "<li><strong>One account per person</strong>, and 🚩 Report on any post sends an alert to the owner.</li></ul>" +
     '<p><button type="button" class="btn ghost small" onclick="DWC.go(\'rules\')">Read the full rules →</button></p></details>' +
     '<section class="card"><div class="taffy-row"><div>' + taffySVG("taffy-small", "street") + '</div><div><h3 style="margin:0">🍬 Meet Taffy — your little site helper</h3>' +
-    "<p style=\"margin:6px 0 0\">Hi, I'm Taffy! I build layouts, help with code, and answer questions about building your site. I can also help with support, reports, blocking, and FAQ — anything site-related.</p></div></div>" +
+    "<p style=\"margin:6px 0 0\">Hi, I'm Taffy! I help with layouts and code, and answer questions about the site — selling, messages, music, all of it. I can also help with support, reports, blocking, and FAQ — anything site-related.</p></div></div>" +
     taffyHelpHTML() + "</section>";
   renderComposer("street");
-  loadBulletin();
+  loadStorageMeter();
   loadHeadlinesStrip();
   var savesP = loadSavedServer();
   var unified = state.sort === "new" && !state.category && !state.friendsOnly && !state.savedOnly;
@@ -8395,11 +8887,16 @@ async function loadHeadlinesStrip() {
   var list = (data && data.headlines) || [];
   if (!list.length) { host.innerHTML = ""; return; }
   host.innerHTML =
-    '<section class="dwc-headlines-strip"><h2 class="dwc-neon-head" style="margin-top:0">🔥 Headlines</h2>' +
+    // Dec 29, 2026 (late, Chris) — compact strip: one slim bar (label +
+    // "See all" on the same row) over tight one-line headlines, so the
+    // feed starts sooner. The full headline cards still live at
+    // #/headlines. Styling: .dwc-headlines-bar block in style.css.
+    '<section class="dwc-headlines-strip"><div class="dwc-headlines-bar"><span class="dwc-headlines-label">🔥 Headlines</span>' +
+    '<button type="button" class="dwc-headlines-all" onclick="DWC.go(\'headlines\')">See all headlines →</button></div>' +
     list.map(function (h) {
       return '<p class="dwc-headline-line"><a href="#/post/' + h.id + '">' + esc(h.title) + "</a> <span>🔥 " + (h.engagement || 0) + " · @" + esc(h.author_username) + "</span></p>";
     }).join("") +
-    '<p style="margin:8px 0 0"><button type="button" class="btn ghost small" onclick="DWC.go(\'headlines\')">See all headlines →</button></p></section>';
+    "</section>";
 }
 async function viewHeadlines(el) {
   el.innerHTML = '<section class="card"><h2 class="dwc-neon-head" style="margin-top:0">🔥 Headlines</h2><p style="color:var(--muted)">Vicinova’s own most eye-catching posts — ranked by hearts and comments. No outside news, just what the street is shouting about.</p></section><div id="dwc-headlines-list"><p style="color:var(--muted)">Loading headlines…</p></div>';
@@ -8481,7 +8978,11 @@ function renderComposer(context) {
     '<label>Title (3–120 characters)</label>' +
     '<input name="title" required minlength="3" maxlength="120" placeholder="What’s this about?">' +
     '<label>What’s on your mind? (up to 4000 characters)</label>' +
-    '<textarea name="body" required maxlength="4000" placeholder="Write it out…"></textarea>' +
+    '<textarea name="body" required maxlength="4000" placeholder="Write it out…" oninput="DWC.linkPreviewInput(this)"></textarea>' +
+    '<div data-linkpreview></div>' +
+    '<label>Feeling (optional — shows on your post, like Facebook’s “feeling blessed”)</label>' +
+    '<input name="mood" maxlength="40" list="dwc-mood-list-' + context + '" placeholder="Pick a feeling, or type your own — e.g. blessed" autocomplete="off">' +
+    '<datalist id="dwc-mood-list-' + context + '">' + ["happy", "blessed", "excited", "thankful", "grateful", "loved", "celebrating", "hopeful", "proud", "chill", "focused", "silly", "motivated", "nostalgic", "festive", "lucky"].map(function (mm) { return '<option value="' + mm + '">'; }).join("") + '</datalist>' +
     '<label>Tags (up to 6, comma separated)</label>' +
     '<input name="tags" maxlength="240" placeholder="e.g. charizard, grading, psa">' +
     '<div data-eventfields hidden>' +
@@ -8492,6 +8993,9 @@ function renderComposer(context) {
     '<label>Photo (JPG, PNG, WebP, or GIF — resized automatically to fit; required for Card Check)</label>' +
     '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.photoPicked(this, \'composer-' + context + '\')">' +
     cropPreviewHTML("composer-" + context) +
+    '<label>More photos — up to 10 on the post in total (the photo above is the cover)</label>' +
+    '<input name="extra_photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="DWC.extraPhotosPicked(this, \'composer-' + context + '\')">' +
+    '<div class="dwc-extrathumbs" data-extrathumbs="composer-' + context + '"></div>' +
     '<label><input type="checkbox" name="blur_photo" style="width:auto"> 🙈 Blur this photo — viewers see a blurred preview (they can tap to reveal). Off by default; never on unless you tick it.</label>' +
     '<label>Short video clip (MP4, WebM, or MOV, under 15 MB and 60 seconds — optional)</label>' +
     '<input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="DWC.videoPicked(this, \'composer-' + context + '\')">' +
@@ -8591,6 +9095,7 @@ async function viewMarket(el, kind) {
     '<div id="dwc-listing-form"></div>' +
     '<div id="dwc-market-feed"><p style="color:var(--muted)">Loading listings…</p></div>';
   renderListingForm($("dwc-listing-form"), kind);
+  if (state._focusSellForm) { state._focusSellForm = false; DWC.focusSellForm(); }
   var data = await apiGet("/listings?kind=" + kind + "&limit=60&device_id=" + encodeURIComponent(deviceId()));
   var feed = $("dwc-market-feed");
   if (!feed) return;
@@ -8603,7 +9108,7 @@ async function viewMarket(el, kind) {
 function renderListingForm(host, kind) {
   if (!host) return;
   var p = state.profile;
-  var kindLabel = kind === "sale" ? "for sale" : kind === "trade" ? "for trade" : "in the auction house";
+  var kindLabel = (kind === "sale" || kind === "market") ? "for sale" : kind === "trade" ? "for trade" : "in the auction house"; // "market" IS the sale kind (route name) — it used to fall through to "in the auction house" (label fix, Dec 29, 2026)
   host.innerHTML =
     '<section class="card"><div class="tag">List an item ' + kindLabel + '</div><h3 style="margin-top:10px">Put something up ' + kindLabel + "</h3>" +
     (p ? (p.payout_ready ? "" : '<p class="dwc-warn">You’re not payout-ready yet — add your payout method in the Payouts tab so card sales collected through Square can be paid out to you manually. Buyers can also pay by PayPal or Cash App in private chat.</p>')
@@ -8634,18 +9139,15 @@ function renderListingForm(host, kind) {
       '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px">Digital content has no shipping — leave it 0. Physical and dropship listings need a shipping charge.</p>' +
       '<label>Handling time (for dropship — how long before it ships)</label>' +
       '<input name="handling_time" maxlength="120" placeholder="e.g. ships in 3–5 business days">' +
-      (kind === "sale" ? '<label><input type="checkbox" name="allows_offers" checked style="width:auto"> Allow offers — buyers can offer less, you accept / decline / counter</label>' : "") +
+      ((kind === "sale" || kind === "market") ? '<label><input type="checkbox" name="allows_offers" checked style="width:auto"> Allow offers — buyers can offer less, you accept / decline / counter</label>' : "") +
       (p && p.age_verified ? '<label><input type="checkbox" name="is_adult" style="width:auto"> 🔞 This is adult (18+) content — only age-verified members will see it</label>' : '<p style="color:var(--muted);font-size:13px">Adult content listings need age verification first — see Rules &amp; After Dark.</p>')) +
     (kind === "trade" ? '<label>What you’re looking for in return</label><input name="trade_wanted" maxlength="500" placeholder="Card(s) you want in return">' : "") +
     '<label>Description &amp; condition (a little formatting is allowed: bold, italic, lists, links)</label>' +
     '<textarea name="description" required maxlength="6000" placeholder="Condition, set, what’s included…"></textarea>' +
-    '<label>Photos — up to 3 (JPG, PNG, or WebP — resized automatically to fit)' + (kind === "trade" ? " — a photo is required for trades" : "") + "</label>" +
-    '<input name="photo1" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.listingPhotoPicked(this, 1)">' +
+    '<label>Photos — up to 10 at once (JPG, PNG, or WebP — resized automatically to fit; the first one is the cover)' + (kind === "trade" ? " — a photo is required for trades" : "") + "</label>" +
+    '<input name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="DWC.listingPhotoPicked(this)">' +
+    '<div class="dwc-extrathumbs" data-listingthumbs></div>' +
     '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingphotonote="1"></p>' +
-    '<input name="photo2" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.listingPhotoPicked(this, 2)">' +
-    '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingphotonote="2"></p>' +
-    '<input name="photo3" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="DWC.listingPhotoPicked(this, 3)">' +
-    '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingphotonote="3"></p>' +
     '<label>Short video clip (optional — 30 seconds max, 15 MB max, keeps it light on data)</label>' +
     '<input name="video_clip" type="file" accept="video/mp4,video/webm" onchange="DWC.listingVideoPicked(this)">' +
     '<p style="margin:2px 0 6px;color:var(--muted);font-size:12px" data-listingvideonote></p>' +
@@ -8700,9 +9202,10 @@ async function viewThread(el, postId) {
       (p.file_url ? ' <span class="dwc-3d-badge">🖨️ 3D print file — ' + esc(p.file_name || "download") + "</span>" : "") + "</p>" +
       '<p style="color:var(--muted);font-size:14px">' + (p.pay_unlock && p.price_cents > 0 ? 'This post is pay-to-unlock — hit “Pay to unlock” and sort out payment in a private chat. The receipt marked done in that chat is your proof of purchase — your sale is logged with a sale number (CS#) and your copy is watermarked with your username and sale number. Redistribution of this is punishable by law.' : 'Payment is arranged privately with the seller — hit “Buy / Message seller” and sort it out in a private chat.') + ' No money moves in this app.</p>' : "") +
     '<p style="white-space:pre-wrap">' + memeBodyHTML(p.body) + "</p>" +
+    linkPreviewSlotHTML(p) +
     youtubeEmbedHTML(p.body) +
     (p.kind === "card_auth" ? verificationBadge(p) : "") +
-    '<p class="dwc-meta">' + (p.author_avatar_url ? '<a href="#/member/' + p.author_id + '"><img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt=""></a> ' : rcrAvatarHTML(" dwc-avatar-sm") + ' ') + 'by <a href="#/member/' + p.author_id + '" class="dwc-titlelink">@' + esc(p.author_username) + "</a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? " · " + esc(p.author_occupation) : "") + " · " + fmtDateTime(p.created_at) + "</p>" +
+    '<p class="dwc-meta">' + (p.author_avatar_url ? '<a href="#/member/' + p.author_id + '"><img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt="" data-initial="' + esc((p.author_username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)"></a> ' : rcrAvatarHTML(" dwc-avatar-sm") + ' ') + 'by <a href="#/member/' + p.author_id + '" class="dwc-titlelink">@' + esc(p.author_username) + "</a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? " · " + esc(p.author_occupation) : "") + " · " + fmtDateTime(p.created_at) + "</p>" +
     (p.tags && p.tags.length ? '<p class="dwc-tags">' + p.tags.map(function (t) { return '<a class="dwc-tag-chip" href="#/tag/' + (p.kind === "adult" ? "adult/" : "") + encodeURIComponent(t) + '">#' + esc(t) + "</a>"; }).join(" ") + "</p>" : "") +
     '<div class="dwc-actions dwc-feed-actions">' +
     postReactionGroupHTML(p) +
@@ -8746,6 +9249,7 @@ async function viewThread(el, postId) {
         '<p class="dwc-form-err" data-err hidden></p>' +
         '<p style="margin-top:14px"><button class="btn" type="submit">Comment →</button></p></form></section>'
       : state.profile ? "" : needProfileHTML());
+  queueLinkPreviewHydrate();
 }
 
 // ---------- Listing detail ----------
@@ -8765,7 +9269,7 @@ async function viewListing(el, listingId) {
   var isAdmin = state.profile && state.profile.role === "admin";
   var canMod = isOperator || isAdmin;
   var price = l.kind === "flea" ? (l.current_bid_cents != null ? l.current_bid_cents : l.price_cents) : l.price_cents;
-  var imgs = [l.image_url, l.image2_url, l.image3_url].filter(Boolean);
+  var imgs = (l.image_urls && l.image_urls.length) ? l.image_urls : [l.image_url, l.image2_url, l.image3_url].filter(Boolean);
   // Digital listings: the photos ARE the product — blurred preview under
   // the watermark for non-owners (no lightbox on the locked preview,
   // or the blur would be one tap away from the raw file); the buyer sees
@@ -8781,7 +9285,7 @@ async function viewListing(el, listingId) {
     '<article class="card">' +
     (imgs.length ? '<div class="dwc-photos dwc-listing-photo">' + imgs.map(function (u, i) { return '<img' + photoCls + ' src="' + esc(u) + '" alt="Listing photo ' + (i + 1) + '" loading="lazy"' + (canLightbox ? ' onclick="DWC.openLightbox(\'' + esc(u) + '\')"' : "") + '>'; }).join("") + wm + "</div>" + yoursTag : "") +
     gifEmbedHTML(l.gif_url, "") +
-    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "sale" ? "For sale" : l.kind === "trade" ? "Up for trade" : "🔨 Flea market") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + " · " + esc(l.status) + "</div>" +
+    '<div class="tag">' + esc(l.category) + " · " + (l.kind === "flea" ? "🔨 Auction House" : l.kind === "trade" ? "Up for trade" : "For sale") + listingTypeTag(l) + (l.is_adult ? " · 🔞 18+" : "") + " · " + esc(l.status) + "</div>" +
     "<h2>" + esc(l.title) + "</h2>" +
     '<div class="dwc-desc">' + l.description + "</div>" +
     handheldPiracyHTML(l) +
@@ -9211,7 +9715,19 @@ async function viewPayouts(el) {
 // =====================================================================
 var PUCK_EDITOR_VERSION = "v16"; // bump when assets/js/puck-editor.js is rebuilt
 function designOpenEditor() {
-  location.hash = "#/design";
+  // Dec 26, 2026 — the old drag-and-drop designer is retired (Chris
+  // tossed it Dec 23, 2026). This button used to land on the Vicinova
+  // hub, which read as a fake button. It now opens the thing that
+  // actually designs a page today: Edit Profile, scrolled straight to
+  // the Layout Generator.
+  if (window.DWC && DWC.editProfile) DWC.editProfile();
+  var tries = 0;
+  var iv = setInterval(function () {
+    tries++;
+    var el = document.getElementById("dwc-layout-generator");
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); clearInterval(iv); }
+    else if (tries > 24) clearInterval(iv);
+  }, 150);
 }
 function puckLoadEditor() {
   // Loads the Puck bundle on demand (only the #/design route needs
@@ -9820,7 +10336,7 @@ function presenceDot(m) {
 function badgeHTML(m) {
   var role = m.role || (m.is_operator ? "operator" : "member");
   if (role === "operator") {
-    return '<img class="dwc-badge-op" src="images/steady-heart.svg" alt="Operator" title="Operator — runs Rare Candy Reserve">';
+    return '<img class="dwc-badge-op" src="/images/steady-heart.svg" alt="Operator" title="Operator — runs Rare Candy Reserve" onerror="DWC.badgeImgFallback(this)">';
   }
   if (role === "admin") {
     return '<span class="dwc-badge-admin" title="Admin">☯<small>admin</small></span>';
@@ -9942,10 +10458,14 @@ function tickerHTML(m, th) {
   if (!m || !m.ticker_enabled) return "";
   if (!isBtc && !m.ticker_text) return "";
   var color = /^#[0-9a-fA-F]{6}$/.test(m.ticker_color || "") ? m.ticker_color : "#00e5ff";
-  // (2026-12-01, preview fix) seamless marquee: one unit repeats 4x
-  // and the animation shifts exactly one unit (-25%), so the text is
-  // always on screen. The old padding-left:100% + -100% shift left the
-  // ticker blank most of the cycle.
+  // (2026-12-01, preview fix) seamless marquee: the unit renders
+  // twice and the animation shifts exactly one unit (-50%), so the
+  // text is always on screen. The old padding-left:100% + -100%
+  // shift left the ticker blank most of the cycle.
+  // (Dec 29, 2026, profile fix) was 4 copies + a -25% shift — the
+  // price showed four times in a row in the markup. Two copies is
+  // the minimum a seamless loop needs, so the ticker renders once
+  // on screen with a single loop twin behind it.
   var unitBody = isBtc
     ? '<span class="dwc-btc-price">₿ Loading Bitcoin price…</span><span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>'
     : esc(m.ticker_text) + '<span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>';
@@ -9956,7 +10476,7 @@ function tickerHTML(m, th) {
   // same price across the whole strip like spam. The 4 copies + the
   // -25% shift stay: the loop is still seamless.
   var unit = '<span class="dwc-ticker-unit">' + unitBody + "</span>";
-  var inner = unit + unit + unit + unit;
+  var inner = unit + unit;
   return '<div class="dwc-ticker" style="color:' + esc(color) + '"' + (isBtc ? ' data-btc-ticker="1"' : "") + '><div class="dwc-ticker-inner">' + inner + "</div></div>";
 }
 // v3.10 — live Bitcoin price for the ticker. CoinGecko's free simple
@@ -9964,7 +10484,7 @@ function tickerHTML(m, th) {
 // Shows price + 24h change; on failure the member's own ticker text
 // (or a plain "unavailable" line) stays put — never a blank ticker.
 async function refreshBtcTicker() {
-  // (2026-12-01, preview fix) the price repeats 4x for the seamless
+  // (2026-12-01, preview fix) the price repeats for the seamless
   // marquee — update every copy, not just the first.
   var hosts = document.querySelectorAll('[data-btc-ticker="1"] .dwc-btc-price');
   if (!hosts.length) return;
@@ -10220,8 +10740,10 @@ function topFriendLabel(f) { return f.id === 1 ? "Chris (Ash)" : "@" + f.usernam
 function topFriendsRowHTML(friends) {
   if (!friends || !friends.length) return '<p style="color:var(--muted)">No Top Friends yet — pick yours in Edit profile.</p>';
   return '<div class="dwc-top8">' + friends.map(function (f) {
+    var initial = (f.username || "?").charAt(0).toUpperCase();
     return '<a class="dwc-topfriend" href="#/member/' + f.id + '">' +
-      (f.avatar_url ? '<img class="dwc-avatar" src="' + esc(f.avatar_url) + '" alt="">' : rcrAvatarHTML()) +
+      (f.avatar_url ? '<img class="dwc-avatar" src="' + esc(f.avatar_url) + '" alt="" data-initial="' + esc(initial) + '" onerror="DWC.avatarImgFallback(this)">'
+                    : '<span class="dwc-avatar dwc-avatar-initial" aria-hidden="true">' + esc(initial) + "</span>") +
       "<span>" + esc(topFriendLabel(f)) + "</span></a>";
   }).join("") + "</div>";
 }
@@ -10415,8 +10937,12 @@ async function refreshActionButtons(memberId) {
 function vanityURLHTML(m) {
   if (!m.page_slug) return '<div id="dwc-vanity"></div>';
   var url = "https://rarecandyreserve.org/community.html#/u/" + encodeURIComponent(m.page_slug);
-  return '<div id="dwc-vanity" class="dwc-vanity-url">🔗 My page: <a href="' + esc(url) + '">' + esc(url) + '</a> ' +
-    '<button type="button" class="btn ghost small dwc-copy-icon" title="Copy page link" aria-label="Copy page link" onclick="DWC.copyVanityUrl(\'' + esc(m.page_slug.replace(/'/g, "")) + '\')">📋</button></div>';
+  // (Dec 29, 2026, profile fix) the URL used to wrap mid-word across
+  // the block and the copy button was a lone 📋 glyph on a big
+  // gradient tile. Now: label, the link on its own line (truncates
+  // cleanly, full URL in the title), and a labelled copy button.
+  return '<div id="dwc-vanity" class="dwc-vanity-url"><span class="dwc-vanity-label">🔗 My page:</span> <a href="' + esc(url) + '" title="' + esc(url) + '">' + esc(url) + '</a> ' +
+    '<button type="button" class="btn ghost small dwc-copy-btn" title="Copy page link" aria-label="Copy page link" onclick="DWC.copyVanityUrl(\'' + esc(m.page_slug.replace(/'/g, "")) + '\')">📋 Copy link</button></div>';
 }
 // ---------- v3.10 — one video per profile ----------
 // Click-to-play ONLY — nothing autoplays. A YouTube link shows its
@@ -10537,7 +11063,7 @@ function picAvatarHTML(m, th) {
   var big = !th || th.pic_size !== "smaller";
   var sizeCls = big ? " dwc-avatar-big" : "";
   var img = m.avatar_url
-    ? '<img class="dwc-avatar' + sizeCls + avatarFitCls(th) + '" src="' + esc(m.avatar_url) + '" alt="">'
+    ? '<img class="dwc-avatar' + sizeCls + avatarFitCls(th) + '" src="' + esc(m.avatar_url) + '" alt="" data-initial="' + esc((m.username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)">'
     : rcrAvatarHTML(sizeCls);
   var style = "";
   if (frame === "blood" && th && th.blood_color) style = ' style="--blood:' + esc(th.blood_color) + '"';
@@ -10579,10 +11105,16 @@ function profileHeadInnerHTML(m, th) {
 // The Edit / All-members nav row on a member page (standard look).
 // Split out of profileActionsHTML (v3.20) so the row stays in the page
 // header while the buttons + video move into the middle column.
-function profileNavRowHTML(m) {
+function profileNavRowHTML(m, opts) {
+  // (Dec 29, 2026, profile fix) on the live page the owner already
+  // has "Edit profile" in the community hub directly above (beside
+  // Post a listing / Sign out — Chris's chosen spot), so the head
+  // row's copy is dropped there; the draft preview has no hub, so
+  // it keeps the button.
+  var showEdit = !!m.is_mine && !!(opts && opts.draft);
   return '<div class="dwc-actions" style="margin-top:14px">' +
     (m.is_mine
-      ? '<button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button>' + (isTeamProfile(m) ? ' <button type="button" class="btn ghost small" onclick="designOpenEditor()">🎨 Design my page</button>' : "") + ' <button type="button" class="btn ghost small" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
+      ? (showEdit ? '<button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button>' : "") + (isTeamProfile(m) ? ' <button type="button" class="btn ghost small" onclick="designOpenEditor()">🎨 Design my page</button>' : "") + ' <button type="button" class="btn ghost small" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
       : "") +
     '<button type="button" class="btn ghost small" onclick="DWC.go(\'members\')">← All members</button>' +
     "</div>";
@@ -10660,7 +11192,7 @@ function profileActionsHTML(m, websiteMode, th, dockLinks) {
 // each field with its own Show box). In the edit preview, hidden rows
 // render dimmed so the member sees what they typed AND that it won't
 // publish until they tick Show. preview=true (live preview only).
-function websiteSectionsHTML(m, mth, preview) {
+function websiteSectionsHTML(m, mth, preview, opts) {
   var show = m.website_show || {};
   var hideRel = !!(mth && (mth.hide_sections || []).indexOf("relationship") >= 0);
   var hideAbout = !!(mth && (mth.hide_sections || []).indexOf("about") >= 0);
@@ -10682,8 +11214,16 @@ function websiteSectionsHTML(m, mth, preview) {
     else if (preview && dimmed) rows += '<p style="margin:10px 0 0;opacity:.55">' + (label ? "<strong>" + label + dimTag + "</strong><br>" : dimTag + "<br>") + html + "</p>";
   };
   // Bio + occupation — the old standalone About card, folded in here.
-  addRow("", '<span class="dwc-bio-text" style="white-space:pre-wrap">' + formatBioHTML(m.bio || "") + "</span>", !hideAbout && !!m.bio && !pro, !!m.bio && (hideAbout || pro));
-  addRow("", "Does: <strong>" + esc(m.occupation || "") + "</strong>", !hideAbout && !!m.occupation && !pro, !!m.occupation && (hideAbout || pro));
+  // (Dec 29, 2026, profile fix) the page head (profileHeadInnerHTML)
+  // already renders the bio + occupation next to the avatar, so when
+  // the caller is the profile's info column (opts.headRendered) these
+  // two rows are skipped — the bio printed twice on one page, and
+  // "Shop Rare Candy" three times with the links row. Standalone
+  // callers (reveal sections, where the head is hidden) keep them.
+  if (!(opts && opts.headRendered)) {
+    addRow("", '<span class="dwc-bio-text" style="white-space:pre-wrap">' + formatBioHTML(m.bio || "") + "</span>", !hideAbout && !!m.bio && !pro, !!m.bio && (hideAbout || pro));
+    addRow("", "Does: <strong>" + esc(m.occupation || "") + "</strong>", !hideAbout && !!m.occupation && !pro, !!m.occupation && (hideAbout || pro));
+  }
   // Hobbies
   addRow("🎯 Hobbies", '<span style="white-space:pre-wrap">' + esc(m.hobbies || "") + "</span>", !!(show.hobbies && m.hobbies && !pro), !!(m.hobbies && (!show.hobbies || pro)));
   // Where I work
@@ -10712,9 +11252,9 @@ function vibeTickerHTML(m, th) {
   var text = (m.bio || "").split("\n")[0].trim() || "Welcome to my page!";
   var color = /^#[0-9a-fA-F]{6}$/.test(m.ticker_color || "") ? m.ticker_color : "#00e5ff";
   // (2026-12-01, preview fix) same seamless marquee as tickerHTML:
-  // one unit repeats 4x, animation shifts -25%.
+  // the unit renders twice, animation shifts -50% (Dec 29, 2026).
   var unit = esc(text) + '<span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>';
-  return '<div class="dwc-ticker" style="color:' + esc(color) + '"><div class="dwc-ticker-inner">' + unit + unit + unit + unit + "</div></div>";
+  return '<div class="dwc-ticker" style="color:' + esc(color) + '"><div class="dwc-ticker-inner">' + unit + unit + "</div></div>";
 }
 
 // ---------- Drag-and-drop page blocks (2026-11-23) ----------
@@ -10738,7 +11278,7 @@ function vibeTickerHTML(m, th) {
 // its mini players show the same sound as the live page.
 function miniPlayerAudioInfo(th, m) {
   var pick = (th && th.soundscape) || ((m && m.show_vnr_player) ? "radio" : "");
-  if (pick === "radio") return { kind: "radio", label: "Steady Wave", src: VNR_STREAM_URL, loop: false, desc: "Steady Wave · live" };
+  if (pick === "radio") return { kind: "radio", label: "Steady Wave", src: VNR_STREAM_URL, loop: false, desc: "Steady Wave · tap to play" };
   if (pick === "spotify") {
     var sp = parseSpotifyUrl(th.spotify_url || "");
     if (!sp) return { kind: "none" };
@@ -10780,7 +11320,7 @@ function miniPlayerHTML(mth, m, variant) {
   }
   var uid = "dwc-mini-" + (++_audioN);
   var btnSize = variant === "card" ? ' style="width:44px;height:44px"' : variant === "chip" ? ' style="width:28px;height:28px;font-size:12px"' : "";
-  var subLine = variant === "card" ? '<span class="dwc-miniplayer-sub">' + esc(info.desc || (info.kind === "radio" ? "Steady Wave · live" : "Plays on your page")) + '</span>' : "";
+  var subLine = variant === "card" ? '<span class="dwc-miniplayer-sub">' + esc(info.desc || (info.kind === "radio" ? "Steady Wave · tap to play" : "Plays on your page")) + '</span>' : "";
   return '<div class="' + cls + '"><button type="button" class="dwc-miniplayer-btn"' + btnSize + ' onclick="DWC.toggleMiniPlayer(\'' + uid + '\', this)" aria-label="Play or pause ' + esc(info.label) + '">▶</button>' +
     '<span class="dwc-miniplayer-text"><span class="dwc-miniplayer-name">' + esc(info.label) + '</span>' + subLine + '</span>' +
     '<audio id="' + uid + '" src="' + esc(info.src) + '"' + (info.loop ? " loop" : "") + ' preload="none" onpause="DWC.miniPlayerPaused(this)"></audio></div>';
@@ -10793,6 +11333,87 @@ function miniPlayerHTML(mth, m, variant) {
 // derived from the tallest block (max y+h, in the same percent units as
 // the block positions, at 6px per unit), so the canvas never clips a
 // block and never leaves a huge empty gap.
+// Welcome text (Dec 29, 2026, Chris) — the first words on a member's
+// page are a "text" block in theme.page_blocks, placed there by the
+// page designer. The simple editor never exposed it, so members
+// couldn't change their own opening words (Dec 29 QA). These helpers
+// let the simple editor read/write that SAME block — no new storage.
+// The block is identified as the FIRST block with type "text", which
+// is the one pageBlocksHTML renders as the page's opening words.
+function welcomeTextOf(th) {
+  var blocks = (th && Array.isArray(th.page_blocks)) ? th.page_blocks : [];
+  for (var i = 0; i < blocks.length; i++) {
+    if (blocks[i] && blocks[i].type === "text") return String(blocks[i].text || "");
+  }
+  return "";
+}
+// Write the welcome words back into the theme: same clean the server
+// applies to block text (no < >, 500 chars max). Editing keeps the
+// block's id/position/style; clearing the box removes the block (the
+// cleaners drop empty text blocks anyway). A member whose page has
+// blocks but no words block yet gets one at the front, in the exact
+// shape the designer saves. A member with NO blocks at all is left
+// untouched — creating a first block would switch their whole page
+// to the blocks canvas; the editor shows them a note instead.
+// The designer's puck mirror entry with the same block id is kept in
+// step (text / hre_text / label) when one is stored.
+function applyWelcomeText(theme, raw) {
+  if (!theme || !Array.isArray(theme.page_blocks) || !theme.page_blocks.length) return;
+  var text = String(raw == null ? "" : raw).replace(/[<>]/g, "").slice(0, 500);
+  var blocks = theme.page_blocks.slice();
+  var idx = -1, bid = "";
+  for (var i = 0; i < blocks.length; i++) {
+    if (blocks[i] && blocks[i].type === "text") { idx = i; bid = String(blocks[i].id || ""); break; }
+  }
+  if (idx >= 0) {
+    if (text.trim()) {
+      var nb = {};
+      for (var k in blocks[idx]) nb[k] = blocks[idx][k];
+      nb.text = text;
+      blocks[idx] = nb;
+    } else {
+      blocks.splice(idx, 1);
+    }
+  } else if (text.trim()) {
+    bid = "Text-welcome";
+    blocks.unshift({ id: bid, type: "text", x: 5, y: 5, w: 100, h: 0, text: text,
+      url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100,
+      align: "left", bold: false, italic: false, underline: false, label: "", fx: "" });
+  } else {
+    return; // no words block and nothing typed — leave the theme exactly as-is
+  }
+  theme.page_blocks = blocks;
+  if (bid && theme.puck && Array.isArray(theme.puck.content)) {
+    var kept = [];
+    theme.puck.content.forEach(function (it) {
+      if (it && String(it.id || "") === bid) {
+        if (!text.trim()) return; // words cleared — drop the mirror entry too
+        var np = {};
+        for (var pk in (it.props || {})) np[pk] = it.props[pk];
+        np.text = text;
+        if ("hre_text" in np) np.hre_text = text;
+        if ("label" in np) np.label = text.slice(0, 40);
+        kept.push({ type: it.type, props: np, id: it.id });
+      } else {
+        kept.push(it);
+      }
+    });
+    theme.puck = { content: kept, root: theme.puck.root || { props: {} } };
+  }
+}
+// The editor field itself (rendered near the top of Edit Profile).
+// Members with no page blocks get a plain note instead of a box that
+// would do nothing.
+function welcomeTextSectionHTML(p, th) {
+  var blocks = (th && Array.isArray(th.page_blocks)) ? th.page_blocks : [];
+  if (!blocks.length) {
+    return '<div class="note" style="margin:0 0 12px"><strong>📝 Welcome text</strong>' +
+      '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Your page doesn’t have a words block yet, so there’s no welcome text to edit here. Add one in “Design my page” and it will show up here for quick editing.</p></div>';
+  }
+  return '<div class="note" style="margin:0 0 12px"><strong>📝 Welcome text — the first words on your page</strong>' +
+    '<p style="margin:6px 0 4px;color:var(--muted);font-size:13px">This is the writing at the top of your page — the first thing visitors read. Type to change it. Clear the box to take it off your page. Up to 500 characters, plain words only (no code).</p>' +
+    '<textarea name="welcome_text" rows="5" maxlength="500" placeholder="Write the first words visitors see on your page…">' + esc(welcomeTextOf(th)) + '</textarea></div>';
+}
 function pageBlocksHTML(blocks, m, mth) {
   if (!Array.isArray(blocks) || !blocks.length) return "";
   var KNOWN = ["text", "image", "link", "button", "divider", "spacer", "gif", "embed", "tour", "catalogue", "postlist", "stream", "social", "chat",
@@ -10812,6 +11433,7 @@ function pageBlocksHTML(blocks, m, mth) {
   var seenPostlist = false, seenChat = false, seenCatalogue = false, seenSocial = false;
   var isFlow = !!(mth && mth.page_layout === "flow");
   var tallest = 0;
+  var placed = []; // absolute-mode de-overlap ledger (Dec 26, 2026)
   var out = [];
   blocks.slice(0, 40).forEach(function (b) {
     if (!b || typeof b !== "object") return;
@@ -10820,6 +11442,7 @@ function pageBlocksHTML(blocks, m, mth) {
     var x = clampNum(b.x, 0, 0, 100);
     var y = clampNum(b.y, 0, 0, 400);
     var w = clampNum(b.w, 100, 5, 100);
+    if (x + w > 100) x = Math.max(0, 100 - w); // (Dec 29, 2026, profile fix) keep the block inside the canvas — x=5 + w=100 used to clip the block's right edge
     var h = clampNum(b.h, 0, 0, 100);
     if (h > 100 - y) h = 100 - y; // never run past the bottom edge
     var op = clampNum(b.opacity, 100, 10, 100) / 100;
@@ -10980,7 +11603,54 @@ function pageBlocksHTML(blocks, m, mth) {
     // canvas width is roughly 60 units (360px) tall, text ~10. The old
     // flat 10 for everything let a bottom image spill past the canvas
     // and get clipped by the overflow cut.
-    var hEst = h > 0 ? h : ((type === "image" || type === "gif") ? 60 : 10);
+    // Height estimate per type (Dec 26, 2026) — the old flat 10 units
+    // for everything except images let long text blocks and the mini
+    // players render far taller than the canvas allowed for, so blocks
+    // overlapped and text clipped. Text is estimated from its length,
+    // font size and width; the mini players and embeds get realistic
+    // heights of their own.
+    var hEst;
+    if (h > 0) hEst = h;
+    else if (type === "image" || type === "gif") hEst = 60;
+    else if (type === "text") {
+      var fsPx = clampNum(b.size, 16, 8, 96);
+      var charsPerLine = Math.max(8, Math.floor((w / 100 * 1080) / (fsPx * 0.52)));
+      var lineCount = Math.max(1, Math.ceil(String(b.text || "").length / charsPerLine));
+      hEst = Math.ceil((lineCount * fsPx * 1.45 + 10) / 6);
+    }
+    else if (type === "minibar") hEst = 9;
+    else if (type === "minicard") hEst = 16;
+    else if (type === "minichip") hEst = 7;
+    else if (type === "embed") hEst = 42;
+    else if (type === "stream") hEst = 56;
+    else if (type === "social") hEst = 20;
+    else if (type === "chat") hEst = 60;
+    else if (type === "postlist") hEst = 80;
+    else if (type === "catalogue") hEst = 40;
+    else if (type === "tour") hEst = 20;
+    else if (type === "link") hEst = 8;
+    else if (type === "button") hEst = 10;
+    else if (type === "divider" || type === "spacer") hEst = 4;
+    else hEst = 10;
+    // De-overlap (Dec 26, 2026) — saved positions from the old editor
+    // can sit closer together than the blocks' real heights (member
+    // 1: welcome text at y=5, Steady Wave minibar at y=8 — the player
+    // painted straight over the text). When a block would overlap an
+    // earlier block in the same horizontal band, push it down to just
+    // below that block. Blocks only ever move DOWN, never up, and
+    // keep their saved order.
+    var adjY = y;
+    for (var pass = 0; pass <= placed.length; pass++) {
+      var moved = false;
+      for (var pi = 0; pi < placed.length; pi++) {
+        var pp = placed[pi];
+        var overlapX = x < pp.x + pp.w && pp.x < x + w;
+        if (overlapX && adjY < pp.bottom + 1 && adjY + hEst > pp.top) { adjY = pp.bottom + 1; moved = true; }
+      }
+      if (!moved) break;
+    }
+    placed.push({ x: x, w: w, top: adjY, bottom: adjY + hEst });
+    y = adjY;
     tallest = Math.max(tallest, y + hEst);
     // (2026-12-18, profile fix) y is in 6px units everywhere else in
     // this system (the canvas height below is tallest*6 px, and the
@@ -11000,7 +11670,7 @@ function pageBlocksHTML(blocks, m, mth) {
   // and overflow hidden so a block can never spill into the sections
   // below the canvas (the old min-height + padding-bottom shell let
   // tall images bleed out and left giant empty areas).
-  return '<div class="dwc-blocks-canvas" style="position:relative;height:' + (tallPx + 24) + 'px;overflow:hidden">' + out.join("") + "</div>";
+  return '<div class="dwc-blocks-canvas" style="position:relative;height:' + (tallPx + 24) + 'px;min-height:0;overflow:hidden">' + out.join("") + "</div>";
 }
 
 async function viewMember(el, memberId, previewOp) {
@@ -11123,7 +11793,7 @@ function renderMemberPage(el, m, opts) {
   var tfCount = mth.topfriends_count || 8;
   var tfSideLeft = mth.topfriends_side === "left";
   var topFriends = (m.top_friends || []).slice(0, tfCount);
-  var navRow = isWebsite ? "" : profileNavRowHTML(m);
+  var navRow = isWebsite ? "" : profileNavRowHTML(m, { draft: !!opts.draft });
   // Website format (2026-11-23) — the header links (My links) sit
   // under the header: right below it, or tucked at the bottom of the
   // header card. Other formats keep their links in the Connect card.
@@ -11195,7 +11865,7 @@ function renderMemberPage(el, m, opts) {
       // chosen order (theme.section_order; default About / What I sell /
       // Steady Wave). Hidden sections already render as "" above, so
       // ordering never resurrects one. The menu mount point stays last.
-      var blocks = { about: websiteSectionsHTML(m, mth), seller: gifAboveSell + sellerSection + gifBelowSell, radio: radioSection };
+      var blocks = { about: websiteSectionsHTML(m, mth, false, { headRendered: true }), seller: gifAboveSell + sellerSection + gifBelowSell, radio: radioSection };
       // Page formats (2026-11-23) — the format sets the starting order
       // of the info blocks (Seller: shop first; Musician: player
       // first). The member's own order, if they ever changed it from
@@ -11255,9 +11925,14 @@ function renderMemberPage(el, m, opts) {
   // active listings.
   // Member shops — the member's shop name + tagline head their shop
   // section; without them it reads "Shop — my listings" as before.
-  var shopTitle = (m.shop_name ? esc(m.shop_name) : "🛒 Shop — my listings");
+  var shopTitle = (m.shop_name ? esc(m.shop_name) : "🛒 For sale — my listings");
   var shopTag = (m.shop_tagline ? '<p style="color:var(--muted);margin:0 0 10px">' + esc(m.shop_tagline) + "</p>" : "");
-  var listingsSection = (isWebsite && !hidden("listings") ? '<section class="card" id="dwc-member-listings"><h3 style="margin-top:0">' + shopTitle + "</h3>" + shopTag + '<div id="dwc-member-listings-list"><p style="color:var(--muted)">Loading listings…</p></div></section>' : "");
+  // (Dec 29, 2026, profile fix) the catalogue used to render only
+  // in Website look, so a MySpace-look page had no listings section
+  // at all — just the "What I sell" text list. It now renders in
+  // every look (full width below the columns, same as Website look);
+  // loadMemberListings hides it when the member has nothing listed.
+  var listingsSection = (!hidden("listings") ? '<section class="card" id="dwc-member-listings"><h3 style="margin-top:0">' + shopTitle + "</h3>" + shopTag + '<div id="dwc-member-listings-list"><p style="color:var(--muted)">Loading listings…</p></div></section>' : "");
   // The only way back — tiny and unobtrusive, on purpose. The owner
   // also gets an Edit link here (their website nav bar is gone).
   var websiteBack = (isWebsite ? '<p class="dwc-website-back"><a href="community.html">🍬 ← Rare Candy Reserve</a>' + (m.is_mine ? ' · <button type="button" class="dwc-linklike" onclick="DWC.editProfile()">Edit profile</button>' : "") + "</p>" : "");
@@ -11372,11 +12047,14 @@ function renderMemberPage(el, m, opts) {
   // Rain drops on the live page too (the CSS rain alone reads as
   // streaks — see rainLayerHTML).
   applyRainLayer(el, mth.effects);
-  // Start the Steady Wave stream on the visitor's first tap/click/scroll
-  // (browsers block autoplay with sound until a real gesture).
-  // Draft preview: no autoplay arm — a tap on the preview chrome
-  // (Back / Save) must never start the Steady Wave stream.
-  if (!opts.draft) DWC.armVNRAutoplay();
+  // Steady Wave (Dec 29, 2026, profile fix): no first-gesture
+  // autoplay arm here any more — it wired the (usually off-air)
+  // stream into native controls on the visitor's first scroll and
+  // left a dead "Unable to play media" player next to a LIVE badge.
+  // The profile card now probes the stream and only offers the live
+  // player when the station actually answers. Draft preview: no
+  // probe — a tap on the preview chrome must never start anything.
+  if (!opts.draft) DWC.checkVNRLive();
   // v3.10 — live Bitcoin ticker: refresh the price now + every minute.
   armBtcTicker();
   // Banner auto-fit for cached images (the onload may already have fired).
@@ -11385,7 +12063,7 @@ function renderMemberPage(el, m, opts) {
   if (!hasCustomPage) loadMemberFeed(m.id, el);
   else state.feedLoader = null; // custom page has no feed — a stale
   // "Load more" from the last member's page must never fire here.
-  if (isWebsite && !hidden("listings")) loadMemberListings(m.id);
+  if (!hidden("listings")) loadMemberListings(m.id);
   if (!hasCustomPage && !hidden("comments")) loadPageComments(m.id, m.is_mine, m.is_friend);
   // Page-comments live refresh (2026-11-23) — only when a chat block
   // put the comments on the canvas: re-poll the existing page-comments
@@ -11708,7 +12386,14 @@ async function viewInbox(el) {
   el.innerHTML =
     '<section class="card" aria-label="Inbox"><h2 style="margin-top:0">📨 Inbox</h2>' +
     '<p style="color:var(--muted)">Your messages, all in one place. IMs auto-delete after a day; private chats delete when closed.</p>' +
-    '<h3>💬 Instant messages</h3><div id="dwc-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
+    // Dec 29, 2026 (Chris) — compose: start a NEW conversation from
+    // the Inbox. Type a name, matches pop up as you type (the same
+    // /members source the site search uses), tap one and the
+    // conversation opens right here.
+    '<div class="dwc-compose" style="margin:14px 0 4px"><label for="dwc-compose-input" style="display:block;font-weight:700;margin-bottom:6px">✉️ New message</label>' +
+    '<input id="dwc-compose-input" type="text" maxlength="40" placeholder="Type a member\u2019s name…" autocomplete="off" oninput="DWC.composeSearch(this)">' +
+    '<div id="dwc-compose-results"></div></div>' +
+    '<h3>💬 IMs</h3><div id="dwc-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
     '<h3>🔒 Private chats</h3><div id="dwc-eph-inbox"><p style="color:var(--muted)">Loading…</p></div>' +
     '<p style="margin-top:14px"><button type="button" class="btn ghost small" onclick="DWC.go(\'chat\')">💬 Live Chat & buddy list →</button> ' +
     '<button type="button" class="btn ghost small" onclick="DWC.go(\'receipts\')">🧾 My receipts →</button></p>' +
@@ -13141,41 +13826,9 @@ window.DWC = {
     var host = $("dwc-bulletin");
     if (host) host.innerHTML = "";
   },
-  // Operator bulletin composer (Edit Profile → Page URL section).
-  // Loads the current bulletin into the box so Chris edits what's live
-  // instead of guessing; save/clear go through /api/bulletin, which
-  // re-checks operator server-side.
-  loadBulletinComposer: async function () {
-    var host = $("dwc-bulletin-current");
-    if (!host) return;
-    var data = await apiGet("/bulletin");
-    var b = data && data.bulletin;
-    state.currentBulletin = b || null;
-    if (!b) { host.innerHTML = '<p style="color:var(--muted);font-size:13px">No bulletin is up right now — members see nothing.</p>'; return; }
-    host.innerHTML = '<p style="margin:0 0 8px;font-size:13px">📢 <strong>Live now:</strong> ' + esc(b.title) + ' <span style="color:var(--muted)">(' + fmtDate(b.updated_at) + ')</span></p>';
-    var t = $("dwc-bulletin-title"), bd = $("dwc-bulletin-body"), ll = $("dwc-bulletin-link-label"), lu = $("dwc-bulletin-link-url");
-    if (t) t.value = b.title || "";
-    if (bd) bd.value = b.body || "";
-    if (ll) ll.value = b.link_label || "";
-    if (lu) lu.value = b.link_url || "";
-  },
-  saveBulletin: async function () {
-    var st = $("dwc-bulletin-status");
-    var title = ($("dwc-bulletin-title") || {}).value || "";
-    var body = ($("dwc-bulletin-body") || {}).value || "";
-    if (!title.trim() || !body.trim()) { if (st) st.textContent = "Give it a title and a message first — or use “Take bulletin down” to clear it."; return; }
-    if (st) st.textContent = "Posting…";
-    var data = await apiPost("/bulletin", { device_id: deviceId(), action: "set", title: title, body: body, link_label: ($("dwc-bulletin-link-label") || {}).value || "", link_url: ($("dwc-bulletin-link-url") || {}).value || "" });
-    if (st) st.textContent = data && data.ok ? "✅ Posted — every signed-in member sees it at the top of the Street." : "⚠️ " + ((data && data.error) || "Couldn't post it — try again.");
-    if (data && data.ok) DWC.loadBulletinComposer();
-  },
-  clearBulletin: async function () {
-    var st = $("dwc-bulletin-status");
-    if (st) st.textContent = "Taking it down…";
-    var data = await apiPost("/bulletin", { device_id: deviceId(), action: "clear" });
-    if (st) st.textContent = data && data.ok ? "✅ Bulletin is down — members see nothing." : "⚠️ " + ((data && data.error) || "Couldn't take it down — try again.");
-    if (data && data.ok) { var t = $("dwc-bulletin-title"), bd = $("dwc-bulletin-body"); if (t) t.value = ""; if (bd) bd.value = ""; DWC.loadBulletinComposer(); }
-  },
+  // Bulletin composer handlers (loadBulletinComposer / saveBulletin /
+  // clearBulletin) retired Dec 29, 2026 with the composer UI — see the
+  // retirement note where bulletinComposerHTML used to live.
   setCategory: function (c) { state.category = c; renderView(); },
   setSort: function (s) { state.sort = s; renderView(); },
   setFriendsOnly: function (on) { state.friendsOnly = !!on; renderView(); },
@@ -13183,6 +13836,39 @@ window.DWC = {
   setSavedOnly: function (on) { state.savedOnly = !!on; renderView(); },
   // Feed redesign (v3.14) — collapse/expand the composer. Toggling the
   // two halves directly keeps anything already typed in the form.
+  // Link previews (Dec 27, 2026) — debounce ~800ms after typing/pasting
+  // in the composer body, fetch the preview, render the card under the
+  // textarea. ✕ dismisses it for that URL. Nothing is sent on submit:
+  // posts.js stores no preview fields (see the helpers above), so the
+  // feed re-derives the card from the URL in the post body at render.
+  linkPreviewInput: function (ta) {
+    if (!ta) return;
+    if (ta._lpTimer) clearTimeout(ta._lpTimer);
+    ta._lpTimer = setTimeout(function () {
+      var form = ta.form;
+      var slot = form ? form.querySelector("[data-linkpreview]") : null;
+      if (!slot) return;
+      var url = extractFirstUrl(ta.value);
+      if (!url || linkPreviewDismissed[url]) { slot.innerHTML = ""; return; }
+      var render = function (d) { slot.innerHTML = d ? linkPreviewCardHTML(d, true) : ""; if (d) ensureLinkPreviewCSS(); };
+      if (Object.prototype.hasOwnProperty.call(linkPreviewCache, url)) { render(linkPreviewCache[url]); return; }
+      slot.innerHTML = '<p class="dwc-meta" style="margin:6px 0">Loading link preview…</p>';
+      apiGet("/link-preview?url=" + encodeURIComponent(url) + "&device_id=" + encodeURIComponent(deviceId())).then(function (data) {
+        linkPreviewCache[url] = (data && data.ok) ? data : null;
+        // Only paint if the textarea still holds this URL.
+        if (extractFirstUrl(ta.value) === url && !linkPreviewDismissed[url]) render(linkPreviewCache[url]);
+        else if (extractFirstUrl(ta.value) !== url) slot.innerHTML = "";
+      }).catch(function () { slot.innerHTML = ""; });
+    }, 800);
+  },
+  dismissLinkPreview: function (btn) {
+    var form = btn && btn.closest ? btn.closest("form") : null;
+    var ta = form ? form.querySelector('textarea[name="body"]') : null;
+    var url = ta ? extractFirstUrl(ta.value) : "";
+    if (url) linkPreviewDismissed[url] = true;
+    var slot = form ? form.querySelector("[data-linkpreview]") : null;
+    if (slot) slot.innerHTML = "";
+  },
   toggleComposer: function (open) {
     state.composerOpen = !!open;
     var mini = $("dwc-composer-mini"), full = $("dwc-composer-full");
@@ -13275,12 +13961,24 @@ window.DWC = {
     if (!res) return false;
     if (!q) { res.innerHTML = '<p class="dwc-search-hint">Type to search posts, tags, and people.</p>'; res.hidden = false; return false; }
     res.innerHTML = '<p class="dwc-search-hint">Searching…</p>'; res.hidden = false;
-    if (!state.searchPosts || !state.searchMembers) {
+    // Dec 25, 2026 — the search index used to load ONCE per page view
+    // and never refresh, so new posts, members, and listings were
+    // invisible to search until a full reload; and listings were never
+    // searched at all. Now: 60-second freshness, and a "For sale"
+    // group alongside Posts and People.
+    if (!state.searchPosts || !state.searchMembers || !state.searchListings || !state.searchAt || Date.now() - state.searchAt > 60 * 1000) {
       var p = apiGet("/posts?sort=new&limit=50&device_id=" + encodeURIComponent(deviceId()));
       var m = apiGet("/members?limit=60&device_id=" + encodeURIComponent(deviceId()));
-      var both = await Promise.all([p, m]);
+      var lq = ["/listings?kind=market", "/listings?kind=trade", "/listings?kind=flea"].map(function (u) {
+        return apiGet(u + "&device_id=" + encodeURIComponent(deviceId()));
+      });
+      var both = await Promise.all([p, m].concat(lq));
       state.searchPosts = (both[0] && both[0].posts) || [];
       state.searchMembers = (both[1] && both[1].members) || [];
+      var allListings = [];
+      for (var li = 2; li < both.length; li++) allListings = allListings.concat((both[li] && both[li].listings) || []);
+      state.searchListings = allListings;
+      state.searchAt = Date.now();
     }
     var needle = q.toLowerCase();
     var posts = state.searchPosts.filter(function (p) {
@@ -13289,6 +13987,10 @@ window.DWC = {
     }).slice(0, 8);
     var members = state.searchMembers.filter(function (m) {
       var hay = ((m.username || "") + " " + (m.occupation || "") + " " + (m.bio || "")).toLowerCase();
+      return hay.indexOf(needle) >= 0;
+    }).slice(0, 8);
+    var listings = (state.searchListings || []).filter(function (l) {
+      var hay = ((l.title || "") + " " + (l.description || "") + " " + (l.seller_username || "")).toLowerCase();
       return hay.indexOf(needle) >= 0;
     }).slice(0, 8);
     var html = "";
@@ -13300,6 +14002,11 @@ window.DWC = {
     if (members.length) {
       html += '<p class="dwc-search-group">People</p><ul class="dwc-search-list">' + members.map(function (m) {
         return '<li><a href="#/member/' + m.id + '" onclick="DWC.closeSearch()">' + (m.avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(m.avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) + '<strong>@' + esc(m.username) + "</strong><span>" + esc(m.occupation || "") + "</span></a></li>";
+      }).join("") + "</ul>";
+    }
+    if (listings.length) {
+      html += '<p class="dwc-search-group">For sale / trade</p><ul class="dwc-search-list">' + listings.map(function (l) {
+        return '<li><a href="#/listing/' + l.id + '" onclick="DWC.closeSearch()">' + (l.image_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(l.image_url) + '" alt="">' : "") + '<strong>' + esc(l.title) + "</strong><span>" + money(l.price_cents) + " · @" + esc(l.seller_username) + "</span></a></li>";
       }).join("") + "</ul>";
     }
     res.innerHTML = html || '<p class="dwc-search-hint">Nothing found for “' + esc(q) + '” — try a different word.</p>';
@@ -13385,6 +14092,7 @@ window.DWC = {
       visibility: String(fd.get("visibility") || "public"),
     };
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
+    if (extraPhotoPicks[gk] && extraPhotoPicks[gk].length) body.extra_images = extraPhotoPicks[gk].slice(0, 9);
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
     // Locked posts (Dec 19, 2026): a replacement photo always carries a
     // fresh blurred preview. The server only uses it when the post is
@@ -13441,7 +14149,6 @@ window.DWC = {
     state.signupStep = 0;
     await refreshProfile();
     state.editingProfile = true; state.signupOpen = true; renderAccount(); var el = $("dwc-account"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (document.getElementById("dwc-bulletin-current")) DWC.loadBulletinComposer();
   },
   // Human check didn't load (slow mobile) — reload it without losing the form.
   retryChallenge: function () { var el = $("dwc-challenge"); if (el) el.innerHTML = "Loading human check…"; state.challenge = null; loadChallenge(); },
@@ -13958,10 +14665,10 @@ window.DWC = {
     // is room for (the server refuses the 4th anyway; this just says so
     // before anyone waits on an upload).
     var stored = state.galleryStoredCount == null ? 0 : state.galleryStoredCount;
-    var room = 3 - stored;
+    var room = 10 - stored; // Dec 25, 2026 — profile gallery cap raised 3 -> 10 (matches gallery.js MAX_PHOTOS)
     var picked = input && input.files ? Array.prototype.slice.call(input.files) : [];
     if (room <= 0) {
-      setNotice("You already have 3 photos saved — delete one to add another.");
+      setNotice("You already have 10 photos saved — delete one to add another.");
       state.profilePhotoFiles = [];
       if (input) input.value = "";
       return;
@@ -14285,6 +14992,14 @@ window.DWC = {
       theme.player_image_url = resolvePlayerImageUrl(String(fd.get("theme_player_image") || ""));
       if (fd.get("theme_text_use")) theme.text_color = hexOk(fd.get("theme_text_color"));
       if (fd.get("theme_accent_use")) theme.accent_color = hexOk(fd.get("theme_accent_color"));
+      // Dedicated look controls (Dec 26, 2026) — heading colour,
+      // display-name colour, avatar ring. Same checkbox-gated pattern
+      // as accent/text above.
+      if (fd.get("theme_heading_use")) theme.heading_color = hexOk(fd.get("theme_heading_color"));
+      if (fd.get("theme_namecolor_use")) theme.name_color = hexOk(fd.get("theme_namecolor_color"));
+      var ringPick = String(fd.get("theme_avatar_ring") || "");
+      if (["rainbow", "solid", "none"].indexOf(ringPick) >= 0) theme.avatar_ring = ringPick;
+      if (ringPick === "solid") theme.avatar_ring_color = hexOk(fd.get("theme_avatar_ring_color"));
       var fontSel = String(fd.get("theme_font") || "");
       if (themeFontCSS(fontSel)) theme.font = fontSel;
       var nameFontSel = String(fd.get("theme_name_font") || "");
@@ -14493,6 +15208,15 @@ window.DWC = {
         if (curLayout.puck) theme.puck = curLayout.puck;
         if (curLayout.puck_draft) theme.puck_draft = curLayout.puck_draft;
         if (curLayout.page_layout) theme.page_layout = curLayout.page_layout;
+        // Page type + its cooldown stamp (Dec 29, 2026): carried
+        // forward like the layout above. This fresh theme object
+        // used to omit both, so every ordinary save wiped the
+        // member's page-type lock — the type still showed (an empty
+        // type reads as Social) but the "locked until" date and the
+        // cooldown itself were gone. The server enforces the same
+        // preservation; this keeps the sent theme truthful.
+        if (curLayout.page_type) theme.page_type = curLayout.page_type;
+        if (curLayout.page_type_set_at) theme.page_type_set_at = curLayout.page_type_set_at;
         /* Dec 19 (round-trip test follow-up): the old F2 divider_unlocks
            carry-forward was removed — the theme field is dead. Real
            divider unlocks live in the profile_unlocks TABLE (granted by
@@ -14500,6 +15224,12 @@ window.DWC = {
            copy; parseThemeClient also filtered it against the wrong key
            map, so it could only ever carry []. The table is untouched. */
       }
+      // Welcome text (Dec 29, 2026) — write the editor's Welcome text
+      // box into the carried page blocks (first words block + its
+      // puck mirror). Runs after the carry-forward above, so it edits
+      // the saved layout in place and nothing else in the look moves.
+      var welcomeEl = form.querySelector('textarea[name="welcome_text"]');
+      if (welcomeEl) applyWelcomeText(theme, welcomeEl.value);
       body.profile_theme = JSON.stringify(theme);
     }
     // v3.9 — website look: the toggle + the five fields + their show
@@ -14739,6 +15469,24 @@ window.DWC = {
     return false;
   },
 
+  // Settings-by-category: open only the picked category and scroll to
+  // it (Dec 25, 2026). See enhanceEditCategories.
+  pickEditCategory: function (sel) {
+    var form = document.getElementById("dwc-profile-form");
+    if (!form || !sel) return;
+    var cats = form.querySelectorAll("details.dwc-edit-cat");
+    var idx = Number(sel.value || 0);
+    cats.forEach(function (d, i) { d.open = i === idx; });
+    var target = cats[idx];
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  },
+  // Hub storage meter (Dec 25, 2026) — dismisses the one-time 10 GB
+  // notice for good on this device.
+  dismissStorageNotice: function () {
+    try { localStorage.setItem("dwc-storage-notice-seen", "1"); } catch (e) {}
+    var n = document.getElementById("dwc-storage-notice");
+    if (n) n.remove();
+  },
   claimOperator: async function () {
     var data = await apiPost("/owner/setup", { device_id: deviceId() });
     if (data && data.ok) { await refreshProfile(); setNotice(data.message || "Operator claimed."); render(); }
@@ -14778,6 +15526,7 @@ window.DWC = {
       blur_photo: !!fd.get("blur_photo"),
       verification_status: check ? check.status : "not_checked",
       verification_summary: check ? (check.summary || "") : "",
+      mood: String(fd.get("mood") || "").trim().slice(0, 40),
     };
     if (kind === "event") {
       body.event_date = String(fd.get("event_date") || "").trim().slice(0, 120);
@@ -14785,16 +15534,20 @@ window.DWC = {
       body.event_place = String(fd.get("event_place") || "").trim().slice(0, 120);
     }
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
+    if (extraPhotoPicks[gk] && extraPhotoPicks[gk].length) body.extra_images = extraPhotoPicks[gk].slice(0, 9);
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
     var data = await apiPost("/posts", body);
     if (!data || !data.ok) return formErr(form, (data && data.error) || "Couldn't post that.");
     delete gifPick[gk];
     clearCropPick(gk);
     clearVideoPick(gk);
+    delete extraPhotoPicks[gk];
     state.checkResult = null;
     var postMsg = kind === "adult" ? "Posted to the 18+ forum." : kind === "announcement" ? "Announcement is live." : kind === "event" ? "Event posted." : "Posted.";
     if (data.video_skipped) postMsg += " The video didn't attach yet — the shop is still running a database update, so the post is live without it.";
+    if (data.extra_photos_skipped) postMsg += " The extra photos didn't attach yet — the shop is still running a database update, so the post is live with its cover photo.";
     if (data.event_skipped) postMsg += " The event date/time/place didn't save yet — the shop is still running a database update, so the post is live without them.";
+    if (data.mood_skipped) postMsg += " The feeling didn't save yet — the shop is still running a database update, so the post is live without it.";
     setNotice(postMsg);
     // Feed redesign (v3.14) — collapse the composer again so the new
     // post is visible right at the top of the feed below.
@@ -14845,6 +15598,7 @@ window.DWC = {
       gif_url: gif ? gif.url : null, gif_label: gif ? gif.label : "",
     };
     if (photo) body.image = { dataBase64: photo.dataBase64, mimeType: photo.mimeType };
+    if (extraPhotoPicks[gk] && extraPhotoPicks[gk].length) body.extra_images = extraPhotoPicks[gk].slice(0, 9);
     if (video) body.video = { dataBase64: video.dataBase64, mimeType: video.mimeType, fileName: video.fileName };
     if (printFile) body.print_file = { dataBase64: printFile.dataBase64, fileName: printFile.fileName };
     // Locked post (Dec 19, 2026): attach the browser-made blurred
@@ -14906,6 +15660,30 @@ window.DWC = {
     btn.textContent = hidden
       ? (isVideo ? "👁 Blurred video — tap to reveal" : "👁 Blurred photo — tap to reveal")
       : (isVideo ? "🙈 Blur this video again" : "🙈 Blur this photo again");
+  },
+  // Extra photos (Dec 25, 2026) — up to 9 more photos ride along with
+  // a post (10 total with the cover). They skip the cropper (auto-fit
+  // only) and submit as body.extra_images; the server stores them in
+  // posts.extra_image_keys. Kept per composer key, like cropPick.
+  extraPhotosPicked: async function (input, key) {
+    var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
+    if (!files.length) return;
+    extraPhotoPicks[key] = extraPhotoPicks[key] || [];
+    var cover = cropPick[key] ? 1 : 0;
+    var room = 10 - cover - extraPhotoPicks[key].length;
+    if (room <= 0) { setNotice("This post already has 10 photos — that's the max."); input.value = ""; return; }
+    if (files.length > room) setNotice("Only room for " + room + " more — the first " + room + " were kept (10 photos max per post).");
+    for (var i = 0; i < files.length && i < room; i++) {
+      var img = await fileToImage(files[i], 2500000, { maxDim: 1600 });
+      if (img && !img.error && img.dataBase64) extraPhotoPicks[key].push({ dataBase64: img.dataBase64, mimeType: img.mimeType });
+    }
+    input.value = "";
+    renderExtraThumbs(input.form, key);
+  },
+  removeExtraPhoto: function (btn, key, idx) {
+    if (extraPhotoPicks[key]) extraPhotoPicks[key].splice(idx, 1);
+    var form = btn.closest("form");
+    renderExtraThumbs(form, key);
   },
   // Photo cropper (v3.5) — a photo picked in any post composer opens the
   // crop modal. No size rejection here anymore: the crop export caps at
@@ -15157,7 +15935,7 @@ window.DWC = {
 
   runListingCheck: async function (form) {
     var slot = form.querySelector("[data-checkresult]");
-    var photoInput = form.querySelector('input[name="photo1"]');
+    var photoInput = form.querySelector('input[name="photos"]');
     var file = photoInput && photoInput.files ? photoInput.files[0] : null;
     if (!file) { if (slot) slot.textContent = "Pick the cover photo first."; return; }
     if (slot) slot.textContent = "Running AI check…";
@@ -15180,27 +15958,47 @@ window.DWC = {
   // a "too large" wall at submit. The fit is cached per slot and reused
   // at submit (same File object) so the photo is only resized once.
   // minQuality 0.75: listing photos are product photos — keep the detail.
-  listingPhotoPicked: async function (input, n) {
-    var file = input && input.files && input.files[0];
+  // Dec 25, 2026 — one multi-file picker: up to 10 photos in a single
+  // pick, fitted in order into slots 1..10 (slot 1 = the cover). The
+  // per-slot fit cache below is unchanged, so submit and the AI check
+  // keep reusing the pick-time resize exactly as before.
+  listingPhotoPicked: async function (input) {
+    var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
     var form = input && input.form;
-    var note = form && form.querySelector('[data-listingphotonote="' + n + '"]');
-    delete listingPhotoFit[n];
-    if (!file) { if (note) note.textContent = ""; return; }
-    if (note) { note.textContent = "Resizing “" + file.name + "” to fit…"; note.style.color = "var(--muted)"; }
-    var img = await fileToImage(file, 2500000, { maxDim: 1600, minQuality: 0.75 });
-    if (!img) { if (note) note.textContent = ""; return; }
-    if (img.error) {
-      if (note) { note.textContent = "“" + file.name + "” — " + img.error; note.style.color = "var(--amber)"; }
-      input.value = "";
-      return;
+    var note = form && form.querySelector('[data-listingphotonote="1"]');
+    listingPhotoFit = {};
+    if (!files.length) { if (note) note.textContent = ""; renderListingThumbs(form); return; }
+    if (files.length > 10) setNotice("Listings take up to 10 photos — the first 10 were kept.");
+    var kept = 0;
+    for (var i = 0; i < files.length && i < 10; i++) {
+      var file = files[i];
+      if (note) { note.textContent = "Resizing “" + file.name + "” to fit… (" + (i + 1) + " of " + Math.min(files.length, 10) + ")"; note.style.color = "var(--muted)"; }
+      var img = await fileToImage(file, 2500000, { maxDim: 1600, minQuality: 0.75 });
+      if (!img || img.error) {
+        if (note) { note.textContent = "“" + file.name + "” — " + ((img && img.error) || "couldn't be read, skipped."); note.style.color = "var(--amber)"; }
+        continue;
+      }
+      listingPhotoFit[kept + 1] = { file: file, result: img };
+      kept++;
     }
-    listingPhotoFit[n] = { file: file, result: img };
-    if (note) {
-      note.textContent = img.shrunk
-        ? "✓ “" + file.name + "” resized to fit — " + img.width + "×" + img.height + ", " + fmtKB(img.newKB) + " (was " + fmtKB(img.origKB) + ")"
-        : "✓ “" + file.name + "” good to go — " + img.width + "×" + img.height + ", " + fmtKB(img.newKB);
+    if (note && kept) {
+      note.textContent = "✓ " + kept + " photo" + (kept === 1 ? "" : "s") + " ready — the first one is the cover.";
       note.style.color = "var(--green)";
     }
+    renderListingThumbs(form);
+  },
+  removeListingPhoto: function (btn, slot) {
+    // Rebuild the slot map without the removed photo so the order
+    // (and the cover) stays exactly what the member sees.
+    var next = {};
+    var out = 1;
+    for (var i = 1; i <= 10; i++) {
+      if (i === slot) continue;
+      if (listingPhotoFit[i]) next[out++] = listingPhotoFit[i];
+    }
+    listingPhotoFit = next;
+    var form = btn.closest("form");
+    renderListingThumbs(form);
   },
 
   // Listing video clip — 30 seconds max, 15 MB max (listings are
@@ -15222,16 +16020,14 @@ window.DWC = {
     var fd = new FormData(form);
     var photos = [];
     var anyShrunk = false;
-    for (var i = 1; i <= 3; i++) {
-      var f = fd.get("photo" + i);
-      if (f && f.size) {
-        // Pick-time fit wins when the file hasn't changed since picking
-        // (same File object) — no double resize.
-        var cached = listingPhotoFit[i];
-        var img = (cached && cached.file === f) ? cached.result : await fileToImage(f, 2500000, { maxDim: 1600, minQuality: 0.75 });
-        if (img.error) return formErr(form, img.error);
-        if (img.shrunk) anyShrunk = true;
-        photos.push({ dataBase64: img.dataBase64, mimeType: img.mimeType });
+    // Photos come from the pick-time fit cache (slots 1..10, Dec 25,
+    // 2026) — listingPhotoPicked fills it from the one multi-file
+    // picker, so submit never re-reads or re-resizes the files.
+    for (var i = 1; i <= 10; i++) {
+      var cached = listingPhotoFit[i];
+      if (cached && cached.result) {
+        if (cached.result.shrunk) anyShrunk = true;
+        photos.push({ dataBase64: cached.result.dataBase64, mimeType: cached.result.mimeType });
       }
     }
     // Optional short video clip — 30s / 15 MB, checked at pick time
@@ -15255,7 +16051,7 @@ window.DWC = {
       listing_type: String(fd.get("listing_type") || "physical"),
       shipping_cents: Math.round(parseFloat(fd.get("shipping") || "0") * 100),
       is_adult: !!fd.get("is_adult"),
-      allows_offers: kind === "sale" ? !!fd.get("allows_offers") : false,
+      allows_offers: (kind === "sale" || kind === "market") ? !!fd.get("allows_offers") : false, // "market" IS the sale kind — the stale "sale"-only check forced offers off on every for-sale listing (fix, Dec 29, 2026)
       handling_time: String(fd.get("handling_time") || "").trim(),
       trade_wanted: String(fd.get("trade_wanted") || "").trim(),
       allow_comments: !!fd.get("allow_comments"),
@@ -15279,7 +16075,7 @@ window.DWC = {
     }
     state.listingCheck = null;
     listingPhotoFit = {};
-    setNotice("Listed — it's live in the " + (kind === "sale" ? "Flea Market" : kind === "trade" ? "Up for Trade" : "Auction House") + "." + (anyShrunk ? " Photos were resized to fit." : ""));
+    setNotice("Listed — it's live in the " + ((kind === "sale" || kind === "market") ? "Flea Market" : kind === "trade" ? "Up for Trade" : "Auction House") + "." + (anyShrunk ? " Photos were resized to fit." : "") + (data.extra_photos_skipped ? " Photos past the first 3 didn't attach yet — the shop is still running a database update." : ""));
     go("listing/" + data.listing_id);
     await refreshStats();
     return false;
@@ -16601,6 +17397,24 @@ window.DWC = {
     var ov = document.getElementById("dwc-fullpreview");
     var page = document.getElementById("dwc-fullpreview-page");
     if (!ov || !page) return;
+    // Dec 26, 2026 — when the form is CLEAN (nothing unsaved, e.g.
+    // right after a save), Preview must show the SAVED profile, not a
+    // re-gathered form draft: render the saved profile as a visitor
+    // sees it, then re-fetch it from the server and re-render if the
+    // overlay is still open, so what shows is provably the saved
+    // state. The banner says "exactly as SAVED".
+    if (!DWC.formIsDirty() && state.profile) {
+      var savedFake = Object.assign({}, state.profile, { is_mine: false });
+      if (showTruthPreview(savedFake, "saved")) {
+        refreshProfile().then(function () {
+          if (ov.hidden || DWC.formIsDirty() || !state.profile) return;
+          renderMemberPage(page, Object.assign({}, state.profile, { is_mine: false }), { draft: true });
+          boundTruthPreview(page);
+          setFullPreviewNote("saved");
+        }).catch(function () {});
+        return;
+      }
+    }
     var draft = DWC.draftProfile();
     if (!draft) return;
     // Keep the editor's own inline preview in step first, so the
@@ -16652,6 +17466,7 @@ window.DWC = {
     }
     var body = document.getElementById("dwc-fullpreview-body");
     if (body) body.scrollTop = 0;
+    setFullPreviewNote("draft");
   },
   // (2026-12-18, profile fix) the Design editor's true preview: the
   // saved Puck draft (or the live layout when no draft exists),
@@ -16721,7 +17536,7 @@ window.DWC = {
   previewOwnPageAsVisitor: function () {
     if (!state.profile) { setNotice("Sign in first — Preview shows your saved page exactly as visitors see it."); return; }
     var fake = Object.assign({}, state.profile, { is_mine: false });
-    showTruthPreview(fake);
+    showTruthPreview(fake, "saved");
   },
   closePagePreview: function () {
     var ov = document.getElementById("dwc-fullpreview");
@@ -17996,6 +18811,72 @@ window.DWC = {
     DWC.profileFormDirty();
     DWC.refreshLayoutPreviewSoon();
   },
+  // Swatch picker (Dec 26, 2026) — set a colour input's value from a
+  // preset swatch, tick its "use" checkbox when it has one, and fire
+  // the form's own input/change handlers so dirty state + the live
+  // preview update exactly as if the member used the colour box.
+  pickColorFor: function (inputName, useName, hex) {
+    var form = document.querySelector("#dwc-account form");
+    var el = form && form.querySelector('input[name="' + inputName + '"]');
+    if (!el) return;
+    el.value = hex;
+    if (useName) { var use = form.querySelector('input[name="' + useName + '"]'); if (use) use.checked = true; }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    DWC.profileFormDirty();
+    DWC.refreshLayoutPreviewSoon();
+  },
+  // Rollback (Dec 26, 2026) — own-profile look history via
+  // /api/profile-history. Degrades to a plain note when the history
+  // table migration has not run yet (available:false).
+  loadLookHistory: async function () {
+    var host = document.getElementById("dwc-look-history");
+    var note = document.getElementById("dwc-look-note");
+    if (!host) return;
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "list" });
+    if (!d || d.available === false) { host.innerHTML = ""; if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it). Your saves work normally either way."; return; }
+    var html = "";
+    (d.pinned || []).forEach(function (e) {
+      html += '<p style="margin:6px 0">📌 <strong>' + esc(e.label || "Rollback look") + '</strong> <span style="color:var(--muted);font-size:13px">' + esc(new Date(e.created_at || 0).toLocaleString()) + '</span> <button type="button" class="btn ghost small" onclick="DWC.restoreLook(' + e.id + ')">Restore this look</button> <button type="button" class="dwc-linklike" onclick="DWC.deleteLookPin(' + e.id + ')">Delete</button></p>';
+    });
+    if (!html) html = '<p style="margin:6px 0;color:var(--muted);font-size:13px">No rollback preset pinned yet. “Undo last save” above works after your next save.</p>';
+    host.innerHTML = html;
+    if (note) note.textContent = (d.auto && d.auto.length) ? "" : "No automatic rollback point yet — one is saved for you before your next look-changing save.";
+  },
+  _afterLookRestore: async function (d) {
+    var note = document.getElementById("dwc-look-note");
+    if (!d) { if (note) note.textContent = "That didn't go through — try again."; return; }
+    if (d.available === false) { if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it)."; return; }
+    if (d.error) { setNotice(d.error); return; }
+    if (d.restored) {
+      await refreshProfile();
+      render();
+      setNotice("↩️ Your look was rolled back. Preview now shows the saved look — exactly what visitors see.");
+    }
+  },
+  undoLastLook: async function () {
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "undo" });
+    if (d && d.restored) { await DWC._afterLookRestore(d); return; }
+    var note = document.getElementById("dwc-look-note");
+    if (d && d.available === false) { if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it)."; return; }
+    if (note) note.textContent = (d && d.error) || "Nothing to undo yet — a rollback point is saved for you before your next look-changing save.";
+  },
+  pinCurrentLook: async function () {
+    var inp = document.getElementById("dwc-pin-label");
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "pin", label: inp ? inp.value : "" });
+    var note = document.getElementById("dwc-look-note");
+    if (d && d.available === false) { if (note) note.textContent = "Rollback is not switched on yet — it needs a one-time database update (Chris runs it)."; return; }
+    if (d && d.pinned) { if (note) note.textContent = "📌 Pinned — you can restore this exact look any time from here."; DWC.loadLookHistory(); return; }
+    if (note) note.textContent = "That didn't go through — try again.";
+  },
+  restoreLook: async function (id) {
+    var d = await apiPost("/profile-history", { device_id: deviceId(), action: "restore", history_id: id });
+    await DWC._afterLookRestore(d);
+  },
+  deleteLookPin: async function (id) {
+    await apiPost("/profile-history", { device_id: deviceId(), action: "delete", history_id: id });
+    DWC.loadLookHistory();
+  },
   resetPbColor: function (name, defVal) {
     var form = document.querySelector("#dwc-account form");
     var el = form && form.querySelector('input[name="' + name + '"]');
@@ -18186,6 +19067,18 @@ window.DWC = {
   // Take the clean baseline: the form as it stands right now (saved
   // state, after init-time syncs have run). Re-evaluates the flag so
   // a clean open reads clean even if something marked it during init.
+  // True when the open editor form differs from the saved-state
+  // snapshot (Dec 26, 2026) — used by Preview to decide whether it is
+  // showing a draft or the saved page.
+  formIsDirty: function () {
+    var form = document.querySelector("#dwc-account form");
+    if (!form || !state._profileFormSnapshot) return false;
+    // Same comparison profileFormDirty uses (serializeProfileForm
+    // returns a field map, and _profileFormSame knows which derived
+    // fields to ignore) — a raw string compare read clean forms as
+    // dirty.
+    try { return !DWC._profileFormSame(state._profileFormSnapshot, DWC.serializeProfileForm(form)); } catch (e) { return false; }
+  },
   snapshotProfileForm: function () {
     var form = document.querySelector("#dwc-account form");
     if (!form) { state._profileFormSnapshot = null; return; }
@@ -18446,6 +19339,13 @@ window.DWC = {
     th.player_image_url = resolvePlayerImageUrl(get("theme_player_image"));
     th.text_color = fd.get("theme_text_use") ? hexOk(get("theme_text_color")) : "";
     th.accent_color = fd.get("theme_accent_use") ? hexOk(get("theme_accent_color")) : "";
+    // Dedicated look controls (Dec 26, 2026) — same fields saveProfile
+    // reads, so the live preview and the save can never drift.
+    th.heading_color = fd.get("theme_heading_use") ? hexOk(get("theme_heading_color")) : "";
+    th.name_color = fd.get("theme_namecolor_use") ? hexOk(get("theme_namecolor_color")) : "";
+    var ringPick2 = get("theme_avatar_ring");
+    th.avatar_ring = ["rainbow", "solid", "none"].indexOf(ringPick2) >= 0 ? ringPick2 : "";
+    th.avatar_ring_color = ringPick2 === "solid" ? hexOk(get("theme_avatar_ring_color")) : "";
     var fontSel = get("theme_font");
     th.font = themeFontCSS(fontSel) ? fontSel : "";
     var nameFontSel = get("theme_name_font");
@@ -18569,6 +19469,10 @@ window.DWC = {
     var tbPrev = readTwoBoxThemeFromForm(get, hexOk);
     tbPrev.overlay_items = readOverlaysFromForm(form);
     Object.keys(tbPrev).forEach(function (k) { th[k] = tbPrev[k]; });
+    // Welcome text (Dec 29, 2026) — the same write saveProfile makes,
+    // so the 👀 Preview shows the edited welcome words before saving.
+    var welcomeVal = fd.get("welcome_text");
+    if (welcomeVal !== null) applyWelcomeText(th, String(welcomeVal));
     return th;
   },
   // Re-render the Live preview from the CURRENT form values — vibe,
@@ -18591,7 +19495,7 @@ window.DWC = {
       overlay: "🖼️ Make it one picture — " + (ov ? ov + (ov === 1 ? " item placed" : " items placed") : "no overlays yet"),
       bg: "🖼️ Background — " + (th.bg_image_url ? "your picture" : th.bg_preset ? "preset" : th.bg_color ? "your colour" : "layout default"),
       divider: "➗ Divider — " + (th.divider || "none"),
-      buttonsmenu: "🔘 Buttons — " + (th.buttons_visible ? th.buttons_visible.length : 4) + " showing",
+      buttonsmenu: "🔘 Menu button style — " + (th.buttons_visible ? th.buttons_visible.length : 4) + " buttons showing",
       music: "🎵 Music — " + audioPickLabel(th, p),
       effects: "✨ Effects — " + ((th.effects || []).length ? th.effects.length + " on" : "none yet"),
       layouts: "🎨 Layouts — " + (th.vibe || "no layout"),
@@ -18929,6 +19833,61 @@ window.DWC = {
     if (data && data.ok) setNotice("Away message saved.");
     else if (data && data.error) setNotice(data.error);
   },
+  // Compose (Dec 29, 2026, Chris) — the Inbox "New message"
+  // type-ahead. Reuses the site search's member source (GET /members,
+  // same server visibility gate) with a 60-second cache, filters as
+  // you type, and picking a member opens the conversation with them
+  // right here in the Inbox via openIM.
+  composeSearch: async function (input) {
+    var res = $("dwc-compose-results");
+    if (!res) return;
+    var q = (input.value || "").trim().toLowerCase();
+    if (q.length < 2) { res.innerHTML = q ? '<p style="color:var(--muted);font-size:13px">Keep typing — matches start at 2 letters.</p>' : ""; return; }
+    if (!state.composeMembers || !state.composeAt || Date.now() - state.composeAt > 60 * 1000) {
+      var m = await apiGet("/members?limit=60&device_id=" + encodeURIComponent(deviceId()));
+      state.composeMembers = (m && m.members) || [];
+      state.composeAt = Date.now();
+      var now = $("dwc-compose-input");
+      if (!now || now !== input) return; // view re-rendered while loading
+      q = (input.value || "").trim().toLowerCase();
+      if (q.length < 2) { res.innerHTML = ""; return; }
+    }
+    var me = state.profile ? state.profile.id : 0;
+    var hits = state.composeMembers.filter(function (mm) {
+      return mm.id !== me && (mm.username || "").toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 8);
+    res.innerHTML = hits.length
+      ? '<div style="margin-top:6px">' + hits.map(function (mm) {
+          return '<button type="button" class="dwc-buddy" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left" onclick="DWC.composePick(' + mm.id + ", '" + esc(mm.username.replace(/'/g, "")) + '\')">' +
+            (mm.avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(mm.avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) +
+            '<span class="dwc-buddy-name">@' + esc(mm.username) + "</span>" +
+            (mm.occupation ? '<span class="dwc-buddy-away">' + esc(mm.occupation) + "</span>" : "") + "</button>";
+        }).join("") + "</div>"
+      : '<p style="color:var(--muted);font-size:13px">No member matches \u201C' + esc(q) + "\u201D.</p>";
+  },
+  composePick: function (id, username) {
+    var input = $("dwc-compose-input");
+    if (input) input.value = "";
+    var res = $("dwc-compose-results");
+    if (res) res.innerHTML = "";
+    DWC.openIM(id, username);
+  },
+  // Post a listing (Dec 29, 2026, Chris) — the sell door in the
+  // account card's Edit profile / Sign out cluster. Lands on the
+  // market view's listing form, scrolled into view with the title
+  // focused (viewMarket consumes the flag after rendering the form).
+  goSell: function () {
+    if (state.route && state.route.name === "market") { DWC.focusSellForm(); return; }
+    state._focusSellForm = true;
+    go("market");
+  },
+  focusSellForm: function () {
+    var lf = $("dwc-listing-form");
+    if (!lf) return;
+    lf.scrollIntoView({ behavior: "smooth", block: "start" });
+    var ti = lf.querySelector('input[name="title"]');
+    if (ti) { try { ti.focus({ preventScroll: true }); } catch (e) { ti.focus(); } }
+  },
   openIM: function (id, username, draft) {
     if (!state.profile) { setNotice("Create your account first — IMs are for members."); DWC.openSignup(); return; }
     if (state.profile && id === state.profile.id) return;
@@ -18937,7 +19896,18 @@ window.DWC = {
       state.openIMs.push({ id: id, username: username });
       if (state.openIMs.length > 4) state.openIMs.shift();
     }
-    if (state.route && state.route.name === "chat") {
+    // Dec 29, 2026 fix (Chris) — this used to send every non-chat
+    // click to the Live Chat room (go("chat")), so a conversation
+    // picked in the Inbox, a Message button on a member's page, a
+    // Taffy-phone MSG contact, or a listing's Message seller all
+    // landed in the public chat room with the IM window docked at
+    // the bottom of that page. The shell now carries an IM host on
+    // every view (see render()), so open the conversation right
+    // here instead; loadChatAim() fills its log (its chat-log and
+    // buddy hosts are absent off the chat view and it guards for
+    // that). The go("chat") fallback stays for contexts with no
+    // community shell at all (e.g. create.html's lazy load).
+    if ($("dwc-imwins")) {
       syncIMShells();
       loadChatAim();
       var win = document.querySelector('[data-imwin="' + id + '"]');
@@ -19299,6 +20269,50 @@ window.DWC = {
       ta.select();
       try { document.execCommand("copy"); done(); } catch (e) { setNotice("Copy didn't work — select the text in the box and copy it by hand."); }
     }
+  },
+
+  // ---------- Image fallbacks (Dec 29, 2026, profile fix) ----------
+  // A badge or avatar image that fails to load must never sit on a
+  // page as a broken-image icon: the badge becomes a clean text
+  // badge, the avatar becomes an initial tile in the same slot.
+  badgeImgFallback: function (img) {
+    if (!img || !img.parentNode) return;
+    var s = document.createElement("span");
+    s.className = "dwc-badge-op-text";
+    s.title = img.title || "Operator";
+    s.textContent = "🛡️ Operator";
+    img.replaceWith(s);
+  },
+  avatarImgFallback: function (img) {
+    if (!img || !img.parentNode) return;
+    var s = document.createElement("span");
+    s.className = img.className + " dwc-avatar-initial";
+    s.textContent = img.getAttribute("data-initial") || "🍬";
+    s.setAttribute("aria-hidden", "true");
+    img.replaceWith(s);
+  },
+  // Steady Wave live probe (Dec 29, 2026, profile fix) — the profile
+  // radio card renders OFF AIR; only a stream that actually answers
+  // flips it to LIVE and reveals the live player. A failed or
+  // blocked probe leaves the truthful OFF AIR state in place.
+  checkVNRLive: async function () {
+    var badge = document.getElementById("dwc-vnr-badge");
+    if (!badge) return;
+    try {
+      var ctl = ("AbortController" in window) ? new AbortController() : null;
+      var to = ctl ? setTimeout(function () { ctl.abort(); }, 4000) : null;
+      var r = await fetch(VNR_STREAM_URL, ctl ? { signal: ctl.signal } : {});
+      if (to) clearTimeout(to);
+      if (r && r.ok) {
+        if (r.body && r.body.cancel) { try { await r.body.cancel(); } catch (e) {} }
+        badge.textContent = "🔴 LIVE";
+        badge.classList.add("dwc-vnr-on");
+        var live = document.getElementById("dwc-vnr-live");
+        if (live) live.hidden = false;
+        var st = document.getElementById("dwc-vnr-status");
+        if (st) st.textContent = "Steady Wave is live right now — tap play to listen.";
+      }
+    } catch (e) { /* unreachable stream = off air; the OFF AIR state already shows */ }
   },
 
   // ---------- Steady Wave player ----------
@@ -20801,7 +21815,7 @@ var MENU_PRICE_MIN_DOLLARS = 1;
 var MENU_PRICE_MAX_DOLLARS = 10000;
 var PACKAGE_MAX_BYTES = 1073741824; // 1 GB per package (approved)
 var VAULT_MAX_BYTES = 10737418240; // 10 GB per creator vault (approved)
-var MYSTUFF_QUOTA_BYTES = 5368709120; // 5 GB "My stuff" (decided)
+var MYSTUFF_QUOTA_BYTES = 10737418240; // 10 GB "My stuff" — one free 10 GB pool per member (Chris, Dec 26, 2026); mirrors MY_STUFF_QUOTA_BYTES in functions/api/_creator.js
 var PKG_PHOTO_MAX_DIM = 1080; // phone-scaled photos: ~1080px long edge, JPEG q80
 var PKG_VIDEO_MAX_SECONDS = 1800; // 30 min — v1 client-side cap for package video
 var PKG_UPLOAD_CHUNK_BYTES = 5242880; // 5 MB raw per upload-part —
@@ -21515,7 +22529,7 @@ function phoneMyStuffHTML() {
   var html = phoneTopbarHTML("My stuff") + '<div class="tp-appview">' +
     '<p style="color:#fff;margin:4px 0"><strong>' + esc(myStuffUsageText(used, quota)) + "</strong></p>" +
     '<div class="dwc-quota-bar"><div class="dwc-quota-fill' + (full ? " full" : "") + '" style="width:' + pct + '%"></div></div>' +
-    (full ? "<p style=\"color:#ffb3b3\">Your 'My stuff' is full (5 GB) — delete something to make room.</p>" : "") +
+    (full ? "<p style=\"color:#ffb3b3\">Your 'My stuff' is full (10 GB) — delete something to make room.</p>" : "") +
     (!ms.quota_known ? '<p style="color:rgba(255,255,255,.75);font-size:13px">Storage counts show once the My stuff service is switched on — your purchases below are live.</p>' : "") +
     '<h3 style="color:#fff">Purchased content</h3>' +
     (ms.purchases.length ? ms.purchases.map(function (s) { return myStuffRowHTML(s, ms.kept); }).join("") : '<p style="color:rgba(255,255,255,.75)">Nothing bought yet — when you buy content, it lands here.</p>') +
@@ -21674,7 +22688,7 @@ DWC.myStuffDelete = async function (id) {
 DWC.myStuffKeep = async function (id) {
   var ms = state.myStuff;
   if (ms && myStuffIsFull(ms.used_bytes, ms.quota_bytes)) {
-    setNotice("Your 'My stuff' is full (5 GB) — delete something to make room.");
+    setNotice("Your 'My stuff' is full (10 GB) — delete something to make room.");
     return;
   }
   var sale = myStuffFindSale(id);
@@ -22007,3 +23021,13 @@ window.designOpenEditor = designOpenEditor;
 
 })();
 
+// Image fallback safety net (Dec 29, 2026, round 2): a capture-phase
+// error listener so a badge/avatar <img> whose inline onerror could not
+// run (or markup that predates it) still swaps to the clean text /
+// initial fallback instead of sitting on the page as a broken icon.
+document.addEventListener("error", function (e) {
+  var t = e && e.target;
+  if (!t || t.tagName !== "IMG" || !window.DWC) return;
+  if (t.classList && t.classList.contains("dwc-badge-op") && DWC.badgeImgFallback) DWC.badgeImgFallback(t);
+  else if (t.classList && t.classList.contains("dwc-avatar") && !t.getAttribute("onerror") && DWC.avatarImgFallback) DWC.avatarImgFallback(t);
+}, true);

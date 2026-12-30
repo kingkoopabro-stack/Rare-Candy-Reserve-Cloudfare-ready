@@ -463,6 +463,16 @@ export async function createContentSale(db, o) {
 
 // --- Images (R2) ---------------------------------------------------------
 
+// Extra photos (Dec 25, 2026) — posts and listings can carry up to 10
+// photos: the first lives in the classic column, the rest as R2 keys in
+// a JSON array in extra_image_keys. parseExtraKeys tolerates the column
+// being absent (pre-migration rows shape as no extras).
+export function parseExtraKeys(row) {
+  try {
+    const arr = JSON.parse((row && row.extra_image_keys) || "[]");
+    return Array.isArray(arr) ? arr.filter((k) => typeof k === "string" && k) : [];
+  } catch { return []; }
+}
 export function imageUrl(blobKey) {
   if (!blobKey) return null;
   return `/api/images?key=${encodeURIComponent(blobKey)}`;
@@ -1641,6 +1651,13 @@ export function shapePostWithCounts(row, author, c, entitled) {
     preview_image_url: lockedMedia ? imageUrl(row.preview_blob_key ?? null) : null,
     media_locked: lockedMedia,
     media_url: lockedMedia && canSeeOriginal ? `/api/media?post=${row.id}` : null,
+    // Extra photos (Dec 25, 2026) — up to 9 beyond the main photo.
+    // Public extras ride direct URLs; vault extras (pay-locked posts)
+    // are only listed for viewers who may see the original, and load
+    // through the media door like the main photo does.
+    extra_image_urls: canSeeOriginal
+      ? parseExtraKeys(row).map((k, i) => (row.media_vault === 1 ? `/api/media?post=${row.id}&kind=extra&idx=${i}` : imageUrl(k)))
+      : [],
     gif_url: row.gif_url ?? null, gif_label: row.gif_label ?? "",
     verification_status: row.verification_status ?? "not_checked",
     verification_summary: row.verification_summary ?? "",
@@ -1667,6 +1684,8 @@ export function shapePostWithCounts(row, author, c, entitled) {
     pay_unlock: row.pay_unlock === 1,
     // Event posts — date/time/place (empty until the migration runs).
     event_date: row.event_date ?? "", event_time: row.event_time ?? "", event_place: row.event_place ?? "",
+    // Feeling (Dec 29, 2026) — "" until dec29-post-mood-migration runs.
+    mood: row.mood ?? "",
     // A pay-locked post's attached file is a paid asset too: non-entitled
     // viewers get no file URL at all (files.js ALSO checks the purchase
     // server-side — this just keeps the URL out of the payload).
@@ -2120,6 +2139,42 @@ export const LUCRE_AWARDS = {
 // Priced Layout Store items (server-side source of truth for purchase —
 // the client catalog must match these ids and prices; the client never
 // sends a price). Free layouts (price 0) are not listed here.
+
+// Server-side card verdict (Dec 29, 2026 security fix). The AI
+// authenticity verdict for a card photo is computed HERE, on the
+// server, from the photo bytes in the request — never taken from the
+// client. listings.js and posts.js used to store whatever
+// verification_status the client claimed, so any member could stamp
+// their own card "looks_consistent" (and bypass the trade gate that
+// reads the stored verdict) without any check ever running. The
+// prompt and parsing mirror /api/card-check; this helper returns
+// only the verdict + one-line summary those two writers store.
+// Returns null when the check cannot run (no Workers AI binding or
+// the model errored) — callers treat null as "not_checked".
+export async function aiCardVerdict(env, image) {
+  try {
+    if (!env || !env.AI || !image) return null;
+    if (image.mimeType !== "image/jpeg" && image.mimeType !== "image/png") return null;
+    if (!image.dataBase64) return null;
+    const out = await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", {
+      image: image.dataBase64,
+      prompt: `Look at this trading card photo and answer in short lines, one per line:
+STATUS: one of looks_consistent, suspicious, likely_fake_or_proxy, needs_clearer_photo
+SUMMARY: one sentence on what you see (centering, print quality, holo pattern, fonts, set symbols, borders, colors).`,
+      max_tokens: 256,
+    });
+    const text = String((out && (out.response || out.description)) || "");
+    const pick = (label) => {
+      const m = text.match(new RegExp(`${label}:\\s*([^\\n]+)`, "i"));
+      return m ? m[1].trim() : "";
+    };
+    const statusRaw = pick("STATUS").toLowerCase();
+    const status = ["looks_consistent", "suspicious", "likely_fake_or_proxy", "needs_clearer_photo"].includes(statusRaw) ? statusRaw : "needs_clearer_photo";
+    return { status, summary: pick("SUMMARY").slice(0, 800) };
+  } catch {
+    return null;
+  }
+}
 export const LUCRE_STORE_PRICES = {
   "store:neon-rain": 20,
   "store:golden-shrine": 20,
@@ -2296,7 +2351,7 @@ export function parseSoundCloudUrl(str) {
   return "https://soundcloud.com/" + m[1] + "/" + m[3];
 }
 export function parseTheme(stored) {
-  const empty = { bg_color: "", bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", soundscape: "", player_skin: "", player_image_url: "", spotify_url: "", soundcloud_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], subscribe_fee: 0, subscribe_paypal_url: "", subscribe_square_url: "", blue_pics_visibility: "", text_color: "", accent_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], display_badges: [], buttons_side: "", buttons_show: true, button_size: "", buttons_visible: null, pro_button_side: "", pro_button_color: "", video_url: "", video_file_url: "", video_size: "", video_align: "", cover_size: "", cover_name: "", ticker_source: "", hide_sections: [], topfriends_count: 8, topfriends_side: "", feed_privacy: "public", dm_who: "everyone", page_type: "", page_type_set_at: 0, divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "", page_opacity: "", page_format: "", header_border_width: "", header_radius: "", header_border_color: "", header_crop: "", hide_avatar: false, header_links_pos: "", links_side: "", links_stack: "", links_top: "", header_side: "", buttons_order: [], reveal_sections: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "" };
+  const empty = { bg_color: "", bg_image_url: "", bg_gif_url: "", bg_gif_size: "small", gif_block_url: "", gif_block_position: "", gif_block_size: "", gif_block_align: "center", soundscape: "", player_skin: "", player_image_url: "", spotify_url: "", soundcloud_url: "", music_file_url: "", music_ip_rights: false, music_file_approved: false, tour_dates: [], subscribe_fee: 0, subscribe_paypal_url: "", subscribe_square_url: "", blue_pics_visibility: "", text_color: "", accent_color: "", heading_color: "", name_color: "", avatar_ring: "", avatar_ring_color: "", font: "", name_font: "", glow: false, glow_color: "", outline_color: "", vibe: "", button_style: "", button_css: "", effects: [], bg_preset: "", comment_border_color: "", pic_size: "", pic_position: "", pic_frame: "", avatar_fit: "", avatar_shape: "", blood_color: "", gb_mode: "", gb_colors: [], display_badges: [], buttons_side: "", buttons_show: true, button_size: "", buttons_visible: null, pro_button_side: "", pro_button_color: "", video_url: "", video_file_url: "", video_size: "", video_align: "", cover_size: "", cover_name: "", ticker_source: "", hide_sections: [], topfriends_count: 8, topfriends_side: "", feed_privacy: "public", dm_who: "everyone", page_type: "", page_type_set_at: 0, divider: "", divider_color: "", divider_unlocks: [], website_buttons: false, custom_page_html: "", page_opacity: "", page_format: "", header_border_width: "", header_radius: "", header_border_color: "", header_crop: "", hide_avatar: false, header_links_pos: "", links_side: "", links_stack: "", links_top: "", header_side: "", buttons_order: [], reveal_sections: [], page_blocks: [], puck: null, puck_draft: null, page_layout: "" };
   if (!stored) return empty;
   let obj;
   try { obj = typeof stored === "string" ? JSON.parse(stored) : stored; } catch { return empty; }
@@ -2306,6 +2361,13 @@ export function parseTheme(stored) {
   out.bg_color = hex(obj.bg_color);
   out.text_color = hex(obj.text_color);
   out.accent_color = hex(obj.accent_color);
+  // Dedicated look controls (Dec 26, 2026) — section-heading colour,
+  // display-name colour, and the avatar ring. The ring is a closed set;
+  // its colour is only meaningful for the "solid" style.
+  out.heading_color = hex(obj.heading_color);
+  out.name_color = hex(obj.name_color);
+  out.avatar_ring = ["rainbow", "solid", "none"].includes(String(obj.avatar_ring || "")) ? String(obj.avatar_ring) : "";
+  out.avatar_ring_color = hex(obj.avatar_ring_color);
   const img = String(obj.bg_image_url || "").trim().slice(0, 500);
   out.bg_image_url = /^https:\/\//i.test(img) ? img : "";
   // Moving background GIF (2026-11-22) — a Giphy/direct .gif URL the
@@ -2711,7 +2773,7 @@ export function parseTheme(stored) {
 // to store ("" when nothing is set).
 export function cleanTheme(input) {
   const t = parseTheme(input);
-  if (!t.bg_color && !t.bg_image_url && !t.bg_gif_url && !t.gif_block_url && t.gif_block_position === "" && t.gif_block_size === "" && t.gif_block_align === "center" && !t.text_color && !t.accent_color && !t.font && !t.name_font && !t.glow && !t.glow_color && !t.outline_color && !t.vibe && !t.button_style && !t.button_css && !(t.effects && t.effects.length) && !t.bg_preset && !t.comment_border_color && !t.pic_size && !t.pic_position && !t.pic_frame && !t.avatar_fit && !t.avatar_shape && !t.blood_color && !t.gb_mode && !(t.gb_colors && t.gb_colors.length) && !(t.display_badges && t.display_badges.length) && t.buttons_side === "" && t.buttons_show !== false && t.button_size === "" && t.buttons_visible === null && t.pro_button_side === "" && !t.pro_button_color && !t.video_url && !t.video_file_url && t.video_size === "" && t.video_align === "" && t.cover_size === "" && t.cover_name === "" && t.ticker_source === "" && !(t.hide_sections && t.hide_sections.length) && !(t.section_order && t.section_order.join(",") !== SECTION_ORDER_IDS.join(",")) && t.topfriends_count === 8 && t.topfriends_side === "" && t.feed_privacy === "public" && t.dm_who === "everyone" && !t.page_type && !t.page_type_set_at && !t.divider && !t.divider_color && !(t.divider_unlocks && t.divider_unlocks.length) && !t.website_buttons && !t.custom_page_html && !t.soundscape && !t.player_skin && !t.player_image_url && !t.spotify_url && !t.soundcloud_url && !t.music_file_url && !t.music_ip_rights && !t.music_file_approved && !(t.tour_dates && t.tour_dates.length) && !t.subscribe_fee && !t.subscribe_paypal_url && !t.subscribe_square_url && t.blue_pics_visibility === "" && !(t.font_fx && (t.font_fx.all.effect || t.font_fx.name.effect || t.font_fx.comments.effect || t.font_fx.bio.effect)) && !(t.overlay_items && t.overlay_items.length) && !(t.page_blocks && t.page_blocks.length) && !t.pad_page && !t.pad_cards && !t.pad_header && !t.bio_size && !t.bio_color && !t.bio_underline && t.header_fit === "cover" && t.header_ratio === "auto" && t.header_use_default !== false && !t.page_image_fit && !t.page_format && !t.header_border_width && !t.header_radius && !t.header_border_color && !t.header_crop && !t.hide_avatar && !t.header_links_pos && !t.links_side && !t.links_stack && !t.links_top && !t.header_side && !(t.buttons_order && t.buttons_order.length) && !(t.reveal_sections && t.reveal_sections.length) && !t.puck && !t.puck_draft && t.page_layout === "") return "";
+  if (!t.bg_color && !t.bg_image_url && !t.bg_gif_url && !t.gif_block_url && t.gif_block_position === "" && t.gif_block_size === "" && t.gif_block_align === "center" && !t.text_color && !t.accent_color && !t.heading_color && !t.name_color && !t.avatar_ring && !t.avatar_ring_color && !t.font && !t.name_font && !t.glow && !t.glow_color && !t.outline_color && !t.vibe && !t.button_style && !t.button_css && !(t.effects && t.effects.length) && !t.bg_preset && !t.comment_border_color && !t.pic_size && !t.pic_position && !t.pic_frame && !t.avatar_fit && !t.avatar_shape && !t.blood_color && !t.gb_mode && !(t.gb_colors && t.gb_colors.length) && !(t.display_badges && t.display_badges.length) && t.buttons_side === "" && t.buttons_show !== false && t.button_size === "" && t.buttons_visible === null && t.pro_button_side === "" && !t.pro_button_color && !t.video_url && !t.video_file_url && t.video_size === "" && t.video_align === "" && t.cover_size === "" && t.cover_name === "" && t.ticker_source === "" && !(t.hide_sections && t.hide_sections.length) && !(t.section_order && t.section_order.join(",") !== SECTION_ORDER_IDS.join(",")) && t.topfriends_count === 8 && t.topfriends_side === "" && t.feed_privacy === "public" && t.dm_who === "everyone" && !t.page_type && !t.page_type_set_at && !t.divider && !t.divider_color && !(t.divider_unlocks && t.divider_unlocks.length) && !t.website_buttons && !t.custom_page_html && !t.soundscape && !t.player_skin && !t.player_image_url && !t.spotify_url && !t.soundcloud_url && !t.music_file_url && !t.music_ip_rights && !t.music_file_approved && !(t.tour_dates && t.tour_dates.length) && !t.subscribe_fee && !t.subscribe_paypal_url && !t.subscribe_square_url && t.blue_pics_visibility === "" && !(t.font_fx && (t.font_fx.all.effect || t.font_fx.name.effect || t.font_fx.comments.effect || t.font_fx.bio.effect)) && !(t.overlay_items && t.overlay_items.length) && !(t.page_blocks && t.page_blocks.length) && !t.pad_page && !t.pad_cards && !t.pad_header && !t.bio_size && !t.bio_color && !t.bio_underline && t.header_fit === "cover" && t.header_ratio === "auto" && t.header_use_default !== false && !t.page_image_fit && !t.page_format && !t.header_border_width && !t.header_radius && !t.header_border_color && !t.header_crop && !t.hide_avatar && !t.header_links_pos && !t.links_side && !t.links_stack && !t.links_top && !t.header_side && !(t.buttons_order && t.buttons_order.length) && !(t.reveal_sections && t.reveal_sections.length) && !t.puck && !t.puck_draft && t.page_layout === "") return "";
   return JSON.stringify(t);
 }
 // Profile action buttons (v3.6) — one JSON blob describing the button
@@ -2757,6 +2819,34 @@ export function parseProfileButtons(stored) {
   const cleaned = cleanProfileButtons(stored);
   if (!cleaned) return null;
   try { return JSON.parse(cleaned); } catch { return null; }
+}
+// Profile look rollback (Dec 26, 2026) — snapshot ONLY the four
+// look/layout fields before a save (or on demand for a pinned rollback
+// point). Bio, avatar, posts, listings and everything else are never
+// touched by a snapshot or a restore. Returns false when the history
+// table has not been migrated yet, so a missing migration can never
+// break a profile save.
+export async function snapshotProfileLook(db, profile, kind = "auto", label = "") {
+  if (!db || !profile || !profile.id) return false;
+  const pinned = kind === "pinned";
+  try {
+    await db.prepare(
+      "INSERT INTO profile_look_history (profile_id, kind, label, profile_theme, layout_css, layout_preset, profile_buttons, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      Number(profile.id), pinned ? "pinned" : "auto",
+      String(label || "").replace(/[<>\n\r]/g, "").trim().slice(0, 40),
+      String(profile.profile_theme || ""), String(profile.layout_css || ""),
+      String(profile.layout_preset || ""), String(profile.profile_buttons || ""),
+      Date.now(),
+    ).run();
+    if (!pinned) {
+      // Keep only the newest 10 automatic snapshots per profile.
+      await db.prepare(
+        "DELETE FROM profile_look_history WHERE profile_id = ? AND kind = 'auto' AND id NOT IN (SELECT id FROM profile_look_history WHERE profile_id = ? AND kind = 'auto' ORDER BY created_at DESC, id DESC LIMIT 10)",
+      ).bind(Number(profile.id), Number(profile.id)).run();
+    }
+    return true;
+  } catch { return false; }
 }
 export function cleanAshTracks(list) {
   const out = [];
@@ -2811,6 +2901,10 @@ export async function shapeListing(db, row, seller) {
     package_id: row.package_id ?? null,
     image_url: imageUrl(row.image_blob_key), image2_url: imageUrl(row.image2_blob_key),
     image3_url: imageUrl(row.image3_blob_key), gif_url: row.gif_url ?? null,
+    // Extra photos 4-10 (Dec 25, 2026) + one combined list so the
+    // client renders every photo without knowing the column split.
+    extra_image_urls: parseExtraKeys(row).map((k) => imageUrl(k)),
+    image_urls: [row.image_blob_key, row.image2_blob_key, row.image3_blob_key, ...parseExtraKeys(row)].map((k) => imageUrl(k)).filter(Boolean),
     trade_wanted: row.trade_wanted ?? "", allow_comments: row.allow_comments === 1,
     verification_status: row.verification_status ?? "not_checked",
     verification_summary: row.verification_summary ?? "", status: row.status,

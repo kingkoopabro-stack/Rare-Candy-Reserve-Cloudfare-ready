@@ -6,6 +6,17 @@
 const SHOP_CONTACT_EMAIL = "asteadyheartmusic@gmail.com"; // shop contact email
 // PAYPAL: set this to the PayPal Business email once Ash gives it — then PayPal cart checkout is fully automated (buyer pays on PayPal, PayPal notifies the shop, no invoice from Ash). Do NOT put a password or secret here.
 const PAYPAL_EMAIL = "7acrewoodnursery@gmail.com"; // PayPal Business email, given by Chris 2026-11-10 — automated PayPal cart checkout
+// PAYPAL_CLIENT_ID (Dec 25, 2026) — the client-id of a PayPal REST app
+// powers the ON-SITE Smart Payment Buttons below (PayPal's own popup
+// on this page, buyer never leaves the shop). It is EMPTY on purpose:
+// no REST app exists yet. Chris creates one at developer.paypal.com
+// (steps in the Dec 25 report) and pastes the client-id between the
+// quotes — that single paste switches the smart buttons on. Until
+// then the classic PayPal form under them stays the checkout, exactly
+// as today. The matching SECRET never goes in this file — it belongs
+// in the Cloudflare env as PAYPAL_CLIENT_SECRET, where
+// /api/paypal-capture uses it to verify orders with PayPal directly.
+const PAYPAL_CLIENT_ID = "";
 // CASH APP (2026-12-04): manual payments to $Rarecandyreserve (Chris, 2026-12-04).
 // The buyer scans a QR (or taps the link) that opens cash.app/$Rarecandyreserve/<amount>
 // with the amount pre-filled — the payer can still edit it before confirming,
@@ -823,12 +834,16 @@ const VENDOR = [
   ["🗄","Booth shelving inserts","Riser inserts sized to existing shelves for slabs, raw cards or minis."],
   ["🔧","Replacement parts","If you have a discontinued or broken piece, send a picture and measurements and we'll see if it can be modeled."],
 ];
+/* Custom print pricing (Chris, Dec 29, 2026): flat PLA+ rates by
+   filament weight ONLY. The old size-first / material-second table
+   (Size × PLA Basic / PLA+ / PETG) is removed. PETG carries no price
+   here until Chris sets one. Over 100g uses his placeholder line. */
 const PRICE_TABLE =
-  '<table><tr><th>Size</th><th>Approx. filament</th><th>PLA Basic</th><th>PLA+</th><th>PETG</th></tr>'+
-  '<tr><td><b>Small</b> — charms / small minis</td><td>≤ 15g</td><td>$8</td><td>$10</td><td>$12</td></tr>'+
-  '<tr><td><b>Medium</b> — 2–4in / display pieces</td><td>15–60g</td><td>$18</td><td>$22</td><td>$26</td></tr>'+
-  '<tr><td><b>Large</b> — 4–7in / terrain / vases</td><td>60–150g</td><td>$35</td><td>$42</td><td>$50</td></tr>'+
-  '<tr><td><b>XL</b> — 7in+ / statues / large props</td><td>150g+</td><td>from $65</td><td>from $75</td><td>from $90</td></tr></table>';
+  '<table style="margin:0 auto;text-align:center"><tr><th>Filament weight</th><th>PLA+ price</th></tr>'+
+  '<tr><td><b>50 grams and under</b></td><td>$20</td></tr>'+
+  '<tr><td><b>Up to 70 grams</b></td><td>$35</td></tr>'+
+  '<tr><td><b>Up to 100 grams</b></td><td>$40</td></tr></table>'+
+  '<p style="text-align:center;color:var(--muted);margin-top:10px">Over 100 grams? Ask for a quote.</p>';
 const money = n => "$" + n.toFixed(2);
 const PLACEHOLDER_IMG = "images/placeholder.svg";
 
@@ -1501,7 +1516,7 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
           // cleanup batch — sweep P1-2: the label used to show the
           // items-only subtotal while PayPal charged shipping on top).
           const shipTotal = cart.reduce((t, i) => t + (((findItem(i.id) || {}).shipping_charge || 0) * (i.qty||0)), 0);
-          pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
+          pp.innerHTML = `<p style="margin:0 0 10px"><b>Checkout — pay with PayPal</b></p><div id="paypalSmartButtons"></div><div id="paypalSmartMsg" style="font-size:13px;margin:6px 0"></div><form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
             <input type="hidden" name="cmd" value="_xclick">
             <input type="hidden" name="business" value="${PAYPAL_EMAIL}">
             <input type="hidden" name="item_name" value="Rare Candy Reserve order">
@@ -1521,12 +1536,91 @@ function renderCart(){ try{const _n=document.getElementById('customerNote'); if(
           </div>`;
           drawCashAppQR(pp.querySelector(".cashapp-qr-cart"), payableTotal() + shipTotal);
           initSquareCheckout(shipTotal);
+          initPayPalSmartButtons(shipTotal);
         } else {
           pp.innerHTML = `<p style="font-size:13px;color:var(--muted)">Card checkout is switching to Square — PayPal and Cash App work now.</p>`;
         }
       }
     }
   }
+}
+/* ---------- PayPal Smart Payment Buttons (Dec 25, 2026) ----------
+   On-site checkout: PayPal's JS SDK renders its buttons into the cart
+   box; payment happens in PayPal's popup ON this page. After capture,
+   the browser reports the order to /api/paypal-capture, which does
+   the same stock + album-delivery bookkeeping as the IPN handler
+   (and verifies the order with PayPal when PAYPAL_CLIENT_SECRET is
+   set in the Cloudflare env). Inert until PAYPAL_CLIENT_ID is filled
+   in above — the classic form remains the checkout meanwhile and
+   stays as the fallback under the buttons afterwards. */
+var _paypalSdkPromise = null;
+function loadPayPalSdk(){
+  if(window.paypal && window.paypal.Buttons) return Promise.resolve();
+  if(_paypalSdkPromise) return _paypalSdkPromise;
+  _paypalSdkPromise = new Promise(function(resolve, reject){
+    var s = document.createElement("script");
+    s.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(PAYPAL_CLIENT_ID) + "&currency=USD&intent=capture";
+    s.onload = function(){ resolve(); };
+    s.onerror = function(){ reject(new Error("PayPal buttons couldn't load")); };
+    document.head.appendChild(s);
+  });
+  return _paypalSdkPromise;
+}
+function initPayPalSmartButtons(shipTotal){
+  var host = document.getElementById("paypalSmartButtons");
+  var msg = document.getElementById("paypalSmartMsg");
+  if(!host) return;
+  if(!PAYPAL_CLIENT_ID){ host.innerHTML = ""; return; }
+  var total = payableTotal() + shipTotal;
+  var itemsSnapshot = Object.fromEntries(cart.map(i => [i.id, i.qty]));
+  loadPayPalSdk().then(function(){
+    host.innerHTML = "";
+    window.paypal.Buttons({
+      style: { layout: "vertical", color: "gold", shape: "pill", label: "paypal" },
+      createOrder: function(data, actions){
+        return actions.order.create({
+          purchase_units: [{
+            description: "Rare Candy Reserve order",
+            amount: { currency_code: "USD", value: total.toFixed(2) }
+          }]
+        });
+      },
+      onApprove: function(data, actions){
+        if(msg) msg.textContent = "Finishing your payment…";
+        return actions.order.capture().then(function(details){
+          var payerEmail = (details && details.payer && details.payer.email_address) || "";
+          return fetch("/api/paypal-capture", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ order_id: data.orderID, items: itemsSnapshot, total: total, payer_email: payerEmail })
+          }).then(function(r){ return r.json().catch(function(){ return null; }); }).then(function(res){
+            if(res && res.ok){
+              try{ redeemCoupon(); }catch(e){}
+              cart = []; saveCart(); renderCart();
+              var pp = document.getElementById("paypalCartBox");
+              if(pp) pp.innerHTML = '<p style="margin:0 0 8px"><b>✅ Paid with PayPal — thank you!</b></p><p style="font-size:13px;color:var(--muted)">Your order is confirmed and Chris has it from here. Album and single downloads are emailed to your PayPal email automatically. Anything marked "shipping by location" — Chris confirms that shipping with you before it ships.</p>';
+            } else if(msg){
+              msg.innerHTML = "PayPal took the payment but the shop couldn't record it automatically — <b>don't pay again</b>. Message Chris with your PayPal receipt and he'll sort it right away.";
+            }
+          });
+        }).catch(function(){
+          if(msg) msg.textContent = "Something went wrong finishing the payment — if PayPal shows a charge, don't pay again; message Chris and he'll check. The classic PayPal button below still works.";
+        });
+      },
+      onCancel: function(){
+        if(msg) msg.textContent = "No charge was made — the cart is still here whenever you're ready. The classic PayPal button below works too.";
+      },
+      onError: function(){
+        if(msg) msg.textContent = "PayPal's buttons hit a snag — the classic PayPal button below still works.";
+      }
+    }).render(host);
+    var lbl = document.createElement("p");
+    lbl.style.cssText = "font-size:13px;color:var(--muted);margin:8px 0 4px";
+    lbl.textContent = "— or use the classic PayPal checkout —";
+    host.after(lbl);
+  }).catch(function(){
+    if(msg) msg.textContent = "PayPal's buttons couldn't load — the classic PayPal button below still works.";
+  });
 }
 function openCart(){
   renderCart();
@@ -1881,6 +1975,7 @@ function renderPageSections(){
   set("servicesGrid", SERVICES.map(s => `<div class="card"><div style="font-size:28px">${s[0]}</div><h3>${s[1]}</h3><p>${s[2]}</p></div>`).join(""));
   set("pricingTableHome", PRICE_TABLE);
   set("pricingTableServices", PRICE_TABLE);
+  set("pricingTablePrints", PRICE_TABLE);
   // Shop grids go through renderShopGrids() so the search / category /
   // price filter can re-render them without touching the rest of the page.
   renderShopGrids();
@@ -2326,18 +2421,20 @@ function hideDetail(e){
   history.replaceState(null, "", "shop.html");
 }
 
-/* ---------- estimator (live-site tiers) ---------- */
-const BASE = {small:{pla:8,"pla+":10,petg:12}, medium:{pla:18,"pla+":22,petg:26}, large:{pla:35,"pla+":42,petg:50}, xl:{pla:65,"pla+":75,petg:90}};
+/* ---------- estimator (PLA+ flat weight tiers — Chris, Dec 29, 2026) ----------
+   Filament weight in grams is the ONLY input: 50g and under $20 ·
+   up to 70g $35 · up to 100g $40 · over 100g is quote-only. No size
+   tier, no material select, no color or rush factors — the old BASE
+   size×material matrix is removed, not just hidden. */
 function estimate(){
-  const sizeEl = document.getElementById("estSize"); if(!sizeEl) return;
-  const size = sizeEl.value, mat = document.getElementById("estMat").value;
-  const colors = parseInt(document.getElementById("estColors").value,10);
-  const rush = document.getElementById("estRush").checked;
-  if(!BASE[size] || BASE[size][mat] == null) return;
-  let price = BASE[size][mat] + (colors-1)*3;
-  if(rush) price *= 1.25;
-  const out = document.getElementById("estOut");
-  if(out) out.textContent = money(price) + (size === "xl" ? " (from)" : "");
+  const gEl = document.getElementById("estGrams"); if(!gEl) return;
+  const out = document.getElementById("estOut"); if(!out) return;
+  const g = parseFloat(gEl.value);
+  if(!(g > 0)){ out.textContent = "—"; return; }
+  if(g <= 50) out.textContent = money(20);
+  else if(g <= 70) out.textContent = money(35);
+  else if(g <= 100) out.textContent = money(40);
+  else out.textContent = "Ask for a quote";
 }
 
 /* ---------- Chart Prices (2026-12-01) ----------

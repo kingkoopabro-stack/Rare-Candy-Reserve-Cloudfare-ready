@@ -1,6 +1,12 @@
 // Storage quotas + inventory-helper role + phone transactions tab
 // (Chris spec Dec 13, 2026 — seller 10 GB / buyer 5 GB).
 //
+// UPDATED Dec 25, 2026 — Chris's new spec: ONE free 10 GB pool for
+// EVERY member, covering everything they store (seller packages,
+// kept purchases, storage files). usageFor now also returns a
+// `total` block and quotaCheck enforces the single pool. The
+// per-scope blocks remain as a display breakdown only.
+//
 // NEW FILE, staged only — nothing here is live until Chris taps a push,
 // runs storage-migration.sql on D1, and confirms the bindings below.
 //
@@ -55,6 +61,8 @@
 //   POST {device_id, action:"touch", file_id}  |  {content_sale_id}
 //   POST {device_id, action:"inventory-upload", file:{fileName,mimeType,dataBase64}}
 //   POST {device_id, action:"delete"|"rename"|"move", file_id, ...}
+//   POST {device_id, action:"set-color", file_id|folder, color_label}
+//        (Repo page, Dec 27, 2026 — ADDITIVE/OPTIONAL, see below)
 //   POST {device_id, action:"grant-inventory-helper", profile_id}  (operator)
 //   POST {device_id, action:"revoke-inventory-helper", profile_id} (operator)
 //   POST {action:"cron-purge", dry_run?} + Authorization: Bearer <token>
@@ -71,11 +79,17 @@ import { json, noDb, getDb, readJson, profileByDevice, isOperator, nowMs, iso, m
 import { VAULT_MAX_BYTES, MY_STUFF_QUOTA_BYTES, CREATOR_NOT_SETUP_MSG } from "./_creator.js";
 
 export const SELLER_QUOTA_BYTES = VAULT_MAX_BYTES; // 10 GB
-export const BUYER_QUOTA_BYTES = MY_STUFF_QUOTA_BYTES; // 5 GB
+export const BUYER_QUOTA_BYTES = MY_STUFF_QUOTA_BYTES; // 10 GB (Dec 25 pool)
 export const BUYER_UNUSED_TTL_MS = 30 * 24 * 60 * 60 * 1000; // auto-delete buyer copies unused > 30 days
 const INVENTORY_MAX_BYTES = 12 * 1024 * 1024; // per photo, decoded (client should compress phone photos first)
 const INVENTORY_MIMES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 const PURGE_BATCH = 500;
+// Repo colour labels (Dec 27, 2026): the fixed palette a member can tag
+// a file — or a whole folder group — with from repo.html. The label
+// lives in storage_files.color_label, a column that ONLY exists after
+// dec27-repo-color-label-migration.sql runs; the set-color action
+// degrades gracefully (persisted:false) until then.
+export const REPO_COLOR_LABELS = ["red", "amber", "green", "cyan", "blue", "violet", "magenta", "gray"];
 
 function notSetup() {
   return json({ ok: false, error: CREATOR_NOT_SETUP_MSG + " (storage-migration.sql has not run yet.)" });
@@ -133,20 +147,24 @@ async function usageFor(db, profileId) {
   return {
     seller: { ...block(sellerUsed, SELLER_QUOTA_BYTES), packages_bytes: pkg.bytes, files_bytes: sFiles.bytes, auto_delete: false },
     buyer: { ...block(buyerUsed, BUYER_QUOTA_BYTES), kept_bytes: kept.bytes, files_bytes: bFiles.bytes, auto_delete_unused_days: 30 },
+    // One pool (Dec 25, 2026): every member's total across all scopes
+    // counts against a single free 10 GB.
+    total: block(sellerUsed + buyerUsed, TOTAL_FREE_BYTES),
     tables: { creator_packages: pkg.table, my_stuff_kept: kept.table, storage_files: sFiles.table && bFiles.table },
   };
 }
+const TOTAL_FREE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB — one pool per member (Dec 25, 2026)
 function quotaCheck(usage, scope, incomingBytes) {
-  const u = scope === "buyer" ? usage.buyer : usage.seller;
+  // One pool (Dec 25, 2026): the check runs against the member's TOTAL
+  // usage, whichever scope the new bytes belong to.
+  const u = usage.total || usage.seller;
   const incoming = Math.max(0, Number(incomingBytes || 0));
   const allowed = u.used_bytes + incoming <= u.quota_bytes;
   return {
     ok: true, allowed, scope: scope === "buyer" ? "buyer" : "seller",
     used_bytes: u.used_bytes, quota_bytes: u.quota_bytes,
     incoming_bytes: incoming, remaining_bytes: u.remaining_bytes,
-    error: allowed ? null : (scope === "buyer"
-      ? "Your 'My stuff' is full (5 GB) — delete something to make room. Buying is never blocked, only keeping a stored copy."
-      : "Your seller storage is full (10 GB) — delete or unlist something to make room."),
+    error: allowed ? null : "Your free 10 GB of storage is full — delete something you're not using to make room. Everything you store shares the one 10 GB. (Buying is never blocked — only keeping a stored copy.)",
   };
 }
 
@@ -183,6 +201,7 @@ function shapeFile(r) {
     id: r.id, owner_id: r.owner_id, scope: r.scope, kind: r.kind ?? "file",
     display_name: r.display_name ?? "", folder: r.folder ?? "",
     mime_type: r.mime_type ?? "", size_bytes: r.size_bytes ?? 0,
+    color_label: r.color_label ?? "", // "" until the Dec 27 migration adds the column
     status: r.status ?? "approved", uploaded_by: r.uploaded_by ?? null,
     created_at: iso(r.created_at), last_used_at: iso(r.last_used_at ?? r.created_at),
   };
@@ -519,6 +538,50 @@ export async function onRequestPost({ env, request }) {
       return json({ ok: true, error: null, file_id: r.meta.last_row_id, size_bytes: head.size });
     } catch (e) {
       if (isMissingTable(e)) return notSetup();
+      throw e;
+    }
+  }
+
+  if (action === "set-color") {
+    // Repo page (Dec 27, 2026): tag ONE file (file_id) or a whole
+    // folder group (folder, exact label match) with a colour from
+    // REPO_COLOR_LABELS; "" clears the label. Owner-only (the WHERE
+    // pins owner_id = me), and inventory helpers are denied by role,
+    // same as rename — organising stays with the owner.
+    // GRACEFUL DEGRADE: if dec27-repo-color-label-migration.sql has
+    // not run yet, the UPDATE fails with "no such column" and this
+    // answers { ok:false, persisted:false } — repo.html then keeps the
+    // label on this device only (localStorage) and says so. No other
+    // storage action reads color_label, so nothing breaks either way.
+    const denied = helperVerbDenied(grant, "rename");
+    if (denied) return json({ ok: false, error: denied }, 403);
+    const color = String(a.color_label || "").trim().toLowerCase();
+    if (color && !REPO_COLOR_LABELS.includes(color)) {
+      return json({ ok: false, error: "Pick one of the Repo colours: " + REPO_COLOR_LABELS.join(", ") + "." });
+    }
+    const fileId = Number(a.file_id || 0);
+    const folder = String(a.folder || "").trim().slice(0, 80);
+    if (!fileId && !folder) return json({ ok: false, error: "Pick a file or a folder group first." });
+    try {
+      let r;
+      if (fileId) {
+        r = await db.prepare(
+          "UPDATE storage_files SET color_label = ? WHERE id = ? AND owner_id = ? AND deleted_at IS NULL",
+        ).bind(color, fileId, me.id).run();
+      } else {
+        r = await db.prepare(
+          "UPDATE storage_files SET color_label = ? WHERE owner_id = ? AND folder = ? AND deleted_at IS NULL",
+        ).bind(color, me.id, folder).run();
+      }
+      const changed = (r.meta && r.meta.changes) || 0;
+      if (!changed) return json({ ok: false, error: fileId ? "That file is gone." : "No files in that folder group." });
+      await audit(db, me.id, me.id, "set-color", fileId || null, (folder ? "folder:" + folder + " " : "") + (color || "(cleared)"));
+      return json({ ok: true, error: null, persisted: true, color_label: color, changed });
+    } catch (e) {
+      if (isMissingTable(e)) return notSetup();
+      if (/no such column/i.test(String((e && e.message) || e))) {
+        return json({ ok: false, persisted: false, color_label: color, error: "Colour labels aren't switched on on the server yet (dec27-repo-color-label-migration.sql hasn't run) — the label is kept on this device only for now." });
+      }
       throw e;
     }
   }

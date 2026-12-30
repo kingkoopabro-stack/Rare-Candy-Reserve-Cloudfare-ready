@@ -9,6 +9,7 @@ import {
   json, noDb, getDb, readJson, profileByDevice, shapeListing,
   LISTING_CATEGORIES, sanitizeListingHtml, bannedCheck, putImage, putVideo, nowMs,
   awardLucre, LUCRE_AWARDS, isOperator, isBanActive, bannedMemberCheck,
+  aiCardVerdict,
 } from "./_lib.js";
 
 const CARD_CATEGORIES = ["Pokemon Cards", "Sports Cards", "Other TCG", "Graded Slabs"];
@@ -157,8 +158,17 @@ export async function onRequestPost({ env, request }) {
   // Best Offer: sale listings take offers unless the seller opts out.
   const allowsOffers = a.kind === "sale" && a.allows_offers !== false && a.allows_offers !== 0 ? 1 : 0;
   const allowsOffersOptOut = a.kind === "sale" && (a.allows_offers === false || a.allows_offers === 0);
+  // Photos (Dec 25, 2026): up to 10 per listing. The first three keys
+  // fill the classic columns; keys 4-10 are saved as JSON in
+  // listings.extra_image_keys (migration file:
+  // dec25-multi-images-migration.sql — saved best-effort after the
+  // insert, so a not-yet-migrated table keeps the first 3 and the
+  // response says the rest were skipped, never silent).
   const photoInputs = [...(a.images || [])];
   if (a.image && photoInputs.length === 0) photoInputs.push(a.image);
+  if (photoInputs.length > 10) {
+    return fail("Listings take up to 10 photos — pick your best ten.");
+  }
   const firstPhoto = photoInputs[0] ?? null;
   // Creator menu / packages (2026-11-21, §12.8 fix): a digital private
   // sale may attach a staged package INSTEAD of photos — the package
@@ -177,7 +187,25 @@ export async function onRequestPost({ env, request }) {
     packageId = pkg.id;
   }
   if (listingType === "digital" && !firstPhoto && !packageId && !sourceListing) return fail("Digital listings need at least one photo — the photos are the product the buyer gets — or attach a package from your vault.");
-  const vs = String(a.verification_status || "not_checked");
+  // Server-verdict rule (Dec 29, 2026 security fix): the verdict
+  // stored — and gated on below — is the SERVER's own, never the
+  // client's claim. Before this, a member could submit
+  // verification_status "looks_consistent" with no check ever
+  // running and sail through the trade gate. The server re-runs the
+  // AI check on the first photo right here; a relist with no fresh
+  // photos carries the SOURCE listing's stored verdict (already a
+  // server verdict). When the check can't run, vs stays
+  // "not_checked" and the trade gate below fails the listing
+  // plainly, same as card-check's own honest unavailable message.
+  let vs = "not_checked";
+  let vsSummary = "";
+  if (sourceListing && photoInputs.length === 0) {
+    vs = String(sourceListing.verification_status || "not_checked");
+    vsSummary = String(sourceListing.verification_summary || "");
+  } else if (photoInputs.length) {
+    const verdict = await aiCardVerdict(env, photoInputs[0]);
+    if (verdict) { vs = verdict.status; vsSummary = verdict.summary; }
+  }
   if (a.kind === "trade") {
     if (!firstPhoto) return fail("Trades need a clear photo of the actual item — verification before trade is the rule here, so a photo is required.");
     if (!vs || vs === "not_checked") return fail("Run the AI authenticity check on the photo first — trade listings can't go live unverified (not_checked).");
@@ -189,14 +217,16 @@ export async function onRequestPost({ env, request }) {
   }
   if (a.kind !== "trade" && priceCents <= 0) return fail("Set a starting price above $0.");
   const photoKeys = [null, null, null];
-  for (let i = 0; i < photoInputs.length && i < 3; i++) {
+  const extraPhotoKeys = [];
+  for (let i = 0; i < photoInputs.length; i++) {
     const up = await putImage(env, "listing-images", String(a.device_id), photoInputs[i], 2500000);
     if (!up.ok) return fail(up.error);
-    photoKeys[i] = up.key;
+    if (i < 3) photoKeys[i] = up.key; else extraPhotoKeys.push(up.key);
   }
   // Auto-attach: no fresh photos on the form means the source listing's
   // photos carry over (same R2 objects — no bytes copied).
   if (sourceListing && photoInputs.length === 0) {
+    try { for (const k of JSON.parse(sourceListing.extra_image_keys || "[]")) if (k) extraPhotoKeys.push(String(k)); } catch { /* no extras to carry */ }
     photoKeys[0] = sourceListing.image_blob_key ?? null;
     photoKeys[1] = sourceListing.image2_blob_key ?? null;
     photoKeys[2] = sourceListing.image3_blob_key ?? null;
@@ -216,7 +246,7 @@ export async function onRequestPost({ env, request }) {
     String(a.trade_wanted || "").trim().slice(0, 500), a.allow_comments === false ? 0 : 1,
     photoKeys[0], photoKeys[1], photoKeys[2],
     a.gif_url ? String(a.gif_url).slice(0, 500) : null,
-    vs.slice(0, 40), String(a.verification_summary || "").slice(0, 800), "active", now, now,
+    vs.slice(0, 40), vsSummary.slice(0, 800), "active", now, now,
     listingType, shippingCents, isAdult ? 1 : 0, legacyLink, handlingTime, allowsOffers, videoClipKey, isPrivate ? 1 : 0, privateBuyerId, packageId];
   let r;
   try {
@@ -248,7 +278,7 @@ export async function onRequestPost({ env, request }) {
       String(a.trade_wanted || "").trim().slice(0, 500), a.allow_comments === false ? 0 : 1,
       photoKeys[0], photoKeys[1], photoKeys[2],
       a.gif_url ? String(a.gif_url).slice(0, 500) : null,
-      vs.slice(0, 40), String(a.verification_summary || "").slice(0, 800), now, now).run();
+      vs.slice(0, 40), vsSummary.slice(0, 800), now, now).run();
   }
   // Buy request (DM): if this private sale answers one, close the loop
   // — the request becomes 'listed' with the new listing attached, so
@@ -264,6 +294,15 @@ export async function onRequestPost({ env, request }) {
   // Lucre (v3.11) — 10 for putting up a listing, once per listing.
   const lw = await awardLucre(db, me.id, LUCRE_AWARDS.listing, "listing", String(r.meta.last_row_id));
   const out = { ok: true, error: null, listing_id: r.meta.last_row_id };
+  // Extra photos 4-10 (Dec 25, 2026) — best-effort: if the
+  // extra_image_keys column isn't there yet (migration not run), the
+  // listing still goes live with its first 3 photos and the response
+  // says the rest were skipped, never silent.
+  if (extraPhotoKeys.length) {
+    try {
+      await db.prepare("UPDATE listings SET extra_image_keys = ? WHERE id = ?").bind(JSON.stringify(extraPhotoKeys), r.meta.last_row_id).run();
+    } catch { out.extra_photos_skipped = true; }
+  }
   if (lw.awarded) out.lucre = { awarded: true, balance: lw.balance };
   return json(out);
 }

@@ -2965,3 +2965,377 @@ linear-gradient(150deg,#3b1170,#1d0b3d 60%,#0d2b4d)}
   .dwc-composer-mini .btn{font-size:16px;padding:12px 22px}
   .dwc-filters .dwc-pill{font-size:15px;padding:9px 13px}
 }
+
+/* ---------- Dec 25, 2026 — profiles, hub pop, storage, multi-photo ----------
+   1) PHONE WARP FIX: on narrow screens the profile blocks canvas stops
+   being absolutely positioned (fixed pixel tops + % widths collided and
+   overlapped on phones — Priscilla's warped/stretched report) and the
+   blocks simply stack full-width in order. Desktop canvas is untouched.
+   2) Legacy <font size> markup in old bios rendered at giant absolute
+   sizes on phones; clamped to sane relative sizes everywhere.
+   3) Hub pop: gradient ring on the composer + gradient feed title, in
+   brand (magenta/cyan/violet) — hub and posting area only, never on
+   the calm live-stream pages.
+   4) Storage meter + one-time notice, extra-photo strips/thumbs, and
+   the settings-category bar. */
+@media (max-width: 700px) {
+  .dwc-blocks-canvas { height: auto !important; min-height: 0; overflow: visible; }
+  .dwc-blocks-canvas .dwc-block { position: static !important; width: 100% !important; margin: 0 0 10px; }
+  .dwc-blocks-canvas .dwc-block:last-child { margin-bottom: 0; }
+}
+.dwc-myprofile font[size="5"] { font-size: 1.3rem; }
+.dwc-myprofile font[size="6"] { font-size: 1.6rem; }
+.dwc-myprofile font[size="7"] { font-size: 1.9rem; }
+.dwc-myprofile font[size] { line-height: 1.3; }
+.dwc-composer { border-image: linear-gradient(90deg, var(--magenta), var(--cyan), var(--violet)) 1; box-shadow: 0 0 22px rgba(255,45,149,.45), 0 0 40px rgba(0,229,255,.30); }
+.dwc-feed-title { background: linear-gradient(90deg, var(--magenta), var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dwc-catbar { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+.dwc-catbar label { display: block; font-weight: 700; margin-bottom: 6px; }
+.dwc-catbar select { width: 100%; padding: 10px; border-radius: 10px; font-size: 16px; }
+.dwc-catbar-hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.dwc-storage-notice { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: linear-gradient(90deg, rgba(255,45,149,.22), rgba(0,229,255,.18)); border: 1px solid var(--magenta); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
+.dwc-storage-card { margin: 0 0 14px; }
+.dwc-storage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dwc-storage-free { font-weight: 800; color: var(--good, #3dffb0); }
+.dwc-storage-bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; margin: 10px 0 6px; }
+.dwc-storage-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--magenta), var(--cyan), var(--violet)); }
+.dwc-storage-note { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.dwc-post-extras { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.dwc-post-extra { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; cursor: pointer; border: 1px solid var(--line); }
+.dwc-extrathumbs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.dwc-extrathumb { position: relative; display: inline-block; }
+.dwc-extrathumb img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+.dwc-extrathumb-x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: none; background: #ff3860; color: #fff; font-size: 12px; line-height: 1; cursor: pointer; }
+.dwc-cover-tag { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,.75); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 999px; }
+
+/* ---------- My Repo (repo.html, Dec 27, 2026) ---------- */
+/* Scoped .repo-* — the members' file area. Centered layout, same
+   panels/buttons as the rest of the site; the storage meter reuses
+   the .dwc-storage-* classes from the hub card above. */
+.repo .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.repo .panel.lock{text-align:center;padding:28px 18px}
+.repo-lock .lock-ico{font-size:44px}
+.repo-lock .btn-row{margin-top:10px}
+.repo-meter{margin:0 0 14px}
+.repo-soft{margin:8px 0 0;font-size:13px}
+.repo-soft a{color:var(--muted);text-decoration:underline}
+.repo-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:0 0 14px}
+.repo-toolbar-label{font-weight:800;color:var(--muted);font-size:14px}
+.repo-sort-btn.on{background:var(--cyan);color:#0b0b14}
+.repo-count{margin-left:6px;color:var(--muted);font-size:13px}
+.repo-folders{margin:0 0 14px}
+.repo-folder-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0}
+.repo-folder-name{font-weight:700}
+.repo-files{margin:0 0 14px;padding:6px 14px}
+.repo-file{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.repo-file:last-child{border-bottom:0}
+.repo-dot{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);margin-top:3px}
+.repo-file-main{flex:1;min-width:0}
+.repo-file-name{display:block;font-weight:700;overflow-wrap:anywhere}
+.repo-file-meta{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.repo-folder-chip{white-space:nowrap}
+.repo-file-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.repo-delete:hover{background:#ff3860;border-color:#ff3860;color:#fff}
+.repo-swatches{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.repo-swatch{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
+.repo-swatch:hover{transform:scale(1.15)}
+.repo-swatch-none{background:transparent;color:var(--muted);font-size:12px;line-height:1}
+.repo-dups{margin:0 0 14px}
+.repo-dup-group{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+.repo-dup-title{font-weight:700;margin:4px 0}
+@media (max-width:640px){
+  .repo-file{flex-wrap:wrap}
+  .repo-file-actions{width:100%;justify-content:flex-start;padding-left:26px}
+}
+
+/* ---------- Dec 29, 2026 — button tidy-up (Chris): the section pills
+   under the account card read as scattered random pills. Same buttons,
+   same destinations — one centered, evenly-spaced group; every pill a
+   uniform centered flex box, and the big-nav row centers too. The
+   Inbox pill (word over envelope, built in community.js) gets its
+   accent border here. */
+.dwc-pills{justify-content:center;align-items:stretch;gap:10px}
+.dwc-pills .dwc-pill{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.dwc-pills-adult{justify-content:center}
+.dwc-big-nav{justify-content:center}
+.dwc-pills .dwc-pill-inbox{border-color:var(--cyan);box-shadow:0 0 10px rgba(0,229,255,.35)}
+/* ——— Feed zone: posts divider + feed panel (Dec 29, 2026, Chris) ———
+   The Street keeps ONE update area above the feed (Headlines); the old
+   site-bulletin banner no longer renders there. A labeled gradient
+   divider marks where the posts start, and the feed itself sits in its
+   own cyan-tinted panel so the posts zone reads as its own area,
+   distinct from the header/composer zone above it. */
+.dwc-posts-divider{display:flex;align-items:center;gap:14px;margin:20px 0 14px}
+.dwc-posts-divider::before,.dwc-posts-divider::after{content:"";flex:1 1 auto;height:2px;border-radius:2px;background:var(--grad)}
+.dwc-posts-divider span{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+#dwc-feed{background:linear-gradient(165deg,rgba(0,229,255,.10),rgba(22,10,46,.30) 55%,rgba(255,46,154,.08));border:2px solid var(--cyan);border-radius:18px;padding:16px;box-shadow:0 0 24px rgba(0,229,255,.16);margin:0 0 14px}
+@media (max-width:640px){#dwc-feed{padding:10px}}
+
+/* ---------- Dec 29, 2026 — Street feed slim bar + tight stack (Chris,
+   feed-layout batch; merged on top of the feed-zone block above):
+   "Show posts about" was WAY too big and the feed sat too far down the
+   page. This block overrides the Dec-22 scale-up for the Street filter
+   bar ONLY (later rules + equal/higher specificity win): the two pill
+   groups flow as ONE centered, evenly-spaced wrapping row of small
+   pills (the group divs use display:contents so every pill is a direct
+   flex item). The mobile 44px pill min-height is lifted inside the bar
+   so it stays slim on phones too. The storage card in the same stack
+   is tightened and its Repo button centered. In community.js the
+   feed-intro + headlines strip now render BELOW the feed (see the
+   merge note there — the feed-zone batch had Headlines above the
+   feed; Chris's feed-position instruction puts the feed first), so
+   the stack is composer → storage → slim filter bar → divider → feed. */
+.dwc-filters{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 6px;margin:0 0 8px}
+.dwc-filters>div{display:contents}
+.dwc-filters .dwc-pill{font-size:12.5px;padding:5px 11px;border-width:1px;box-shadow:none;letter-spacing:0;min-height:0}
+.dwc-filters .dwc-filter-label{font-size:11.5px;font-weight:700;margin:0 1px 0 7px}
+.dwc-filters .dwc-filter-label:first-child{margin-left:0}
+#dwc-composer .dwc-composer{margin-bottom:10px}
+#dwc-storage .dwc-storage-card{padding:10px 16px;margin:0 0 8px}
+#dwc-storage .dwc-storage-bar{margin:6px 0 4px}
+#dwc-storage .dwc-storage-note{font-size:12px}
+#dwc-storage .dwc-storage-card p:last-child{text-align:center;margin-top:8px}
+
+/* ---------- Dec 29, 2026 (late) — Headlines compaction + More-row
+   reorganization (Chris): the Headlines strip carried the global
+   section-h2 treatment (24–30px gradient head + gradient rule) over
+   loose lines — 224px tall on desktop, 313px on a phone. It is now
+   one slim bar (label + "See all" on one row) over tight one-line
+   headlines (long titles ellipsize; the full cards live at
+   #/headlines). The More sections row gets one uniform, sleeker pill
+   geometry — same min-height, padding, border weight and type size
+   for every pill — with a rotating brand-colour accent border per
+   pill. Find keeps its gradient border, Inbox keeps its cyan
+   identity, the active pill keeps the gradient fill. Same
+   destinations, same order — presentation only. ---------- */
+.dwc-headlines-strip{margin:10px 0;padding:8px 12px 7px;border-width:1.5px;border-radius:12px;box-shadow:0 0 16px rgba(124,77,255,.28)}
+.dwc-headlines-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 3px}
+.dwc-headlines-label{background:linear-gradient(90deg,#ff2d95,#ff9a00,#ffe600,#00e5ff,#7c4dff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.dwc-headlines-all{background:none;border:0;padding:2px 0;color:var(--cyan);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.dwc-headlines-all:hover{color:#fff;text-decoration:underline}
+.dwc-headline-line{margin:3px 0;font-size:13.5px;line-height:1.35;display:flex;align-items:baseline;gap:7px}
+.dwc-headline-line a{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwc-headline-line span{flex:0 0 auto;font-size:12px}
+.dwc-pills-more{gap:8px}
+.dwc-pills-more .dwc-pill{min-height:40px;padding:7px 13px;font-size:13px;border-width:1.5px;line-height:1.15}
+.dwc-pills-more .dwc-more-label{font-size:12px}
+.dwc-pills-more .dwc-pill-nerd{text-decoration:none}
+.dwc-pills-more .dwc-pill-inbox{flex-direction:column;gap:0;line-height:1.05;padding:4px 13px 5px}
+.dwc-inbox-label{font-size:9.5px;font-weight:800;letter-spacing:.14em;line-height:1.05}
+.dwc-inbox-icon{font-size:16px;line-height:1.15}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+2){border-color:rgba(255,45,149,.8)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+2):hover{box-shadow:0 0 14px rgba(255,45,149,.45)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+3){border-color:rgba(255,154,0,.8)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+3):hover{box-shadow:0 0 14px rgba(255,154,0,.45)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+4){border-color:rgba(255,230,0,.75)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+4):hover{box-shadow:0 0 14px rgba(255,230,0,.4)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n){border-color:rgba(0,229,255,.8)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n):hover{box-shadow:0 0 14px rgba(0,229,255,.45)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+1){border-color:rgba(124,77,255,.85)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+1):hover{box-shadow:0 0 14px rgba(124,77,255,.5)}
+@media (max-width:640px){
+  .dwc-pills-more .dwc-pill{min-height:44px}
+  .dwc-headline-line{font-size:13px}
+}
+
+/* ============================================================
+   Dec 29, 2026 — member profile render fixes (dwc-profile-fix-dec29)
+   Built from the defect list photographed in Chris's own browser
+   on community#/member/1. Append-only; every rule is scoped so it
+   cannot disturb other pages. */
+
+/* (1) Banner: the member's own artwork at its natural aspect —
+   full width, height follows the picture, no fixed cover box
+   letterboxing it into dead space. The default site header
+   (dwc-banner-default) keeps its own cover treatment. */
+.dwc-myprofile.dwc-onebox .dwc-banner:not(.dwc-banner-default){aspect-ratio:auto}
+.dwc-myprofile.dwc-onebox .dwc-banner:not(.dwc-banner-default)>img{width:100%;height:auto;max-height:none;object-fit:contain}
+.dwc-myprofile.dwc-onebox .dwc-banner.dwc-banner-cover{height:auto}
+
+/* (2) Profile avatars fill their circle (cover) instead of
+   pillarboxing the photo with black bars. Square logo avatars
+   keep contain so a logo is never cropped. */
+.dwc-myprofile .dwc-avatar:not(.dwc-avatar-square){object-fit:cover}
+
+/* (3) Broken-image fallbacks: initial tiles + text badges. */
+.dwc-avatar-initial{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c4dff,#ff2d95);color:#fff;font-weight:900;font-size:22px;line-height:1}
+.dwc-avatar-sm.dwc-avatar-initial{font-size:15px}
+.dwc-avatar-big.dwc-avatar-initial{font-size:54px}
+.dwc-topfriend .dwc-avatar-initial{font-size:26px}
+.dwc-badge-op-text{font-size:12px;font-weight:800;color:#ffb020;vertical-align:middle;white-space:nowrap}
+
+/* (4) Profile head readability: the member glow is capped to one
+   soft halo over a dark grounding shadow — neon stays, the
+   triple-stacked 6/16/32px glow goes. */
+.dwc-myprofile.dwc-onebox .dwc-mypage-head h2,
+.dwc-myprofile.dwc-onebox .dwc-cover-name h2{text-shadow:0 0 5px rgba(0,229,255,.5),0 1px 3px rgba(0,0,0,.9);-webkit-text-stroke:0}
+.dwc-myprofile.dwc-onebox .dwc-mypage-head p{text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.dwc-myprofile.dwc-onebox .dwc-mypage-head .dwc-bio-text{text-shadow:none}
+
+/* (10) Onebox cards get real horizontal padding on profile pages —
+   the theme's 28px 0 left post text, comments and column text
+   clipped against the card edges. */
+body .dwc-myprofile.dwc-onebox .card{padding-left:18px;padding-right:18px}
+@media (max-width:640px){body .dwc-myprofile.dwc-onebox .card{padding-left:14px;padding-right:14px}}
+
+/* (8) Action buttons: whole words only (the old overflow-wrap:
+   anywhere split "Subscri be" / "Messag e"), even sizing, centered,
+   with a grounding shadow so member text colors stay readable on
+   the gradient. */
+.dwc-myprofile .dwc-action-buttons .btn{overflow-wrap:normal;word-break:normal;font-size:15px;padding:10px 12px;line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+
+/* (9) Vanity URL: label + truncating link + labelled copy button. */
+.dwc-vanity-url{display:flex;align-items:center;gap:8px;flex-wrap:wrap;word-break:normal}
+.dwc-vanity-url a{flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwc-vanity-url .dwc-copy-btn{flex:0 0 auto}
+
+/* (7) Seller hashtags stay whole — no mid-tag wraps. */
+.dwc-sellercard .dwc-tags span{white-space:nowrap}
+
+/* (12) Top Friend names wrap under their tile instead of
+   truncating with an ellipsis. */
+.dwc-topfriends-box .dwc-topfriend span:last-child{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
+
+/* (10) Member feed: breathing room in the scroll list, post photos
+   at natural aspect (no 800px box letterbox), action row wraps
+   instead of clipping Report off the right edge, titles break at
+   spaces before they break mid-word. */
+.dwc-member-feed-list{padding:2px 8px 2px 2px}
+.dwc-myprofile .dwc-member-feed .dwc-post-img{max-height:none}
+.dwc-feed-actions{flex-wrap:wrap;row-gap:6px}
+.dwc-myprofile .dwc-feed-title{overflow-wrap:break-word}
+
+/* (5) Ticker marquee: two units now, so the loop shift is -50%. */
+@keyframes dwcTickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* (11) Steady Wave profile card pieces. */
+.dwc-vnr-logo{display:block;width:100%;max-width:230px;height:auto;border-radius:12px;margin:2px 0 10px}
+.dwc-vnr-badge{display:inline-block;font-weight:800;font-size:12px;letter-spacing:1px;border-radius:999px;padding:4px 12px;background:#26263a;color:#f2f2f8;white-space:nowrap}
+.dwc-vnr-badge.dwc-vnr-on{background:linear-gradient(90deg,#ff2d95,#00e5ff);color:#0e0e1a}
+.dwc-vnr-sample{width:100%;height:40px;display:block}
+.dwc-vnr-live{margin:0 0 4px}
+
+/* (13) Community header only: logo never wraps, the sign-out pill
+   shrinks to a normal header button. */
+body[data-page="community"] header.site .logo{font-size:19px;flex:0 0 auto}
+body[data-page="community"] header.site .navrow{gap:8px}
+body[data-page="community"] header.site .aml-btn{padding:6px 13px;font-size:13px;gap:7px;min-height:0}
+body[data-page="community"] header.site .aml-btn .aml-logo{font-size:14px}
+body[data-page="community"] header.site .aml-btn .aml-sub{font-size:9px;letter-spacing:.08em}
+
+/* (14) Taffy's floating button rides above the bottom bar /
+   footer zone instead of covering page content. */
+.tp-btn{bottom:88px}
+
+/* Lucre holder (Dec 29, 2026 — Chris's spot: under the hub avatar,
+   bottom-left of the profile card). The wallet's existing lines keep
+   their content and centered look in the flex column beside the
+   holder; the coin is pure CSS 3D (transform-only), pauses on
+   hover/tap, and goes static for reduced-motion members. Royalty
+   (1,000+ Lucre) rides on .dwc-lucre-royalty: gold progress + coin
+   glow in the wallet, and — hub card only, via :has() — a gold
+   frame on the hub avatar and a crest after the hub name. */
+.dwc-lucre-wallet{max-width:none}
+.dwc-lucre-main{display:flex;gap:18px;align-items:center}
+.dwc-lucre-holder{display:flex;gap:12px;align-items:center;flex:0 0 auto;text-align:left}
+.dwc-lucre-lines{flex:1 1 auto;min-width:0}
+.dwc-coin-scene{position:relative;width:64px;height:64px;perspective:520px;flex:0 0 auto}
+.dwc-coin{position:absolute;inset:0;transform-style:preserve-3d;animation:dwc-coin-spin 7s linear infinite}
+.dwc-coin-scene:hover .dwc-coin,.dwc-coin-scene:active .dwc-coin{animation-play-state:paused}
+.dwc-coin-face{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(20,0,40,.55);border:3px solid #d4af37;box-shadow:inset 0 0 0 2px rgba(255,233,138,.85),inset 0 0 14px rgba(0,0,0,.35)}
+.dwc-coin-front{background:radial-gradient(circle at 32% 30%,#b06bff,#8b3dff 45%,#5b21b6 100%);font-size:30px}
+.dwc-coin-back{background:radial-gradient(circle at 32% 30%,#ffe98a,#ffd166 50%,#d4af37 100%);color:#4a2c00;font-size:15px;letter-spacing:.06em;transform:rotateY(180deg);text-shadow:none}
+.dwc-coin-shadow{position:absolute;left:9px;right:9px;bottom:-6px;height:9px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px)}
+@keyframes dwc-coin-spin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+.dwc-lucre-count{display:flex;flex-direction:column;gap:4px;min-width:118px}
+.dwc-lucre-progress{height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.dwc-lucre-progress i{display:block;height:100%;border-radius:99px;background:var(--grad)}
+.dwc-lucre-goal{font-size:12px;color:var(--muted);white-space:nowrap}
+.dwc-lucre-royalty .dwc-lucre-progress i{background:linear-gradient(90deg,#d4af37,#ffe98a,#d4af37)}
+.dwc-lucre-royalty .dwc-lucre-goal{color:var(--gold);font-weight:700}
+.dwc-lucre-royalty .dwc-coin-face{border-color:#ffe98a;box-shadow:inset 0 0 0 2px rgba(212,175,55,.9),inset 0 0 14px rgba(0,0,0,.3),0 0 16px rgba(255,209,102,.55)}
+.dwc-profile-card:has(.dwc-lucre-royalty) .dwc-avatar{border:3px solid #d4af37;box-shadow:0 0 0 2px #ffe98a,0 0 16px rgba(255,209,102,.65)}
+.dwc-profile-card:has(.dwc-lucre-royalty) .dwc-profile-row h3::after{content:" 👑"}
+@media (prefers-reduced-motion: reduce){.dwc-coin{animation:none}}
+@media (max-width:640px){
+  .dwc-lucre-main{flex-wrap:wrap;gap:10px 14px}
+  .dwc-lucre-lines{flex:1 1 100%}
+  .dwc-coin-scene{width:54px;height:54px}
+  .dwc-coin-front{font-size:25px}
+  .dwc-coin-back{font-size:13px}
+}
+
+/* Feeling on a post (Dec 29, 2026) — FB-style "— feeling blessed" in
+   the post header, quiet next to the author's name. */
+.dwc-feed-mood { color: var(--muted); font-weight: 600; }
+
+/* Round 2 profile fixes (Dec 29, 2026) — Chris's own-browser verdict
+   overruled the round-1 mirror pass; these rules answer his screen:
+   (1) the cover banner hugs the artwork's content instead of the
+   file's transparent slack (his banner art is a transparent PNG whose
+   content band is ~73% of the file height), (3) seller tags are real
+   chips, not run-on text, (4) member-feed photos fit inside the feed
+   frame letterboxed instead of overflowing it, (5) the community
+   sign-out pill shrinks to a plain nav button, (6) the page-overlay
+   status pill gets a docked strip at the top of the profile with
+   reserved space — it can no longer float over posts and buttons,
+   (7) Taffy's phone button shrinks back from the content edge. */
+.dwc-myprofile.dwc-onebox .dwc-banner.dwc-banner-cover{aspect-ratio:3.85/1;height:auto;max-height:330px}
+.dwc-myprofile.dwc-onebox .dwc-banner.dwc-banner-cover>img{width:100%;height:100%;max-height:none;object-fit:cover}
+.dwc-myprofile .dwc-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dwc-myprofile .dwc-tags span{display:inline-block;margin:0;padding:3px 10px;border:1px solid var(--violet);border-radius:999px;background:rgba(124,77,255,.16);color:var(--cyan);font-size:12.5px;font-weight:700;line-height:1.5;white-space:nowrap}
+.dwc-myprofile .dwc-member-feed .dwc-post-img{max-height:600px}
+@media (max-width:640px){.dwc-myprofile .dwc-member-feed .dwc-post-img{max-height:480px}}
+body[data-page="community"] header.site .aml-btn{padding:4px 11px;font-size:12.5px;gap:6px;box-shadow:0 0 8px rgba(255,46,166,.35);animation:none}
+body[data-page="community"] header.site .aml-btn .aml-logo{font-size:13px}
+body[data-page="community"] header.site .aml-btn .aml-sub{font-size:8.5px}
+.dwc-myprofile:has(> .dwc-page-overlay){padding-top:58px}
+.dwc-myprofile .dwc-page-overlay{position:absolute;top:8px;left:0;right:0;height:44px;display:flex;justify-content:center;align-items:flex-start;gap:8px;pointer-events:none;z-index:6}
+.dwc-myprofile .dwc-page-overlay .dwc-ov-item{position:static;transform:none;pointer-events:auto}
+.dwc-previewbox .dwc-myprofile .dwc-page-overlay{position:static;height:auto}
+@media (max-width:640px){.dwc-myprofile .dwc-page-overlay{height:auto}.dwc-myprofile:has(> .dwc-page-overlay){padding-top:16px}}
+.tp-btn{width:42px;height:42px;right:14px;opacity:.88}
+.tp-btn:hover{opacity:1}
+.tp-btn svg{width:19px;height:19px}
+
+/* Storage disk (Dec 29, 2026 — Chris): a little spinning disk drive
+   on the storage card — the Street hub card and the Repo meter share
+   this markup, so both spots look identical. The platter IS the
+   chart: conic segments sized by each file type's share of the
+   member's itemised bytes; the legend beside it carries the exact
+   percentages and sizes. Spin is the Lucre coin's motion family
+   (gentle, linear, pauses on hover/tap, fully static under
+   prefers-reduced-motion). The hubcap and drive arm do NOT rotate,
+   so the spin stays readable; segments rotate with the platter. */
+.dwc-disk-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:10px 0 2px}
+.dwc-disk-side{flex:0 0 auto;text-align:center}
+.dwc-disk-scene{position:relative;width:88px;height:88px;margin:0 auto}
+.dwc-disk-spin{position:absolute;inset:0;animation:dwc-disk-spin 9s linear infinite}
+.dwc-disk-scene:hover .dwc-disk-spin,.dwc-disk-scene:active .dwc-disk-spin{animation-play-state:paused}
+.dwc-disk-platter{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 30%,#2c2c44,#17172a 70%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14),inset 0 2px 8px rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.5)}
+.dwc-disk-grooves{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,rgba(0,0,0,.16) 3px 4px);-webkit-mask:radial-gradient(circle,transparent 0 17%,#000 19%);mask:radial-gradient(circle,transparent 0 17%,#000 19%)}
+.dwc-disk-hubcap{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3a5c,#1b1b30 75%);border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.dwc-disk-arm{position:absolute;right:2px;top:6px;width:34px;height:7px;border-radius:99px;background:linear-gradient(180deg,#cfd6e4,#8b94a9);transform:rotate(38deg);transform-origin:right center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.dwc-disk-arm::after{content:"";position:absolute;left:-4px;top:1px;width:9px;height:5px;border-radius:2px;background:#525b70}
+.dwc-disk-shadow{position:absolute;left:10px;right:10px;bottom:-7px;height:9px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px)}
+.dwc-disk-usedline{margin:12px 0 0;font-size:12.5px;font-weight:700}
+.dwc-disk-legend{list-style:none;margin:2px 0 0;padding:0;flex:1 1 auto;min-width:168px}
+.dwc-disk-legend li{display:flex;align-items:center;gap:8px;padding:2.5px 0;font-size:13px}
+.dwc-disk-dot{width:11px;height:11px;border-radius:3px;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.dwc-disk-cat{font-weight:700}
+.dwc-disk-val{margin-left:auto;color:var(--muted);white-space:nowrap}
+@keyframes dwc-disk-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.dwc-disk-spin{animation:none}}
+@media (max-width:640px){.dwc-disk-scene{width:76px;height:76px}.dwc-disk-hubcap{width:26px;height:26px;font-size:12px}}
+
+/* Hub disk (Dec 29, Chris — final push): the storage disk also sits
+   directly under the member hub box, in a slim strip framed to match
+   the hub cluster. Hardware (hubcap, arm, platter base) wears the
+   Lucre holder's violet + gold; the chart segments keep their own
+   category colours, identical to the legend dots. */
+.dwc-hub-disk{margin-top:10px;border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:6px 14px 10px;background:linear-gradient(135deg,rgba(124,77,255,.18),rgba(255,45,149,.07))}
+.dwc-hub-disk .dwc-disk-row{justify-content:center}
+.dwc-disk-hubcap{background:radial-gradient(circle at 35% 30%,#8b3dff,#4a1e9e 78%);border:2px solid #d4af37}
+.dwc-disk-arm{background:linear-gradient(180deg,#b79cff,#7c4dff)}
+.dwc-disk-arm::after{background:#d4af37}
+.dwc-disk-platter{background:radial-gradient(circle at 34% 30%,#3b2a63,#1d1440 72%);box-shadow:inset 0 0 0 2px rgba(212,175,55,.5),inset 0 2px 8px rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.5)}

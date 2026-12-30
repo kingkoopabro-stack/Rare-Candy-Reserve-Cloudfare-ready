@@ -1,6 +1,7 @@
 /* Vicinova simple editor (Dec 13 2026, staged local — NOT live until Chris taps push)
    Wix-model front door: starter presets by default, 20-background dropdown,
-   fancy centered Drag & Drop button above Edit Profile, simple canvas with
+   Edit Profile button (the Drag & Drop Editor button was removed from the
+   hub Dec 28, 2026 — Chris's call: simple editor only), simple canvas with
    insert/drag/resize/fonts/links/buttons/pics/GIFs/cart/Content catalogue.
    Persistence (hre2): loads GET /api/profile and saves through the existing
    Puck save path — POST /api/profile {device_id, username, profile_theme}
@@ -258,7 +259,6 @@
       '<div class="hre-row"><label>🖼️ Background <select id="hre-bg">' +
       BGS.map(function (b, i) { return '<option value="' + i + '"' + (state.bg === i ? " selected" : "") + ">" + b[0] + "</option>"; }).join("") +
       '</select></label><span class="hre-bg-swatch" id="hre-bg-swatch" style="background:' + BGS[state.bg][1] + '"></span></div>' +
-      '<button type="button" class="hre-dd" id="hre-open">✋ Drag &amp; Drop Editor</button>' +
       '<div class="hre-row">' +
       '<button type="button" class="hre-btn" id="hre-edit">✏️ Edit Profile</button>' +
       '<button type="button" class="hre-btn" id="hre-inbox-btn">📨 Inbox</button>' +
@@ -281,7 +281,6 @@
       document.getElementById("hre-bg-swatch").style.background = BGS[state.bg][1];
       saveSoon("background applied");
     });
-    document.getElementById("hre-open").addEventListener("click", function () { location.href = "vicinova-editor.html"; });
     document.getElementById("hre-edit").addEventListener("click", function () {
       if (window.DWC && DWC.editProfile) DWC.editProfile(); else location.hash = "#/street";
     });
@@ -324,7 +323,7 @@
      (2026-12-22, Chris: "there is still a giant 'edit my page'
      banner") SIZE FIX: the door was slim in the DOM but NOT on
      screen — it was built from .hre (the gradient banner panel) and
-     .hre-dd (the giant rainbow CTA button), so it rendered 168px
+     the giant rainbow CTA button class, so it rendered 168px
      tall on desktop / 190px on phones. It now uses its own compact
      classes (.hre-door / .hre-door-link / .hre-door-note in
      heart-rise-editor.css): a plain text link + one small note line,

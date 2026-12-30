@@ -30,7 +30,7 @@
 // that already leaked.
 import { json, noDb, getDb, readJson, profileByDevice, isOperator, isFriendWith, putImage, imageUrl, iso, nowMs, adultCreatorIds, recordAuditLog } from "./_lib.js";
 
-const MAX_PHOTOS = 3;
+const MAX_PHOTOS = 10; // Dec 25, 2026 — was 3; members can now keep (and batch-upload) up to 10 profile photos.
 
 const VISIBILITIES = ["public", "friends", "members", "subscribers", "private"];
 
@@ -120,7 +120,7 @@ export async function onRequestPost({ env, request }) {
     const c = await db.prepare("SELECT COUNT(*) AS n FROM gallery_photos WHERE profile_id = ?").bind(owner.id).first();
     count = c?.n || 0;
   } catch { return json({ ok: false, error: "Public photos aren't switched on yet — run the v3.9 update first." }); }
-  if (count >= MAX_PHOTOS) return json({ ok: false, error: "You've reached the 3-photo limit — delete one to add another." });
+  if (count >= MAX_PHOTOS) return json({ ok: false, error: "You've reached the 10-photo limit — delete one to add another." });
   const up = await putImage(env, "gallery", String(a.device_id), a.image, 2500000);
   if (!up.ok) return json({ ok: false, error: up.error });
   let photoId = null;

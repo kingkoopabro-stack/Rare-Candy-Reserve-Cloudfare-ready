@@ -91,6 +91,15 @@ export async function onRequestPost({ env, request }) {
     const refType = String(a.ref_type || "").trim();
     const refId = String(a.ref_id || "").trim();
     if ((refType !== "post" && refType !== "listing") || !refId) return fail("Share needs a post or listing to point at.");
+    // Existence check (Dec 29, 2026 security fix): the dedupe key is
+    // (member, reason, ref), so invented refs minted +5 forever.
+    // The shared post/listing must actually exist.
+    const refNum = Number(refId);
+    const refTable = refType === "post" ? "posts" : "listings";
+    const refFound = Number.isInteger(refNum) && refNum > 0
+      ? await db.prepare("SELECT id FROM " + refTable + " WHERE id = ? LIMIT 1").bind(refNum).first()
+      : null;
+    if (!refFound) return fail(refType === "post" ? "That post is gone — nothing to share." : "That listing is gone — nothing to share.");
     const r = await awardLucre(db, me.id, LUCRE_AWARDS.share, "share", refType + ":" + refId);
     return json({ ok: true, error: null, awarded: r.awarded, balance: r.balance });
   }
@@ -100,6 +109,14 @@ export async function onRequestPost({ env, request }) {
   if (action === "song") {
     const refId = String(a.ref_id || "").trim();
     if (!refId) return fail("Song needs a reference to point at.");
+    // Existence check (Dec 29, 2026 security fix): song uploads land
+    // as posts, so the ref must be a real post id — invented refs
+    // minted +10 forever through the (member, reason, ref) dedupe.
+    const songNum = Number(refId);
+    const songFound = Number.isInteger(songNum) && songNum > 0
+      ? await db.prepare("SELECT id FROM posts WHERE id = ? LIMIT 1").bind(songNum).first()
+      : null;
+    if (!songFound) return fail("That song post is gone — nothing to award.");
     const r = await awardLucre(db, me.id, LUCRE_AWARDS.song, "song", refId);
     return json({ ok: true, error: null, awarded: r.awarded, balance: r.balance });
   }

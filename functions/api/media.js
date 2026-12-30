@@ -22,17 +22,25 @@ export async function onRequestGet({ env, request }) {
   if (!env.VAULT) return new Response("Locked media isn't switched on yet.", { status: 503 });
   const q = new URL(request.url).searchParams;
   const postId = Number(q.get("post") || 0);
-  const kind = q.get("kind") === "video" ? "video" : "image";
+  const kind = q.get("kind") === "video" ? "video" : q.get("kind") === "extra" ? "extra" : "image";
   const deny = () => new Response("Not found", { status: 404, headers: { "cache-control": "private, no-store" } });
   if (!postId) return deny();
   const me = await profileByDevice(db, q.get("device_id") || "");
   if (!me) return deny();
   let post = null;
   try {
-    post = await db.prepare("SELECT id, profile_id, image_blob_key, video_blob_key, media_vault FROM posts WHERE id = ? LIMIT 1").bind(postId).first();
+    post = await db.prepare("SELECT id, profile_id, image_blob_key, video_blob_key, media_vault, extra_image_keys FROM posts WHERE id = ? LIMIT 1").bind(postId).first();
   } catch { return deny(); }
   if (!post) return deny();
-  const key = kind === "video" ? post.video_blob_key : post.image_blob_key;
+  // Extra photos (Dec 25, 2026): kind=extra&idx=N serves the Nth extra
+  // photo under exactly the same entitlement rules as the main image.
+  let key = kind === "video" ? post.video_blob_key : post.image_blob_key;
+  if (kind === "extra") {
+    let extras = [];
+    try { extras = JSON.parse(post.extra_image_keys || "[]"); } catch { extras = []; }
+    const idx = Number(q.get("idx") || -1);
+    key = Array.isArray(extras) && idx >= 0 && idx < extras.length ? extras[idx] : null;
+  }
   // Only vault-held originals are served here. Public-bucket media keeps
   // flowing through /api/images exactly as before.
   if (!key || post.media_vault !== 1) return deny();

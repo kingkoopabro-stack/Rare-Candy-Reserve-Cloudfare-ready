@@ -4027,22 +4027,12 @@ function pageSlugSectionHTML(p) {
   return html;
 }
 
-// Site bulletin — operator composer (Dec 19, 2026). Only rendered for
-// the operator (Chris is member 1 / is_operator); the server enforces
-// the same gate on POST /api/bulletin. Chris writes ONE notice here
-// and every member sees it at the top of the Street until they
-// dismiss it — it is not a DM and sends nothing to anyone's inbox.
-function bulletinComposerHTML(p) {
-  if (!isTeamProfile(p)) return "";
-  return '<div class="dwc-layoutbox" id="dwc-sec-bulletin"><h4 style="margin:0 0 6px">📢 Site bulletin — one notice, every member sees it</h4>' +
-    '<p style="margin:0 0 8px;color:var(--muted);font-size:13px">Operator only. Whatever you post here shows as a banner at the top of the community home for every signed-in member — patch notes, heads-ups, “sorry for the hiccup” messages. It is NOT a message to anyone’s inbox. Members close it with “Got it”; posting a new one shows it to everyone again. Leave the title empty and save to take the current bulletin down.</p>' +
-    '<div id="dwc-bulletin-current"><p style="color:var(--muted);font-size:13px">Loading the current bulletin…</p></div>' +
-    '<label>Bulletin title</label><input id="dwc-bulletin-title" maxlength="120" placeholder="e.g. Site update — what just got fixed">' +
-    '<label>Bulletin message</label><textarea id="dwc-bulletin-body" rows="5" maxlength="2000" placeholder="Write it like you’d say it — what changed, what works now, and what to tap if something looks off."></textarea>' +
-    '<label>Button label (optional)</label><input id="dwc-bulletin-link-label" maxlength="60" placeholder="e.g. See what changed">' +
-    '<label>Button link (optional — a page on this site, like /shop.html, or a full https:// link)</label><input id="dwc-bulletin-link-url" maxlength="300" placeholder="/shop.html">' +
-    '<p style="margin:10px 0 0"><button type="button" class="btn" onclick="DWC.saveBulletin()">📢 Post bulletin to everyone</button> <button type="button" class="btn ghost" onclick="DWC.clearBulletin()">Take bulletin down</button> <span id="dwc-bulletin-status" style="color:var(--muted);font-size:13px"></span></p></div>';
-}
+// Site bulletin composer — RETIRED Dec 29, 2026 (Chris's call). The
+// Street no longer renders the bulletin banner, so the editor box
+// posted to nowhere; site news now goes out as a normal Street post
+// from the share box. /api/bulletin and the stored bulletin stay in
+// place, dormant — loadBulletin()/dismissBulletin() below are kept
+// but no view calls them anymore.
 
 // v3.9 — picture frame picker: 11 frames, locked ones greyed out with
 // their requirement. p.unlocked_frames comes from the profile GET.
@@ -5097,7 +5087,7 @@ function profileFormHTML(p) {
         (isNew ? "" : accountSectionHTML(p)) +
     '<label>Birthday — month / day only shows publicly, never the year' + (isNew ? " (required — one account per person)" : "") + "</label>" +
     '<input name="birthday" type="date" value="' + (p && p.birthday ? esc(p.birthday) : "") + '"' + (isNew ? " required" : "") + ">" + '</details>' +'<details class="dwc-edit-group dwc-edit-cat"><summary>🔗 Page URL</summary>' +
-    (isNew ? "" : pageSlugSectionHTML(p) + bulletinComposerHTML(p)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat" data-fmt="social blog musician creator"><summary data-sum="overlay">🖼️ Make it one picture — ' + ((th.overlay_items && th.overlay_items.length) ? th.overlay_items.length + (th.overlay_items.length === 1 ? " item placed" : " items placed") : "no overlays yet") + '</summary>' +
+    (isNew ? "" : pageSlugSectionHTML(p)) + '</details>' +'<details class="dwc-edit-group dwc-edit-cat" data-fmt="social blog musician creator"><summary data-sum="overlay">🖼️ Make it one picture — ' + ((th.overlay_items && th.overlay_items.length) ? th.overlay_items.length + (th.overlay_items.length === 1 ? " item placed" : " items placed") : "no overlays yet") + '</summary>' +
     overlayEditorHTML(th) +
     '</details>' +
     '</div>' +    // (The old single-form signup tail — full name / password / recovery
@@ -13545,41 +13535,9 @@ window.DWC = {
     var host = $("dwc-bulletin");
     if (host) host.innerHTML = "";
   },
-  // Operator bulletin composer (Edit Profile → Page URL section).
-  // Loads the current bulletin into the box so Chris edits what's live
-  // instead of guessing; save/clear go through /api/bulletin, which
-  // re-checks operator server-side.
-  loadBulletinComposer: async function () {
-    var host = $("dwc-bulletin-current");
-    if (!host) return;
-    var data = await apiGet("/bulletin");
-    var b = data && data.bulletin;
-    state.currentBulletin = b || null;
-    if (!b) { host.innerHTML = '<p style="color:var(--muted);font-size:13px">No bulletin is up right now — members see nothing.</p>'; return; }
-    host.innerHTML = '<p style="margin:0 0 8px;font-size:13px">📢 <strong>Live now:</strong> ' + esc(b.title) + ' <span style="color:var(--muted)">(' + fmtDate(b.updated_at) + ')</span></p>';
-    var t = $("dwc-bulletin-title"), bd = $("dwc-bulletin-body"), ll = $("dwc-bulletin-link-label"), lu = $("dwc-bulletin-link-url");
-    if (t) t.value = b.title || "";
-    if (bd) bd.value = b.body || "";
-    if (ll) ll.value = b.link_label || "";
-    if (lu) lu.value = b.link_url || "";
-  },
-  saveBulletin: async function () {
-    var st = $("dwc-bulletin-status");
-    var title = ($("dwc-bulletin-title") || {}).value || "";
-    var body = ($("dwc-bulletin-body") || {}).value || "";
-    if (!title.trim() || !body.trim()) { if (st) st.textContent = "Give it a title and a message first — or use “Take bulletin down” to clear it."; return; }
-    if (st) st.textContent = "Posting…";
-    var data = await apiPost("/bulletin", { device_id: deviceId(), action: "set", title: title, body: body, link_label: ($("dwc-bulletin-link-label") || {}).value || "", link_url: ($("dwc-bulletin-link-url") || {}).value || "" });
-    if (st) st.textContent = data && data.ok ? "✅ Posted — every signed-in member sees it at the top of the Street." : "⚠️ " + ((data && data.error) || "Couldn't post it — try again.");
-    if (data && data.ok) DWC.loadBulletinComposer();
-  },
-  clearBulletin: async function () {
-    var st = $("dwc-bulletin-status");
-    if (st) st.textContent = "Taking it down…";
-    var data = await apiPost("/bulletin", { device_id: deviceId(), action: "clear" });
-    if (st) st.textContent = data && data.ok ? "✅ Bulletin is down — members see nothing." : "⚠️ " + ((data && data.error) || "Couldn't take it down — try again.");
-    if (data && data.ok) { var t = $("dwc-bulletin-title"), bd = $("dwc-bulletin-body"); if (t) t.value = ""; if (bd) bd.value = ""; DWC.loadBulletinComposer(); }
-  },
+  // Bulletin composer handlers (loadBulletinComposer / saveBulletin /
+  // clearBulletin) retired Dec 29, 2026 with the composer UI — see the
+  // retirement note where bulletinComposerHTML used to live.
   setCategory: function (c) { state.category = c; renderView(); },
   setSort: function (s) { state.sort = s; renderView(); },
   setFriendsOnly: function (on) { state.friendsOnly = !!on; renderView(); },
@@ -13900,7 +13858,6 @@ window.DWC = {
     state.signupStep = 0;
     await refreshProfile();
     state.editingProfile = true; state.signupOpen = true; renderAccount(); var el = $("dwc-account"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (document.getElementById("dwc-bulletin-current")) DWC.loadBulletinComposer();
   },
   // Human check didn't load (slow mobile) — reload it without losing the form.
   retryChallenge: function () { var el = $("dwc-challenge"); if (el) el.innerHTML = "Loading human check…"; state.challenge = null; loadChallenge(); },

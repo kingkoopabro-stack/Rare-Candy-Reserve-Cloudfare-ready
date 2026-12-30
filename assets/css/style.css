@@ -3070,3 +3070,28 @@ linear-gradient(150deg,#3b1170,#1d0b3d 60%,#0d2b4d)}
 .dwc-posts-divider span{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
 #dwc-feed{background:linear-gradient(165deg,rgba(0,229,255,.10),rgba(22,10,46,.30) 55%,rgba(255,46,154,.08));border:2px solid var(--cyan);border-radius:18px;padding:16px;box-shadow:0 0 24px rgba(0,229,255,.16);margin:0 0 14px}
 @media (max-width:640px){#dwc-feed{padding:10px}}
+
+/* ---------- Dec 29, 2026 — Street feed slim bar + tight stack (Chris,
+   feed-layout batch; merged on top of the feed-zone block above):
+   "Show posts about" was WAY too big and the feed sat too far down the
+   page. This block overrides the Dec-22 scale-up for the Street filter
+   bar ONLY (later rules + equal/higher specificity win): the two pill
+   groups flow as ONE centered, evenly-spaced wrapping row of small
+   pills (the group divs use display:contents so every pill is a direct
+   flex item). The mobile 44px pill min-height is lifted inside the bar
+   so it stays slim on phones too. The storage card in the same stack
+   is tightened and its Repo button centered. In community.js the
+   feed-intro + headlines strip now render BELOW the feed (see the
+   merge note there — the feed-zone batch had Headlines above the
+   feed; Chris's feed-position instruction puts the feed first), so
+   the stack is composer → storage → slim filter bar → divider → feed. */
+.dwc-filters{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 6px;margin:0 0 8px}
+.dwc-filters>div{display:contents}
+.dwc-filters .dwc-pill{font-size:12.5px;padding:5px 11px;border-width:1px;box-shadow:none;letter-spacing:0;min-height:0}
+.dwc-filters .dwc-filter-label{font-size:11.5px;font-weight:700;margin:0 1px 0 7px}
+.dwc-filters .dwc-filter-label:first-child{margin-left:0}
+#dwc-composer .dwc-composer{margin-bottom:10px}
+#dwc-storage .dwc-storage-card{padding:10px 16px;margin:0 0 8px}
+#dwc-storage .dwc-storage-bar{margin:6px 0 4px}
+#dwc-storage .dwc-storage-note{font-size:12px}
+#dwc-storage .dwc-storage-card p:last-child{text-align:center;margin-top:8px}

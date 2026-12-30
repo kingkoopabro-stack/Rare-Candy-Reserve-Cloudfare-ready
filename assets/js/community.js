@@ -8574,6 +8574,18 @@ async function viewStreet(el) {
     // the block sits directly under the account card / Lucre wallet
     // ("Spend it in the Layout Store") container zone, bigger — see the
     // .dwc-composer / .dwc-filters scale-up block in style.css.
+    // (2026-12-29, Chris — feed-layout batch, merged with the same-day
+    // feed-zone batch) "Show posts about" was WAY too big and the feed
+    // sat too far down: the filter bar is slimmed in style.css, and the
+    // feed-intro + headlines strip moved BELOW the feed, so the stack
+    // here is composer → storage → slim filters → posts divider →
+    // feed — a short scroll lands in everyone's posts. The feed-zone
+    // batch's divider + feed panel and its bulletin removal are kept.
+    // NOTE: that batch kept Headlines as the one update area ABOVE the
+    // feed; this batch's instruction from Chris puts the feed directly
+    // under the share/storage/filter stack, so Headlines renders below
+    // the feed (still on the page, still the only update area). Flagged
+    // in HANDOFF.md for Chris to flip back if he prefers it on top.
     '<div id="dwc-composer"></div>' +
     '<div id="dwc-storage"></div>' +
     '<div class="dwc-filters"><div role="group" aria-label="Filter by corner"><span class="dwc-filter-label">Show posts about:</span>' +
@@ -8588,14 +8600,14 @@ async function viewStreet(el) {
     (state.profile ? '<button type="button" class="dwc-pill' + (state.friendsOnly ? " active" : "") + '" onclick="DWC.setFriendsOnly(' + (!state.friendsOnly) + ')">👥 Friends</button>' : "") +
     '<button type="button" class="dwc-pill' + (state.savedOnly ? " active" : "") + '" onclick="DWC.setSavedOnly(' + (!state.savedOnly) + ')">🔖 Saved' + (savedCount() ? " (" + savedCount() + ")" : "") + "</button>" +
     "</div></div>" +
+    '<div class="dwc-posts-divider" role="separator" aria-label="Posts start here"><span>📰 Posts</span></div>' +
+    '<div id="dwc-feed"><p style="color:var(--muted)">Loading posts…</p></div>' +
+    '<div id="dwc-headlines-strip"></div>' +
     '<section class="dwc-feed-intro" aria-label="Your feed">' +
       '<h2 class="dwc-feed-title" style="margin:0">📰 Your feed</h2>' +
       '<p class="dwc-feed-hint">This is where everyone’s posts live — newest first. Write in the box above and your post shows up right here, at the top of the feed. Tap a tag to see more like it, tap 🔖 to save a post for later.</p>' +
       '<p class="dwc-feed-hint"><strong>A non-politically-affiliated platform that protects your amendments and your rights.</strong></p>' +
     "</section>" +
-    '<div id="dwc-headlines-strip"></div>' +
-    '<div class="dwc-posts-divider" role="separator" aria-label="Posts start here"><span>📰 Posts</span></div>' +
-    '<div id="dwc-feed"><p style="color:var(--muted)">Loading posts…</p></div>' +
     '<div id="dwc-tags"><p style="color:var(--muted)">Loading tags…</p></div>' +
     '<details class="card dwc-how"><summary><strong>How Vicinova works — read this first</strong></summary><p style="margin:8px 0 0">Built for you to grow, to thrive — so you can finally be set free and make a future for yourself, no matter your circumstances.</p><ul class="dwc-rules-list">' +
     "<li><strong>List it free, sell it fair</strong> — listing costs nothing; a fair 6% cut on a sale keeps the street running.</li>" +

@@ -299,6 +299,11 @@ main.wrap.dwc-chart-page{max-width:1020px}
 /* forms / tables */
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 4px}
 input,select,textarea{width:100%;background:#0e0e1a;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:15px;font-family:inherit}
+/* Buttons take the font of whatever they sit in (Dec 30 polish) —
+   the controls above already inherit; buttons were the odd ones out,
+   falling back to the browser's own font on member pages (post
+   action bars, Read more, page buttons) instead of the look's type. */
+button{font-family:inherit}
 textarea{min-height:110px;resize:vertical}
 input.err,textarea.err{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
 .field-msg{font-size:13px;color:var(--pink);font-weight:700;min-height:1em}
@@ -1139,6 +1144,13 @@ footer.site{background:linear-gradient(180deg,transparent,rgba(124,77,255,.14) 7
 .dwc-picwrap .dwc-avatar{border:none;margin:0}
 .dwc-picframe-none{padding:0}
 .dwc-picframe-none .dwc-avatar{border:2px solid var(--violet)}
+/* Square picture (Dec 30 polish) — when the member picks the square
+   shape, the wrap follows it instead of staying round, so frames
+   drawn on the wrap and the member's own border come out square
+   too. Handheld (GB/GBA) wraps are device-shaped, never carry this
+   class, and keep their own outline. */
+.dwc-picwrap.dwc-picwrap-square{border-radius:14px}
+.dwc-picwrap.dwc-picwrap-square.dwc-picframe-rgb-rotating::before{border-radius:18px}
 .dwc-picframe-neon{border:3px solid #00e5ff;box-shadow:0 0 12px #00e5ff,0 0 28px rgba(0,229,255,.55)}
 .dwc-picframe-rgb{border:4px solid transparent;background:linear-gradient(#0b0b14,#0b0b14) padding-box,linear-gradient(90deg,#ff2d95,#7c4dff,#00e5ff,#39ff88) border-box;background-size:100% 100%,300% 300%;animation:rgbSlide 3s linear infinite}
 .dwc-picframe-rgb-rotating::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#ff2d95,#7c4dff,#00e5ff,#39ff88,#ff2d95);animation:spin 3s linear infinite}
@@ -2718,6 +2730,16 @@ html.app-mode .cart-line .qty button{min-width:44px;min-height:44px;font-size:18
 .btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(255,45,149,.55)}
 .btn:focus-visible,.aml-btn:focus-visible{outline:3px solid #ffe600;outline-offset:2px}
 .btn.small{padding:7px 13px;font-size:13px;border-radius:11px 3px 11px 3px;min-height:34px}
+/* Member-page nav buttons (Dec 30 polish) — one tidy row under the
+   page head (Design my page / Add photos / All members, plus the
+   owner view-bar button): one shared set of metrics so the row reads
+   as one piece of page chrome, with a light borrow of the app's
+   rounded, candy-tinted feel — a small bit of its theme, in the
+   site's own identity. (Placed after the candy .btn rules so it
+   wins the tie against .btn.small; a member's own theme button CSS
+   still governs colours and their page-wide button size.) */
+.dwc-navrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn.dwc-navbtn{border-radius:12px;padding:9px 16px;font-size:14px;font-weight:700;line-height:1.25;border-color:rgba(139,61,255,.45)}
 .btn.primary{background:linear-gradient(115deg,rgba(255,45,149,.55),rgba(124,77,255,.5) 55%,rgba(0,229,255,.45)) padding-box,var(--grad) border-box;color:#fff}
 .btn.ghost{background:linear-gradient(115deg,rgba(0,229,255,.14),rgba(11,11,20,.9)) padding-box,linear-gradient(90deg,var(--cyan),#7c4dff) border-box;color:#8ef1ff;border:2px solid transparent}
 .btn.ghost::before{color:var(--cyan);text-shadow:0 0 8px rgba(0,229,255,.9)}
@@ -3230,7 +3252,11 @@ body .dwc-myprofile.dwc-onebox .card{padding-left:18px;padding-right:18px}
 @keyframes dwcTickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 
 /* (11) Steady Wave profile card pieces. */
-.dwc-vnr-logo{display:block;width:100%;max-width:230px;height:auto;border-radius:12px;margin:2px 0 10px}
+.dwc-vnr-logo{display:block;width:56px;height:56px;object-fit:cover;border-radius:10px;margin:0;flex:0 0 auto}
+/* Compact Steady Wave card head (Dec 30 polish) — logo small beside
+   the title + badge instead of a full-width picture over them. */
+.dwc-vnr-head{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.dwc-vnr-caption{margin:6px 0 0;font-size:13px;color:var(--muted)}
 .dwc-vnr-badge{display:inline-block;font-weight:800;font-size:12px;letter-spacing:1px;border-radius:999px;padding:4px 12px;background:#26263a;color:#f2f2f8;white-space:nowrap}
 .dwc-vnr-badge.dwc-vnr-on{background:linear-gradient(90deg,#ff2d95,#00e5ff);color:#0e0e1a}
 .dwc-vnr-sample{width:100%;height:40px;display:block}

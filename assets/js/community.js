@@ -367,17 +367,22 @@ function audioSectionHTML(m, th, opts) {
     // plays). DWC.checkVNRLive() probes the stream after render;
     // only a stream that actually answers flips the badge to LIVE
     // and reveals the live player. No dead audio element ever shows.
-    return '<section class="card dwc-vnrcard" id="dwc-vnr-card"><h3 style="margin-top:0">📻 Steady Wave</h3>' +
-      '<img class="dwc-vnr-logo" src="images/steady-wave-radio-logo.png" alt="Steady Wave radio logo">' +
-      '<p style="margin:0 0 6px"><span class="dwc-vnr-badge" id="dwc-vnr-badge">⚫ OFF AIR</span></p>' +
+    // Compact card (Dec 30, 2026, Chris: "the sample radio needs a
+    // smaller area") — the logo rides small beside the title instead
+    // of filling the card, and the sample player carries Chris's own
+    // caption for what the loop is. Same ids, same truthful states.
+    return '<section class="card dwc-vnrcard" id="dwc-vnr-card">' +
+      '<div class="dwc-vnr-head"><img class="dwc-vnr-logo" src="images/steady-wave-radio-logo.png" alt="Steady Wave radio logo">' +
+      '<div class="dwc-vnr-title"><h3 style="margin:0">📻 Steady Wave</h3>' +
+      '<p style="margin:3px 0 0"><span class="dwc-vnr-badge" id="dwc-vnr-badge">⚫ OFF AIR</span></p></div></div>' +
       '<p class="dwc-vnr-status" id="dwc-vnr-status" style="margin:0 0 8px;font-size:13px;color:var(--muted)">Steady Wave is off air right now — check back soon.</p>' +
       '<div class="dwc-vnr-live" id="dwc-vnr-live" hidden><div class="dwc-vnr-player">' +
       '<button type="button" class="btn" onclick="DWC.playVNR()">▶ Play Steady Wave</button> ' +
       '<audio id="dwc-vnr-audio" preload="none" data-src="' + VNR_STREAM_URL + '" hidden>Your browser can’t play the stream here — open it in a new tab: ' + VNR_STREAM_URL + "</audio></div>" +
       '<p style="margin:8px 0 0;font-size:13px"><a href="' + VNR_STREAM_URL + '" target="_blank" rel="noopener">Open the stream in a new tab ↗</a></p></div>' +
-      '<p style="margin:10px 0 4px;font-size:13px;color:var(--muted)">Station sample — the Steady Wave loop, same as the Music page:</p>' +
       '<audio class="dwc-vnr-sample" controls preload="none" src="audio/vnr-station-loop.mp3">Your browser can’t play the sample here.</audio>' +
-      '<p style="margin:8px 0 0;font-size:13px"><a href="music.html#radio">Steady Wave on the Music page →</a></p></section>';
+      '<p class="dwc-vnr-caption">this is the first time we aired forever saved as the sample</p>' +
+      '<p style="margin:6px 0 0;font-size:13px"><a href="music.html#radio">Steady Wave on the Music page →</a></p></section>';
   }
   var sc = soundscapeById(pick);
   if (!sc) {
@@ -2721,7 +2726,7 @@ var LAYOUT_STORE = [
       { id: "", type: "text", x: 5, y: 5, w: 100, h: 0, text: "Welcome to my page — this is my corner of the site. Look around, check out my posts, and say hi.", url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100, align: "left", bold: false, italic: false, underline: false, label: "", fx: "" },
       { id: "", type: "postlist", x: 5, y: 9, w: 100, h: 0, text: "", url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100, align: "left", bold: false, italic: false, underline: false, label: "", fx: "" }
     ],
-    theme: { vibe: "neon", bg_color: "", bg_image_url: "", text_color: "#f2f2f8", accent_color: "#ff2d95", heading_color: "#ff5cb8", name_color: "#00e5ff", font: "", name_font: "monoton", glow: true, glow_color: "#ff2d95", outline_color: "", button_style: "neon", button_css: "", effects: [], bg_preset: "vaporwave", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "rgb", blood_color: "", hide_sections: [], player_skin: "visualizer" },
+    theme: { vibe: "neon", bg_color: "", bg_image_url: "", text_color: "#f2f2f8", accent_color: "#ff2d95", heading_color: "#ff5cb8", name_color: "#00e5ff", font: "", name_font: "monoton", glow: true, glow_color: "#ff2d95", outline_color: "", button_style: "neon", button_css: "", effects: ["glow-text"], bg_preset: "vaporwave", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "rgb", blood_color: "", hide_sections: [], player_skin: "visualizer" },
     css: ".dwc-myprofile{--card:rgba(20,0,50,.82);--line:#ff2d95}" +
       ".dwc-myprofile .card{background:rgba(20,0,50,.82);border:1px solid #ff2d95;border-radius:16px;box-shadow:0 0 18px rgba(255,45,149,.35)}" +
       ".dwc-myprofile h2,.dwc-myprofile h3{color:#ff5cb8;text-shadow:0 0 10px rgba(255,45,149,.7)}" +
@@ -5327,7 +5332,24 @@ function profileFormHTML(p) {
     '<div id="dwc-gb-custom"' + (th.gb_mode === "custom" ? "" : " hidden") + '><label>Your 3 handheld colours (custom mode only)</label>' +
     '<div class="dwc-rowform">' +
     [0, 1, 2].map(function (i) { return '<input name="theme_gb_color_' + i + '" type="color" value="' + esc((th.gb_colors && th.gb_colors[i]) || ["#5a5fcf", "#7c4dff", "#1a1a2e"][i]) + '" style="width:64px;height:36px;padding:2px">'; }).join("") +
-    "</div>" + '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: all three colours blend into the handheld frame — only when the mode above is Custom and all three are picked. Off / any other mode: the frame uses its preset colours instead. Picking fewer than three does nothing.</p></div></div>') +
+    "</div>" + '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">On: all three colours blend into the handheld frame — only when the mode above is Custom and all three are picked. Off / any other mode: the frame uses its preset colours instead. Picking fewer than three does nothing.</p></div>' +
+    '<div id="dwc-pic-border-row"><label>🧱 Your own picture border — shows only when the frame above is set to “None”</label>' +
+    '<div class="dwc-rowform">' +
+    '<select name="theme_pic_border_width">' +
+    '<option value=""' + (!th.pic_border_width ? " selected" : "") + '>No border</option>' +
+    '<option value="2"' + (th.pic_border_width === "2" ? " selected" : "") + '>Thin</option>' +
+    '<option value="4"' + (th.pic_border_width === "4" ? " selected" : "") + '>Medium</option>' +
+    '<option value="6"' + (th.pic_border_width === "6" ? " selected" : "") + '>Thick</option>' +
+    "</select>" +
+    '<select name="theme_pic_border_style">' +
+    '<option value="solid"' + (th.pic_border_style !== "dashed" && th.pic_border_style !== "dotted" && th.pic_border_style !== "double" ? " selected" : "") + '>Solid line</option>' +
+    '<option value="dashed"' + (th.pic_border_style === "dashed" ? " selected" : "") + '>Dashed</option>' +
+    '<option value="dotted"' + (th.pic_border_style === "dotted" ? " selected" : "") + '>Dotted</option>' +
+    '<option value="double"' + (th.pic_border_style === "double" ? " selected" : "") + '>Double line</option>' +
+    "</select>" +
+    '<input type="color" name="theme_pic_border_color" value="' + (/^#[0-9a-fA-F]{6}$/.test(th.pic_border_color || "") ? th.pic_border_color : "#00e5ff") + '" style="width:64px;height:40px;padding:2px">' +
+    "</div>" +
+    '<p style="margin:4px 0 0;color:var(--muted);font-size:13px">Your own simple border around your profile picture: how thick, what kind of line, what colour. It only shows while the picture frame above is “None” — pick a frame and the frame wins while it is picked; your border stays saved for when you switch back. The border follows your picture shape (circle or square) above.</p></div></div>') +
     // v3.7 — banner / cover photo (centered at the top of the page) +
     // optional custom-text ticker (above the main page; the name stays put).
     (isNew ? "" :
@@ -6698,6 +6720,9 @@ function parseThemeClient(stored) {
   out.pic_position = (obj.pic_position === "normal" || obj.pic_position === "top") ? obj.pic_position : "";
   var frameIds = PIC_FRAMES.map(function (f) { return f.id; });
   out.pic_frame = frameIds.indexOf(String(obj.pic_frame || "")) >= 0 ? String(obj.pic_frame) : "";
+  out.pic_border_width = ["2", "4", "6"].indexOf(String(obj.pic_border_width || "")) >= 0 ? String(obj.pic_border_width) : "";
+  out.pic_border_style = ["solid", "dashed", "dotted", "double"].indexOf(String(obj.pic_border_style || "")) >= 0 ? String(obj.pic_border_style) : "";
+  out.pic_border_color = hex(obj.pic_border_color);
   // Avatar fit/shape (Dec 18) — "" = show whole picture, circle frame.
   out.avatar_fit = (obj.avatar_fit === "cover") ? "cover" : "";
   out.avatar_shape = (obj.avatar_shape === "square") ? "square" : "";
@@ -7273,14 +7298,27 @@ function themeCSS(theme, pageFill) {
   // Comment-picture border color (v3.9) — any color the member picked
   // (the RGB effect clears it on save, so the two never fight).
   if (t.comment_border_color) css += ".dwc-myprofile .dwc-page-comment .dwc-avatar{border:3px solid " + t.comment_border_color + ";}";
-  // MySpace effects (opt-in toggles). One glow source: when the
-  // theme glow is on, the glow-text effect is skipped here — its
-  // heading-only shadow would otherwise silently win over the theme
-  // glow on h2/h3 (it is emitted later). The save and the preview
-  // strip it too, so the three can never disagree.
+  // Your own picture border (Dec 30 polish) — drawn on the picture
+  // wrap while no frame is picked (a picked frame draws its own edge
+  // and wins). The wrap follows the shape setting, so the border is
+  // round on a round picture and squared on a square one. The
+  // picture's own default ring is cleared so the two never stack —
+  // unless the member ALSO picked an avatar ring, which is its own
+  // chosen edge and stays. Handheld (GB/GBA) wraps are device-shaped
+  // and never take this (their frame id is never "none").
+  if ((t.pic_border_width || "") !== "" && (t.pic_frame === "" || t.pic_frame === "none")) {
+    css += ".dwc-myprofile .dwc-picwrap.dwc-picframe-none{border:" + t.pic_border_width + "px " + (t.pic_border_style || "solid") + " " + (t.pic_border_color || "#00e5ff") + "}";
+    if (!t.avatar_ring || t.avatar_ring === "none") css += ".dwc-myprofile .dwc-picwrap.dwc-picframe-none .dwc-avatar{border:none}";
+  }
+  // MySpace effects (opt-in toggles). Dec 30 polish — the glow-text
+  // effect and the theme Glow text switch layer on purpose now: the
+  // effect's shadow (emitted here, after the font-glow rule, with the
+  // name's exact selectors added) wins for the name and headings —
+  // that IS the glow font a look like Neon Skyline asks for — while
+  // the theme glow still washes the rest of the page text. The save
+  // and the preview keep both too, so the three never disagree.
   (t.effects || []).forEach(function (e) {
     if (!MYSPACE_EFFECTS[e]) return;
-    if (e === "glow-text" && t.glow) return;
     css += MYSPACE_EFFECTS[e].css;
   });
   // Per-link button styles (button system v3.12) — ride with the
@@ -7356,7 +7394,7 @@ Object.keys(BUTTON_STYLES).forEach(function (k) {
 var MYSPACE_EFFECTS = {
   "animated-bg": { label: "Animated rainbow background", desc: "On: your whole page background slowly shifts through pink, purple, blue, and green. It turns your background picture, preset, and colour off. Off: your picture, preset, or colour can show again (re-pick it).", css: ".dwc-myprofile{background:linear-gradient(135deg,#ff2d95,#7c4dff,#00e5ff,#39ff88);background-size:400% 400%;animation:dwcBgShift 12s ease infinite;}" },
   "starfield-drift": { label: "Starfield drift — stars keep flying past", desc: "Stars drift across your page, left, forever, looping seamlessly. Works over any background or picture.", css: ".dwc-myprofile{position:relative;}.dwc-myprofile::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 28% 68%,#ffe27a,transparent),radial-gradient(2px 2px at 44% 38%,#00e5ff,transparent),radial-gradient(1.5px 1.5px at 58% 82%,#ff2d95,transparent),radial-gradient(2px 2px at 72% 14%,#fff,transparent),radial-gradient(1px 1px at 84% 58%,#fff,transparent),radial-gradient(1.5px 1.5px at 94% 30%,#00e5ff,transparent),radial-gradient(2px 2px at 8% 88%,#ffe27a,transparent);background-size:512px 512px;background-repeat:repeat;animation:dwcStarDrift 30s linear infinite;}" },
-  "glow-text": { label: "Glowing headings", desc: "On: your headings glow in their own colour. Off: your headings use the Glow text switch (if ticked) or your layout. (If Glow text above is on, this is turned off when you save — one glow at a time.)", css: ".dwc-myprofile h2,.dwc-myprofile h3{text-shadow:0 0 8px currentColor,0 0 22px currentColor;}" },
+  "glow-text": { label: "Glowing headings", desc: "On: your name and headings glow in their own colour. Off: no glow from this effect. (It layers with the Glow text switch above — a look can use both at once.)", css: ".dwc-myprofile h2,.dwc-myprofile h3,.dwc-myprofile .dwc-profile-row h2,.dwc-myprofile.dwc-previewbox .dwc-mypage-head h3,.dwc-website-banner-name{text-shadow:0 0 8px currentColor,0 0 22px currentColor;}" },
   // v3.9 — ticker + comment-picture borders (sparkle effects removed 2026-11-23).
   "ticker-effect": { label: "Scrolling headline (when you have no ticker)", desc: "On: a scrolling line shows above your page with your bio's first line (or \"Welcome to my page!\") — but only when your own ticker is not showing. Your own ticker always wins. Off: no headline line. (This switch adds no colour or picture — it only turns the headline on.)", css: "" },
   "rgb-comment-border": { label: "RGB border for comment pictures", desc: "On: the little pictures next to page comments get an animated rainbow border. It turns your custom border colour below off. Off: comment pictures use your custom border colour below (if ticked), or the normal border.", css: ".dwc-myprofile .dwc-page-comment .dwc-avatar{border:3px solid #ff2d95;animation:dwcRgbBorderGlow 3s linear infinite;}" },
@@ -11542,15 +11580,15 @@ function profileVideoHTML(m, th) {
   }
   return "";
 }
-// The buttons + video side row: 2×2 button grid on one side, the video
-// on the other. Buttons hidden → the video takes the whole row. Neither
-// set → no row at all.
+// The buttons side row: the 2×2 button grid, full width, with the
+// member's links row above it. (Dec 30 polish — the profile video
+// moved out of this row into its own section in the page flow.)
 function profileSideRowHTML(m, th, opts) {
   if (!m) return ""; // new-signup preview has no member yet — no buttons/video/links to show
   var showButtons = !th || th.buttons_show !== false;
   var side = (th && th.buttons_side === "right") ? "right" : "left";
   var buttons = showButtons ? actionButtonsHTML(m, !!m.is_mine, th) : "";
-  var video = profileVideoHTML(m, th);
+  var video = ""; // Dec 30 polish — the video renders as its own flow section (renderMemberPage), not in this row.
   if (!buttons && !video) return "";
   // Links row (v3.22) — the member's links sit up top with the other
   // top links, in a neat row next to them, instead of stacked under the
@@ -11565,13 +11603,8 @@ function profileSideRowHTML(m, th, opts) {
   var linksCls = "dwc-links-row" + ((th && th.links_stack === "column") ? " dwc-links-stack-col" : "");
   var linksStyle = (th && th.links_top) ? ' style="margin-top:' + (+th.links_top) + 'px"' : "";
   var linksRow = (links && !docked) ? '<div class="' + linksCls + '"' + linksStyle + ">" + links + "</div>" : "";
-  // Video size (v3.22) — Big gives the video cell most of the row;
-  // Stretch gives it the whole row; Small keeps it narrow.
-  var vidRowCls = (th && th.video_size === "s") ? " dwc-side-vid-s" : (th && th.video_size === "l") ? " dwc-side-vid-l" : (th && th.video_size === "stretch") ? " dwc-side-vid-stretch" : "";
-  var cells = side === "right"
-    ? '<div class="dwc-side-cell dwc-side-video">' + video + '</div><div class="dwc-side-cell dwc-side-buttons' + (video ? "" : " dwc-side-buttons-full") + '">' + buttons + "</div>"
-    : '<div class="dwc-side-cell dwc-side-buttons' + (video ? "" : " dwc-side-buttons-full") + '">' + buttons + '</div><div class="dwc-side-cell dwc-side-video">' + video + "</div>";
-  return linksRow + '<div class="dwc-side-row dwc-side-' + side + vidRowCls + '">' + cells + "</div>";
+  var cells = '<div class="dwc-side-cell dwc-side-buttons dwc-side-buttons-full">' + buttons + "</div>";
+  return linksRow + '<div class="dwc-side-row dwc-side-' + side + '">' + cells + "</div>";
 }
 
 // ---------- v3.9 profile customization helpers ----------
@@ -11640,7 +11673,7 @@ function picAvatarHTML(m, th) {
       '<span class="dwc-gb-speaker"><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
       "</span>", m);
   }
-  return avatarSlotHTML('<span class="dwc-picwrap dwc-picframe-' + frame + '"' + style + ' role="button" tabindex="0" title="Tap to enlarge + comment" onclick="DWC.openPicViewer(' + m.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();DWC.openPicViewer(' + m.id + ')}">' + img + "</span>", m);
+  return avatarSlotHTML('<span class="dwc-picwrap dwc-picframe-' + frame + ((th && th.avatar_shape === "square") ? " dwc-picwrap-square" : "") + '"' + style + ' role="button" tabindex="0" title="Tap to enlarge + comment" onclick="DWC.openPicViewer(' + m.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();DWC.openPicViewer(' + m.id + ')}">' + img + "</span>", m);
 }
 // The picture + name + bio block (no card wrapper — the caller wraps it).
 // v3.10 — the occupation line respects "Hide Occupation" (hide_sections).
@@ -11673,11 +11706,11 @@ function profileNavRowHTML(m, opts) {
   // row's copy is dropped there; the draft preview has no hub, so
   // it keeps the button.
   var showEdit = !!m.is_mine && !!(opts && opts.draft);
-  return '<div class="dwc-actions" style="margin-top:14px">' +
+  return '<div class="dwc-actions dwc-navrow" style="margin-top:14px">' +
     (m.is_mine
-      ? (showEdit ? '<button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button>' : "") + (isTeamProfile(m) ? ' <button type="button" class="btn ghost small" onclick="designOpenEditor()">🎨 Design my page</button>' : "") + ' <button type="button" class="btn ghost small" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
+      ? (showEdit ? '<button type="button" class="btn ghost small dwc-navbtn" onclick="DWC.editProfile()">Edit profile</button>' : "") + (isTeamProfile(m) ? ' <button type="button" class="btn ghost small dwc-navbtn" onclick="designOpenEditor()">🎨 Design my page</button>' : "") + ' <button type="button" class="btn ghost small dwc-navbtn" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
       : "") +
-    '<button type="button" class="btn ghost small" onclick="DWC.go(\'members\')">← All members</button>' +
+    '<button type="button" class="btn ghost small dwc-navbtn" onclick="DWC.go(\'members\')">← All members</button>' +
     "</div>";
 }
 // v3.21 — Add photos, direct on your own profile. A file picker that
@@ -12407,8 +12440,8 @@ function renderMemberPage(el, m, opts) {
   // GIF block (2026-11-22) — one placeable GIF, at the member's
   // chosen anchor. Only one anchor is ever non-empty, so the block
   // renders exactly once. "top" is centered under the banner/ticker
-  // (wired into the head line below); the video lives inside the
-  // actions block, so "below video" is right after it, before Posts.
+  // (wired into the head line below); the video is its own section
+  // ahead of the posts, so "above/below video" hug that section.
   var gifBlock = gifBlockHTML(mth);
   var gpos = gifBlockPosition(mth);
   var gifTop = gpos === "top" ? gifBlock : "";
@@ -12548,7 +12581,7 @@ function renderMemberPage(el, m, opts) {
   var ownerBar = (m.is_mine && !opts.draft)
     ? '<div class="dwc-owner-viewbar" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;text-align:center;margin:0 auto 12px;max-width:880px;padding:9px 16px;border-radius:12px;border:2px solid transparent;background:linear-gradient(rgba(9,9,24,.92),rgba(9,9,24,.92)) padding-box,linear-gradient(90deg,#00e5ff,#ff2d95,#8b3dff) border-box;color:#fff;font-size:14px;">' +
       '<span>🔗 Your page: <a href="https://rarecandyreserve.org/member/' + m.id + '" target="_blank" rel="noopener" style="color:#7df9ff;font-weight:700;">rarecandyreserve.org/member/' + m.id + '</a></span>' +
-      '<button type="button" class="btn" style="padding:10px 18px;font-size:15px;font-weight:700;" onclick="DWC.previewOwnPageAsVisitor()">👀 See my page as visitors see it</button>' +
+      '<button type="button" class="btn dwc-navbtn" onclick="DWC.previewOwnPageAsVisitor()">👀 See my page as visitors see it</button>' +
       "</div>"
     : "";
   // Drag-and-drop blocks (2026-11-23) — the canvas replaces the grid:
@@ -12576,6 +12609,17 @@ function renderMemberPage(el, m, opts) {
   var feedStack = (blocksHasPostlist && feedSection) ? "" : feedPart;
   var actionsStack = actionsPart;
   if (blocksHasSocial && actionsHTML) actionsStack = gifAboveVideo + gifBelowVideo;
+  // Profile video (Dec 30 polish) — a designed section in the social
+  // flow: after the welcome/blocks canvas, ahead of the posts (the
+  // MySpace-music spot), instead of buried inside the Connect card at
+  // the bottom of the page. The above/below-video GIF anchors move
+  // with it, so they come back out of the actions stack here. No
+  // video -> no section and no gap. Website-format pages keep their
+  // current placement (their actions block carries the video itself).
+  var videoStack = (!isWebsite && profileHasVideo(mth))
+    ? '<section class="card dwc-member-video"><h3 style="margin-top:0">🎬 Video</h3>' + gifAboveVideo + profileVideoHTML(m, mth) + gifBelowVideo + "</section>"
+    : "";
+  if (videoStack) actionsStack = (blocksHasSocial && actionsHTML) ? "" : actionsHTML;
   var sideStack = (blocksHasChat && commentsSection) ? sideCol.replace(commentsSection, "") : sideCol;
   var blocksHasCatalogue = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "catalogue"; });
   var infoMenuMount = blocksHasCatalogue ? "" : '<div id="dwc-profile-menu"></div>';
@@ -12617,7 +12661,7 @@ function renderMemberPage(el, m, opts) {
   // old column picks (Top Friends side, blog column swap) are moot
   // in one column: the stack leads with the posts either way.
   var stackHTML = '<div class="dwc-member-stack" id="dwc-member-cols" style="margin-top:16px">' +
-    feedStack + sideStack + infoStack + dockedLinksStack + actionsStack + "</div>";
+    videoStack + feedStack + sideStack + infoStack + dockedLinksStack + actionsStack + "</div>";
   var colsHTML = emptyState + (hasBlocksCanvas
     ? '<div class="dwc-blocks-wrap">' + blocksCanvas +
       // (2026-11-30, editor fixes #8) the Puck blocks used to blend
@@ -12659,8 +12703,8 @@ function renderMemberPage(el, m, opts) {
     var mainHTML = emptyState + (hasBlocksCanvas
       ? '<div class="dwc-blocks-wrap">' + blocksCanvas +
         '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div>' +
-        feedStack + sideStack + mainTail + "</div>"
-      : feedStack + sideStack + mainTail);
+        videoStack + feedStack + sideStack + mainTail + "</div>"
+      : videoStack + feedStack + sideStack + mainTail);
     colsHTML = '<div class="dwc-twocol" id="dwc-member-cols">' +
       '<div class="dwc-twocol-rail">' + railHTML + "</div>" +
       '<div class="dwc-twocol-main">' + mainHTML + "</div></div>";
@@ -12892,7 +12936,7 @@ function picViewerPhotoHTML(pv) {
       '<span class="dwc-gb-speaker"><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
       "</span>";
   }
-  return '<span class="dwc-picwrap dwc-picframe-' + frame + '"' + style + '>' + img + "</span>";
+  return '<span class="dwc-picwrap dwc-picframe-' + frame + ((th && th.avatar_shape === "square") ? " dwc-picwrap-square" : "") + '"' + style + '>' + img + "</span>";
 }
 // Picture visibility (2026-11-21) — four levels per photo:
 //   public  — anyone, including guests.
@@ -15677,9 +15721,8 @@ window.DWC = {
       if (btnCss.trim()) theme.button_css = btnCss;
       var effs = fd.getAll ? fd.getAll("theme_effects") : [];
       theme.effects = effs.filter(function (e) { return MYSPACE_EFFECTS[e]; }).slice(0, 8);
-      // One glow source: theme glow wins — drop the glow-text effect
-      // when it is on, or it would silently win over it on headings.
-      if (theme.glow) theme.effects = theme.effects.filter(function (e) { return e !== "glow-text"; });
+      // Dec 30 polish — glow-text and the Glow text switch travel
+      // together now (they layer in themeCSS); nothing is dropped.
       // v3.9 — preset background + comment-border color + picture
       // size / position / frame + blood + handheld colors. The RGB
       // comment-border effect and a custom border color are mutually
@@ -15722,6 +15765,12 @@ window.DWC = {
       if (picPos === "normal" || picPos === "top") theme.pic_position = picPos;
       var picFrame = String(fd.get("theme_pic_frame") || "");
       if (PIC_FRAMES.some(function (f) { return f.id === picFrame; })) theme.pic_frame = picFrame;
+      // Your own picture border (Dec 30 polish) — read only when the
+      // controls are on the form, so a save from a form without them
+      // can never wipe a saved border.
+      if (fd.get("theme_pic_border_width") !== null) { var pbw = String(fd.get("theme_pic_border_width") || ""); theme.pic_border_width = (pbw === "2" || pbw === "4" || pbw === "6") ? pbw : ""; }
+      if (fd.get("theme_pic_border_style") !== null) { var pbs = String(fd.get("theme_pic_border_style") || ""); theme.pic_border_style = (pbs === "solid" || pbs === "dashed" || pbs === "dotted" || pbs === "double") ? pbs : ""; }
+      if (fd.get("theme_pic_border_color") !== null) theme.pic_border_color = hexOk(fd.get("theme_pic_border_color"));
       theme.avatar_fit = String(fd.get("theme_avatar_fit") || "") === "cover" ? "cover" : "";
       theme.avatar_shape = String(fd.get("theme_avatar_shape") || "") === "square" ? "square" : "";
       // Page structure (Dec 30, 2026) — "" = the single-column stack,
@@ -17569,6 +17618,9 @@ window.DWC = {
     if (th.pic_frame) { setVal("theme_pic_frame", th.pic_frame); setPills("data-picframebtn", th.pic_frame); }
     if (th.avatar_fit) setVal("theme_avatar_fit", th.avatar_fit);
     if (th.avatar_shape) setVal("theme_avatar_shape", th.avatar_shape);
+    if (th.pic_border_width) setVal("theme_pic_border_width", th.pic_border_width);
+    if (th.pic_border_style) setVal("theme_pic_border_style", th.pic_border_style);
+    if (th.pic_border_color) setVal("theme_pic_border_color", th.pic_border_color);
     // Soundscape presets (2026-11-22): a preset that names a sound
     // brings its sound with it — look + sound as one. Presets that
     // don't name one leave the member's pick alone.
@@ -17810,18 +17862,13 @@ window.DWC = {
     if (noteEl) noteEl.textContent = notes.join(" ");
     return notes.join(" ");
   },
-  // Glow text (theme_glow) is the one glow source for page text: when
-  // it is on, the glow-text effect's heading-only shadow would
-  // silently win over it on h2/h3 (it is emitted later in themeCSS).
-  // Untick the effect in the form so the ticked box never lies.
-  syncGlowEffect: function (form) {
-    form = form || document.querySelector("#dwc-account form");
-    if (!form) return;
-    var glowOn = !!(form.querySelector('input[name="theme_glow"]') || {}).checked;
-    if (!glowOn) return;
-    var gt = form.querySelector('input[name="theme_effects"][value="glow-text"]');
-    if (gt) gt.checked = false;
-  },
+  // Dec 30 polish — the glow-text effect and the Glow text switch
+  // layer on purpose now (Chris asked for the glow font IN): a look
+  // that carries both keeps both, in the editor, in Preview and in
+  // the saved theme. This used to untick the effect box whenever the
+  // switch was on; it stays as a function because the editor's
+  // change handlers and the save/preview paths call it.
+  syncGlowEffect: function (form) { },
   // One tap: use the member's own banner picture as the background.
   useBannerAsBackground: function () {
     var banner = state.profile && state.profile.banner_url;
@@ -19980,8 +20027,8 @@ window.DWC = {
   // refreshLayoutPreview uses, so the preview, the save, and a layout
   // publish can never disagree. Starts from the saved theme, then
   // overlays every form value. Effect fights are resolved first
-  // (rain vs stars, RGB border vs custom colour, theme glow vs
-  // glow-text), exactly like the preview does before reading.
+  // (rain vs stars, RGB border vs custom colour), exactly like the
+  // preview does before reading.
   gatherLiveFormTheme: function (form) {
     form = form || document.querySelector("#dwc-account form");
     if (!form || !state.profile) return parseThemeClient(state.profile ? state.profile.profile_theme : "");
@@ -20079,6 +20126,11 @@ window.DWC = {
     th.pic_position = (picPos === "normal" || picPos === "top") ? picPos : "";
     var picFrame = get("theme_pic_frame");
     th.pic_frame = PIC_FRAMES.some(function (f) { return f.id === picFrame; }) ? picFrame : "";
+    // Your own picture border (Dec 30 polish) — same presence guard
+    // as the save: only read when the controls are on the form.
+    if (fd.get("theme_pic_border_width") !== null) { var pbw2 = get("theme_pic_border_width"); th.pic_border_width = (pbw2 === "2" || pbw2 === "4" || pbw2 === "6") ? pbw2 : ""; }
+    if (fd.get("theme_pic_border_style") !== null) { var pbs2 = get("theme_pic_border_style"); th.pic_border_style = (pbs2 === "solid" || pbs2 === "dashed" || pbs2 === "dotted" || pbs2 === "double") ? pbs2 : ""; }
+    if (fd.get("theme_pic_border_color") !== null) th.pic_border_color = hexOk(get("theme_pic_border_color"));
     th.avatar_fit = get("theme_avatar_fit") === "cover" ? "cover" : "";
     th.avatar_shape = get("theme_avatar_shape") === "square" ? "square" : "";
     th.blood_color = hexOk(get("theme_blood_color"));
@@ -20218,7 +20270,7 @@ window.DWC = {
     if (!form || !state.profile) return null;
     // Resolve any effect fight BEFORE reading the form, so the preview
     // and the save can never disagree (rain vs stars, two rains,
-    // RGB border vs custom colour, theme glow vs glow-text effect).
+    // RGB border vs custom colour).
     DWC.syncAfterEffects(form);
     DWC.syncGlowEffect(form);
     var fd = new FormData(form);

@@ -2908,14 +2908,37 @@ function lucreWalletHTML() {
   var balance = l ? l.balance : null;
   var c = l && l.checkin;
   var can = !!(c && c.can_check_in);
-  return '<div id="dwc-lucre-wallet" class="dwc-lucre-wallet">' +
-    '<div class="dwc-lucre-top"><span class="dwc-lucre-balance">' + LUCRE_SYMBOL + ' <strong>' + (balance === null ? (l && l.failed ? "—" : "…") : balance) + '</strong> Lucre</span>' +
-    (l && l.failed ? ' <button type="button" class="dwc-linklike" onclick="DWC.retryLucre()">Couldn’t load — tap to retry</button>' : "") +
+  // Dec 29 (Chris) — spinning Lucre holder in the hub card, under the
+  // avatar, bottom-left of the purple box. Same state.lucre balance
+  // the plain text line always showed (GET /lucre via loadLucre) —
+  // the coin accompanies the number, never replaces it. Royalty at
+  // 1,000+: the wallet carries .dwc-lucre-royalty and style.css
+  // frames the hub avatar gold + crests the name off it via :has()
+  // (no profile-side royalty treatment exists — hub card only).
+  var royalty = typeof balance === "number" && balance >= 1000;
+  var pct = typeof balance === "number" ? Math.min(100, Math.max(0, balance / 10)) : 0;
+  var goal = royalty
+    ? "👑 Royalty — 1,000+ Lucre saved"
+    : (typeof balance === "number"
+      ? balance + " of 1,000 to royalty 👑"
+      : "Save 1,000 Lucre for the royalty frame + crest 👑");
+  return '<div id="dwc-lucre-wallet" class="dwc-lucre-wallet' + (royalty ? " dwc-lucre-royalty" : "") + '">' +
+    '<div class="dwc-lucre-main">' +
+    '<div class="dwc-lucre-holder">' +
+    '<div class="dwc-coin-scene" aria-hidden="true"><div class="dwc-coin-shadow"></div><div class="dwc-coin"><div class="dwc-coin-face dwc-coin-front">' + LUCRE_SYMBOL + '</div><div class="dwc-coin-face dwc-coin-back">RCR</div></div></div>' +
+    '<div class="dwc-lucre-count"><span class="dwc-lucre-balance">' + LUCRE_SYMBOL + ' <strong>' + (balance === null ? (l && l.failed ? "—" : "…") : balance) + '</strong> Lucre</span>' +
+    '<div class="dwc-lucre-progress" role="progressbar" aria-label="Lucre saved toward the 1,000 royalty goal" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="' + (typeof balance === "number" ? Math.min(balance, 1000) : 0) + '"><i style="width:' + pct + '%"></i></div>' +
+    '<span class="dwc-lucre-goal">' + goal + '</span></div>' +
+    '</div>' +
+    '<div class="dwc-lucre-lines">' +
+    '<div class="dwc-lucre-top">' +
+    (l && l.failed ? '<button type="button" class="dwc-linklike" onclick="DWC.retryLucre()">Couldn’t load — tap to retry</button>' : "") +
     '<span class="dwc-lucre-note">site only currency — not real money, not crypto, can’t cash out</span></div>' +
     '<div class="dwc-lucre-checkin"><span class="dwc-lucre-streak">' + esc(lucreCheckinLabel() || "Daily check-in — 1 " + LUCRE_SYMBOL + " a day, 5 " + LUCRE_SYMBOL + " bonus every 7th day in a row") + '</span>' +
     (can ? ' <button type="button" class="btn small" onclick="DWC.lucreCheckin()">Check in · +1 ' + LUCRE_SYMBOL + '</button>' : "") + '</div>' +
     '<div class="dwc-lucre-earn">Earn: post 10 · comment 10 · heart 5 · listing 10 · check in daily · <button type="button" class="dwc-linklike" onclick="DWC.phoneGo(\'store\')">🛍️ Spend it in the Layout Store →</button></div>' +
-    '</div>';
+    '</div>' +
+    '</div></div>';
 }
 // ---------- Layout Store (Taffy Phone app) ----------
 // A little fake browser inside the phone: browse pre-made layout codes

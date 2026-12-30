@@ -3226,3 +3226,41 @@ body[data-page="community"] header.site .aml-btn .aml-sub{font-size:9px;letter-s
 /* (14) Taffy's floating button rides above the bottom bar /
    footer zone instead of covering page content. */
 .tp-btn{bottom:88px}
+
+/* Lucre holder (Dec 29, 2026 — Chris's spot: under the hub avatar,
+   bottom-left of the profile card). The wallet's existing lines keep
+   their content and centered look in the flex column beside the
+   holder; the coin is pure CSS 3D (transform-only), pauses on
+   hover/tap, and goes static for reduced-motion members. Royalty
+   (1,000+ Lucre) rides on .dwc-lucre-royalty: gold progress + coin
+   glow in the wallet, and — hub card only, via :has() — a gold
+   frame on the hub avatar and a crest after the hub name. */
+.dwc-lucre-wallet{max-width:none}
+.dwc-lucre-main{display:flex;gap:18px;align-items:center}
+.dwc-lucre-holder{display:flex;gap:12px;align-items:center;flex:0 0 auto;text-align:left}
+.dwc-lucre-lines{flex:1 1 auto;min-width:0}
+.dwc-coin-scene{position:relative;width:64px;height:64px;perspective:520px;flex:0 0 auto}
+.dwc-coin{position:absolute;inset:0;transform-style:preserve-3d;animation:dwc-coin-spin 7s linear infinite}
+.dwc-coin-scene:hover .dwc-coin,.dwc-coin-scene:active .dwc-coin{animation-play-state:paused}
+.dwc-coin-face{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(20,0,40,.55);border:3px solid #d4af37;box-shadow:inset 0 0 0 2px rgba(255,233,138,.85),inset 0 0 14px rgba(0,0,0,.35)}
+.dwc-coin-front{background:radial-gradient(circle at 32% 30%,#b06bff,#8b3dff 45%,#5b21b6 100%);font-size:30px}
+.dwc-coin-back{background:radial-gradient(circle at 32% 30%,#ffe98a,#ffd166 50%,#d4af37 100%);color:#4a2c00;font-size:15px;letter-spacing:.06em;transform:rotateY(180deg);text-shadow:none}
+.dwc-coin-shadow{position:absolute;left:9px;right:9px;bottom:-6px;height:9px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px)}
+@keyframes dwc-coin-spin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+.dwc-lucre-count{display:flex;flex-direction:column;gap:4px;min-width:118px}
+.dwc-lucre-progress{height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.dwc-lucre-progress i{display:block;height:100%;border-radius:99px;background:var(--grad)}
+.dwc-lucre-goal{font-size:12px;color:var(--muted);white-space:nowrap}
+.dwc-lucre-royalty .dwc-lucre-progress i{background:linear-gradient(90deg,#d4af37,#ffe98a,#d4af37)}
+.dwc-lucre-royalty .dwc-lucre-goal{color:var(--gold);font-weight:700}
+.dwc-lucre-royalty .dwc-coin-face{border-color:#ffe98a;box-shadow:inset 0 0 0 2px rgba(212,175,55,.9),inset 0 0 14px rgba(0,0,0,.3),0 0 16px rgba(255,209,102,.55)}
+.dwc-profile-card:has(.dwc-lucre-royalty) .dwc-avatar{border:3px solid #d4af37;box-shadow:0 0 0 2px #ffe98a,0 0 16px rgba(255,209,102,.65)}
+.dwc-profile-card:has(.dwc-lucre-royalty) .dwc-profile-row h3::after{content:" 👑"}
+@media (prefers-reduced-motion: reduce){.dwc-coin{animation:none}}
+@media (max-width:640px){
+  .dwc-lucre-main{flex-wrap:wrap;gap:10px 14px}
+  .dwc-lucre-lines{flex:1 1 100%}
+  .dwc-coin-scene{width:54px;height:54px}
+  .dwc-coin-front{font-size:25px}
+  .dwc-coin-back{font-size:13px}
+}

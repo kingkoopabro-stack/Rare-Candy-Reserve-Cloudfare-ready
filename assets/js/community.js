@@ -15094,6 +15094,15 @@ window.DWC = {
         if (curLayout.puck) theme.puck = curLayout.puck;
         if (curLayout.puck_draft) theme.puck_draft = curLayout.puck_draft;
         if (curLayout.page_layout) theme.page_layout = curLayout.page_layout;
+        // Page type + its cooldown stamp (Dec 29, 2026): carried
+        // forward like the layout above. This fresh theme object
+        // used to omit both, so every ordinary save wiped the
+        // member's page-type lock — the type still showed (an empty
+        // type reads as Social) but the "locked until" date and the
+        // cooldown itself were gone. The server enforces the same
+        // preservation; this keeps the sent theme truthful.
+        if (curLayout.page_type) theme.page_type = curLayout.page_type;
+        if (curLayout.page_type_set_at) theme.page_type_set_at = curLayout.page_type_set_at;
         /* Dec 19 (round-trip test follow-up): the old F2 divider_unlocks
            carry-forward was removed — the theme field is dead. Real
            divider unlocks live in the profile_unlocks TABLE (granted by

@@ -530,6 +530,23 @@ export async function onRequestPost({ env, request }) {
         incoming.music_file_approved = !!currentTheme.music_file_approved;
         themeIn = incoming;
       }
+      // Page-type lock preservation (Dec 29, 2026): page_type and
+      // page_type_set_at are server-owned, exactly like
+      // music_file_approved above. The Edit Profile form builds its
+      // theme fresh and never carries either field, so an ordinary
+      // save used to store them as "" / 0 — the type still displayed
+      // ("" reads as Social) but the cooldown stamp, and with it the
+      // "locked until" state, was wiped, and the next save could
+      // change type freely. A forged theme could also plant a fake
+      // stamp. The stored values always win here; the ONLY writer
+      // is the cooldown-checked top-level page_type block below,
+      // which runs after this and overwrites both fields on a
+      // legitimate change (first pick, or a pick once the cooldown
+      // has expired).
+      const storedType = parseTheme(existing.profile_theme);
+      incoming.page_type = storedType.page_type || "";
+      incoming.page_type_set_at = storedType.page_type_set_at || 0;
+      themeIn = incoming;
     }
     // Page type (Dec 20, 2026 — Chris): picked at signup ("What type
     // of page do you want to build?") and changeable only once every

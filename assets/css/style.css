@@ -3268,3 +3268,33 @@ body[data-page="community"] header.site .aml-btn .aml-sub{font-size:9px;letter-s
 /* Feeling on a post (Dec 29, 2026) — FB-style "— feeling blessed" in
    the post header, quiet next to the author's name. */
 .dwc-feed-mood { color: var(--muted); font-weight: 600; }
+
+/* Storage disk (Dec 29, 2026 — Chris): a little spinning disk drive
+   on the storage card — the Street hub card and the Repo meter share
+   this markup, so both spots look identical. The platter IS the
+   chart: conic segments sized by each file type's share of the
+   member's itemised bytes; the legend beside it carries the exact
+   percentages and sizes. Spin is the Lucre coin's motion family
+   (gentle, linear, pauses on hover/tap, fully static under
+   prefers-reduced-motion). The hubcap and drive arm do NOT rotate,
+   so the spin stays readable; segments rotate with the platter. */
+.dwc-disk-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:10px 0 2px}
+.dwc-disk-side{flex:0 0 auto;text-align:center}
+.dwc-disk-scene{position:relative;width:88px;height:88px;margin:0 auto}
+.dwc-disk-spin{position:absolute;inset:0;animation:dwc-disk-spin 9s linear infinite}
+.dwc-disk-scene:hover .dwc-disk-spin,.dwc-disk-scene:active .dwc-disk-spin{animation-play-state:paused}
+.dwc-disk-platter{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 30%,#2c2c44,#17172a 70%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14),inset 0 2px 8px rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.5)}
+.dwc-disk-grooves{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,rgba(0,0,0,.16) 3px 4px);-webkit-mask:radial-gradient(circle,transparent 0 17%,#000 19%);mask:radial-gradient(circle,transparent 0 17%,#000 19%)}
+.dwc-disk-hubcap{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3a5c,#1b1b30 75%);border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.dwc-disk-arm{position:absolute;right:2px;top:6px;width:34px;height:7px;border-radius:99px;background:linear-gradient(180deg,#cfd6e4,#8b94a9);transform:rotate(38deg);transform-origin:right center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.dwc-disk-arm::after{content:"";position:absolute;left:-4px;top:1px;width:9px;height:5px;border-radius:2px;background:#525b70}
+.dwc-disk-shadow{position:absolute;left:10px;right:10px;bottom:-7px;height:9px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px)}
+.dwc-disk-usedline{margin:12px 0 0;font-size:12.5px;font-weight:700}
+.dwc-disk-legend{list-style:none;margin:2px 0 0;padding:0;flex:1 1 auto;min-width:168px}
+.dwc-disk-legend li{display:flex;align-items:center;gap:8px;padding:2.5px 0;font-size:13px}
+.dwc-disk-dot{width:11px;height:11px;border-radius:3px;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.dwc-disk-cat{font-weight:700}
+.dwc-disk-val{margin-left:auto;color:var(--muted);white-space:nowrap}
+@keyframes dwc-disk-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.dwc-disk-spin{animation:none}}
+@media (max-width:640px){.dwc-disk-scene{width:76px;height:76px}.dwc-disk-hubcap{width:26px;height:26px;font-size:12px}}

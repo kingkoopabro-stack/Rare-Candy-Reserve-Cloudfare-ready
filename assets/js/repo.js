@@ -163,6 +163,105 @@
       '<p class="btn-row"><a class="btn" href="community.html">Sign in / make a free profile</a></p></div>';
   }
 
+
+// Storage disk (Dec 29, 2026 — Chris): the storage card's platter
+// chart. Categories come from the member's REAL file list — the same
+// download-all-manifest entries the Repo page shows — grouped by
+// mime_type, falling back to the file extension. Percentages are
+// shares of the itemised bytes (largest-remainder rounding, so the
+// legend always sums to exactly 100). The headline used/free numbers
+// still come from /api/storage?action=usage, the accounting of
+// record. XML/JSON/CSV ride in Documents; kept packages arrive as
+// "<title>.zip" with no mime and land in Archives by extension.
+var REPO_DISK_CATS = [
+  { id: "images", label: "Images", color: "#00e5ff" },
+  { id: "audio", label: "Audio", color: "#ff2d95" },
+  { id: "video", label: "Video", color: "#8b3dff" },
+  { id: "html", label: "HTML", color: "#ff9f1c" },
+  { id: "docs", label: "Documents", color: "#3dffb0" },
+  { id: "archives", label: "Archives", color: "#ffd166" },
+  { id: "other", label: "Other", color: "#9aa7bd" }
+];
+function repoDiskCatOf(f) {
+  var mime = String((f && f.mime_type) || "").toLowerCase();
+  var name = String((f && f.display_name) || "").toLowerCase();
+  var dot = name.lastIndexOf(".");
+  var ext = dot > 0 ? name.slice(dot + 1) : "";
+  if (mime.indexOf("image/") === 0 || /^(png|jpe?g|gif|webp|svg|heic|heif|avif|bmp|ico)$/.test(ext)) return "images";
+  if (mime.indexOf("audio/") === 0 || /^(mp3|wav|ogg|oga|flac|m4a|aac|mid|midi|opus)$/.test(ext)) return "audio";
+  if (mime.indexOf("video/") === 0 || /^(mp4|mov|webm|mkv|avi|m4v|3gp)$/.test(ext)) return "video";
+  if (mime === "text/html" || ext === "html" || ext === "htm") return "html";
+  if (/^(zip|rar|7z|tar|gz|tgz|bz2|xz)$/.test(ext) || /(zip|tar|rar|7z-compressed|gzip|bzip2|xz)/.test(mime)) return "archives";
+  if (mime.indexOf("text/") === 0 || /^(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|md|txt|json|xml|rtf|odt|ods|odp)$/.test(ext) || /(pdf|msword|officedocument|xml|json|csv)/.test(mime)) return "docs";
+  return "other";
+}
+function repoDiskBreakdown(entries) {
+  var byId = {};
+  REPO_DISK_CATS.forEach(function (c) { byId[c.id] = { id: c.id, label: c.label, color: c.color, bytes: 0 }; });
+  var total = 0;
+  (entries || []).forEach(function (f) {
+    var b = Number((f && f.size_bytes) || 0);
+    if (!(b > 0)) return;
+    byId[repoDiskCatOf(f)].bytes += b;
+    total += b;
+  });
+  var cats = REPO_DISK_CATS.map(function (c) { return byId[c.id]; }).filter(function (c) { return c.bytes > 0; });
+  cats.sort(function (a, b) { return b.bytes - a.bytes; });
+  if (total > 0 && cats.length) {
+    var floors = cats.map(function (c) { return Math.floor((c.bytes / total) * 100); });
+    var left = 100 - floors.reduce(function (s, n) { return s + n; }, 0);
+    cats.map(function (c, i) { return { i: i, frac: (c.bytes / total) * 100 - floors[i] }; })
+      .sort(function (a, b) { return b.frac - a.frac; })
+      .forEach(function (r) { if (left > 0) { floors[r.i] += 1; left -= 1; } });
+    cats.forEach(function (c, i) { c.pct = floors[i]; });
+  }
+  return { cats: cats, total: total };
+}
+// The disk row: spinning platter (the chart itself) + legend with the
+// numbers. Platter segments rotate with the platter; the hubcap and
+// drive arm stay put so the spin reads, and the legend carries the
+// exact percentages. Empty breakdown = a clean dark platter.
+function repoDiskHTML(bd, usedBytes, quotaBytes, fmtFn) {
+  var segs = [];
+  var acc = 0;
+  bd.cats.forEach(function (c) {
+    var from = (acc / bd.total) * 360;
+    acc += c.bytes;
+    var to = (acc / bd.total) * 360;
+    segs.push(c.color + " " + from.toFixed(2) + "deg " + to.toFixed(2) + "deg");
+  });
+  var aria = bd.cats.length
+    ? "Storage by type: " + bd.cats.map(function (c) { return c.label + " " + c.pct + "%"; }).join(", ")
+    : "Storage disk — nothing uploaded yet";
+  var legend = bd.cats.map(function (c) {
+    return '<li><span class="dwc-disk-dot" style="background:' + c.color + '"></span>' +
+      '<span class="dwc-disk-cat">' + c.label + "</span>" +
+      '<span class="dwc-disk-val">' + (c.pct === 0 ? "&lt;1%" : c.pct + "%") + " · " + fmtFn(c.bytes) + "</span></li>";
+  }).join("");
+  return '<div class="dwc-disk-row">' +
+    '<div class="dwc-disk-side">' +
+      '<div class="dwc-disk-scene" role="img" aria-label="' + esc(aria) + '">' +
+        '<div class="dwc-disk-spin"><div class="dwc-disk-platter"' + (segs.length ? ' style="background:conic-gradient(from -90deg,' + segs.join(",") + ')"' : "") + '></div><div class="dwc-disk-grooves"></div></div>' +
+        '<div class="dwc-disk-arm" aria-hidden="true"></div>' +
+        '<div class="dwc-disk-hubcap" aria-hidden="true">💾</div>' +
+        '<div class="dwc-disk-shadow" aria-hidden="true"></div>' +
+      "</div>" +
+      '<p class="dwc-disk-usedline">' + fmtFn(usedBytes) + " of " + fmtFn(quotaBytes) + " used</p>" +
+    "</div>" +
+    (legend ? '<ul class="dwc-disk-legend">' + legend + "</ul>" : "") +
+  "</div>";
+}
+
+  // Disk row for the Repo meter: built from state.files — the same
+  // manifest entries listed below — so the chart and the file list
+  // can never disagree. Skipped when usage counts bytes the manifest
+  // doesn't itemise (e.g. seller packages) instead of faking a split.
+  function repoDiskRowHTML(used, quota) {
+    var bd = repoDiskBreakdown(state.files);
+    if (!bd.cats.length && used > 0) return "";
+    return repoDiskHTML(bd, used, quota, fmtBytes);
+  }
+
   function meterHTML() {
     var u = state.usage;
     if (!u) return "";
@@ -174,6 +273,7 @@
     return '<section class="card dwc-storage-card repo-meter"><div class="dwc-storage-head">' +
       '<h3 style="margin:0">💾 Your storage</h3>' +
       '<span class="dwc-storage-free">' + fmtBytes(remaining) + " free of 10 GB</span></div>" +
+      repoDiskRowHTML(used, quota) +
       '<div class="dwc-storage-bar"><div class="dwc-storage-fill" style="width:' + pct + '%"></div></div>' +
       '<p class="dwc-storage-note">' + fmtBytes(used) + " used" +
       (u.seller ? " · selling files " + fmtBytes(u.seller.used_bytes) : "") +

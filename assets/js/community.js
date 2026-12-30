@@ -357,19 +357,27 @@ function audioSectionHTML(m, th, opts) {
   if (th && (th.hide_sections || []).indexOf("radio") >= 0) return "";
   var pick = (th && th.soundscape) || ((m && m.show_vnr_player) ? "radio" : "");
   if (pick === "radio") {
-    // Steady Wave idle state (2026-12-05, ad-readiness #7) — this <audio>
-    // used to ship with the stream URL as its src and native controls, so
-    // before anyone tapped play (and whenever the station is off air) some
-    // browsers labelled the dead controls "Unable to play media." Now the
-    // audio has NO src and NO controls until play is tapped: playVNR()
-    // sets the src, reveals the controls, and only a real load failure
-    // after that shows a plain-words off-air line in the status below.
-    return '<section class="card dwc-vnrcard"><h3 style="margin-top:0">📻 Steady Wave</h3><p style="color:var(--muted);font-size:13px;margin-top:0">Live from the station — tap play (browsers won’t start sound on their own until you tap something).</p>' +
-      '<div class="dwc-vnr-player"><span class="dwc-vnr-label">🎙️ Steady Wave · LIVE</span>' +
+    // Steady Wave (Dec 29, 2026, profile fix) — truthful states, like
+    // the Music tab's radio block. The old card claimed "· LIVE" next
+    // to a big Play button while the stream was off air, and the
+    // first-gesture autoplay arm then wired the dead stream into
+    // native controls ("0:00 / 0:00 · Unable to play media."). Now
+    // the card renders OFF AIR by default — logo, OFF AIR badge, and
+    // the station sample player (the same loop the Music page
+    // plays). DWC.checkVNRLive() probes the stream after render;
+    // only a stream that actually answers flips the badge to LIVE
+    // and reveals the live player. No dead audio element ever shows.
+    return '<section class="card dwc-vnrcard" id="dwc-vnr-card"><h3 style="margin-top:0">📻 Steady Wave</h3>' +
+      '<img class="dwc-vnr-logo" src="images/steady-wave-radio-logo.png" alt="Steady Wave radio logo">' +
+      '<p style="margin:0 0 6px"><span class="dwc-vnr-badge" id="dwc-vnr-badge">⚫ OFF AIR</span></p>' +
+      '<p class="dwc-vnr-status" id="dwc-vnr-status" style="margin:0 0 8px;font-size:13px;color:var(--muted)">Steady Wave is off air right now — check back soon.</p>' +
+      '<div class="dwc-vnr-live" id="dwc-vnr-live" hidden><div class="dwc-vnr-player">' +
       '<button type="button" class="btn" onclick="DWC.playVNR()">▶ Play Steady Wave</button> ' +
       '<audio id="dwc-vnr-audio" preload="none" data-src="' + VNR_STREAM_URL + '" hidden>Your browser can’t play the stream here — open it in a new tab: ' + VNR_STREAM_URL + "</audio></div>" +
-      '<p class="dwc-vnr-status" id="dwc-vnr-status" style="margin:8px 0 0;font-size:13px;color:var(--muted)">Not playing yet — tap “Play Steady Wave” to try the live stream.</p>' +
-      '<p style="margin:8px 0 0;font-size:13px"><a href="' + VNR_STREAM_URL + '" target="_blank" rel="noopener">Open the stream in a new tab ↗</a></p></section>';
+      '<p style="margin:8px 0 0;font-size:13px"><a href="' + VNR_STREAM_URL + '" target="_blank" rel="noopener">Open the stream in a new tab ↗</a></p></div>' +
+      '<p style="margin:10px 0 4px;font-size:13px;color:var(--muted)">Station sample — the Steady Wave loop, same as the Music page:</p>' +
+      '<audio class="dwc-vnr-sample" controls preload="none" src="audio/vnr-station-loop.mp3">Your browser can’t play the sample here.</audio>' +
+      '<p style="margin:8px 0 0;font-size:13px"><a href="music.html#radio">Steady Wave on the Music page →</a></p></section>';
   }
   var sc = soundscapeById(pick);
   if (!sc) {
@@ -8269,7 +8277,7 @@ function postCardHTML(p) {
   var saved = isSavedKey("post-" + p.id);
   return '<article class="card dwc-post dwc-feed-card' + (p.kind === "announcement" ? " dwc-post-announcement" : "") + '" data-post-id="' + p.id + '">' +
     '<div class="dwc-feed-head">' +
-      '<a href="#/member/' + p.author_id + '">' + (p.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
+      '<a href="#/member/' + p.author_id + '">' + (p.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(p.author_avatar_url) + '" alt="" data-initial="' + esc((p.author_username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
       '<span class="dwc-feed-who"><a href="#/member/' + p.author_id + '" class="dwc-titlelink"><strong>@' + esc(p.author_username) + "</strong></a>" + achBadgeIconsHTML(p.author_badges) + (p.author_occupation ? ' <span class="dwc-feed-occ">· ' + esc(p.author_occupation) + "</span>" : "") + "</span>" +
       '<span class="dwc-feed-right"><span class="dwc-feed-when">' + fmtDateTime(p.created_at) + "</span>" +
       (canEdit || isAdmin ? '<span class="dwc-feed-menuwrap"><button type="button" class="dwc-feed-dots" onclick="DWC.togglePostMenu(' + p.id + ', this)" aria-label="Post options" aria-haspopup="true">⋯</button>' +
@@ -8329,7 +8337,7 @@ function commentCardHTML(c, o) {
   var long = (c.body || "").length > 280;
   var saved = isSavedKey("comment-" + c.id);
   return '<div class="dwc-comment dwc-comment-card" data-comment-id="' + c.id + '">' +
-    '<a href="#/member/' + c.author_id + '">' + (c.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.author_avatar_url) + '" alt="">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
+    '<a href="#/member/' + c.author_id + '">' + (c.author_avatar_url ? '<img class="dwc-avatar dwc-avatar-sm" src="' + esc(c.author_avatar_url) + '" alt="" data-initial="' + esc((c.author_username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)">' : rcrAvatarHTML(" dwc-avatar-sm")) + '</a>' +
     '<div class="dwc-comment-main">' +
     '<div class="dwc-feed-head"><span class="dwc-feed-who"><a href="#/member/' + c.author_id + '" class="dwc-titlelink"><strong>@' + esc(c.author_username) + "</strong></a>" + achBadgeIconsHTML(c.author_badges) + "</span>" +
     '<span class="dwc-feed-right"><span class="dwc-feed-when">' + fmtDateTime(c.created_at) + "</span></span></div>" +
@@ -10159,7 +10167,7 @@ function presenceDot(m) {
 function badgeHTML(m) {
   var role = m.role || (m.is_operator ? "operator" : "member");
   if (role === "operator") {
-    return '<img class="dwc-badge-op" src="images/steady-heart.svg" alt="Operator" title="Operator — runs Rare Candy Reserve">';
+    return '<img class="dwc-badge-op" src="images/steady-heart.svg" alt="Operator" title="Operator — runs Rare Candy Reserve" onerror="DWC.badgeImgFallback(this)">';
   }
   if (role === "admin") {
     return '<span class="dwc-badge-admin" title="Admin">☯<small>admin</small></span>';
@@ -10281,10 +10289,14 @@ function tickerHTML(m, th) {
   if (!m || !m.ticker_enabled) return "";
   if (!isBtc && !m.ticker_text) return "";
   var color = /^#[0-9a-fA-F]{6}$/.test(m.ticker_color || "") ? m.ticker_color : "#00e5ff";
-  // (2026-12-01, preview fix) seamless marquee: one unit repeats 4x
-  // and the animation shifts exactly one unit (-25%), so the text is
-  // always on screen. The old padding-left:100% + -100% shift left the
-  // ticker blank most of the cycle.
+  // (2026-12-01, preview fix) seamless marquee: the unit renders
+  // twice and the animation shifts exactly one unit (-50%), so the
+  // text is always on screen. The old padding-left:100% + -100%
+  // shift left the ticker blank most of the cycle.
+  // (Dec 29, 2026, profile fix) was 4 copies + a -25% shift — the
+  // price showed four times in a row in the markup. Two copies is
+  // the minimum a seamless loop needs, so the ticker renders once
+  // on screen with a single loop twin behind it.
   var unitBody = isBtc
     ? '<span class="dwc-btc-price">₿ Loading Bitcoin price…</span><span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>'
     : esc(m.ticker_text) + '<span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>';
@@ -10295,7 +10307,7 @@ function tickerHTML(m, th) {
   // same price across the whole strip like spam. The 4 copies + the
   // -25% shift stay: the loop is still seamless.
   var unit = '<span class="dwc-ticker-unit">' + unitBody + "</span>";
-  var inner = unit + unit + unit + unit;
+  var inner = unit + unit;
   return '<div class="dwc-ticker" style="color:' + esc(color) + '"' + (isBtc ? ' data-btc-ticker="1"' : "") + '><div class="dwc-ticker-inner">' + inner + "</div></div>";
 }
 // v3.10 — live Bitcoin price for the ticker. CoinGecko's free simple
@@ -10303,7 +10315,7 @@ function tickerHTML(m, th) {
 // Shows price + 24h change; on failure the member's own ticker text
 // (or a plain "unavailable" line) stays put — never a blank ticker.
 async function refreshBtcTicker() {
-  // (2026-12-01, preview fix) the price repeats 4x for the seamless
+  // (2026-12-01, preview fix) the price repeats for the seamless
   // marquee — update every copy, not just the first.
   var hosts = document.querySelectorAll('[data-btc-ticker="1"] .dwc-btc-price');
   if (!hosts.length) return;
@@ -10559,8 +10571,10 @@ function topFriendLabel(f) { return f.id === 1 ? "Chris (Ash)" : "@" + f.usernam
 function topFriendsRowHTML(friends) {
   if (!friends || !friends.length) return '<p style="color:var(--muted)">No Top Friends yet — pick yours in Edit profile.</p>';
   return '<div class="dwc-top8">' + friends.map(function (f) {
+    var initial = (f.username || "?").charAt(0).toUpperCase();
     return '<a class="dwc-topfriend" href="#/member/' + f.id + '">' +
-      (f.avatar_url ? '<img class="dwc-avatar" src="' + esc(f.avatar_url) + '" alt="">' : rcrAvatarHTML()) +
+      (f.avatar_url ? '<img class="dwc-avatar" src="' + esc(f.avatar_url) + '" alt="" data-initial="' + esc(initial) + '" onerror="DWC.avatarImgFallback(this)">'
+                    : '<span class="dwc-avatar dwc-avatar-initial" aria-hidden="true">' + esc(initial) + "</span>") +
       "<span>" + esc(topFriendLabel(f)) + "</span></a>";
   }).join("") + "</div>";
 }
@@ -10754,8 +10768,12 @@ async function refreshActionButtons(memberId) {
 function vanityURLHTML(m) {
   if (!m.page_slug) return '<div id="dwc-vanity"></div>';
   var url = "https://rarecandyreserve.org/community.html#/u/" + encodeURIComponent(m.page_slug);
-  return '<div id="dwc-vanity" class="dwc-vanity-url">🔗 My page: <a href="' + esc(url) + '">' + esc(url) + '</a> ' +
-    '<button type="button" class="btn ghost small dwc-copy-icon" title="Copy page link" aria-label="Copy page link" onclick="DWC.copyVanityUrl(\'' + esc(m.page_slug.replace(/'/g, "")) + '\')">📋</button></div>';
+  // (Dec 29, 2026, profile fix) the URL used to wrap mid-word across
+  // the block and the copy button was a lone 📋 glyph on a big
+  // gradient tile. Now: label, the link on its own line (truncates
+  // cleanly, full URL in the title), and a labelled copy button.
+  return '<div id="dwc-vanity" class="dwc-vanity-url"><span class="dwc-vanity-label">🔗 My page:</span> <a href="' + esc(url) + '" title="' + esc(url) + '">' + esc(url) + '</a> ' +
+    '<button type="button" class="btn ghost small dwc-copy-btn" title="Copy page link" aria-label="Copy page link" onclick="DWC.copyVanityUrl(\'' + esc(m.page_slug.replace(/'/g, "")) + '\')">📋 Copy link</button></div>';
 }
 // ---------- v3.10 — one video per profile ----------
 // Click-to-play ONLY — nothing autoplays. A YouTube link shows its
@@ -10876,7 +10894,7 @@ function picAvatarHTML(m, th) {
   var big = !th || th.pic_size !== "smaller";
   var sizeCls = big ? " dwc-avatar-big" : "";
   var img = m.avatar_url
-    ? '<img class="dwc-avatar' + sizeCls + avatarFitCls(th) + '" src="' + esc(m.avatar_url) + '" alt="">'
+    ? '<img class="dwc-avatar' + sizeCls + avatarFitCls(th) + '" src="' + esc(m.avatar_url) + '" alt="" data-initial="' + esc((m.username || "?").charAt(0).toUpperCase()) + '" onerror="DWC.avatarImgFallback(this)">'
     : rcrAvatarHTML(sizeCls);
   var style = "";
   if (frame === "blood" && th && th.blood_color) style = ' style="--blood:' + esc(th.blood_color) + '"';
@@ -10918,10 +10936,16 @@ function profileHeadInnerHTML(m, th) {
 // The Edit / All-members nav row on a member page (standard look).
 // Split out of profileActionsHTML (v3.20) so the row stays in the page
 // header while the buttons + video move into the middle column.
-function profileNavRowHTML(m) {
+function profileNavRowHTML(m, opts) {
+  // (Dec 29, 2026, profile fix) on the live page the owner already
+  // has "Edit profile" in the community hub directly above (beside
+  // Post a listing / Sign out — Chris's chosen spot), so the head
+  // row's copy is dropped there; the draft preview has no hub, so
+  // it keeps the button.
+  var showEdit = !!m.is_mine && !!(opts && opts.draft);
   return '<div class="dwc-actions" style="margin-top:14px">' +
     (m.is_mine
-      ? '<button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button>' + (isTeamProfile(m) ? ' <button type="button" class="btn ghost small" onclick="designOpenEditor()">🎨 Design my page</button>' : "") + ' <button type="button" class="btn ghost small" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
+      ? (showEdit ? '<button type="button" class="btn ghost small" onclick="DWC.editProfile()">Edit profile</button>' : "") + (isTeamProfile(m) ? ' <button type="button" class="btn ghost small" onclick="designOpenEditor()">🎨 Design my page</button>' : "") + ' <button type="button" class="btn ghost small" onclick="DWC.openProfilePhotoUpload()">📷 Add photos</button>'
       : "") +
     '<button type="button" class="btn ghost small" onclick="DWC.go(\'members\')">← All members</button>' +
     "</div>";
@@ -10999,7 +11023,7 @@ function profileActionsHTML(m, websiteMode, th, dockLinks) {
 // each field with its own Show box). In the edit preview, hidden rows
 // render dimmed so the member sees what they typed AND that it won't
 // publish until they tick Show. preview=true (live preview only).
-function websiteSectionsHTML(m, mth, preview) {
+function websiteSectionsHTML(m, mth, preview, opts) {
   var show = m.website_show || {};
   var hideRel = !!(mth && (mth.hide_sections || []).indexOf("relationship") >= 0);
   var hideAbout = !!(mth && (mth.hide_sections || []).indexOf("about") >= 0);
@@ -11021,8 +11045,16 @@ function websiteSectionsHTML(m, mth, preview) {
     else if (preview && dimmed) rows += '<p style="margin:10px 0 0;opacity:.55">' + (label ? "<strong>" + label + dimTag + "</strong><br>" : dimTag + "<br>") + html + "</p>";
   };
   // Bio + occupation — the old standalone About card, folded in here.
-  addRow("", '<span class="dwc-bio-text" style="white-space:pre-wrap">' + formatBioHTML(m.bio || "") + "</span>", !hideAbout && !!m.bio && !pro, !!m.bio && (hideAbout || pro));
-  addRow("", "Does: <strong>" + esc(m.occupation || "") + "</strong>", !hideAbout && !!m.occupation && !pro, !!m.occupation && (hideAbout || pro));
+  // (Dec 29, 2026, profile fix) the page head (profileHeadInnerHTML)
+  // already renders the bio + occupation next to the avatar, so when
+  // the caller is the profile's info column (opts.headRendered) these
+  // two rows are skipped — the bio printed twice on one page, and
+  // "Shop Rare Candy" three times with the links row. Standalone
+  // callers (reveal sections, where the head is hidden) keep them.
+  if (!(opts && opts.headRendered)) {
+    addRow("", '<span class="dwc-bio-text" style="white-space:pre-wrap">' + formatBioHTML(m.bio || "") + "</span>", !hideAbout && !!m.bio && !pro, !!m.bio && (hideAbout || pro));
+    addRow("", "Does: <strong>" + esc(m.occupation || "") + "</strong>", !hideAbout && !!m.occupation && !pro, !!m.occupation && (hideAbout || pro));
+  }
   // Hobbies
   addRow("🎯 Hobbies", '<span style="white-space:pre-wrap">' + esc(m.hobbies || "") + "</span>", !!(show.hobbies && m.hobbies && !pro), !!(m.hobbies && (!show.hobbies || pro)));
   // Where I work
@@ -11051,9 +11083,9 @@ function vibeTickerHTML(m, th) {
   var text = (m.bio || "").split("\n")[0].trim() || "Welcome to my page!";
   var color = /^#[0-9a-fA-F]{6}$/.test(m.ticker_color || "") ? m.ticker_color : "#00e5ff";
   // (2026-12-01, preview fix) same seamless marquee as tickerHTML:
-  // one unit repeats 4x, animation shifts -25%.
+  // the unit renders twice, animation shifts -50% (Dec 29, 2026).
   var unit = esc(text) + '<span class="dwc-btc-sep"> &nbsp;•&nbsp; </span>';
-  return '<div class="dwc-ticker" style="color:' + esc(color) + '"><div class="dwc-ticker-inner">' + unit + unit + unit + unit + "</div></div>";
+  return '<div class="dwc-ticker" style="color:' + esc(color) + '"><div class="dwc-ticker-inner">' + unit + unit + "</div></div>";
 }
 
 // ---------- Drag-and-drop page blocks (2026-11-23) ----------
@@ -11077,7 +11109,7 @@ function vibeTickerHTML(m, th) {
 // its mini players show the same sound as the live page.
 function miniPlayerAudioInfo(th, m) {
   var pick = (th && th.soundscape) || ((m && m.show_vnr_player) ? "radio" : "");
-  if (pick === "radio") return { kind: "radio", label: "Steady Wave", src: VNR_STREAM_URL, loop: false, desc: "Steady Wave · live" };
+  if (pick === "radio") return { kind: "radio", label: "Steady Wave", src: VNR_STREAM_URL, loop: false, desc: "Steady Wave · tap to play" };
   if (pick === "spotify") {
     var sp = parseSpotifyUrl(th.spotify_url || "");
     if (!sp) return { kind: "none" };
@@ -11119,7 +11151,7 @@ function miniPlayerHTML(mth, m, variant) {
   }
   var uid = "dwc-mini-" + (++_audioN);
   var btnSize = variant === "card" ? ' style="width:44px;height:44px"' : variant === "chip" ? ' style="width:28px;height:28px;font-size:12px"' : "";
-  var subLine = variant === "card" ? '<span class="dwc-miniplayer-sub">' + esc(info.desc || (info.kind === "radio" ? "Steady Wave · live" : "Plays on your page")) + '</span>' : "";
+  var subLine = variant === "card" ? '<span class="dwc-miniplayer-sub">' + esc(info.desc || (info.kind === "radio" ? "Steady Wave · tap to play" : "Plays on your page")) + '</span>' : "";
   return '<div class="' + cls + '"><button type="button" class="dwc-miniplayer-btn"' + btnSize + ' onclick="DWC.toggleMiniPlayer(\'' + uid + '\', this)" aria-label="Play or pause ' + esc(info.label) + '">▶</button>' +
     '<span class="dwc-miniplayer-text"><span class="dwc-miniplayer-name">' + esc(info.label) + '</span>' + subLine + '</span>' +
     '<audio id="' + uid + '" src="' + esc(info.src) + '"' + (info.loop ? " loop" : "") + ' preload="none" onpause="DWC.miniPlayerPaused(this)"></audio></div>';
@@ -11160,6 +11192,7 @@ function pageBlocksHTML(blocks, m, mth) {
     var x = clampNum(b.x, 0, 0, 100);
     var y = clampNum(b.y, 0, 0, 400);
     var w = clampNum(b.w, 100, 5, 100);
+    if (x + w > 100) x = Math.max(0, 100 - w); // (Dec 29, 2026, profile fix) keep the block inside the canvas — x=5 + w=100 used to clip the block's right edge
     var h = clampNum(b.h, 0, 0, 100);
     if (h > 100 - y) h = 100 - y; // never run past the bottom edge
     var op = clampNum(b.opacity, 100, 10, 100) / 100;
@@ -11510,7 +11543,7 @@ function renderMemberPage(el, m, opts) {
   var tfCount = mth.topfriends_count || 8;
   var tfSideLeft = mth.topfriends_side === "left";
   var topFriends = (m.top_friends || []).slice(0, tfCount);
-  var navRow = isWebsite ? "" : profileNavRowHTML(m);
+  var navRow = isWebsite ? "" : profileNavRowHTML(m, { draft: !!opts.draft });
   // Website format (2026-11-23) — the header links (My links) sit
   // under the header: right below it, or tucked at the bottom of the
   // header card. Other formats keep their links in the Connect card.
@@ -11582,7 +11615,7 @@ function renderMemberPage(el, m, opts) {
       // chosen order (theme.section_order; default About / What I sell /
       // Steady Wave). Hidden sections already render as "" above, so
       // ordering never resurrects one. The menu mount point stays last.
-      var blocks = { about: websiteSectionsHTML(m, mth), seller: gifAboveSell + sellerSection + gifBelowSell, radio: radioSection };
+      var blocks = { about: websiteSectionsHTML(m, mth, false, { headRendered: true }), seller: gifAboveSell + sellerSection + gifBelowSell, radio: radioSection };
       // Page formats (2026-11-23) — the format sets the starting order
       // of the info blocks (Seller: shop first; Musician: player
       // first). The member's own order, if they ever changed it from
@@ -11642,9 +11675,14 @@ function renderMemberPage(el, m, opts) {
   // active listings.
   // Member shops — the member's shop name + tagline head their shop
   // section; without them it reads "Shop — my listings" as before.
-  var shopTitle = (m.shop_name ? esc(m.shop_name) : "🛒 Shop — my listings");
+  var shopTitle = (m.shop_name ? esc(m.shop_name) : "🛒 For sale — my listings");
   var shopTag = (m.shop_tagline ? '<p style="color:var(--muted);margin:0 0 10px">' + esc(m.shop_tagline) + "</p>" : "");
-  var listingsSection = (isWebsite && !hidden("listings") ? '<section class="card" id="dwc-member-listings"><h3 style="margin-top:0">' + shopTitle + "</h3>" + shopTag + '<div id="dwc-member-listings-list"><p style="color:var(--muted)">Loading listings…</p></div></section>' : "");
+  // (Dec 29, 2026, profile fix) the catalogue used to render only
+  // in Website look, so a MySpace-look page had no listings section
+  // at all — just the "What I sell" text list. It now renders in
+  // every look (full width below the columns, same as Website look);
+  // loadMemberListings hides it when the member has nothing listed.
+  var listingsSection = (!hidden("listings") ? '<section class="card" id="dwc-member-listings"><h3 style="margin-top:0">' + shopTitle + "</h3>" + shopTag + '<div id="dwc-member-listings-list"><p style="color:var(--muted)">Loading listings…</p></div></section>' : "");
   // The only way back — tiny and unobtrusive, on purpose. The owner
   // also gets an Edit link here (their website nav bar is gone).
   var websiteBack = (isWebsite ? '<p class="dwc-website-back"><a href="community.html">🍬 ← Rare Candy Reserve</a>' + (m.is_mine ? ' · <button type="button" class="dwc-linklike" onclick="DWC.editProfile()">Edit profile</button>' : "") + "</p>" : "");
@@ -11759,11 +11797,14 @@ function renderMemberPage(el, m, opts) {
   // Rain drops on the live page too (the CSS rain alone reads as
   // streaks — see rainLayerHTML).
   applyRainLayer(el, mth.effects);
-  // Start the Steady Wave stream on the visitor's first tap/click/scroll
-  // (browsers block autoplay with sound until a real gesture).
-  // Draft preview: no autoplay arm — a tap on the preview chrome
-  // (Back / Save) must never start the Steady Wave stream.
-  if (!opts.draft) DWC.armVNRAutoplay();
+  // Steady Wave (Dec 29, 2026, profile fix): no first-gesture
+  // autoplay arm here any more — it wired the (usually off-air)
+  // stream into native controls on the visitor's first scroll and
+  // left a dead "Unable to play media" player next to a LIVE badge.
+  // The profile card now probes the stream and only offers the live
+  // player when the station actually answers. Draft preview: no
+  // probe — a tap on the preview chrome must never start anything.
+  if (!opts.draft) DWC.checkVNRLive();
   // v3.10 — live Bitcoin ticker: refresh the price now + every minute.
   armBtcTicker();
   // Banner auto-fit for cached images (the onload may already have fired).
@@ -11772,7 +11813,7 @@ function renderMemberPage(el, m, opts) {
   if (!hasCustomPage) loadMemberFeed(m.id, el);
   else state.feedLoader = null; // custom page has no feed — a stale
   // "Load more" from the last member's page must never fire here.
-  if (isWebsite && !hidden("listings")) loadMemberListings(m.id);
+  if (!hidden("listings")) loadMemberListings(m.id);
   if (!hasCustomPage && !hidden("comments")) loadPageComments(m.id, m.is_mine, m.is_friend);
   // Page-comments live refresh (2026-11-23) — only when a chat block
   // put the comments on the canvas: re-poll the existing page-comments
@@ -19957,6 +19998,50 @@ window.DWC = {
       ta.select();
       try { document.execCommand("copy"); done(); } catch (e) { setNotice("Copy didn't work — select the text in the box and copy it by hand."); }
     }
+  },
+
+  // ---------- Image fallbacks (Dec 29, 2026, profile fix) ----------
+  // A badge or avatar image that fails to load must never sit on a
+  // page as a broken-image icon: the badge becomes a clean text
+  // badge, the avatar becomes an initial tile in the same slot.
+  badgeImgFallback: function (img) {
+    if (!img || !img.parentNode) return;
+    var s = document.createElement("span");
+    s.className = "dwc-badge-op-text";
+    s.title = img.title || "Operator";
+    s.textContent = "🛡️ Operator";
+    img.replaceWith(s);
+  },
+  avatarImgFallback: function (img) {
+    if (!img || !img.parentNode) return;
+    var s = document.createElement("span");
+    s.className = img.className + " dwc-avatar-initial";
+    s.textContent = img.getAttribute("data-initial") || "🍬";
+    s.setAttribute("aria-hidden", "true");
+    img.replaceWith(s);
+  },
+  // Steady Wave live probe (Dec 29, 2026, profile fix) — the profile
+  // radio card renders OFF AIR; only a stream that actually answers
+  // flips it to LIVE and reveals the live player. A failed or
+  // blocked probe leaves the truthful OFF AIR state in place.
+  checkVNRLive: async function () {
+    var badge = document.getElementById("dwc-vnr-badge");
+    if (!badge) return;
+    try {
+      var ctl = ("AbortController" in window) ? new AbortController() : null;
+      var to = ctl ? setTimeout(function () { ctl.abort(); }, 4000) : null;
+      var r = await fetch(VNR_STREAM_URL, ctl ? { signal: ctl.signal } : {});
+      if (to) clearTimeout(to);
+      if (r && r.ok) {
+        if (r.body && r.body.cancel) { try { await r.body.cancel(); } catch (e) {} }
+        badge.textContent = "🔴 LIVE";
+        badge.classList.add("dwc-vnr-on");
+        var live = document.getElementById("dwc-vnr-live");
+        if (live) live.hidden = false;
+        var st = document.getElementById("dwc-vnr-status");
+        if (st) st.textContent = "Steady Wave is live right now — tap play to listen.";
+      }
+    } catch (e) { /* unreachable stream = off air; the OFF AIR state already shows */ }
   },
 
   // ---------- Steady Wave player ----------

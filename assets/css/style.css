@@ -3137,3 +3137,92 @@ linear-gradient(150deg,#3b1170,#1d0b3d 60%,#0d2b4d)}
   .dwc-pills-more .dwc-pill{min-height:44px}
   .dwc-headline-line{font-size:13px}
 }
+
+/* ============================================================
+   Dec 29, 2026 — member profile render fixes (dwc-profile-fix-dec29)
+   Built from the defect list photographed in Chris's own browser
+   on community#/member/1. Append-only; every rule is scoped so it
+   cannot disturb other pages. */
+
+/* (1) Banner: the member's own artwork at its natural aspect —
+   full width, height follows the picture, no fixed cover box
+   letterboxing it into dead space. The default site header
+   (dwc-banner-default) keeps its own cover treatment. */
+.dwc-myprofile.dwc-onebox .dwc-banner:not(.dwc-banner-default){aspect-ratio:auto}
+.dwc-myprofile.dwc-onebox .dwc-banner:not(.dwc-banner-default)>img{width:100%;height:auto;max-height:none;object-fit:contain}
+.dwc-myprofile.dwc-onebox .dwc-banner.dwc-banner-cover{height:auto}
+
+/* (2) Profile avatars fill their circle (cover) instead of
+   pillarboxing the photo with black bars. Square logo avatars
+   keep contain so a logo is never cropped. */
+.dwc-myprofile .dwc-avatar:not(.dwc-avatar-square){object-fit:cover}
+
+/* (3) Broken-image fallbacks: initial tiles + text badges. */
+.dwc-avatar-initial{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c4dff,#ff2d95);color:#fff;font-weight:900;font-size:22px;line-height:1}
+.dwc-avatar-sm.dwc-avatar-initial{font-size:15px}
+.dwc-avatar-big.dwc-avatar-initial{font-size:54px}
+.dwc-topfriend .dwc-avatar-initial{font-size:26px}
+.dwc-badge-op-text{font-size:12px;font-weight:800;color:#ffb020;vertical-align:middle;white-space:nowrap}
+
+/* (4) Profile head readability: the member glow is capped to one
+   soft halo over a dark grounding shadow — neon stays, the
+   triple-stacked 6/16/32px glow goes. */
+.dwc-myprofile.dwc-onebox .dwc-mypage-head h2,
+.dwc-myprofile.dwc-onebox .dwc-cover-name h2{text-shadow:0 0 5px rgba(0,229,255,.5),0 1px 3px rgba(0,0,0,.9);-webkit-text-stroke:0}
+.dwc-myprofile.dwc-onebox .dwc-mypage-head p{text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.dwc-myprofile.dwc-onebox .dwc-mypage-head .dwc-bio-text{text-shadow:none}
+
+/* (10) Onebox cards get real horizontal padding on profile pages —
+   the theme's 28px 0 left post text, comments and column text
+   clipped against the card edges. */
+body .dwc-myprofile.dwc-onebox .card{padding-left:18px;padding-right:18px}
+@media (max-width:640px){body .dwc-myprofile.dwc-onebox .card{padding-left:14px;padding-right:14px}}
+
+/* (8) Action buttons: whole words only (the old overflow-wrap:
+   anywhere split "Subscri be" / "Messag e"), even sizing, centered,
+   with a grounding shadow so member text colors stay readable on
+   the gradient. */
+.dwc-myprofile .dwc-action-buttons .btn{overflow-wrap:normal;word-break:normal;font-size:15px;padding:10px 12px;line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+
+/* (9) Vanity URL: label + truncating link + labelled copy button. */
+.dwc-vanity-url{display:flex;align-items:center;gap:8px;flex-wrap:wrap;word-break:normal}
+.dwc-vanity-url a{flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwc-vanity-url .dwc-copy-btn{flex:0 0 auto}
+
+/* (7) Seller hashtags stay whole — no mid-tag wraps. */
+.dwc-sellercard .dwc-tags span{white-space:nowrap}
+
+/* (12) Top Friend names wrap under their tile instead of
+   truncating with an ellipsis. */
+.dwc-topfriends-box .dwc-topfriend span:last-child{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
+
+/* (10) Member feed: breathing room in the scroll list, post photos
+   at natural aspect (no 800px box letterbox), action row wraps
+   instead of clipping Report off the right edge, titles break at
+   spaces before they break mid-word. */
+.dwc-member-feed-list{padding:2px 8px 2px 2px}
+.dwc-myprofile .dwc-member-feed .dwc-post-img{max-height:none}
+.dwc-feed-actions{flex-wrap:wrap;row-gap:6px}
+.dwc-myprofile .dwc-feed-title{overflow-wrap:break-word}
+
+/* (5) Ticker marquee: two units now, so the loop shift is -50%. */
+@keyframes dwcTickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* (11) Steady Wave profile card pieces. */
+.dwc-vnr-logo{display:block;width:100%;max-width:230px;height:auto;border-radius:12px;margin:2px 0 10px}
+.dwc-vnr-badge{display:inline-block;font-weight:800;font-size:12px;letter-spacing:1px;border-radius:999px;padding:4px 12px;background:#26263a;color:#f2f2f8;white-space:nowrap}
+.dwc-vnr-badge.dwc-vnr-on{background:linear-gradient(90deg,#ff2d95,#00e5ff);color:#0e0e1a}
+.dwc-vnr-sample{width:100%;height:40px;display:block}
+.dwc-vnr-live{margin:0 0 4px}
+
+/* (13) Community header only: logo never wraps, the sign-out pill
+   shrinks to a normal header button. */
+body[data-page="community"] header.site .logo{font-size:19px;flex:0 0 auto}
+body[data-page="community"] header.site .navrow{gap:8px}
+body[data-page="community"] header.site .aml-btn{padding:6px 13px;font-size:13px;gap:7px;min-height:0}
+body[data-page="community"] header.site .aml-btn .aml-logo{font-size:14px}
+body[data-page="community"] header.site .aml-btn .aml-sub{font-size:9px;letter-spacing:.08em}
+
+/* (14) Taffy's floating button rides above the bottom bar /
+   footer zone instead of covering page content. */
+.tp-btn{bottom:88px}

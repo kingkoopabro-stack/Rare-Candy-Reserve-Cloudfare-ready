@@ -95,6 +95,16 @@ function notSetup() {
   return json({ ok: false, error: CREATOR_NOT_SETUP_MSG + " (storage-migration.sql has not run yet.)" });
 }
 function isMissingTable(e) { return /no such table/i.test(String((e && e.message) || e)); }
+function isMissingColumn(e) { return /no such column/i.test(String((e && e.message) || e)); }
+// Dec 30, 2026 — the storage tables reached production in an OLDER shape
+// (they pre-existed the Dec 29 migration, whose CREATE TABLE IF NOT EXISTS
+// was a no-op for them): storage_roles has no role/revoked_at columns and
+// storage_files has no scope/kind/deleted_at columns. A missing COLUMN
+// must degrade exactly like a missing table — count 0 / not-setup — never
+// throw: one bad column was 500ing EVERY storage action for EVERY member
+// (inventoryGrant runs before every dispatch), which is why the hub
+// storage meter + disk never rendered live while every fixture passed.
+function isNotReady(e) { return isMissingTable(e) || isMissingColumn(e); }
 function bucketFor(env) { return env.INVENTORY || env.IMAGES || null; }
 function r2NotSetup() {
   return json({ ok: false, error: "File storage isn't bound yet — Chris needs to bind the IMAGES R2 bucket in the Cloudflare Pages settings (Production and Preview). Nothing was uploaded.", r2_configured: false }, 503);
@@ -126,7 +136,7 @@ async function sumOrZero(db, sql, id) {
     const r = await db.prepare(sql).bind(id).first();
     return { bytes: Number(r?.n || 0), table: true };
   } catch (e) {
-    if (isMissingTable(e)) return { bytes: 0, table: false };
+    if (isNotReady(e)) return { bytes: 0, table: false };
     throw e;
   }
 }
@@ -175,7 +185,7 @@ async function inventoryGrant(db, helperId) {
       "SELECT * FROM storage_roles WHERE profile_id = ? AND role = 'inventory_helper' AND revoked_at IS NULL LIMIT 1",
     ).bind(helperId).first();
   } catch (e) {
-    if (isMissingTable(e)) return null;
+    if (isNotReady(e)) return null;
     throw e;
   }
 }
@@ -280,7 +290,7 @@ export async function onRequestGet({ env, request }) {
       ).bind(ownerId).all();
       return json({ ok: true, owner_id: ownerId, files: (results || []).map(shapeFile) });
     } catch (e) {
-      if (isMissingTable(e)) return notSetup();
+      if (isNotReady(e)) return notSetup();
       throw e;
     }
   }
@@ -292,7 +302,7 @@ export async function onRequestGet({ env, request }) {
     try {
       row = await db.prepare("SELECT * FROM storage_files WHERE id = ? AND deleted_at IS NULL LIMIT 1").bind(fileId).first();
     } catch (e) {
-      if (isMissingTable(e)) return new Response("Storage isn't set up yet.", { status: 503 });
+      if (isNotReady(e)) return new Response("Storage isn't set up yet.", { status: 503 });
       throw e;
     }
     if (!row) return new Response("That file is gone.", { status: 404 });
@@ -362,7 +372,7 @@ export async function onRequestGet({ env, request }) {
         }
       }
     } catch (e) {
-      if (isMissingTable(e)) return notSetup();
+      if (isNotReady(e)) return notSetup();
       throw e;
     }
     // R2 cross-check: list the caller's own prefix so orphaned objects
@@ -433,7 +443,7 @@ export async function onRequestPost({ env, request }) {
         keptDeleted++; bytesFreed += Number(k.size_bytes || 0);
       }
     } catch (e) {
-      if (isMissingTable(e)) return notSetup();
+      if (isNotReady(e)) return notSetup();
       throw e;
     }
     return json({ ok: true, dry_run: dryRun, cutoff: iso(cutoff), files_deleted: filesDeleted, kept_deleted: keptDeleted, bytes_freed: bytesFreed });

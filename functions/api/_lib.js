@@ -2527,7 +2527,7 @@ export function parseTheme(stored) {
   // mode. pro_button_color any #rrggbb, "" = default.
   out.button_size = ["s", "l", "xl"].includes(String(obj.button_size || "")) ? String(obj.button_size) : "";
   const bv = Array.isArray(obj.buttons_visible) ? obj.buttons_visible : null;
-  out.buttons_visible = bv === null ? null : [...new Set(bv.map((k) => String(k || "")))].filter((k) => ["add", "message", "favorite", "group", "subscribe"].includes(k));
+  out.buttons_visible = bv === null ? null : [...new Set(bv.map((k) => String(k || "")))].filter((k) => ["add", "subscribe", "message", "block", "favorite", "group"].includes(k));
   out.pro_button_side = (String(obj.pro_button_side || "") === "center" || String(obj.pro_button_side || "") === "right") ? String(obj.pro_button_side) : "";
   out.pro_button_color = hex(obj.pro_button_color);
   // One video per profile (v3.10) — a YouTube link (validated: must

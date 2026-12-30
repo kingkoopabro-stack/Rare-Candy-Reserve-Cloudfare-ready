@@ -2721,7 +2721,7 @@ var LAYOUT_STORE = [
       { id: "", type: "text", x: 5, y: 5, w: 100, h: 0, text: "Welcome to my page — this is my corner of the site. Look around, check out my posts, and say hi.", url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100, align: "left", bold: false, italic: false, underline: false, label: "", fx: "" },
       { id: "", type: "postlist", x: 5, y: 9, w: 100, h: 0, text: "", url: "", src: "", color: "", bg: "", font: "", size: 16, opacity: 100, align: "left", bold: false, italic: false, underline: false, label: "", fx: "" }
     ],
-    theme: { vibe: "neon", bg_color: "", bg_image_url: "", text_color: "#f2f2f8", accent_color: "#ff2d95", heading_color: "#ff5cb8", name_color: "#00e5ff", font: "", name_font: "monoton", glow: true, glow_color: "#ff2d95", outline_color: "", button_style: "neon", button_css: "", effects: ["glow-text"], bg_preset: "vaporwave", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "rgb", blood_color: "", hide_sections: [], player_skin: "visualizer" },
+    theme: { vibe: "neon", bg_color: "", bg_image_url: "", text_color: "#f2f2f8", accent_color: "#ff2d95", heading_color: "#ff5cb8", name_color: "#00e5ff", font: "", name_font: "monoton", glow: true, glow_color: "#ff2d95", outline_color: "", button_style: "neon", button_css: "", effects: [], bg_preset: "vaporwave", comment_border_color: "", pic_size: "", pic_position: "top", pic_frame: "rgb", blood_color: "", hide_sections: [], player_skin: "visualizer" },
     css: ".dwc-myprofile{--card:rgba(20,0,50,.82);--line:#ff2d95}" +
       ".dwc-myprofile .card{background:rgba(20,0,50,.82);border:1px solid #ff2d95;border-radius:16px;box-shadow:0 0 18px rgba(255,45,149,.35)}" +
       ".dwc-myprofile h2,.dwc-myprofile h3{color:#ff5cb8;text-shadow:0 0 10px rgba(255,45,149,.7)}" +
@@ -17486,6 +17486,14 @@ window.DWC = {
       if (botAccent) botAccent.value = th.accent_color;
     }
     if (th.name_font) setVal("theme_name_font", th.name_font);
+    // Heading + display-name colours (Dec 30, 2026 — preset fix):
+    // fragments define these (every gallery look does) but nothing
+    // ever wrote them into the form, so the picks were dead data and
+    // the member's old colours (or none) always won. Same either/or
+    // pattern as text colour above: a fragment that names one ticks
+    // its Use box and sets the colour.
+    if (th.heading_color) { setChk("theme_heading_use", true); setVal("theme_heading_color", th.heading_color); }
+    if (th.name_color) { setChk("theme_namecolor_use", true); setVal("theme_namecolor_color", th.name_color); }
     if (th.font) setVal("theme_font", th.font);
     if (th.glow === true) {
       setChk("theme_glow", true);
@@ -18768,6 +18776,10 @@ window.DWC = {
       }
       DWC.applyThemeToForm(merged);
       DWC.restoreFormStructural(form, keep);
+      // Gallery looks only: reset the hand-set look fields this
+      // look doesn't define, so the look can actually take (see
+      // presetLookReset). Plain layouts keep the member's choices.
+      if (item.id.indexOf("store:gallery-") === 0) DWC.presetLookReset(form, item.theme);
       aboutMeSetCss(item.css || "");
       var lp = form && form.querySelector('input[name="layout_preset"]');
       if (lp) lp.value = item.id;
@@ -20028,7 +20040,7 @@ window.DWC = {
     var visChecked = fd.getAll ? fd.getAll("theme_buttons_visible") : [];
     var visBoxes = form.querySelectorAll('input[name="theme_buttons_visible"]');
     th.buttons_visible = visBoxes.length
-      ? visChecked.filter(function (k) { return ["add", "message", "favorite", "group", "subscribe"].indexOf(k) >= 0; })
+      ? visChecked.filter(function (k) { return ["add", "subscribe", "message", "block", "favorite", "group"].indexOf(k) >= 0; })
       : null;
     var proSide = get("theme_pro_button_side");
     th.pro_button_side = (proSide === "center" || proSide === "right") ? proSide : "";
@@ -21302,6 +21314,91 @@ window.DWC = {
     if (typeof renderPhone === "function") renderPhone();
     showTruthPreview(fake);
   },
+  // Gallery look reset (Dec 30, 2026 — preset fix, on Chris's tap):
+  // a gallery preset only overwrites the fields it defines, so a
+  // member's older hand-set look fields (a serif page font, a white
+  // banner frame, a star divider, big buttons…) used to ride through
+  // every apply and fight the new look — the longer a page had been
+  // hand-customised, the less any preset could take. When a GALLERY
+  // look (store:gallery-*) is tried, every pure-look field the look
+  // does NOT define is written back to the same form default a fresh
+  // page starts with. Form-level on purpose: the draft, the Preview
+  // and Save all read this same form, so one reset lands in all
+  // three. Plain store layouts never come through here — they keep
+  // the member's own choices, exactly as promised. Content is never
+  // reset: page blocks, bio words, links, posts, video, tour dates,
+  // Top Friends, the ticker, page type/format, sounds (unless the
+  // look names one), prices and the custom page all stay as they were.
+  presetLookReset: function (form, th) {
+    if (!form) return;
+    th = th || {};
+    var setVal = function (n, v) { var el = form.querySelector('[name="' + n + '"]'); if (el) el.value = v; };
+    // "Defined" follows the fragment convention used everywhere in
+    // this editor: "" / false / an empty list means "not specified".
+    var defined = function (k) {
+      var v = th[k];
+      if (v === undefined || v === null || v === "" || v === false) return false;
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === "object") {
+        return ["all", "name", "comments", "bio"].some(function (s) {
+          var f = v[s];
+          return !!f && (!!f.effect || !!f.color || !!f.outline);
+        });
+      }
+      return true;
+    };
+    if (!defined("font")) setVal("theme_font", "");
+    // Colour inputs can't hold "", so these reset to the exact
+    // value the form itself shows a member who never picked one
+    // (which is what a fresh page's draft gathers — see the form
+    // builders for theme_bio_color / theme_header_border_color).
+    if (!defined("bio_color")) setVal("theme_bio_color", "#f2f2f8");
+    if (!defined("bio_size")) setVal("theme_bio_size", "");
+    if (!defined("header_fit")) setVal("theme_header_fit", "cover");
+    if (!defined("header_ratio")) setVal("theme_header_ratio", "auto");
+    if (!defined("header_border_width")) {
+      setVal("theme_header_border_width", "");
+      document.querySelectorAll('button[onclick*="applyHeaderBorder("]').forEach(function (b) {
+        b.classList.toggle("active", (b.getAttribute("onclick") || "").indexOf("applyHeaderBorder('')") >= 0);
+      });
+    }
+    if (!defined("header_radius")) {
+      setVal("theme_header_radius", "");
+      document.querySelectorAll('button[onclick*="applyHeaderRadius("]').forEach(function (b) {
+        b.classList.toggle("active", (b.getAttribute("onclick") || "").indexOf("applyHeaderRadius('')") >= 0);
+      });
+    }
+    if (!defined("header_border_color")) setVal("theme_header_border_color", "#ffffff");
+    if (!defined("divider")) {
+      setVal("theme_divider", "");
+      document.querySelectorAll("[data-dividerbtn]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-dividerbtn") === "");
+      });
+    }
+    if (!defined("divider_color")) {
+      var dc = form.querySelector('input[name="theme_divider_color"]');
+      if (dc) { dc.value = "#9a9ab0"; dc.setAttribute("data-custom", "0"); }
+    }
+    if (!defined("divider") || !defined("divider_color")) DWC.refreshDividerPreview();
+    if (!defined("button_size")) DWC.applyButtonSize("");
+    // The picture-size select only offers Bigger/Smaller — a fresh
+    // page's form sits on Bigger, which is what its draft gathers.
+    if (!defined("pic_size")) DWC.applyPicSize("bigger");
+    if (!defined("cover_size")) DWC.applyCoverSize("");
+    if (!defined("pad_page")) setVal("theme_pad_page", "");
+    if (!defined("pad_cards")) setVal("theme_pad_cards", "");
+    if (!defined("pad_header")) setVal("theme_pad_header", "");
+    if (!defined("font_fx")) {
+      ["all", "name", "comments", "bio"].forEach(function (s) {
+        ["effect", "color", "outline"].forEach(function (part) {
+          setVal("font_fx_" + s + "_" + part, "");
+        });
+      });
+    }
+    if (!defined("gb_colors")) {
+      ["#5a5fcf", "#7c4dff", "#1a1a2e"].forEach(function (c, i) { setVal("theme_gb_color_" + i, c); });
+    }
+  },
   // Apply a store layout to YOUR profile page. Free layouts apply
   // straight away; priced ones are bought first (server price, never
   // the client's). The POST echoes the profile fields the server
@@ -21342,6 +21439,10 @@ window.DWC = {
       }
       DWC.applyThemeToForm(merged);
       DWC.restoreFormStructural(form, keep);
+      // Gallery looks only: reset the hand-set look fields this
+      // look doesn't define, so the look can actually take (see
+      // presetLookReset). Plain layouts keep the member's choices.
+      if (id.indexOf("store:gallery-") === 0) DWC.presetLookReset(form, item.theme);
       aboutMeSetCss(item.css || "");
       var lp = form && form.querySelector('input[name="layout_preset"]');
       if (lp) lp.value = item.id;
@@ -21360,7 +21461,7 @@ window.DWC = {
         var sc = soundscapeById(item.theme.soundscape);
         if (sc) scNote = " It comes with '" + sc.name + "' playing on your page — keep it, change it, or turn it off under 'What plays on my page' in this editor. Your choice.";
       }
-      bannerText.textContent = "You're in the editor with '" + item.name + "' applied — rearrange it, rename things, change any field to make it yours, then hit Save to keep it (" + (item.price || 0) + " Lucre) or pick another." + (bgWin ? " Background: " + bgWin + "." : "") + scNote;
+      bannerText.textContent = "You're in the editor with '" + item.name + "' applied — rearrange it, rename things, change any field to make it yours, then hit Save to keep it (" + (item.price || 0) + " Lucre) or pick another." + (bgWin ? " Background: " + bgWin + "." : "") + scNote + (id.indexOf("store:gallery-") === 0 ? " This look also resets your own font, banner frame, divider and bio colour to the look's defaults — your words, links, posts and blocks stay." : "");
       banner.hidden = false;
     }
     DWC.profileFormDirty();

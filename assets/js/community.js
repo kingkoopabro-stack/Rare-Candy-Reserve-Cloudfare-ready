@@ -3200,7 +3200,11 @@ function taffyReply(raw) {
   // generic buy/sell intents below, so "what is on sale, click to
   // buy" gets the menu answer instead of the generic buy one. ----
   if (has(/\bmy stuff\b/) || has(/\bwhere.*(my )?(purchases|bought|content)\b/) || has(/\bmy purchases\b/))
-    return { text: "Your bought stuff lives in My stuff — the 🍬 app on Taffy's phone. Purchased content and bought items, what you paid and when, with a green dot when it's paid. Tap one to view it full screen, download your watermarked copy, or delete the stored copy to free room — your receipt stays, so you can download it again. You've got 5 GB of room in there.", emoji: "🍬", working: false };
+    return { text: "Your bought stuff lives in My stuff — the 🍬 app on Taffy's phone. Purchased content and bought items, what you paid and when, with a green dot when it's paid. Tap one to view it full screen, download your watermarked copy, or delete the stored copy to free room — your receipt stays, so you can download it again. Your files live in your Repo, and every member gets 10 GB of free storage for listings, files, and anything you make or sell here.", emoji: "🍬", working: false };
+  // Storage + Repo (Dec 29, 2026) — one free 10 GB pool per member;
+  // files live in the Repo.
+  if (has(/\b(storage|repo|repository|file storage)\b/) || has(/\b(upload|store) (a |my )?files?\b/) || has(/\bhow much (room|space|storage)\b/))
+    return { text: "Every member gets 10 GB of free storage — for listings, files, and anything you make or sell here. Your files live in your Repo (📁 Project Repo in the More sections row), and the storage card on your home page shows how much you have free.", emoji: "💾", working: false };
   if (has(/\bwhat is on sale\b/) || has(/\bcreator menu\b/) || has(/\badd menu\b/) || has(/\bset up (a )?menu\b/))
     return { text: "The menu is the “What is on sale, click to buy” bit on an age-verified creator's page — up to 4 items, each with a price. To set yours up: flip “Content sales enabled” on in the Selling section of Edit Profile, then fill in Add menu under What I sell. Buyers tap an item and pay by card — or with a manual method if the creator ticks one. Custom items send the creator a Request in Messages first.", emoji: "🛒", working: false };
   if (has(/\bcontent sales\b/) || has(/\bcontent sales enabled\b/))
@@ -3299,7 +3303,13 @@ function taffyReply(raw) {
   // what's allowed / can I use JavaScript
   if (has(/can i use (javascript|js|script)|is (javascript|js|script) allowed|what (code|css) can i use|what.s allowed|allowed (code|css)|use (javascript|js)/))
     return { text: "Short version: CSS only, no JavaScript. The site strips <script> tags, <style> tags, @import, @font-face, javascript: links, and iframes — that's to keep everyone's pages safe. What you CAN do is all the CSS: colors, fonts, backgrounds, borders, rounded corners, glow, sparkle, animations, and the Layout Bot presets. If you're not sure a line is allowed, ask me and I'll check it.", emoji: "📜", working: false };
+  // Rollback (Dec 29, 2026) — the Edit Profile safety net. It is
+  // NOT switched on yet (it needs a one-time operator database
+  // step), so Taffy says it's coming — never that it works today.
+  if (has(/\b(undo|rollback|roll back)\b/) || has(/\b(messed up|broke|ruined) my (page|layout|profile|look)\b/) || has(/\brestore my (page|layout|look|profile)\b/))
+    return { text: "Good news: a safety net is on its way. Edit Profile is getting a Rollback box — once it's switched on, every save keeps your previous look, so you can undo a save, or pin a look you love and always come back to it. It's not switched on just yet, so for now lean on the live preview in Edit Profile before you hit Save — nothing goes live until you save.", emoji: "↩️", working: false };
   // reset my layout / start over
+
   if (has(/reset (my )?(layout|theme|page|profile|css)|start over|remove (my )?(custom )?css|clear (my )?(custom )?css|delete (my )?(layout|theme|css)/))
     return { text: "Starting over is easy — Edit Profile, clear out the My Code box, hit Save profile, and you're back to your preset. Or pick a fresh preset first and save that instead. Nothing is lost until you save, so you can always back out.", emoji: "🔄", working: false };
   // preview before saving
@@ -3334,7 +3344,7 @@ function taffyReply(raw) {
   if (has(/\b(18\+|adult|after dark)\b/))
     return { text: taffyPick(["You need to be age-verified first — that's an ID check Chris reviews. Once you're verified, the 18+ area lets you Create a post with a genre and a price.", "The 18+ area is age-verified only. Get verified, then hit Create, pick Photos, Videos, or whatever you're selling, set a price, and post."]), emoji: taffyPickEmoji(["🔞", "✨"]), working: false };
   // Post / list an item
-  if (has(/\b(post|create a post|make a post|list an item|list something|make a listing|create a listing|how do i list)\b/))
+  if (has(/\b(post|create a post|make a post)\b/))
     return { text: taffyPick(["To list something, go to the 18+ area and hit Create — pick Photos, Videos, or whatever you're selling, add a price (0 is free), and post it. Buyers find you through Find a Seller.", "Posting is simple: in the 18+ area, hit Create, pick a genre, set your price, add your tags, and post. Age-verified members only."]), emoji: taffyPickEmoji(["📝", "✨"]), working: false };
   // Buy
   if (has(/\b(buy|purchase|how do i buy|buying)\b/))
@@ -3366,12 +3376,25 @@ function taffyReply(raw) {
   // Friends / favorites / page URL (v3.6) — the buttons on a member page.
   if (has(/\b(add (a )?friend|add me|unfriend|favorite (someone|a member|them)|add to favorites|my page url|page url|custom (page )?url|change my (page )?url)\b/))
     return { text: taffyPick(["On someone's page, hit “Add me” to add them as a friend — it flips to “Unfriend” once you're friends. The star next to “Add to Favorites” lights up gold when they're favorited. Your own page URL lives in Edit Profile under “My page URL” — 3 changes per 5 years, 1-year cooldown, or appeal to Chris.", "Friends and favorites live on the member page: “Add me” adds them (it turns into “Unfriend” when you're already friends), and the ☆ star fills gold when you favorite someone. Your custom page URL is in Edit Profile — “My page URL” — 3 changes in 5 years, 1-year cooldown after each one."]), emoji: taffyPickEmoji(["👥", "⭐"]), working: false };
+  // Inbox / DMs (Dec 29, 2026) — compose with type-ahead; messages
+  // open as private DMs, not the chat room.
+  if (has(/\b(inbox|dm|direct message|private message)\b/) || has(/\b(send|write|compose|start) (a |someone a )?message\b/) || has(/\bmessage (someone|a member|a seller|a buyer)\b/) || has(/\bhow (do|can) i (message|dm|text)\b/))
+    return { text: "Your 📨 Inbox is in the More sections row. Tap ✉️ New message and start typing a name — it finds members as you type. Messages open as private DMs between you and them, not the chat room. You can also 🚫 Block or 🔇 Silence someone right in the Inbox.", emoji: "✉️", working: false };
   // Phone
   if (has(/\b(phone|my phone|the phone|apps|gallery|notes app)\b/))
-    return { text: taffyPick(["The green button opens my phone — 10 apps: me, MSG for friends, Gallery, SOS, Notes, radio, Code, Tutorial, Alerts, and Badges. Tap the \u2014 to minimize me back to the button.", "My phone has 10 apps — Vita Nova (me!), MSG, Gallery, SOS, Notes, radio, Code, Tutorial, Alerts, and Badges. The green call button opens it, the \u2014 button closes it."]), emoji: taffyPickEmoji(["📱", "✨"]), working: false };
+    return { text: taffyPick(["The green button opens my phone — 11 apps: Vita Nova (me!), MSG for friends, Gallery, SOS, Notes, radio, Code, Layout Store, Alerts, Badges, and My stuff. Tap ✕ Close to put me back on the button.", "My phone has 11 apps — Vita Nova (me!), MSG, Gallery, SOS, Notes, radio, Code, Layout Store, Alerts, Badges, and My stuff. The green call button opens it, and ✕ Close puts it away."]), emoji: taffyPickEmoji(["📱", "✨"]), working: false };
+  // Nerd Hub (Dec 29, 2026) — game news + member projects to
+  // download and try, in the More sections row right before Inbox.
+  if (has(/\bnerd hub\b/))
+    return { text: "🎮 Nerd Hub lives in the More sections row, right before Inbox — game news, plus member projects you can download and try. Worth a wander.", emoji: "🎮", working: false };
+  // Headlines + the retired bulletin (Dec 29, 2026) — Headlines is
+  // the one update area now; the old site bulletin is retired.
+  if (has(/\b(headlines|bulletin|site news|site updates)\b/) || has(/\bwhat'?s new\b/))
+    return { text: "Site updates live in Headlines — there's a Headlines strip on the Street, and its \u201cSee all headlines →\u201d opens the full page. The old site bulletin is retired, so Headlines is the one place updates get posted.", emoji: "🔥", working: false };
   // Shop (where is it)
-  if (has(/\bwhere\b.{0,15}\b(shop|store)\b|\b(go to|take me to|visit|open)\b.{0,15}\b(shop|store)\b|\b(shop|store) page\b/))
-    return { text: taffyPick(["Hit Shop in the top nav — that's the Rare Candy Reserve store, cards, handhelds, and all.", "The shop is one tap away — Shop in the top nav takes you to the store. Cards, pins, handhelds, the lot."]), emoji: taffyPickEmoji(["🛍️", "🍬"]), working: false };
+
+  if (has(/\bwhere\b.{0,15}\b(shop|store)\b|\b(go to|take me to|visit|open)\b.{0,15}\b(shop|store)\b|\b(shop|store) page\b|\bflea ?market\b/))
+    return { text: taffyPick(["The shop is the Flea Market — hit 🛍️ Flea Market in the main nav. That's the Rare Candy Reserve store: cards, handhelds, and all.", "One tap: 🛍️ Flea Market in the main nav takes you to the store. Cards, pins, handhelds, the lot."]), emoji: taffyPickEmoji(["🛍️", "🍬"]), working: false };
   // Donate
   if (has(/\b(donate|donation|donations)\b/))
     return { text: taffyPick(["Donate lives on the About page now — it goes to the shop and keeps this place running. Early supporters get first access to new drops.", "Donate on the About page. It keeps the lights on here, and early supporters get first access to new drops."]), emoji: taffyPickEmoji(["❤️", "🍬"]), working: false };
@@ -3382,20 +3405,25 @@ function taffyReply(raw) {
       var cap = cw.charAt(0).toUpperCase() + cw.slice(1);
       return { text: cap + ", got it — that's a great pick. Type it into the mood box in the Layout Bot (like \u201c" + cw + " background\u201d or \u201c" + cw + " buttons\u201d) and I'll build your theme around it. Hit \u201cOpen the Layout Bot\u201d and I'll do the rest.", emoji: taffyPickEmoji(["🎨", "✨"]), working: true };
     }
-    return { text: taffyPick(["Let's make your page yours! Hit \u201cOpen the Layout Bot\u201d and I'll build you a theme — pick a vibe, an accent color, and a few mood words. Or open Edit Profile and use the layout presets and custom CSS yourself.", "Oh, I love this part — tell me the vibe and the mood and I'll build you a whole theme. \u201cDark blue background, big headings, round buttons\u201d — that kind of thing. The Layout Bot does the writing."]), emoji: taffyPickEmoji(["🎨", "✨"]), working: true };
+    return { text: taffyPick(["Let's make your page yours! Hit \u201cOpen the Layout Bot\u201d and I'll build you a theme — pick a vibe, an accent color, and a few mood words. Or pick a ready-made look in the Layout Library, generate one with the Layout Generator in Edit Profile, and fine-tune it there.", "Oh, I love this part — tell me the vibe and the mood and I'll build you a whole theme. \u201cDark blue background, big headings, round buttons\u201d — that kind of thing. The Layout Bot does the writing."]), emoji: taffyPickEmoji(["🎨", "✨"]), working: true };
   }
   // Code / CSS
   if (has(/\bcode|css|html|javascript|js\b|script|program|develop/))
     return { text: taffyPick(["Code time! Open the Code app on the phone home screen — it opens the layout and custom-CSS editor — and I'll stay open alongside you. Tell me what you're trying to build and I'll point you to the right spot.", "The code editor lives in Edit Profile — your MySpace layout box, with custom CSS and a live preview. Open it from the phone's Code app and I'll hang out while you work."]), emoji: taffyPickEmoji(["💻", "💡"]), working: true };
   // Sell / list / price / money (general)
-  if (has(/\bsell|listing|list it|price|pricing|how much|shop|store|earn|make money|marketplace\b/))
-    return { text: taffyPick(["Selling here is simple: your page is free, you list what you make or collect, and buyers find you. The Community takes just 6% once — and only once — when the sale completes and you're paid. Need a price? Tell me the item and I'll help you think it through.", "List it, sell it, get paid — that's the whole deal. Your page is free, the Community takes 6% once when the sale completes. If you're stuck on a price, tell me the item and we'll figure it out."]), emoji: taffyPickEmoji(["💰", "🍬"]), working: false };
+  if (has(/\bsell|listing|list it|list an item|how do i list|price|pricing|how much|shop|store|earn|make money|marketplace\b/))
+    return { text: taffyPick(["Selling starts at the 🏷️ Post a listing button — it's right beside Edit Profile and Sign out on your page. That puts your item in the Flea Market, where buyers shop. Your page is free, and the Community takes just 6% once — and only once — when the sale completes and you're paid. Need a price? Tell me the item and I'll help you think it through.", "Tap 🏷️ Post a listing — beside Edit Profile and Sign out — and your item goes up in the Flea Market. List it, sell it, get paid: your page is free, and the Community takes 6% once when the sale completes. Stuck on a price? Tell me the item and we'll figure it out."]), emoji: taffyPickEmoji(["💰", "🍬"]), working: false };
+  // Studio / DAW (Dec 29, 2026) — VN-Studio, the site's own DAW,
+  // linked from the Music tab's Make Music section and from Create.
+  if (has(/\b(studio|daw|beat ?maker)\b/) || has(/\bmake (a |my own )?(beat|music|song|track)\b/) || has(/\bmaking music\b/))
+    return { text: "The Studio is the site's own DAW — VN-Studio, right in your browser, no download. You'll find it in the Music tab under Make Music, and on the Create page. Make a track, save it as a .rcr project file, load it back on your PC or phone whenever you like, and export your songs as WAV.", emoji: "🎛️", working: false };
   // Music / radio / songs
+
   if (has(/\bmusic|radio|song|track|playlist|listen|play.*music|steady wave|vita nova\b/))
-    return { text: taffyPick(["Turn it up! Steady Wave is the station on the radio app — it's on a break right now, so the stream is off air. On your profile you can pick up to 5 A Steady Heart tracks to show off. More licensed songs and public-domain pieces like Canon in D are coming too.", "Steady Wave is on a break right now — the station is off air. Your profile can still show off up to 5 A Steady Heart tracks. More songs are coming, licensed and public domain."]), emoji: taffyPickEmoji(["🎵", "🎶"]), working: false };
+    return { text: taffyPick(["Turn it up! Music has one home now — the Music tab. Steady Wave radio lives there, with an ON AIR / OFF AIR sign so you can see if it's live, featured songs you can add to your profile, and Audacity tips for cleaning up your own recordings. On your profile you can pick up to 5 A Steady Heart tracks to show off.", "Head to the Music tab — Steady Wave radio is right there (the sign says ON AIR or OFF AIR), with featured songs you can add to your profile and Audacity tips. Your profile can also show off up to 5 A Steady Heart tracks."]), emoji: taffyPickEmoji(["🎵", "🎶"]), working: false };
   // Help (narrowed — specific "how to" questions hit their own intent above)
   if (has(/\bhelp|what can you do|commands|what do you do\b/))
-    return { text: taffyPick(["Here's what I'm good at: building you a whole profile from one message — try \u201cmake me a profile with rgb colors and flickering neon buttons\u201d and I'll write the HTML out for you to copy — plus helping with code, showing you how to sell and get paid, filing reports, and playing the radio.", "I can build you a whole profile, help with code, explain selling and payouts, point you to reports, or play the radio. Just ask — \u201cmake me a profile with rgb colors and flickering neon buttons\u201d works too."]), emoji: taffyPickEmoji(["💡", "✨"]), working: false };
+    return { text: taffyPick(["Here's what I'm good at: pointing you around the site — the Flea Market, Nerd Hub, your Inbox, the Music tab — explaining how selling and payouts work, handing you little bits of layout code (ask \u201chow do I make my buttons glow\u201d), and helping with reports and support. I don't write whole profiles from words, but the Layout Library and the Layout Generator in Edit Profile do the heavy lifting.", "I can explain selling and payouts, show you where things live — Flea Market, Nerd Hub, Inbox, Music — help with layout code one piece at a time, and point you to reports or a human. For a whole new look, try the Layout Library or the Layout Generator in Edit Profile."]), emoji: taffyPickEmoji(["💡", "✨"]), working: false };
   // Thanks (only when that's basically all they said)
   if (wordCount <= 4 && has(/\bthank|thanks|thx|\bty\b|appreciated\b/))
     return { text: taffyPick(["Anytime! That's what I'm here for. Go make something cool.", "You got it! Now go make your page look amazing."]), emoji: taffyPickEmoji(["😊", "💜"]), working: false };
@@ -8614,7 +8642,7 @@ async function viewStreet(el) {
     "<li><strong>One account per person</strong>, and 🚩 Report on any post sends an alert to the owner.</li></ul>" +
     '<p><button type="button" class="btn ghost small" onclick="DWC.go(\'rules\')">Read the full rules →</button></p></details>' +
     '<section class="card"><div class="taffy-row"><div>' + taffySVG("taffy-small", "street") + '</div><div><h3 style="margin:0">🍬 Meet Taffy — your little site helper</h3>' +
-    "<p style=\"margin:6px 0 0\">Hi, I'm Taffy! I build layouts, help with code, and answer questions about building your site. I can also help with support, reports, blocking, and FAQ — anything site-related.</p></div></div>" +
+    "<p style=\"margin:6px 0 0\">Hi, I'm Taffy! I help with layouts and code, and answer questions about the site — selling, messages, music, all of it. I can also help with support, reports, blocking, and FAQ — anything site-related.</p></div></div>" +
     taffyHelpHTML() + "</section>";
   renderComposer("street");
   loadStorageMeter();

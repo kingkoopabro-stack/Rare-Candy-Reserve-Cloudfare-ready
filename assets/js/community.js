@@ -12341,12 +12341,12 @@ function renderMemberPage(el, m, opts) {
   var isWebsite = !!m.website_mode || fmt === "website";
   var picOnTop = mth.pic_position === "top";
   var hidden = function (key) { return (mth.hide_sections || []).indexOf(key) >= 0; };
-  // v3.20 — MySpace three columns: LEFT = info (website sections,
-  // About, What I sell, Steady Wave), MIDDLE = goods (video + buttons,
-  // or Message + video in website mode) on top with the post feed
-  // scrolling endlessly below, RIGHT = Top Friends on top, divider,
-  // then Page comments. The right column sits on the right by default
-  // and stays put unless the member picks Left in settings.
+  // v3.20 — the page was three columns (info / goods+feed / Top
+  // Friends+comments). Dec 30, 2026 — the sections below are now
+  // assembled as three layer strings (info layer, actions+feed,
+  // friends+comments) and stacked social-first in ONE column by
+  // the assembly further down: posts, Top Friends, comments, then
+  // the info/shop layer, then Connect. See "Social-first stack".
   var tfCount = mth.topfriends_count || 8;
   var tfSideLeft = mth.topfriends_side === "left";
   var topFriends = (m.top_friends || []).slice(0, tfCount);
@@ -12416,7 +12416,7 @@ function renderMemberPage(el, m, opts) {
   var gifBelowTop = gpos === "below-topfriends" ? gifBlock : "";
   var gifAboveComments = gpos === "above-comments" ? gifBlock : "";
   var gifBelowComments = gpos === "below-comments" ? gifBlock : "";
-  var infoCol =
+  var infoParts =
     (function () {
       // Section order (Build 5) — the info-column blocks in the member's
       // chosen order (theme.section_order; default About / What I sell /
@@ -12429,8 +12429,9 @@ function renderMemberPage(el, m, opts) {
       // the default, still wins.
       var fmtOrder = FORMAT_INFO_ORDER[fmt] || ["about", "seller", "radio"];
       var order = (mth.section_order && mth.section_order.length === 3 && mth.section_order.join(",") !== "about,seller,radio") ? mth.section_order : fmtOrder;
-      return order.map(function (k) { return blocks[k] || ""; }).join("") + '<div id="dwc-profile-menu"></div>';
+      return { order: order, blocks: blocks };
     })();
+  var infoCol = infoParts.order.map(function (k) { return infoParts.blocks[k] || ""; }).join("") + '<div id="dwc-profile-menu"></div>';
   // MIDDLE — goods on top, then the post feed scrolling endlessly below.
   // The feed section is its own variable so the blocks path below can
   // drop exactly this markup from mainCol (string-identical) when a
@@ -12445,7 +12446,9 @@ function renderMemberPage(el, m, opts) {
   // pattern as postlist/chat). profileActionsHTML is pure for the same
   // args, so the string matches the social block's copy exactly.
   var actionsHTML = profileActionsHTML(m, isWebsite, mth, true);
-  var mainCol = gifAboveVideo + actionsHTML + gifBelowVideo + feedSection;
+  var actionsPart = gifAboveVideo + actionsHTML + gifBelowVideo;
+  var feedPart = feedSection;
+  var mainCol = actionsPart + feedPart;
   // RIGHT — Top Friends (compact, bordered) + divider + Page comments.
   // The divider only renders between Top Friends and comments — if
   // either side is hidden, there's no line to draw.
@@ -12524,8 +12527,10 @@ function renderMemberPage(el, m, opts) {
       }).join("") + "</div>";
     }
   }
-  if (mth.links_side === "left" && dockedLinksHTML) infoCol = dockedLinksHTML + infoCol;
-  if (mth.links_side === "right" && dockedLinksHTML) sideCol = dockedLinksHTML + sideCol;
+  // Social-first stack (Dec 30, 2026): docked links used to ride the
+  // top of the info / side column; in the stacked layout below they
+  // belong to the Connect/links layer at the bottom of the stack.
+  var dockedLinksStack = dockedLinksHTML || "";
   var previewBanner = (opts.operator && !opts.draft)
     ? '<div class="card" style="border:2px solid var(--amber,#ffb020);margin-bottom:12px"><p style="margin:0"><strong>👁️ Operator preview</strong> — you are seeing @' + esc(m.username) + '’s page exactly as a visitor sees it. Read-only: nothing here changes their page. To change anything, use “Edit this member’s page” in the Admin panel. <a href="#/member/' + m.id + '">View normally →</a></p></div>'
     : "";
@@ -12555,17 +12560,33 @@ function renderMemberPage(el, m, opts) {
   var blocksHasPostlist = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "postlist"; });
   var blocksHasChat = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "chat"; });
   var blocksHasSocial = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "social"; });
-  var mainColBlocks = (blocksHasPostlist && feedSection) ? mainCol.replace(feedSection, "") : mainCol;
-  // (2026-12-01, opt) a social block on the canvas already renders
-  // Connect — drop the legacy copy from the stack below so the
-  // dwc-connect-card exists exactly once on the page.
-  if (blocksHasSocial && actionsHTML) mainColBlocks = mainColBlocks.replace(actionsHTML, "");
-  var sideColBlocks = (blocksHasChat && commentsSection) ? sideCol.replace(commentsSection, "") : sideCol;
-  // Blocks pages still need the info column (About / What I sell / GIF
-  // anchors / radio) — it was omitted, so those sections vanished for
-  // visitors. Drop its catalogue mount if a catalogue block carries one.
+  // Social-first stack pieces (Dec 30, 2026) — the same dedup rules
+  // the three-column layout applied to mainCol / sideCol / infoCol,
+  // now applied to the individual stack layers: a feed or comments
+  // section the canvas already carries (postlist / chat block) is
+  // dropped from the stack, so the dwc-member-feed-list /
+  // dwc-page-comments-list ids exist exactly once and loadMemberFeed /
+  // loadPageComments fill the canvas copy; a social block drops the
+  // legacy Connect copy so dwc-connect-card exists exactly once; a
+  // catalogue block drops the profile-menu mount it carries itself.
+  var feedStack = (blocksHasPostlist && feedSection) ? "" : feedPart;
+  var actionsStack = actionsPart;
+  if (blocksHasSocial && actionsHTML) actionsStack = gifAboveVideo + gifBelowVideo;
+  var sideStack = (blocksHasChat && commentsSection) ? sideCol.replace(commentsSection, "") : sideCol;
   var blocksHasCatalogue = hasBlocksCanvas && (mth.page_blocks || []).some(function (bb) { return bb && bb.type === "catalogue"; });
-  var infoColBlocks = blocksHasCatalogue ? infoCol.replace('<div id="dwc-profile-menu"></div>', "") : infoCol;
+  var infoMenuMount = blocksHasCatalogue ? "" : '<div id="dwc-profile-menu"></div>';
+  // The info/shop layer: the member's own section order (About / What
+  // I sell / Steady Wave), with the listings catalogue + seller
+  // rating/reviews riding right after the What-I-sell block, and the
+  // profile-menu mount last as before.
+  var sellerMounts = '<div id="dwc-seller-rating" data-seller="' + m.id + '"></div>' + '<div id="dwc-seller-reviews"></div>';
+  var infoStack = "";
+  infoParts.order.forEach(function (k) {
+    infoStack += infoParts.blocks[k] || "";
+    if (k === "seller") infoStack += listingsSection + sellerMounts;
+  });
+  if (infoParts.order.indexOf("seller") === -1) infoStack += listingsSection + sellerMounts;
+  infoStack += infoMenuMount;
   // Dec 5 (spec §2.1) — honest empty state: a member with nothing set
   // up yet (no blocks, no Top Friends, no bio, no links, nothing to
   // sell) used to render as bare white space under the header and read
@@ -12577,6 +12598,22 @@ function renderMemberPage(el, m, opts) {
         ? 'Your page is empty so far — add a bio, links, or blocks in <strong>Edit profile</strong> or <strong>Design my page</strong> and they’ll show up here.'
         : '👋 @' + esc(m.username) + ' hasn’t set up their page yet — say hi!') + '</p></section>'
     : "";
+  // Social-first stack (Dec 30, 2026 — Chris): the sections below
+  // the head now stack in ONE column in the order a social page
+  // reads — the member's posts, Top Friends, page comments, then
+  // the info/shop layer (About / What I sell / listings / seller
+  // reviews / Steady Wave in the member's section order), then
+  // Connect/links. The old three-column grid led with the info rail
+  // on desktop, so a profile read as a storefront with the social
+  // layer buried in side columns; mobile already reordered this
+  // way via flex order. Every section that rendered before still
+  // renders — only the order changed. The wrapper keeps
+  // id="dwc-member-cols" so DWC.showReveal / DWC.hideReveal still
+  // find (and hide) the section stack, on blocks pages too. The
+  // old column picks (Top Friends side, blog column swap) are moot
+  // in one column: the stack leads with the posts either way.
+  var stackHTML = '<div class="dwc-member-stack" id="dwc-member-cols" style="margin-top:16px">' +
+    feedStack + sideStack + infoStack + dockedLinksStack + actionsStack + "</div>";
   var colsHTML = emptyState + (hasBlocksCanvas
     ? '<div class="dwc-blocks-wrap">' + blocksCanvas +
       // (2026-11-30, editor fixes #8) the Puck blocks used to blend
@@ -12584,20 +12621,8 @@ function renderMemberPage(el, m, opts) {
       // Top Friends) with no visual break — a labelled divider marks
       // where the blocks end and the rest of the page begins.
       '<div class="dwc-blocks-sep" role="separator"><span>More on this page</span></div>' +
-      '<div class="dwc-blocks-below">' +
-      '<div class="dwc-member-col dwc-member-col-info">' + infoColBlocks + "</div>" +
-      '<div class="dwc-member-col dwc-member-col-main">' + mainColBlocks + "</div>" +
-      '<div class="dwc-member-col dwc-member-col-side">' + sideColBlocks + "</div>" +
-      "</div></div>"
-    : '<div class="dwc-member-cols' + (tfSideLeft ? " dwc-member-cols-flip" : "") + '">' +
-      // Blog format — the posts come first, then the info column.
-      (fmt === "blog"
-        ? '<div class="dwc-member-col dwc-member-col-main">' + mainCol + "</div>" +
-          '<div class="dwc-member-col dwc-member-col-info">' + infoCol + "</div>"
-        : '<div class="dwc-member-col dwc-member-col-info">' + infoCol + "</div>" +
-          '<div class="dwc-member-col dwc-member-col-main">' + mainCol + "</div>") +
-      '<div class="dwc-member-col dwc-member-col-side">' + sideCol + "</div>" +
-      "</div>");
+      stackHTML + "</div>"
+    : stackHTML);
   el.innerHTML =
     '<div class="dwc-myprofile dwc-onebox dwc-format-' + fmt + (isWebsite ? " dwc-website" : "") + btnSizeCls + '">' +
     previewBanner +
@@ -12608,11 +12633,9 @@ function renderMemberPage(el, m, opts) {
           : (picOnTop ? headTop + topBanner + gifTop : topBanner + gifTop + headCard)) +
         (headerLinks && mth.header_links_pos !== "bottom" ? headerLinks : "") + revealBtns + ownerBar +
         '<div id="dwc-photo-upload-host"></div>' +
-        '<div id="dwc-seller-rating" data-seller="' + m.id + '"></div>' +
-        '<div id="dwc-seller-reviews"></div>' +
         colsHTML +
         revealHost +
-        listingsSection + websiteBack) +
+        websiteBack) +
     "</div>";
   // Rain drops on the live page too (the CSS rain alone reads as
   // streaks — see rainLayerHTML).

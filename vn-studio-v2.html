@@ -98,6 +98,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px 10px 30p
 .arr-cell.on{background:linear-gradient(135deg,var(--cyan),var(--purple));box-shadow:0 0 6px var(--cyan);color:#0a0714;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:9px;}
 .arr-cell.onb{background:linear-gradient(135deg,var(--pink),#ff9d2f);box-shadow:0 0 6px var(--pink);color:#0a0714;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:9px;}
 #samplerOverlay{position:fixed;inset:0;background:rgba(5,3,12,.95);z-index:100;display:none;overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+#shareOverlay{position:fixed;inset:0;background:rgba(5,3,12,.95);z-index:100;display:none;overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+#shareOverlay.open{display:block;}
+.share-body{max-width:640px;margin:0 auto;padding:16px;}
+#shareText{width:100%;min-height:110px;background:var(--panel2);color:var(--text);border:1px solid var(--cyan);border-radius:10px;padding:10px;font-size:13px;resize:vertical;}
+#songTitle{width:130px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:13px;}
 #samplerOverlay.open{display:block;}
 .pad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px;max-width:640px;margin:0 auto;}
 .pad{aspect-ratio:1;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -136,12 +141,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px 10px 30p
   </div>
   <button class="primary" id="playBtn">▶ Play</button>
   <button id="stopBtn">■ Stop</button>
+  <label>Title <input type="text" id="songTitle" value="Untitled Beat" maxlength="60" aria-label="Song title"></label>
   <label>BPM <input type="number" id="bpm" value="100" min="40" max="240"></label>
   <label>Bars <input type="number" id="loops" value="8" min="1" max="32" onchange="resizeArrangements()"></label>
   <label>Master <input type="range" id="master" min="0" max="1" step="0.01" value="0.9"></label>
   <button class="cyan" id="arrBtn">🧩 Arrangement</button>
   <button class="cyan" id="samplerBtn">🎛 Sampler (Live)</button>
   <button class="cyan" id="exportBtn">⬇ Export WAV</button>
+  <button class="cyan" id="shareBtn">📣 Share</button>
   <button class="primary" id="saveProjBtn">💾 Save Project</button>
   <a href="vn-studio-v2.html" download="VN-StudioV2.html" style="text-decoration:none;display:inline-block;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700;background:linear-gradient(90deg,var(--cyan),var(--purple));color:#0a0714;box-shadow:0 0 10px rgba(47,249,255,.5);">⬇ Download App</a>
   <label class="small" style="cursor:pointer;border:1px solid var(--line);padding:8px 12px;border-radius:8px;background:var(--panel2);">📂 Load Project<input type="file" id="loadProjInput" accept=".rcr,application/json,.json" style="display:none;"></label>
@@ -162,7 +169,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px 10px 30p
       <option value="dance">Dance Track (Silver Saw)</option>
     </select>
   </div>
-  <p class="small">Beat tracks: Kick/Snare/HiHat/Clap 16-step grid. Melodic tracks: open the Piano Roll to draw a melody — try SilverSaw, Ballerina, Piano, Harpsichord, Electric Piano, Strings Pad, Bass Synth, Sytrus FM, 3x Osc, Sub Bass or fully-Custom VST. Voice tracks: record, upload an MP3, apply Auto-Tune with Retune Speed, Key/Scale, LFO, Humanize, Flex-Tune and Mix knobs, load VST-style effects from the VST Rack, slice your vocal into a rhythm, and chop it into a melody that plays in key with your beat. Export any single take as its own WAV, or the whole mix. Every channel has a filter, a 16-step filter-automation lane, and an A/B pattern you assign per bar in 🧩 Arrangement. Save your whole song as a project file and reload it later in this same DAW.</p>
+  <p class="small">Beat tracks: Kick/Snare/HiHat/Clap 16-step grid. Melodic tracks: open the Piano Roll to draw a melody — try SilverSaw, Ballerina, Piano, Harpsichord, Electric Piano, Strings Pad, Bass Synth, Sytrus FM, 3x Osc, Sub Bass or fully-Custom VST. Voice tracks: record, upload an MP3, apply Auto-Tune with Retune Speed, Key/Scale, LFO, Humanize, Flex-Tune and Mix knobs, load VST-style effects from the VST Rack, slice your vocal into a rhythm, and chop it into a melody that plays in key with your beat. Export any single take as its own WAV, or the whole mix. Every channel has a filter, a 16-step filter-automation lane, and an A/B pattern you assign per bar in 🧩 Arrangement. Save your whole song as a project file and reload it later in this same DAW. Give your song a Title up top — 📣 Share builds a ready-to-paste post for the feed, and Export WAV / Save Project use your title as the filename.</p>
 </main>
 <footer>Vita Nova Studios V2 — self‑contained, works offline once loaded. 新星</footer>
 
@@ -193,6 +200,19 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px 10px 30p
   </div>
   <div id="padEditPanel" class="pad-edit"></div>
   <div class="pad-grid" id="padGrid"></div>
+</div>
+
+<div id="shareOverlay">
+  <div class="proll-head">
+    <span class="proll-title">📣 Share your track</span>
+    <button class="primary" id="shareClose">Close</button>
+  </div>
+  <div class="share-body">
+    <p class="small">Export your WAV first, then copy this text, paste it into a post on the feed, and attach the WAV file. Your title is used as the WAV and project filename too.</p>
+    <textarea id="shareText" readonly aria-label="Share text for your track"></textarea>
+    <div class="addbar"><button class="primary" id="shareCopyBtn">📋 Copy share text</button><button id="shareExportBtn">⬇ Export WAV</button></div>
+    <span id="shareStatus" class="small"></span>
+  </div>
 </div>
 
 <script>
@@ -1388,6 +1408,24 @@ function stopPlayback(){
 document.getElementById('playBtn').onclick = ()=> playing?stopPlayback():startPlayback();
 document.getElementById('stopBtn').onclick = stopPlayback;
 
+// ---- Share (weekly improvement, Dec 30, 2026) ----
+function songTitle(){ const v=(document.getElementById('songTitle').value||'').trim(); return v||'Untitled Beat'; }
+function songSlug(){ return songTitle().replace(/[^\w\-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'untitled-beat'; }
+function buildShareText(){
+  const bpm=document.getElementById('bpm').value||'100'; const bars=document.getElementById('loops').value||'8';
+  const names=tracks.map(function(t){return t.name;}).join(', ');
+  return '🎵 '+songTitle()+' — made in VN-StudioV2 on Rare Candy Reserve\n'+bpm+' BPM · '+bars+' bars · '+tracks.length+' track'+(tracks.length===1?'':'s')+(names?': '+names:'')+'\nExport the WAV from the Studio and attach it to this post so everyone can hear it.';
+}
+function openShare(){ document.getElementById('shareText').value=buildShareText(); document.getElementById('shareStatus').textContent=''; document.getElementById('shareOverlay').classList.add('open'); }
+document.getElementById('shareBtn').onclick=openShare;
+document.getElementById('shareClose').onclick=()=>{ document.getElementById('shareOverlay').classList.remove('open'); };
+document.getElementById('shareExportBtn').onclick=()=>{ exportMix(); };
+document.getElementById('shareCopyBtn').onclick=async()=>{
+  const ta=document.getElementById('shareText'); ta.value=buildShareText(); const st=document.getElementById('shareStatus');
+  try{ await navigator.clipboard.writeText(ta.value); st.textContent='Copied — paste it into a feed post and attach your WAV.'; status('Share text copied'); }
+  catch(e){ ta.focus(); ta.select(); st.textContent='Copy blocked by the browser — the text is selected, copy it manually.'; }
+};
+
 // ---- Export ----
 async function exportMix(){
   status('Rendering...');
@@ -1445,7 +1483,7 @@ async function exportMix(){
   const wav=bufferToWav(rendered);
   const blob=new Blob([wav],{type:'audio/wav'});
   const url=URL.createObjectURL(blob);
-  const a=document.createElement('a'); a.href=url; a.download='vita-nova-mix.wav'; a.click();
+  const a=document.createElement('a'); a.href=url; a.download=songSlug()+'-vn-studio.wav'; a.click();
   status('Exported!');
 }
 function bufferToWav(buf){
@@ -1480,6 +1518,7 @@ async function b64WavToBuffer(b64){
 function serializeProject(){
   return {
     version:'vita-nova-studios-v2',
+    title:songTitle(),
     bpm:document.getElementById('bpm').value, bars:document.getElementById('loops').value, master:document.getElementById('master').value,
     tracks: tracks.map(t=>({
       type:t.type, name:t.name, inst:t.inst||null,
@@ -1495,6 +1534,7 @@ function serializeProject(){
   };
 }
 async function loadProjectData(data){
+  if(data.title) document.getElementById('songTitle').value=data.title;
   document.getElementById('bpm').value=data.bpm||100;
   document.getElementById('loops').value=data.bars||8;
   document.getElementById('master').value=data.master||0.9; master.gain.value=parseFloat(data.master||0.9);
@@ -1531,7 +1571,7 @@ document.getElementById('saveProjBtn').onclick=()=>{
   status('Saving...');
   const data=serializeProject();
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
-  const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='vita-nova-project.rcr'; a.click();
+  const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=songSlug()+'.rcr'; a.click();
   status('Project saved');
 };
 document.getElementById('loadProjInput').onchange=async(e)=>{

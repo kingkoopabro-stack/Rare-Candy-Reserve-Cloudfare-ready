@@ -3095,3 +3095,45 @@ linear-gradient(150deg,#3b1170,#1d0b3d 60%,#0d2b4d)}
 #dwc-storage .dwc-storage-bar{margin:6px 0 4px}
 #dwc-storage .dwc-storage-note{font-size:12px}
 #dwc-storage .dwc-storage-card p:last-child{text-align:center;margin-top:8px}
+
+/* ---------- Dec 29, 2026 (late) — Headlines compaction + More-row
+   reorganization (Chris): the Headlines strip carried the global
+   section-h2 treatment (24–30px gradient head + gradient rule) over
+   loose lines — 224px tall on desktop, 313px on a phone. It is now
+   one slim bar (label + "See all" on one row) over tight one-line
+   headlines (long titles ellipsize; the full cards live at
+   #/headlines). The More sections row gets one uniform, sleeker pill
+   geometry — same min-height, padding, border weight and type size
+   for every pill — with a rotating brand-colour accent border per
+   pill. Find keeps its gradient border, Inbox keeps its cyan
+   identity, the active pill keeps the gradient fill. Same
+   destinations, same order — presentation only. ---------- */
+.dwc-headlines-strip{margin:10px 0;padding:8px 12px 7px;border-width:1.5px;border-radius:12px;box-shadow:0 0 16px rgba(124,77,255,.28)}
+.dwc-headlines-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 3px}
+.dwc-headlines-label{background:linear-gradient(90deg,#ff2d95,#ff9a00,#ffe600,#00e5ff,#7c4dff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.dwc-headlines-all{background:none;border:0;padding:2px 0;color:var(--cyan);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.dwc-headlines-all:hover{color:#fff;text-decoration:underline}
+.dwc-headline-line{margin:3px 0;font-size:13.5px;line-height:1.35;display:flex;align-items:baseline;gap:7px}
+.dwc-headline-line a{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwc-headline-line span{flex:0 0 auto;font-size:12px}
+.dwc-pills-more{gap:8px}
+.dwc-pills-more .dwc-pill{min-height:40px;padding:7px 13px;font-size:13px;border-width:1.5px;line-height:1.15}
+.dwc-pills-more .dwc-more-label{font-size:12px}
+.dwc-pills-more .dwc-pill-nerd{text-decoration:none}
+.dwc-pills-more .dwc-pill-inbox{flex-direction:column;gap:0;line-height:1.05;padding:4px 13px 5px}
+.dwc-inbox-label{font-size:9.5px;font-weight:800;letter-spacing:.14em;line-height:1.05}
+.dwc-inbox-icon{font-size:16px;line-height:1.15}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+2){border-color:rgba(255,45,149,.8)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+2):hover{box-shadow:0 0 14px rgba(255,45,149,.45)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+3){border-color:rgba(255,154,0,.8)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+3):hover{box-shadow:0 0 14px rgba(255,154,0,.45)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+4){border-color:rgba(255,230,0,.75)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+4):hover{box-shadow:0 0 14px rgba(255,230,0,.4)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n){border-color:rgba(0,229,255,.8)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n):hover{box-shadow:0 0 14px rgba(0,229,255,.45)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+1){border-color:rgba(124,77,255,.85)}
+.dwc-pills-more .dwc-pill:not(.active):not(.dwc-pill-find):not(.dwc-pill-inbox):nth-child(5n+1):hover{box-shadow:0 0 14px rgba(124,77,255,.5)}
+@media (max-width:640px){
+  .dwc-pills-more .dwc-pill{min-height:44px}
+  .dwc-headline-line{font-size:13px}
+}

@@ -1323,9 +1323,9 @@ function render() {
     // blending into the pill row. Same inbox route as every other pill.
     if (item[0] === "inbox") {
       var un = (state.inbox || []).reduce(function (a, c) { return a + (c.unread || 0); }, 0);
-      return '<button type="button" class="dwc-pill dwc-pill-inbox' + (active === "inbox" ? " active" : "") + '" onclick="DWC.go(\'inbox\')" aria-label="Inbox" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.05;padding:4px 14px 5px">' +
-        '<span style="font-size:10px;font-weight:800;letter-spacing:.14em">INBOX' + (un ? " (" + un + ")" : "") + "</span>" +
-        '<span aria-hidden="true" style="font-size:19px;line-height:1.15">✉️</span></button>';
+      return '<button type="button" class="dwc-pill dwc-pill-inbox' + (active === "inbox" ? " active" : "") + '" onclick="DWC.go(\'inbox\')" aria-label="Inbox">' +
+        '<span class="dwc-inbox-label">INBOX' + (un ? " (" + un + ")" : "") + "</span>" +
+        '<span class="dwc-inbox-icon" aria-hidden="true">✉️</span></button>';
     }
     return '<button type="button" class="dwc-pill' + (active === item[0] ? " active" : "") + (item[0] === "find" ? " dwc-pill-find" : "") + '" onclick="DWC.go(\'' + item[0] + '\')">' + esc(label) + "</button>";
   };
@@ -1341,8 +1341,8 @@ function render() {
   // projects) gets a real nav spot immediately BEFORE Inbox. It is a
   // standalone page, so this is a plain link wearing the pill style,
   // not a DWC route.
-  var nerdPill = '<a class="dwc-pill dwc-pill-nerd" href="nerd.html" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">🎮 Nerd Hub</a>';
-  html += '<nav class="dwc-pills" aria-label="More sections"><span class="dwc-more-label">More:</span>' + nerdPill + moreItems.map(pillFor).join("") + "</nav>";
+  var nerdPill = '<a class="dwc-pill dwc-pill-nerd" href="nerd.html">🎮 Nerd Hub</a>';
+  html += '<nav class="dwc-pills dwc-pills-more" aria-label="More sections"><span class="dwc-more-label">More:</span>' + nerdPill + moreItems.map(pillFor).join("") + "</nav>";
   var adultItem = gatedNav.filter(function (item) { return item[0] === "adult"; })[0];
   if (adultItem) html += '<nav class="dwc-pills dwc-pills-adult" aria-label="18+ sections">' + pillFor(adultItem) + "</nav>";
   html += '<div id="dwc-view"></div>';
@@ -8723,11 +8723,16 @@ async function loadHeadlinesStrip() {
   var list = (data && data.headlines) || [];
   if (!list.length) { host.innerHTML = ""; return; }
   host.innerHTML =
-    '<section class="dwc-headlines-strip"><h2 class="dwc-neon-head" style="margin-top:0">🔥 Headlines</h2>' +
+    // Dec 29, 2026 (late, Chris) — compact strip: one slim bar (label +
+    // "See all" on the same row) over tight one-line headlines, so the
+    // feed starts sooner. The full headline cards still live at
+    // #/headlines. Styling: .dwc-headlines-bar block in style.css.
+    '<section class="dwc-headlines-strip"><div class="dwc-headlines-bar"><span class="dwc-headlines-label">🔥 Headlines</span>' +
+    '<button type="button" class="dwc-headlines-all" onclick="DWC.go(\'headlines\')">See all headlines →</button></div>' +
     list.map(function (h) {
       return '<p class="dwc-headline-line"><a href="#/post/' + h.id + '">' + esc(h.title) + "</a> <span>🔥 " + (h.engagement || 0) + " · @" + esc(h.author_username) + "</span></p>";
     }).join("") +
-    '<p style="margin:8px 0 0"><button type="button" class="btn ghost small" onclick="DWC.go(\'headlines\')">See all headlines →</button></p></section>';
+    "</section>";
 }
 async function viewHeadlines(el) {
   el.innerHTML = '<section class="card"><h2 class="dwc-neon-head" style="margin-top:0">🔥 Headlines</h2><p style="color:var(--muted)">Vicinova’s own most eye-catching posts — ranked by hearts and comments. No outside news, just what the street is shouting about.</p></section><div id="dwc-headlines-list"><p style="color:var(--muted)">Loading headlines…</p></div>';

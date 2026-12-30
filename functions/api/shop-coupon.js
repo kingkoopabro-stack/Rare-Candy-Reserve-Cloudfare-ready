@@ -6,7 +6,7 @@
 // Guests (no profile) get ok:true, guest:true — client device flag applies.
 import { json, noDb, getDb, readJson, profileByDevice, nowMs } from "./_lib.js";
 
-const CODES = { MERRYCHRISTMAS67: { pct: 8, cap_cents: 20000 } };
+const CODES = { MERRYCHRISTMAS67: { pct: 8, cap_cents: 20000, expires_at_ms: 1799211600000 } }; // expires end of Jan 5, 2027 America/New_York (Chris, Dec 29)
 
 async function ensure(db) {
   await db.prepare(
@@ -20,6 +20,7 @@ export async function onRequestPost({ env, request }) {
   const a = await readJson(request);
   const code = String(a.code || "").trim().toUpperCase();
   if (!CODES[code]) return json({ ok: false, error: "Unknown coupon." });
+  if (CODES[code].expires_at_ms && Date.now() >= CODES[code].expires_at_ms) return json({ ok: false, expired: true, error: "That coupon code ended Jan 5." });
   const me = a.device_id ? await profileByDevice(db, String(a.device_id)) : null;
   if (!me) return json({ ok: true, guest: true, used: false, ...CODES[code] });
   await ensure(db);

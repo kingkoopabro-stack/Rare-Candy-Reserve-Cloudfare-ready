@@ -180,7 +180,12 @@ var REPO_DISK_CATS = [
   { id: "html", label: "HTML", color: "#ff9f1c" },
   { id: "docs", label: "Documents", color: "#3dffb0" },
   { id: "archives", label: "Archives", color: "#ffd166" },
-  { id: "other", label: "Other", color: "#9aa7bd" }
+  { id: "other", label: "Other", color: "#9aa7bd" },
+  // Not a file type: the counted-but-unitemised remainder (seller
+  // packages + kept copies the manifest never lists file by file).
+  // repoDiskCatOf never returns it; repoDiskBreakdown fills it from
+  // usage minus itemised bytes. Same row in community.js — keep in sync.
+  { id: "packages", label: "Packages", color: "#e0aaff" }
 ];
 function repoDiskCatOf(f) {
   var mime = String((f && f.mime_type) || "").toLowerCase();
@@ -195,7 +200,7 @@ function repoDiskCatOf(f) {
   if (mime.indexOf("text/") === 0 || /^(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|md|txt|json|xml|rtf|odt|ods|odp)$/.test(ext) || /(pdf|msword|officedocument|xml|json|csv)/.test(mime)) return "docs";
   return "other";
 }
-function repoDiskBreakdown(entries) {
+function repoDiskBreakdown(entries, usedBytes) {
   var byId = {};
   REPO_DISK_CATS.forEach(function (c) { byId[c.id] = { id: c.id, label: c.label, color: c.color, bytes: 0 }; });
   var total = 0;
@@ -205,6 +210,16 @@ function repoDiskBreakdown(entries) {
     byId[repoDiskCatOf(f)].bytes += b;
     total += b;
   });
+  // Counted-but-unitemised bytes (Dec 30, 2026): usage — the
+  // accounting of record — also counts seller packages (staged and
+  // listed creator_packages) and kept copies that the manifest never
+  // lists file by file. When usage exceeds the itemised total, the
+  // exact difference rides as its own segment, labelled Packages, so
+  // the disk renders for package sellers too and every segment still
+  // sums to the real used total. Nothing is invented: the remainder
+  // is one server number minus the other.
+  var remainder = Math.max(0, Math.floor(Number(usedBytes) || 0) - total);
+  if (remainder > 0 && byId.packages) { byId.packages.bytes = remainder; total += remainder; }
   var cats = REPO_DISK_CATS.map(function (c) { return byId[c.id]; }).filter(function (c) { return c.bytes > 0; });
   cats.sort(function (a, b) { return b.bytes - a.bytes; });
   if (total > 0 && cats.length) {
@@ -215,7 +230,7 @@ function repoDiskBreakdown(entries) {
       .forEach(function (r) { if (left > 0) { floors[r.i] += 1; left -= 1; } });
     cats.forEach(function (c, i) { c.pct = floors[i]; });
   }
-  return { cats: cats, total: total };
+  return { cats: cats, total: total, remainder: remainder };
 }
 // The disk row: spinning platter (the chart itself) + legend with the
 // numbers. Platter segments rotate with the platter; the hubcap and
@@ -249,15 +264,17 @@ function repoDiskHTML(bd, usedBytes, quotaBytes, fmtFn) {
       '<p class="dwc-disk-usedline">' + fmtFn(usedBytes) + " of " + fmtFn(quotaBytes) + " used</p>" +
     "</div>" +
     (legend ? '<ul class="dwc-disk-legend">' + legend + "</ul>" : "") +
-  "</div>";
+  "</div>" +
+  (bd.remainder ? '<p class="dwc-disk-note">Packages are counted in your total, but not broken down file by file.</p>' : "");
 }
 
   // Disk row for the Repo meter: built from state.files — the same
   // manifest entries listed below — so the chart and the file list
-  // can never disagree. Skipped when usage counts bytes the manifest
-  // doesn't itemise (e.g. seller packages) instead of faking a split.
+  // can never disagree. Counted-but-unitemised bytes (seller
+  // packages, kept copies) ride as the honest Packages remainder
+  // segment instead of hiding the disk.
   function repoDiskRowHTML(used, quota) {
-    var bd = repoDiskBreakdown(state.files);
+    var bd = repoDiskBreakdown(state.files, used);
     if (!bd.cats.length && used > 0) return "";
     return repoDiskHTML(bd, used, quota, fmtBytes);
   }

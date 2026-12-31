@@ -16213,7 +16213,12 @@ window.DWC = {
       if (video && video.error) return formErr(form, video.error);
     }
     var gif = gifPick[gk];
-    var check = context === "cardcheck" ? state.checkResult : null;
+    // Attach the AI card-check verdict to card posts from ANY composer
+    // that ran the check (fix, Dec 30, 2026): the Street composer can
+    // run the check and shows the verdict, but submitPost used to read
+    // it only in the dedicated "cardcheck" context, so the post went
+    // out as "not_checked" and the verdict was silently lost.
+    var check = (context === "cardcheck" || kind === "card_auth") ? state.checkResult : null;
     var body = {
       device_id: deviceId(), kind: kind,
       category: String(fd.get("category") || ""),

@@ -1359,7 +1359,20 @@ function playMelodic(c, inst, freq, time, dest, custom){
 function stepDuration(){ return 60/parseFloat(document.getElementById('bpm').value)/4; }
 let currentBar=0;
 function scheduleStep(step, bar, time){
-  document.querySelectorAll('.step.playing').forEach(e=>e.classList.remove('playing'));
+  // Visual playhead (fix, Dec 30, 2026): the scheduler used to CLEAR
+  // .step.playing here but nothing ever ADDED it, so the playhead
+  // never lit during playback. Paint the current step when its
+  // audio time arrives instead.
+  const paintDelay = Math.max(0, (time - ctx.currentTime) * 1000);
+  setTimeout(() => {
+    if (!playing) return;
+    document.querySelectorAll('.step.playing').forEach(e=>e.classList.remove('playing'));
+    document.querySelectorAll('.track .steps').forEach(grid => {
+      if (grid.style.display === 'none') return;
+      const cell = grid.querySelectorAll('.step')[step];
+      if (cell) cell.classList.add('playing');
+    });
+  }, paintDelay);
   tracks.forEach(t=>{
     if(t.muted) return;
     if(t.autoEnabled){ const freq=100+((t.autoCutoff&&t.autoCutoff[step]!=null)?t.autoCutoff[step]:1)*7900; t.filter.frequency.setValueAtTime(freq,time); }

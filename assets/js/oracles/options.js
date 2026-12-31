@@ -14,10 +14,19 @@ export const DEFAULT_OPTIONS = {
   showCompanion: true, // Show companion sprite: ON
   reduceFlashing: false, // Reduce flashing: OFF
   gbOpacity: 0.55, // Explore Game Boy overlay opacity (Dec 7, 2026)
+  musicVolume: 0.8, // Music volume 0..1 (Dec 30, 2026 — ui.js imports this)
 };
 
 export function isReducedAnimations(options) {
   return (options || DEFAULT_OPTIONS).animations === 'REDUCED';
+}
+
+// Music volume as a 0..1 fraction. ui.js imports this by name; the
+// export was missing, which killed the whole Oracle module graph
+// (fix, Dec 30, 2026).
+export function musicVolume(options) {
+  const v = options && typeof options.musicVolume === 'number' ? options.musicVolume : DEFAULT_OPTIONS.musicVolume;
+  return Math.min(1, Math.max(0, v));
 }
 
 export function shouldPlayMusic(options) {

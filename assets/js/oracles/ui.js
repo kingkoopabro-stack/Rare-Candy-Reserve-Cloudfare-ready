@@ -15,7 +15,7 @@ import {
   applyInfatuation,
 applyConsumableEffect } from './engine.js';
 import { BAG_MAX_SLOTS, ITEM_DEFS, CONSUMABLES, consumableEffect, slotsUsed, useItem, removeItem, addItem } from './bag.js';
-import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, musicVolume, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js';
+import { DEFAULT_OPTIONS, isReducedAnimations, shouldPlayMusic, musicVolume, shouldShowCompanion, reduceFlashing, describeAnimationMode, shinyPresentation } from './options.js?v=dec30sweep1';
 import { WREN_LINES, wrenLine } from './data/wren.js';
 import { SPECIES, SKILL_STAT, getSpecies } from './data/species.js';
 import { getAttitude } from './data/attitudes.js';

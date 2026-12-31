@@ -1224,3 +1224,27 @@ These three entries lived only in main's root HANDOFF.md (the merge-log entries 
 - **Bot Test Results:** the sweep's DEFECT-CHECK (`tests/full-sweep.spec.mjs`, fixture world with /api/paypal-config stubbed to a test ID and the PayPal SDK stubbed) — see the sweep RESULTS.md for the run line. Pinned as a regression test in the suite.
 - **Open Bugs:** none in this batch. The live-production pin for this defect stays as an expected-failure in the sweep until this merges to main (the endpoint doesn't exist on production yet).
 - **Next Action:** Chris: merge staging → main on your tap and the Smart Buttons light up on the live shop (the env already holds the ID for Production). Nothing is live until then. Work dir: `hidden_files/dec30-full-sweep/`.
+
+---
+
+## Full-Coverage Bot Sweep — Dec 30, 2026 (Slabb, subagent)
+
+- **Agent Role:** Full-coverage bot sweep agent (Chris's rule, restated Dec 30, 2026: bots check EVERY button and feature; never claim a feature works unless a bot exercised it end-to-end).
+- **Branch:** staging. **Preview URL:** https://staging.rarecandyreserve.pages.dev (suite runs against a local mirror of exact staging bytes + fixture data + write-capturing API stubs; NO mutating clicks against staging/production — staging shares production D1/R2. Live production got a read-only pass only.)
+- **Files Touched:**
+  - NEW `tests/full-sweep.spec.mjs`, `tests/full-sweep-deep.spec.mjs`, `tests/full-sweep.world.mjs`, `tests/full-sweep.fixtures.mjs` — the standing sweep suite (surface walkers + named functional tests + deep end-to-end tests: Studio save/load/WAV, every upload box, card scan, Repo, Layout Generator, checkout payload on the wire).
+  - `tests/preview.spec.mjs` — radio stub fix ONLY (see Bugs).
+  - `assets/js/community.js` (+ `community.html` cache-bust `dec30sweep1`) — card-check verdict fix.
+  - `vn-studio-v2.html` — Studio playhead fix.
+  - `assets/js/oracles/options.js` + `assets/js/oracles/ui.js` — missing `musicVolume` export (Oracle page was dead).
+  - `assets/css/style.css` (+ bust in `community.html`) — mobile preview share-link fix.
+- **Contract Changes:** none (no API shape changes; the card-check fix only attaches an already-computed verdict to card_auth posts from any composer).
+- **Bot Test Results:** full sweep desktop 37/37 named tests + walkers green (3 live tests skip without SWEEP_LIVE=1 by design); mobile green after 2 fixes below; preview.spec.mjs 16/16 both projects. Walker verdicts: shop 827 elements, street 346, member 307, music 154, studio 79 — ZERO genuinely dead buttons after hand-adjudication (every "dead" verdict traced to a no-op-by-design control; table in the sweep RESULTS).
+- **Bugs found + fixed in this push (full detail: hidden_files/dec30-full-sweep/BUG-LEDGER.md):**
+  1. Card Check verdict silently dropped when run from the Street composer (only the dedicated "cardcheck" context attached it) — fixed in community.js; regression-pinned in full-sweep-deep.spec.mjs.
+  2. Studio step playhead never lit — scheduleStep cleared `.step.playing` but nothing ever added it — fixed in vn-studio-v2.html; pinned in the suite.
+  3. Oracle page module graph dead — `ui.js` imports `musicVolume` from `options.js`, which never exported it — export + default added; pinned by the all-pages test.
+  4. Mobile visitor-preview hid the member's share link (`.dwc-fullpreview-note{display:none}` under 640px) — now wraps onto its own line; pinned by the mobile view-bar test.
+  5. preview.spec radio "Live now" failures were a TEST-stub defect, not site code: the stub served 3 unplayable bytes ("ID3"); the probe (correctly, per the Dec 21 P1-6 rule) counts only playable audio as live. Stub now serves a real tiny MP3; all 4 radio tests pass, off-air still truthfully OFF AIR. The feature was NOT removed or weakened.
+- **Open Bugs / notes:** (a) Homepage static fallback text says "87 live listings" — real buyable count is 82 (PayPal audit, Dec 30). (b) "Seller rating:No seller reviews yet" — missing space after the colon (spotted on Chris's page Dec 30; not sweep-reproduced). (c) The Repo page has no upload / create-folder / rename controls — files arrive from other flows; the sweep covers what exists (meter, sort, label, delete) and flags the gap. (d) Admin listing editor requires photo URLs to be https — on the http local mirror, relative product photos fail its URL check (production is https, so this is mirror-only). (e) Smart Buttons fix (staging 4bb8f19a) still awaits Chris's merge tap; the live pin in the suite stays a named expected failure until then.
+- **Next Action:** Chris's tap to merge staging → main (Smart Buttons fix + cart ref fix + this sweep's 4 site fixes). Re-run `tests/full-sweep.spec.mjs` + `tests/full-sweep-deep.spec.mjs` after every future push.

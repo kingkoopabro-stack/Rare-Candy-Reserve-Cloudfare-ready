@@ -1613,7 +1613,11 @@ body.dwc-website-view .dwc-profile-card{display:none !important;}
 #dwc-fullpreview-page{pointer-events:none;padding-top:14px;padding-bottom:32px}
 body.dwc-fullpreview-open{overflow:hidden}
 body.dwc-fullpreview-open header.site,body.dwc-fullpreview-open main.wrap,body.dwc-fullpreview-open footer.site{display:none !important}
-@media(max-width:640px){.dwc-fullpreview-note{display:none}.dwc-fullpreview-bar{justify-content:space-between}}
+@media(max-width:640px){.dwc-fullpreview-bar{flex-wrap:wrap}.dwc-fullpreview-note{flex:1 1 100%;order:3;text-align:left}}
+/* (Dec 30, 2026) The preview note carries the member's share link
+   ("Your page: ... — this is the link to share"); hiding it on phones
+   removed the whole point of the preview bar for mobile members, so
+   it now wraps onto its own line instead of display:none. */
 /* Page-format filtering (2026-11-23) — picking a page type shows only
    that type's settings; the rest hide until you pick another type.
    Social shows everything. Background, layout, music, and the rest of
